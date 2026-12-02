@@ -578,9 +578,10 @@ Playback keeps going with Koan in the background or the screen off.
   now**). It's kept encrypted on the phone; it goes to your Mozilla account only if you turned on
   two-way sync for passwords. The next visit offers it like the others. Saving the same site and
   username again updates it.
-- **Settings › Passwords › System autofill** lets the selected Android autofill service fill forms
-  in regular tabs. It's off by default and always off in Private. If an Android autofill service is
-  active, it handles save prompts in regular tabs. Koan's saved logins remain available.
+- **Android's autofill service** (for example Google Password Manager or Bitwarden, chosen in
+  Android's settings) can fill forms in normal tabs, next to Koan's own logins. Never in private
+  tabs: their pages are never shown to it. Saving stays Koan's: only Koan's card asks, Android's
+  own "save password?" doesn't show.
 - **Passkeys:** website buttons to create or use a passkey can open Android's credential flow.
   The selected password manager may require Koan to be on its trusted-browser list.
 - **Settings › Passwords:** screenshots, screen recordings and the recent-apps preview are blocked

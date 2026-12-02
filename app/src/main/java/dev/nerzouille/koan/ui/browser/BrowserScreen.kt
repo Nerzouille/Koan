@@ -38,7 +38,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nerzouille.koan.engine.Components
 import dev.nerzouille.koan.thumbs.ThumbnailStore
 import dev.nerzouille.koan.ui.bar.barZone
@@ -83,7 +82,7 @@ fun BrowserScreen(
     val store = components.store
     val session = components.sessionUseCases
 
-    val systemAutofill by components.settings.systemAutofill.collectAsStateWithLifecycle(false)
+    // Android's autofill service fills regular tabs' forms; Koan keeps the save prompt (SystemAutofillView).
     val pageView = remember {
         SystemAutofillView(context).apply {
             // window.print() goes through Android's print dialog, which needs the activity (held weakly).
@@ -258,11 +257,7 @@ fun BrowserScreen(
                 }
             },
         ) {
-            AndroidView(
-                factory = { pageView },
-                modifier = Modifier.fillMaxSize(),
-                update = { it.enabledForRegularTabs = systemAutofill },
-            )
+            AndroidView(factory = { pageView }, modifier = Modifier.fillMaxSize())
             PageCover(cover, store)
             PullIndicator(pull, Modifier.align(Alignment.TopCenter))
         }
