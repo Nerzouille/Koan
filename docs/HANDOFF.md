@@ -257,7 +257,7 @@ each group (launch + kill + restore checked).
 |---|---|---|---|
 | `release-prep` | dev | v1.0.0-beta.1 prep: batch 5 tests, CI, baseline profile module, update check, README, release docs, the 2026-11-12 fixes. | Pushed up to 8b29879 (draft PR #3); later commits local only; not merged |
 | `depth-cue-proto` | release-prep | Depth-cue prototype A/B/C (31e6f5d), switched by `debug.koan.depthcue`. | Local only, **not for release** |
-| `beta2-bugs` | dev (60a2199) | beta.2: bugs, player tracks, Cast stack, Arc pull to refresh, start page, search morph (docs/plans/BETA2_BUGS.md). | Error pages committed (not pushed), not merged |
+| `beta2-bugs` | dev (60a2199) | beta.2: bugs, player tracks, Cast stack, Arc pull to refresh, start page, search morph (docs/plans/BETA2_BUGS.md). | Error pages pushed (f040d13), not merged |
 | `dev` | — | Working branch: night batch, video player, private mode, audit batches 1–3, batch 4 and the fixes list merged. | Active |
 | `main` | — | Released code, tags `vX.Y.Z`. Never commit here directly. | Release only |
 | `private` | dev | Private mode, already merged into `dev` (`06e13d6`). | **Kept on purpose** by the owner; don't delete |
