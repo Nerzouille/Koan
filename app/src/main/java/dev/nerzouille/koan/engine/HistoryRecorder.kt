@@ -35,19 +35,20 @@ class HistoryRecorder(
     fun pageShown(tabId: String, url: String, title: String) {
         if (!shouldStoreUri(url)) return
         val previous = held[tabId]
-        // A page that failed to load isn't a place visited.
-        if (isErrorPage(tabId, url)) {
-            if (previous?.url == url) previous.job?.cancel()
-            return
-        }
-        if (previous?.url == url) {
+        when {
+            // A page that failed to load isn't a place visited.
+            isErrorPage(tabId, url) -> if (previous?.url == url) previous.job?.cancel()
             // Same page, a new title.
-            if (title.isNotEmpty() && title != previous.title) {
+            previous?.url == url -> if (title.isNotEmpty() && title != previous.title) {
                 previous.title = title
                 if (previous.job?.isCompleted == true) scope.launch { onTitleChanged(url, title) }
             }
-            return
+            else -> hold(tabId, previous, url, title)
         }
+    }
+
+    /** A new page in tab [tabId]: its visit is written once it has stayed a moment. */
+    private fun hold(tabId: String, previous: Held?, url: String, title: String) {
         val now = System.currentTimeMillis()
         // Left for another site within moments, untouched: that page was a hop, not a place.
         if (previous != null && now - previous.at < HOLD_MS && displayHost(previous.url) != displayHost(url)) previous.job?.cancel()

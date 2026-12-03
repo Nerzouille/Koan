@@ -186,7 +186,8 @@ class TabManager(
             engineTab == null -> addEngineTab(id, tab.url)
             // Zen moved this (never phone-navigated) tab elsewhere since it was last open here:
             // its saved page is stale, load Zen's.
-            !tab.dirty && tab.url.isNotEmpty() && engineTab.content.url.isNotEmpty() && ErrorPageUrl.shown(id, engineTab.content.url) != tab.url -> {
+            !tab.dirty && tab.url.isNotEmpty() && engineTab.content.url.isNotEmpty() &&
+                ErrorPageUrl.shown(id, engineTab.content.url) != tab.url -> {
                 tabsUseCases.removeTab(id)
                 addEngineTab(id, tab.url)
             }

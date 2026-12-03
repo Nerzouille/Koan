@@ -83,7 +83,11 @@ class Components(context: Context) {
             store, NetworkWatch(appContext), KoanScopes.guarded("errors", Dispatchers.Main.immediate),
             reload = { sessionUseCases.reload(it) },
             load = { id, url, replace ->
-                val flags = if (replace) EngineSession.LoadUrlFlags.select(EngineSession.LoadUrlFlags.LOAD_FLAGS_REPLACE_HISTORY) else EngineSession.LoadUrlFlags.none()
+                val flags = if (replace) {
+                    EngineSession.LoadUrlFlags.select(EngineSession.LoadUrlFlags.LOAD_FLAGS_REPLACE_HISTORY)
+                } else {
+                    EngineSession.LoadUrlFlags.none()
+                }
                 sessionUseCases.loadUrl(url, id, flags)
             },
             stop = { sessionUseCases.stopLoading(it) },

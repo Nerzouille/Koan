@@ -24,7 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -51,7 +51,7 @@ fun QrScanner(accept: (String) -> Boolean, onCode: (String) -> Unit, onError: ()
     val currentOnCode by rememberUpdatedState(onCode)
     val currentOnError by rememberUpdatedState(onError)
     val camera = remember { QrCamera(context) }
-    var aspect by remember { mutableStateOf(3f / 4f) }
+    var aspect by remember { mutableFloatStateOf(3f / 4f) }
     DisposableEffect(camera) { onDispose { camera.close() } }
     Box(modifier, contentAlignment = Alignment.Center) {
         AndroidView(

@@ -123,7 +123,8 @@ class PrivateTabs(
         // Saved a moment after any change: a tab opened, closed, navigated, or its page history.
         appScope.launch {
             val engine = store.flow().map { s ->
-                s.tabs.filter { it.content.private }.map { Triple(it.id, ErrorPageUrl.shown(it.id, it.content.url), it.engineState.engineSessionState) }
+                s.tabs.filter { it.content.private }
+                    .map { Triple(it.id, ErrorPageUrl.shown(it.id, it.content.url), it.engineState.engineSessionState) }
             }.distinctUntilChanged()
             combine(spaces.spaces, engine, tabs.current) { _, _, _ -> }
                 .drop(1)

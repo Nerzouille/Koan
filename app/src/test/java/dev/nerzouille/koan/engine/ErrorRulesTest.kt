@@ -38,7 +38,8 @@ class ErrorRulesTest {
 
     @Test
     fun `security and blocked pages never offer a plain try again`() {
-        listOf(ErrorKind.Cert, ErrorKind.NoHttps, ErrorKind.Phishing, ErrorKind.Malware, ErrorKind.Unwanted).forEach { assertTrue(it.leave) }
+        listOf(ErrorKind.Cert, ErrorKind.NoHttps, ErrorKind.Phishing, ErrorKind.Malware, ErrorKind.Unwanted)
+            .forEach { assertTrue(it.leave) }
         listOf(ErrorKind.Offline, ErrorKind.NotFound, ErrorKind.Timeout, ErrorKind.Failed).forEach { assertFalse(it.leave) }
     }
 
@@ -81,7 +82,8 @@ class ErrorRulesTest {
         assertTrue(ErrorRules.autoReload(AutoReloadTrigger.NetworkBack, ErrorKind.Timeout, online = true, autoReloads = 1))
         assertFalse(ErrorRules.autoReload(AutoReloadTrigger.NetworkBack, ErrorKind.Offline, online = false, autoReloads = 0))
         assertFalse(ErrorRules.autoReload(AutoReloadTrigger.NetworkBack, ErrorKind.Cert, online = true, autoReloads = 0))
-        assertFalse(ErrorRules.autoReload(AutoReloadTrigger.NetworkBack, ErrorKind.Offline, online = true, autoReloads = ErrorRules.MAX_AUTO_RELOADS))
+        val spent = ErrorRules.MAX_AUTO_RELOADS
+        assertFalse(ErrorRules.autoReload(AutoReloadTrigger.NetworkBack, ErrorKind.Offline, online = true, autoReloads = spent))
         assertFalse(ErrorRules.autoReload(AutoReloadTrigger.NetworkBack, null, online = true, autoReloads = 0))
     }
 

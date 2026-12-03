@@ -82,7 +82,8 @@ class NetworkWatch(context: Context) {
     private fun initialOnline(): Boolean = runCatching {
         cm.allNetworks.any { n ->
             cm.getNetworkCapabilities(n)?.let {
-                it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             } == true
         }
     }.getOrDefault(true)

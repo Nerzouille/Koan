@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Koan's home-screen search widget (widget/SearchWidget.kt): a 56dp pill with a 3dp side margin
      (edges in line with the icon grid) and 8dp above and below for the shadow, K, placeholder, mic and QR. Values: docs/DESIGN_SYSTEM.md "Search widget". -->
+<!-- The FrameLayout centres the pill in a cell taller than it (UselessParent doesn't see that). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -18,7 +20,8 @@
         android:paddingStart="18dp"
         android:paddingTop="8dp"
         android:paddingEnd="7dp"
-        android:paddingBottom="8dp">
+        android:paddingBottom="8dp"
+        tools:ignore="UselessParent">
 
         <ImageView
             android:layout_width="26dp"

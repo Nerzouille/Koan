@@ -50,24 +50,33 @@ object ErrorRules {
     /** After the network comes back, it settles this long before the reload. */
     const val SETTLE_MS = 500L
 
-    fun kindOf(type: ErrorType): ErrorKind = when (type) {
-        ErrorType.ERROR_OFFLINE, ErrorType.ERROR_NO_INTERNET -> ErrorKind.Offline
-        ErrorType.ERROR_UNKNOWN_HOST, ErrorType.ERROR_UNKNOWN_PROXY_HOST -> ErrorKind.NotFound
-        ErrorType.ERROR_NET_TIMEOUT -> ErrorKind.Timeout
-        ErrorType.ERROR_CONNECTION_REFUSED, ErrorType.ERROR_PROXY_CONNECTION_REFUSED -> ErrorKind.Refused
-        ErrorType.ERROR_NET_RESET, ErrorType.ERROR_NET_INTERRUPT -> ErrorKind.Cut
-        ErrorType.ERROR_SECURITY_SSL, ErrorType.ERROR_SECURITY_BAD_CERT, ErrorType.ERROR_BAD_HSTS_CERT -> ErrorKind.Cert
-        ErrorType.ERROR_HTTPS_ONLY -> ErrorKind.NoHttps
-        ErrorType.ERROR_SAFEBROWSING_PHISHING_URI -> ErrorKind.Phishing
-        ErrorType.ERROR_SAFEBROWSING_MALWARE_URI, ErrorType.ERROR_SAFEBROWSING_HARMFUL_URI,
-        ErrorType.ERROR_HARMFULADDON_URI -> ErrorKind.Malware
-        ErrorType.ERROR_SAFEBROWSING_UNWANTED_URI -> ErrorKind.Unwanted
-        ErrorType.ERROR_UNSAFE_CONTENT_TYPE -> ErrorKind.FileType
-        ErrorType.ERROR_PORT_BLOCKED -> ErrorKind.Port
-        ErrorType.ERROR_LOCAL_NETWORK_ACCESS_DENIED -> ErrorKind.LocalNetwork
-        ErrorType.ERROR_REDIRECT_LOOP -> ErrorKind.Loop
-        else -> ErrorKind.Failed
-    }
+    fun kindOf(type: ErrorType): ErrorKind = KINDS[type] ?: ErrorKind.Failed
+
+    /** The engine's error types Koan has its own page for; any other is "Failed". */
+    private val KINDS: Map<ErrorType, ErrorKind> = mapOf(
+        ErrorType.ERROR_OFFLINE to ErrorKind.Offline,
+        ErrorType.ERROR_NO_INTERNET to ErrorKind.Offline,
+        ErrorType.ERROR_UNKNOWN_HOST to ErrorKind.NotFound,
+        ErrorType.ERROR_UNKNOWN_PROXY_HOST to ErrorKind.NotFound,
+        ErrorType.ERROR_NET_TIMEOUT to ErrorKind.Timeout,
+        ErrorType.ERROR_CONNECTION_REFUSED to ErrorKind.Refused,
+        ErrorType.ERROR_PROXY_CONNECTION_REFUSED to ErrorKind.Refused,
+        ErrorType.ERROR_NET_RESET to ErrorKind.Cut,
+        ErrorType.ERROR_NET_INTERRUPT to ErrorKind.Cut,
+        ErrorType.ERROR_SECURITY_SSL to ErrorKind.Cert,
+        ErrorType.ERROR_SECURITY_BAD_CERT to ErrorKind.Cert,
+        ErrorType.ERROR_BAD_HSTS_CERT to ErrorKind.Cert,
+        ErrorType.ERROR_HTTPS_ONLY to ErrorKind.NoHttps,
+        ErrorType.ERROR_SAFEBROWSING_PHISHING_URI to ErrorKind.Phishing,
+        ErrorType.ERROR_SAFEBROWSING_MALWARE_URI to ErrorKind.Malware,
+        ErrorType.ERROR_SAFEBROWSING_HARMFUL_URI to ErrorKind.Malware,
+        ErrorType.ERROR_HARMFULADDON_URI to ErrorKind.Malware,
+        ErrorType.ERROR_SAFEBROWSING_UNWANTED_URI to ErrorKind.Unwanted,
+        ErrorType.ERROR_UNSAFE_CONTENT_TYPE to ErrorKind.FileType,
+        ErrorType.ERROR_PORT_BLOCKED to ErrorKind.Port,
+        ErrorType.ERROR_LOCAL_NETWORK_ACCESS_DENIED to ErrorKind.LocalNetwork,
+        ErrorType.ERROR_REDIRECT_LOOP to ErrorKind.Loop,
+    )
 
     /**
      * A load failed with [kind]. [online]: Android has a network now; [sinceChangeMs]: since the
@@ -209,17 +218,22 @@ class StandIns(private val newToken: () -> String) {
 
     /** The engine's error for tab [id]'s load of [url]; [refused]: it was "connection refused". */
     fun onError(id: String, url: String, refused: Boolean): Outcome {
-        val e = byTab[id]?.takeIf { it.url == url } ?: return Outcome.NotOurs
-        if (!refused) {
-            byTab.remove(id)
-            changed()
-            return Outcome.Abandon
+        val e = byTab[id]?.takeIf { it.url == url }
+        return when {
+            e == null -> Outcome.NotOurs
+            !refused -> {
+                byTab.remove(id)
+                changed()
+                Outcome.Abandon
+            }
+            else -> {
+                if (e.state != State.Shown) {
+                    byTab[id] = e.copy(state = State.Shown)
+                    changed()
+                }
+                Outcome.Offline(e.failed)
+            }
         }
-        if (e.state != State.Shown) {
-            byTab[id] = e.copy(state = State.Shown)
-            changed()
-        }
-        return Outcome.Offline(e.failed)
     }
 
     /**
@@ -227,18 +241,15 @@ class StandIns(private val newToken: () -> String) {
      * response (it showed before its error): abandon it. Moving on to another address ends it.
      */
     fun onShown(id: String, url: String): Boolean {
-        val e = byTab[id] ?: return false
-        if (url == e.url) {
-            if (e.state == State.Shown) return false
-            byTab.remove(id)
-            changed()
-            return true
-        }
-        if (e.state == State.Shown) {
+        val e = byTab[id]
+        // Its own address before its error: a real response. Another address once shown: it ended.
+        val responded = e != null && url == e.url && e.state != State.Shown
+        val ended = e != null && url != e.url && e.state == State.Shown
+        if (responded || ended) {
             byTab.remove(id)
             changed()
         }
-        return false
+        return responded
     }
 
     /** The failed address for tab [id]'s [url] once Koan's stand-in failed as planned, else null. */

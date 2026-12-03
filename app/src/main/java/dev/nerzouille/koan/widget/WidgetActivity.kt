@@ -2,7 +2,6 @@ package dev.nerzouille.koan.widget
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
@@ -15,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.core.net.toUri
 import dev.nerzouille.koan.KoanApp
 import dev.nerzouille.koan.MainActivity
 import dev.nerzouille.koan.data.ThemeMode
@@ -92,7 +92,7 @@ class WidgetActivity : ComponentActivity() {
     /** To Koan's own task, as a link (opened as is) or a text to search. */
     private fun send(incoming: Incoming) {
         val koan = when (incoming.kind) {
-            Incoming.Kind.Url -> Intent(Intent.ACTION_VIEW, Uri.parse(incoming.text))
+            Incoming.Kind.Url -> Intent(Intent.ACTION_VIEW, incoming.text.toUri())
             else -> Intent(WidgetRoute.ACTION_QUERY).putExtra(WidgetRoute.EXTRA_QUERY, incoming.text)
         }
         koan.setClass(this, MainActivity::class.java)
