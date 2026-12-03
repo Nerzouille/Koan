@@ -195,7 +195,8 @@ losing data, and the owner has approved and published the release.
   Not a long press on the pill: that's space mode. The ⋯ menu's copy button already exists.
 - **Full URL in the toolbar** (#7): a setting to show the whole address in the pill instead of the
   site only.
-- **Search widget** (#5): a home-screen widget that opens Koan straight into search.
+- ~~**Search widget** (#5): a home-screen widget that opens Koan straight into search.~~ Done in
+  beta.2 (`widget/`), with voice search and a QR scanner.
 - **Firefox add-ons** (#4): install other add-ons from addons.mozilla.org, with an add-on manager
   and each add-on's settings. Today uBlock Origin is the only one. A big job.
 

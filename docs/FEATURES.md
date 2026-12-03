@@ -324,6 +324,22 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
   `@history docs` searches only your history (up to 8 results).
 - Wikipedia searches in your phone's language.
 
+### Home-screen widget
+
+- Long-press the home screen › Widgets › **Koan search**. It's 4 × 1 and resizes sideways from 2 to
+  5 cells. At 4 and 5 cells it shows the mic and the QR icon, at 3 cells only the mic, at 2 cells
+  just "Search".
+- **Tap the bar:** Koan opens on the start page with the search field focused and the keyboard
+  up ("Open link you copied" shows as usual).
+- **Mic:** Android's speech recogniser listens, then Koan searches what you said (a spoken site
+  name like "example.com" opens the site). Phones without a recogniser show no mic.
+- **QR icon:** the camera scanner (Koan asks for the camera the first time). A web link (http or
+  https) opens in a new tab at once. Anything else (Wi-Fi codes, text, other apps' links) is
+  shown first with **Copy** and **Open**, and Open searches it or opens it as a web address,
+  never in another app.
+- The widget always opens normal tabs, in the current space, even if Private was on. It does
+  nothing in the background and never uses the network.
+
 ---
 
 ## 6. Page tools

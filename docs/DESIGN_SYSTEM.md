@@ -393,6 +393,9 @@ sync glyph 16; download file glyph 18 (40dp tile).
 
 Space icons are Zen's own (emoji or Zen's SVG icon names), drawn by `ui/icons/ZenIcon.kt`.
 
+The home-screen widget has its own vector drawables in the same style: `icon-mic` and the new
+**`icon-qr-scan`** (four rounded corner brackets and three QR marks, `res/drawable/ic_widget_qr.xml`).
+
 
 ## 2. Brand
 
@@ -1649,6 +1652,34 @@ tabs, `example.com`, `example.org`) + suggestion chips, inline completion visibl
 Wikipedia + "Search Wikipedia for “koan”". Each in light and dark.
 
 ---
+
+### Search widget (home screen) (`widget/`, `res/layout/widget_search.xml`)
+
+Claude Design's direction A, "Solid surface, soft shadow". RemoteViews, so everything is a layout,
+a drawable or a colour resource (light in `values`, dark in `values-night`); nothing needs live blur.
+
+| Token | Light | Dark | Notes |
+|---|---|---|---|
+| Size | 4 × 1 (371 dp on a 4-column grid), resizable sideways 2 → 5 cells | same | `search_widget_info.xml`: `targetCellWidth` 4, `minResizeWidth` 110dp |
+| Pill | 56 dp tall, radius 28 dp (always a pill, not the system widget radius); 3 dp side margin so its edges line up with the icon grid, 8 dp above and below | same | Centred vertically in its cell |
+| Surface | `#FFFFFF` | `#1C1C1E` | Dark is a step deeper than Card `#2C2C2E` (owner) |
+| Edge | 1 dp inside, `#1C1C300F` (6%) | `#FFFFFF1A` (10%) | |
+| Shadow | 0 1 2 `#00000014` + 0 3 6 `#0000001A` | 0 1 2 `#00000066` + 0 3 6 `#0000004D` | Tight and mostly downward (the board's 0 6 16 was cut by the launcher). Baked with surface and edge into `widget_pill.9.png` (`tools/widget-background.py`), faded to 0 at every edge of the widget: never a cut |
+| Padding | start 15 dp, end 4 dp (inside the pill) | same | The icons bring their own 48 dp boxes |
+| K | 26 dp, brand gradient `#FF5FA2 → #B46BFF → #4F8DFF`, bottom-left → top-right | same | `widget_k.xml`; the only gradient on the widget |
+| K → text | 12 dp | same | |
+| Placeholder | "Search or type URL", 16 sp / 20, Medium, tracking 0.2, `#6E6E73`, 1 line, ellipsis; "Search" at 2 cells | `#FFFFFF9E` | |
+| Icons | mic, then QR scan; 24 dp glyph, 2 dp stroke, round; 48 × 48 boxes, no gap; `#6E6E73` | `#AEAEB2` | `ic_widget_mic.xml`, `ic_widget_qr.xml` |
+| Drop order | ≥ 300 dp both icons; ≥ 225 dp mic only (QR drops first); below, "Search" and no icons | same | `WidgetLayout`; no recogniser: no mic, the QR takes its place |
+| Pressed, bar | State layer over the whole pill, `#1C1C1E14` (8%), ripple from the touch | `#FFFFFF1A` (10%) | `widget_bg.xml` (ripple, pill mask) |
+| Pressed, icon | 40 dp circle centred in its box, `#1C1C1E1A` (10%) | `#FFFFFF24` (14%) | `widget_icon_bg.xml`, radius 20 dp |
+| Descriptions | "Search with Koan", "Voice search", "Scan a QR code" | same | |
+
+**Scan screen** (`WidgetScanScreen`): black, a close ✕ (48 dp touch, 24 dp glyph), the sign-in's
+viewfinder (75% of the width, radius 28, the same aim brackets), and the hint "Point the camera at a
+QR code" (15 sp, white 80%). A code that isn't a web link shows a card at the bottom (Card colour,
+radius 28, 12 dp margin, 20 dp padding): "This code isn't a web link", the text (selectable, up to
+160 dp, scrolls), then `CardChoices` **Copy** / **Open**.
 
 ### Browser menu (BrowserMenu: MenuRoot)
 

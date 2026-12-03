@@ -16,6 +16,12 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
     what's untested). Spec in DESIGN_SYSTEM › Error pages; preview any kind in dev, debug and
     staging builds with a failed address + `koan_error_preview=<kind>`. After a GeckoView bump,
     run `tools/check-stand-in.sh` (offline stand-in still refused).
+  - **Search widget (#5): built 2026-12-03** on `beta2-bugs` (`widget/`, RemoteViews; spec in
+    DESIGN_SYSTEM › Search widget, tests `WidgetRouteTest` / `WidgetLayoutTest`). Checked on the
+    POCO with `am start`: bar tap warm and cold (start page, keyboard up), search-only query, R8
+    release launch. The owner checked it on the Xiaomi's home screen (2026-12-03): works. Still
+    open: Back on a tab opened from the widget's QR scanner (fix in progress), the screenshots
+    (light/dark × bright/dark wallpaper, POCO and Xiaomi). Regenerate the pill with `python3 tools/widget-background.py` after a value change.
   - **Phone tests now go to the real Koan (dev build), not Koan Test** (owner, 2026-11-27).
   - **Left before beta.2:** item 11 player checks (VPN on), item 12 player tracks on the phone,
     the dock dead-zone feel (item 7), Arc recordings + R8 frame measurements, the latest build on
