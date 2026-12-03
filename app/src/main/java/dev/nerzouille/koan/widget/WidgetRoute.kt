@@ -23,6 +23,9 @@ object WidgetRoute {
     const val ACTION_QUERY = "dev.nerzouille.koan.widget.QUERY"
     const val EXTRA_QUERY = "query"
 
+    /** On a link the widget's scanner sends to MainActivity: it opens as Koan's own tab. */
+    const val EXTRA_FROM_WIDGET = "dev.nerzouille.koan.widget.FROM_WIDGET"
+
     enum class Action { Search, Voice, Scan }
 
     fun actionFor(action: String?): Action? = when (action) {

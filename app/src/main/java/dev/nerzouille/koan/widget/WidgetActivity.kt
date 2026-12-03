@@ -95,7 +95,9 @@ class WidgetActivity : ComponentActivity() {
             Incoming.Kind.Url -> Intent(Intent.ACTION_VIEW, Uri.parse(incoming.text))
             else -> Intent(WidgetRoute.ACTION_QUERY).putExtra(WidgetRoute.EXTRA_QUERY, incoming.text)
         }
-        koan.setClass(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        koan.setClass(this, MainActivity::class.java)
+            .putExtra(WidgetRoute.EXTRA_FROM_WIDGET, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(koan)
     }
 }

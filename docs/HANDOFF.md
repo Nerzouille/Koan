@@ -20,8 +20,8 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
     DESIGN_SYSTEM › Search widget, tests `WidgetRouteTest` / `WidgetLayoutTest`). Checked on the
     POCO with `am start`: bar tap warm and cold (start page, keyboard up), search-only query, R8
     release launch. The owner checked it on the Xiaomi's home screen (2026-12-03): works. Still
-    open: Back on a tab opened from the widget's QR scanner (fix in progress), the screenshots
-    (light/dark × bright/dark wallpaper, POCO and Xiaomi). Regenerate the pill with `python3 tools/widget-background.py` after a value change.
+    open: the screenshots (light/dark × bright/dark wallpaper, POCO and Xiaomi). A tab the widget
+    opens (QR link, Open, voice) is Koan's own: Back closes it like any tab (owner-checked). Regenerate the pill with `python3 tools/widget-background.py` after a value change.
   - **Phone tests now go to the real Koan (dev build), not Koan Test** (owner, 2026-11-27).
   - **Left before beta.2:** item 11 player checks (VPN on), item 12 player tracks on the phone,
     the dock dead-zone feel (item 7), Arc recordings + R8 frame measurements, the latest build on

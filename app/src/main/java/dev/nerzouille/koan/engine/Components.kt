@@ -395,6 +395,8 @@ data class Incoming(
     /** The sending app's package, when Android says (Back returns there). */
     val referrer: String? = null,
     val at: Long = System.currentTimeMillis(),
+    /** From Koan's own home-screen widget: Back on its first page closes it like any tab, no return to an app. */
+    val fromWidget: Boolean = false,
 ) {
     enum class Kind {
         /** A link (default browser, Custom Tabs): opened as is. */

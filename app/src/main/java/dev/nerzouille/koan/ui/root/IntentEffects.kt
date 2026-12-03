@@ -54,7 +54,8 @@ internal fun IncomingLinks(
                 Incoming.Kind.Selected -> resolveInput(incoming.text, searchEngine)
                 Incoming.Kind.Search -> searchEngine.searchUrl(incoming.text.trim())
             }
-            root.landing = openNewTab(url, true, false, Opener.App(incoming.referrer, url))
+            val fromApp = if (incoming.fromWidget) null else Opener.App(incoming.referrer, url)
+            root.landing = openNewTab(url, true, false, fromApp)
         }
     }
     // The app's tab is created a moment later (TabManager): until it is the current one, nothing

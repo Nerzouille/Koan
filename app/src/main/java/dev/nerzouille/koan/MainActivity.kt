@@ -264,7 +264,7 @@ class MainActivity : FragmentActivity() {
                         if (dev.nerzouille.koan.ui.player.isVideoFile(url)) {
                             player.open(dev.nerzouille.koan.ui.player.videoOfLink(url))
                         } else {
-                            components.incoming.value = Incoming(url, Incoming.Kind.Url, referrer = from)
+                            components.incoming.value = Incoming(url, Incoming.Kind.Url, referrer = from, fromWidget = fromWidget(intent))
                         }
                     }
                     return
@@ -283,8 +283,11 @@ class MainActivity : FragmentActivity() {
         if (incoming.text.isBlank()) return
         openedFromLink = true
         val from = referrer?.takeIf { it.scheme == "android-app" }?.host?.takeIf { it != packageName }
-        (application as KoanApp).components.incoming.value = incoming.copy(referrer = from)
+        (application as KoanApp).components.incoming.value = incoming.copy(referrer = from, fromWidget = fromWidget(intent))
     }
+
+    /** Sent by Koan's own widget (its QR scanner or mic): Back closes the tab like any other. */
+    private fun fromWidget(intent: Intent?) = intent?.getBooleanExtra(WidgetRoute.EXTRA_FROM_WIDGET, false) == true
 
     /** This time Koan came to the front for a link or a share: never the start page. */
     private var openedFromLink = false
