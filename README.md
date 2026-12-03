@@ -176,7 +176,7 @@ Please leave private things out of issues: account emails, real tabs, passwords.
   <tr>
     <td align="center" valign="top" width="180">
       <a href="https://github.com/zy6p"><img src="https://github.com/zy6p.png?size=100" width="80" alt="zy6p"><br><b>zy6p</b></a><br>
-      <sub>Website passkeys through Android's Credential Manager (<a href="https://github.com/Nerzouille/Koan/pull/16">#16</a>)</sub>
+      <sub>Website passkeys through Android's Credential Manager (<a href="https://github.com/Nerzouille/Koan/pull/16">#16</a>), Android autofill in normal tabs (<a href="https://github.com/Nerzouille/Koan/pull/17">#17</a>)</sub>
     </td>
   </tr>
 </table>

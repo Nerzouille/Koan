@@ -4,7 +4,32 @@ The bugs for 1.0.0-beta.2, in one list: two from GitHub issues (triaged 2026-11-
 noted in `docs/ROADMAP.md` › For 1.0.0-beta.2 and `docs/HANDOFF.md`, then the phone-run findings and
 the beta.2 features (items 9 to 17; ROADMAP keeps the owner's wording of each feature).
 
-## Status (2026-11-26, end of day): start here
+## Status (2026-12-03, end of day): start here
+
+- **Branch:** `beta2-bugs`, pushed, not merged into `dev`; `dev` (system autofill, #17) was merged
+  into it on 2026-12-03.
+- **Done since 2026-11-26:**
+  - Error pages (item 18), committed 2026-11-27.
+  - **Search widget** (#5, 2026-12-03): built, checked by the owner on the Xiaomi's home screen;
+    Back on a tab it opened closes it like any tab. Spec in DESIGN_SYSTEM › Search widget.
+  - detekt and lint clean, no baseline additions (`ErrorPages` split into `ErrorTabs` and
+    `ErrorWatch`, no behaviour change).
+  - Private: Koan's own fields (address, Find, prompts) never reach Android's autofill or its
+    augmented suggestions while Private shows (owner-checked on the POCO: sessions in normal mode,
+    none in Private).
+- **Left before beta.2** (owner's list, 2026-12-03):
+  1. Downloads player test: `test5.mkv` with a side `.srt` (item 12).
+  2. Error pages in Private: Timeout and HTTPS-only (item 18).
+  3. Arc pull to refresh: frame measurements on the R8 build (item 20).
+  4. The POCO: turn Settings › Lock private tabs back on.
+  5. Screenshots: the widget (POCO and Xiaomi, light and dark, bright and dark wallpaper; ask the
+     owner before changing wallpapers) and the README's.
+  6. Then the release (CLAUDE.md release checklist, pre-release case): merge into `dev`, then `main`.
+- **Item 7 (dock dead zone): done**, the owner's check (2026-12-03): 28 dp feels right.
+- **Item 11 (player checks): done**, the owner's check (2026-12-03): captions work on Commons;
+  Quality hidden there is expected (it streams).
+
+## Status (2026-11-26, end of day)
 
 - **Branch:** `beta2-bugs`, pushed to `origin/beta2-bugs` (not merged into `dev`). The day's work
   is in the "Day run 2" section and items 16, 18–20 below.

@@ -5,9 +5,9 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
 
 ## Where things stand
 
-- **Current work (2026-11-26, end of day): branch `beta2-bugs`**, pushed to `origin/beta2-bugs`,
-  not merged into `dev`. Start with `docs/plans/BETA2_BUGS.md` › **Status (2026-11-26, end of
-  day)**: what's done and validated, the grey-page incident, what's left.
+- **Current work (2026-12-03, end of day): branch `beta2-bugs`**, pushed to `origin/beta2-bugs`,
+  not merged into `dev` (`dev` was merged into it on 2026-12-03, with #17). Start with
+  `docs/plans/BETA2_BUGS.md` › **Status (2026-12-03, end of day)**: what's left before beta.2.
   - **Done and validated on the phone:** depth cue Cast (0.45, thickness 1.00, surface light
     0.67), pull to refresh Arc (irregular spin, blobs synced to it, double-pull fix), the start
     page (New page, Open link you copied, no Recent, typing and status bar fixes), search morph,
@@ -21,11 +21,18 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
     POCO with `am start`: bar tap warm and cold (start page, keyboard up), search-only query, R8
     release launch. The owner checked it on the Xiaomi's home screen (2026-12-03): works. Still
     open: the screenshots (light/dark × bright/dark wallpaper, POCO and Xiaomi). A tab the widget
-    opens (QR link, Open, voice) is Koan's own: Back closes it like any tab (owner-checked). Regenerate the pill with `python3 tools/widget-background.py` after a value change.
+    opens (QR link, Open, voice) is Koan's own: Back closes it like any tab (owner-checked).
+    Regenerate the pill with `python3 tools/widget-background.py` after a value change.
+  - **2026-12-03:** detekt and lint clean with no baseline additions (`ErrorPages` split into
+    `ErrorTabs` + `ErrorWatch`, no behaviour change); `dev` merged in (system autofill, #17, zy6p,
+    credited in CHANGELOG and README); Koan's own fields never reach Android's autofill while
+    Private shows (`NoPersonalizedLearning` + `Modifier.noAutofill`, `ui/privacy/PrivateUnlock.kt`).
   - **Phone tests now go to the real Koan (dev build), not Koan Test** (owner, 2026-11-27).
-  - **Left before beta.2:** item 11 player checks (VPN on), item 12 player tracks on the phone,
-    the dock dead-zone feel (item 7), Arc recordings + R8 frame measurements, the latest build on
-    the POCO and Lock private tabs back on there. Then merge into `dev` and the release checklist.
+  - **Left before beta.2** (owner's list, 2026-12-03): the downloads player test (`test5.mkv` with
+    a side `.srt`), error pages' Timeout and HTTPS-only in Private, Arc pull frame measurements on
+    R8, Lock private tabs back on on the POCO, the widget and README screenshots. Then merge into
+    `dev` and the release checklist. Items 7 (dock dead zone, 28 dp) and 11 (player checks) are
+    done (owner, 2026-12-03).
   - **If a page goes all grey again** (2026-11-26 incident, cause unknown): ask the owner for the
     time, whether Koan had just been updated or reopened, the tab in front; read `KoanPull` and
     Gecko errors in logcat before restarting Koan.

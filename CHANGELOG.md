@@ -7,6 +7,9 @@
 - **Passkeys:** a website's button to create or use a passkey now opens Android's credential
   flow (Android 14 and up). Your password manager may still refuse Koan until it adds Koan to its
   list of trusted browsers. Thanks zy6p, #16.
+- **Android's autofill service** (Google Password Manager, Bitwarden…, chosen in Android's
+  settings) can fill forms in normal tabs, next to Koan's own logins. Never in private tabs, and
+  saving stays Koan's: only Koan's card asks. Thanks zy6p, #17.
 - **Captions in Koan's video player:** ⋯ › Captions lists a web video's subtitles and captions;
   Koan draws them above its controls. The language you pick comes back on the next video.
 - **Quality** for a web video that plays a plain file and offers others (⋯ › Quality), and
@@ -53,6 +56,8 @@
 
 ### Fixed
 
+- **Private:** Koan's own fields (the address field, Find in page, prompts) are no longer shown
+  to Android's autofill service or its suggestions while Private shows.
 - Typing fast in the search field no longer loses letters.
 - Private mode: after Android closed Koan in the background, it came back on the first space
   instead of the last one.
