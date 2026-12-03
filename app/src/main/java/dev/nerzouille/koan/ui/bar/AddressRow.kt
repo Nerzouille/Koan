@@ -1,5 +1,7 @@
 package dev.nerzouille.koan.ui.bar
 
+import dev.nerzouille.koan.ui.privacy.LocalPrivateInput
+import dev.nerzouille.koan.ui.privacy.noAutofill
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -866,6 +868,7 @@ private fun AddressInput(
                     }
                 },
                 modifier = textStart
+                    .noAutofill(LocalPrivateInput.current)
                     .fillMaxWidth()
                     .focusRequester(focusRequester)
                     .backBeforeKeyboard(onCancel)
@@ -1007,6 +1010,7 @@ private fun FindBar(find: FindUi, modifier: Modifier = Modifier) {
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
                     keyboardActions = KeyboardActions(onSearch = { find.onNext(true) }),
                     modifier = Modifier
+                        .noAutofill(LocalPrivateInput.current)
                         .fillMaxWidth()
                         .focusRequester(focusRequester)
                         .onFocusChanged { focused = it.isFocused }

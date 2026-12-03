@@ -1,5 +1,7 @@
 package dev.nerzouille.koan.ui.kit
 
+import dev.nerzouille.koan.ui.privacy.LocalPrivateInput
+import dev.nerzouille.koan.ui.privacy.noAutofill
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -109,7 +111,7 @@ fun KoanField(
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
             visualTransformation = visualTransformation,
-            modifier = inputModifier.fillMaxWidth(),
+            modifier = inputModifier.noAutofill(LocalPrivateInput.current).fillMaxWidth(),
         )
     }
 }
