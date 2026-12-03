@@ -44,6 +44,10 @@ On Android 14 and up, GeckoView can send a website's passkey request and origin 
 credential system for the selected password manager. The password manager handles verification
 and passkey storage.
 
+If an autofill service is chosen in Android's settings (for example Google Password Manager), Android
+shows it the forms of pages in normal tabs and their site, so it can fill them. Pages in private
+tabs are never shown to it.
+
 While a page plays audio or video, its title and icon show in Android's media notification,
 including on the lock screen. Links like `tel:` or `mailto:` are handed to the app you choose,
 only when you tap them.
