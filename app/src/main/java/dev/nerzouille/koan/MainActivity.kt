@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import dev.nerzouille.koan.data.ThemeMode
+import dev.nerzouille.koan.widget.WidgetRoute
 import dev.nerzouille.koan.favicon.IconStore
 import dev.nerzouille.koan.thumbs.BakedBlur
 import dev.nerzouille.koan.thumbs.ThumbnailStore
@@ -227,6 +228,12 @@ class MainActivity : FragmentActivity() {
      * new tab in the current space (KoanRoot).
      */
     private fun handleIntent(intent: Intent?) {
+        // The home-screen widget's bar: the start page, keyboard up (no tour sheet under it).
+        if (WidgetRoute.actionFor(intent?.action) == WidgetRoute.Action.Search) {
+            openedFromLink = true
+            (application as KoanApp).components.widgetSearch.value = true
+            return
+        }
         val link = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString
         if (PairingFlow.isPairingLink(link)) {
             openedFromLink = true
@@ -270,6 +277,7 @@ class MainActivity : FragmentActivity() {
             Intent.ACTION_WEB_SEARCH -> intent.getStringExtra(SearchManager.QUERY)?.let { Incoming(it, Incoming.Kind.Shared) }
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let { Incoming(it, Incoming.Kind.Shared) }
             Intent.ACTION_PROCESS_TEXT -> intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.let { Incoming(it.toString(), Incoming.Kind.Selected) }
+            WidgetRoute.ACTION_QUERY -> intent.getStringExtra(WidgetRoute.EXTRA_QUERY)?.let { Incoming(it, Incoming.Kind.Search) }
             else -> null
         } ?: return
         if (incoming.text.isBlank()) return

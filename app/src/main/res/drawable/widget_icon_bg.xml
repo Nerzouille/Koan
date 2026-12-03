@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A widget icon pressed: a 40dp circle centred in its 48dp box. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/widget_icon_pressed"
+    android:radius="20dp" />

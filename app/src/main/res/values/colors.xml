@@ -3,4 +3,9 @@
     <color name="koan_base">#FFFFFF</color>
     <!-- Fill of the Zen space/folder icon drawables; the UI tints them anyway. -->
     <color name="zen_icon_fill">#FFFFFFFF</color>
+    <!-- Home-screen search widget (docs/DESIGN_SYSTEM.md "Search widget"); the pill is widget_pill.9.png. -->
+    <color name="widget_text">#6E6E73</color>
+    <color name="widget_icon">#6E6E73</color>
+    <color name="widget_pressed">#141C1C1E</color>
+    <color name="widget_icon_pressed">#1A1C1C1E</color>
 </resources>

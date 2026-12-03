@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -554,6 +555,31 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
     val startRequested by components.startPage.collectAsStateWithLifecycle()
     LaunchedEffect(startRequested, tabsStarted, spaces.isEmpty(), placeRestored) {
         if (!startRequested || !tabsStarted || spaces.isEmpty() || !placeRestored) return@LaunchedEffect
+        components.startPage.value = false
+        if (components.incoming.value != null || signingIn) return@LaunchedEffect
+        tabSwipe.cancel()
+        tabs.cancelBlank()
+        overlays.dismissAll()
+        overlays.menu.snapClosed()
+        overlays.settingsOpen = false
+        overlays.historyOpen = false
+        overlays.downloadsOpen = false
+        openStartPage(currentSpace)
+    }
+
+    // The home-screen widget's bar: the start page in the current normal space, keyboard up. Never
+    // in Private: it leaves it first, and comes back here once the normal spaces show.
+    val widgetRequested by components.widgetSearch.collectAsStateWithLifecycle()
+    LaunchedEffect(widgetRequested, tabsStarted, spaces.isEmpty(), placeRestored, privateOn) {
+        val ready = tabsStarted && spaces.isNotEmpty() && placeRestored
+        if (!widgetRequested || !ready) return@LaunchedEffect
+        if (privateOnState.value) {
+            leavePrivate()
+            return@LaunchedEffect
+        }
+        // The space index follows the normal place a frame later.
+        withFrameNanos { }
+        components.widgetSearch.value = false
         components.startPage.value = false
         if (components.incoming.value != null || signingIn) return@LaunchedEffect
         tabSwipe.cancel()

@@ -1,4 +1,8 @@
 <resources>
     <!-- Window background before the first frame: matches the Dark theme's base. -->
     <color name="koan_base">#121214</color>
+    <color name="widget_text">#9EFFFFFF</color>
+    <color name="widget_icon">#AEAEB2</color>
+    <color name="widget_pressed">#1AFFFFFF</color>
+    <color name="widget_icon_pressed">#24FFFFFF</color>
 </resources>

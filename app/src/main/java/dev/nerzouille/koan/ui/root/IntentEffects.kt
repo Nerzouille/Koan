@@ -52,6 +52,7 @@ internal fun IncomingLinks(
                 Incoming.Kind.Url -> incoming.text
                 Incoming.Kind.Shared -> resolveShared(incoming.text, searchEngine)
                 Incoming.Kind.Selected -> resolveInput(incoming.text, searchEngine)
+                Incoming.Kind.Search -> searchEngine.searchUrl(incoming.text.trim())
             }
             root.landing = openNewTab(url, true, false, Opener.App(incoming.referrer, url))
         }

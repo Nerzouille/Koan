@@ -216,6 +216,10 @@
         <intent>
             <action android:name="android.media.action.VIDEO_CAPTURE" />
         </intent>
+        <!-- The search widget's mic shows only when the phone has a speech recogniser. -->
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
     </queries>
 
     <application
@@ -267,6 +271,25 @@
         </activity>
         <!-- "Search in Koan" in the text selection menu of other apps (its label is the entry's):
              it hands the text to MainActivity in Koan's own task, SearchSelection.kt. -->
+        <!-- The home-screen search widget (widget/): a static pill, its mic and QR screen. -->
+        <receiver
+            android:name=".widget.SearchWidget"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/search_widget_info" />
+        </receiver>
+        <activity
+            android:name=".widget.WidgetActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.Koan.Widget" />
         <activity
             android:name=".SearchSelection"
             android:exported="true"

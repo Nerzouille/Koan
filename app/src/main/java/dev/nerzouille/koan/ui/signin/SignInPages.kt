@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Density
 import dev.nerzouille.koan.DeviceProfile
+import dev.nerzouille.koan.ui.scan.QrScanner
+import dev.nerzouille.koan.ui.scan.aimBrackets
 import dev.nerzouille.koan.ui.kit.animationsOff
 import dev.nerzouille.koan.ui.kit.frameClock
 import dev.nerzouille.koan.ui.tour.Sparkle
@@ -46,13 +48,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -276,32 +274,6 @@ internal fun FromComputer(
     }
 }
 
-/** Corner brackets showing where to aim, inset in the viewfinder. */
-private fun Modifier.aimBrackets(color: Color): Modifier = drawWithContent {
-    drawContent()
-    val inset = SignInTokens.BracketInset.toPx()
-    val len = SignInTokens.BracketLength.toPx()
-    val radius = SignInTokens.BracketRadius.toPx()
-    val stroke = Stroke(SignInTokens.BracketStroke.toPx(), cap = StrokeCap.Round)
-    val l = inset
-    val t = inset
-    val r = size.width - inset
-    val b = size.height - inset
-    // Each corner: one leg, a quarter circle, the other leg.
-    fun corner(x: Float, y: Float, dx: Float, dy: Float) {
-        val path = Path().apply {
-            moveTo(x, y + dy * len)
-            lineTo(x, y + dy * radius)
-            quadraticTo(x, y, x + dx * radius, y)
-            lineTo(x + dx * len, y)
-        }
-        drawPath(path, color, style = stroke)
-    }
-    corner(l, t, 1f, 1f)
-    corner(r, t, -1f, 1f)
-    corner(l, b, 1f, -1f)
-    corner(r, b, -1f, -1f)
-}
 
 @Composable
 private fun Step(number: Int, text: String) {

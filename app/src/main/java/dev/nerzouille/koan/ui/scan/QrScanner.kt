@@ -1,4 +1,4 @@
-package dev.nerzouille.koan.ui.signin
+package dev.nerzouille.koan.ui.scan
 
 import android.annotation.SuppressLint
 import android.content.Context

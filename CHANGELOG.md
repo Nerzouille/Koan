@@ -27,6 +27,11 @@
   page after about 4 seconds, even with a VPN app on. Security errors offer no "continue
   anyway".
 
+- **Search widget:** a home-screen widget (4 × 1, resizable from 2 to 5 cells wide). Tap it to
+  open Koan's start page with the keyboard up, the mic to search by voice, the QR icon to scan a
+  code: a web link opens in a new tab, anything else is shown first with Open and Copy. It always
+  opens in normal tabs, never in Private. Thanks GUARINOO, #5.
+
 ### Improved
 
 - The search field opens out of the address pill and closes back into it.

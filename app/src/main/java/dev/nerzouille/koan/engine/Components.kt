@@ -328,6 +328,9 @@ class Components(context: Context) {
     /** Koan came back after being unused a while: the UI shows the start page (then clears it). */
     val startPage = MutableStateFlow(false)
 
+    /** The home-screen widget's bar: the start page with its search field, out of Private (then cleared). */
+    val widgetSearch = MutableStateFlow(false)
+
     /** A normal launch found the tour or a "What's new" due: the UI shows it (then clears it). */
     val tour = MutableStateFlow<TourSheet?>(null)
 
@@ -400,6 +403,8 @@ data class Incoming(
         Shared,
         /** Text selected in another app ("Search in Koan"): opened if it is a url, else searched. */
         Selected,
+        /** Text from the home-screen widget that is searched as is, never opened as an address. */
+        Search,
     }
 }
 
