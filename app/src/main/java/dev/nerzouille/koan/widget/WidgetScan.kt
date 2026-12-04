@@ -48,7 +48,8 @@ import dev.nerzouille.koan.ui.kit.CardChoices
 import dev.nerzouille.koan.ui.kit.KoanIconButton
 import dev.nerzouille.koan.ui.kit.SecondaryButton
 import dev.nerzouille.koan.ui.scan.QrScanner
-import dev.nerzouille.koan.ui.scan.aimBrackets
+import dev.nerzouille.koan.ui.scan.ScanLook
+import dev.nerzouille.koan.ui.scan.ScanText
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SignInTokens
 
@@ -63,23 +64,11 @@ internal fun WidgetScanScreen(onLink: (String) -> Unit, onOpen: (String) -> Unit
     var noCamera by remember { mutableStateOf(false) }
     BackHandler { if (found != null) found = null else onClose() }
     val live = camera.granted && !noCamera
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = SignInTokens.PagePadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(Modifier.fillMaxWidth().height(WidgetScanTokens.TopBar), contentAlignment = Alignment.CenterStart) {
-                KoanIconButton(
-                    KoanIcons.Close, onClose, touch = WidgetScanTokens.CloseTouch, glyph = WidgetScanTokens.CloseGlyph,
-                    tint = Color.White, contentDescription = "Close",
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            Viewfinder(live) {
-                when {
-                    noCamera -> Text("No camera available", color = KoanTheme.colors.TextSecondary, fontSize = WidgetScanTokens.Text)
-                    !camera.granted -> SecondaryButton("Allow the camera", onClick = camera.ask, surface = KoanTheme.colors.Base)
-                    found == null -> QrScanner(
+    Box(Modifier.fillMaxSize()) {
+        ScanLook(
+            preview = { fill ->
+                if (live && found == null) {
+                    QrScanner(
                         accept = { it.isNotBlank() },
                         onCode = { code ->
                             when (val r = WidgetRoute.scanResult(code)) {
@@ -88,36 +77,28 @@ internal fun WidgetScanScreen(onLink: (String) -> Unit, onOpen: (String) -> Unit
                             }
                         },
                         onError = { noCamera = true },
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = fill,
                     )
+                } else if (!live) {
+                    // No camera to show: the frame's place says why.
+                    Box(fill, contentAlignment = Alignment.Center) {
+                        if (noCamera) {
+                            ScanText("No camera available", alpha = WidgetScanTokens.HINT_ALPHA)
+                        } else {
+                            SecondaryButton("Allow the camera", onClick = camera.ask, surface = KoanTheme.colors.Base)
+                        }
+                    }
                 }
-            }
-            Spacer(Modifier.height(SignInTokens.StepsGap))
-            Text(
-                if (camera.granted) "Point the camera at a QR code" else "Koan needs the camera to scan a QR code",
-                color = Color.White.copy(alpha = WidgetScanTokens.HINT_ALPHA),
-                fontSize = WidgetScanTokens.Text,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.weight(1f))
-        }
+            },
+            onClose = onClose,
+            hint = {
+                ScanText(
+                    if (camera.granted) "Point the camera at a QR code" else "Koan needs the camera to scan a QR code",
+                    alpha = WidgetScanTokens.HINT_ALPHA,
+                )
+            },
+        )
         found?.let { text -> FoundCard(text, onOpen = { onOpen(text) }, onCopy = { onCopy(text) }, Modifier.align(Alignment.BottomCenter)) }
-    }
-}
-
-/** The square viewfinder with its aim brackets ([live]: the camera shows in it). */
-@Composable
-private fun Viewfinder(live: Boolean, content: @Composable () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxWidth(SignInTokens.VIEWFINDER_WIDTH)
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(SignInTokens.ScanRadius))
-            .background(if (live) Color.Black else KoanTheme.colors.Card),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-        Box(Modifier.fillMaxSize().aimBrackets(if (live) Color.White else KoanTheme.colors.TextSecondary))
     }
 }
 
@@ -183,11 +164,8 @@ private fun FoundCard(text: String, onOpen: () -> Unit, onCopy: () -> Unit, modi
     }
 }
 
-/** The widget's scan screen (the viewfinder itself uses SignInTokens, like the sign-in's). */
+/** The widget's scan screen (the scanner's look itself: ScanLook). */
 private object WidgetScanTokens {
-    val TopBar = 56.dp
-    val CloseTouch = 48.dp
-    val CloseGlyph = 24.dp
     val Text = 15.sp
     val Title = 17.sp
     const val HINT_ALPHA = 0.8f

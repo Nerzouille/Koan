@@ -212,8 +212,9 @@ fun SignInScreen(
     val accent = KoanTheme.colors.TextSecondary
     // Mozilla's pages follow Koan's theme, not the system's.
     val dark = KoanTheme.colors.isDark
+    Box(modifier.fillMaxSize()) {
     Column(
-        modifier
+        Modifier
             .fillMaxSize()
             .background(KoanTheme.colors.Base)
             .topSafePadding(),
@@ -305,14 +306,9 @@ fun SignInScreen(
                         onRelease = release,
                     )
                 }
-                SignInMode.Computer -> FromComputer(
-                    camera = camera,
+                // With the camera on, the scanner covers the whole screen (below).
+                SignInMode.Computer -> if (!camera) FromComputer(
                     enabled = !finishing,
-                    onCode = { pair(it) },
-                    onCameraError = {
-                        camera = false
-                        notice = "Couldn't use the camera. You can paste the link instead."
-                    },
                     onAllowCamera = ::allowCamera,
                     onPaste = ::paste,
                     onPassword = ::withPassword,
@@ -369,6 +365,28 @@ fun SignInScreen(
                 }
             }
         }
+    }
+    // From a computer with the camera on: the scanner edge to edge, over the header too.
+    val webViewOk = remember { oldWebView() == null }
+    if (mode == SignInMode.Computer && camera && webViewOk) {
+        ComputerScan(
+            enabled = !finishing,
+            notices = listOfNotNull(
+                replacing?.takeIf { !finishing }?.let {
+                    "Koan is signed in as $it. Signing in with another Mozilla account replaces it on this phone."
+                },
+                notice,
+            ),
+            onCode = { pair(it) },
+            onCameraError = {
+                camera = false
+                notice = "Couldn't use the camera. You can paste the link instead."
+            },
+            onPaste = ::paste,
+            onPassword = ::withPassword,
+            onClose = onClose,
+        )
+    }
     }
 }
 

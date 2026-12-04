@@ -211,15 +211,13 @@ private fun ChoiceCard(icon: ImageVector, title: String, subtitle: String, recom
 }
 
 /**
- * Sign-in from a computer, all on one screen: the square viewfinder (or "Allow the camera" in its
- * place), three steps, then "Paste the link instead" and the switch to email and password.
+ * Sign-in from a computer while the camera isn't allowed: "Allow the camera" in the viewfinder's
+ * place, three steps, then "Paste the link instead" and the switch to email and password. Once
+ * allowed: [ComputerScan], full screen.
  */
 @Composable
 internal fun FromComputer(
-    camera: Boolean,
     enabled: Boolean,
-    onCode: (String) -> Unit,
-    onCameraError: () -> Unit,
     onAllowCamera: () -> Unit,
     onPaste: () -> Unit,
     onPassword: () -> Unit,
@@ -237,24 +235,15 @@ internal fun FromComputer(
                 .fillMaxWidth(SignInTokens.VIEWFINDER_WIDTH)
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(SignInTokens.ScanRadius))
-                .background(if (camera) Color.Black else KoanTheme.colors.Card),
+                .background(KoanTheme.colors.Card),
             contentAlignment = Alignment.Center,
         ) {
-            if (camera) {
-                QrScanner(
-                    accept = PairingFlow::isPairingLink,
-                    onCode = { if (enabled && PairingFlow.isPairingLink(it)) onCode(it) },
-                    onError = onCameraError,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(KoanIcons.Camera, null, tint = KoanTheme.colors.TextSecondary, modifier = Modifier.size(SignInTokens.ChoiceGlyph))
-                    Spacer(Modifier.height(SignInTokens.HeroLineGap))
-                    SecondaryButton("Allow the camera", onClick = { if (enabled) onAllowCamera() }, surface = KoanTheme.colors.Base)
-                }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(KoanIcons.Camera, null, tint = KoanTheme.colors.TextSecondary, modifier = Modifier.size(SignInTokens.ChoiceGlyph))
+                Spacer(Modifier.height(SignInTokens.HeroLineGap))
+                SecondaryButton("Allow the camera", onClick = { if (enabled) onAllowCamera() }, surface = KoanTheme.colors.Base)
             }
-            Box(Modifier.fillMaxSize().aimBrackets(if (camera) Color.White else KoanTheme.colors.TextSecondary))
+            Box(Modifier.fillMaxSize().aimBrackets(KoanTheme.colors.TextSecondary))
         }
         Spacer(Modifier.height(SignInTokens.StepsGap))
         Column(Modifier.fillMaxWidth(SignInTokens.VIEWFINDER_WIDTH), verticalArrangement = Arrangement.spacedBy(SignInTokens.StepGap)) {
