@@ -171,7 +171,7 @@ fun KoanBar(
                         // The search tray, never in the overview.
                         val t = (tray() * (1f - row)).coerceIn(0f, 1f)
                         // The tray's top corners go square as the "@" picker merges onto it.
-                        val merged = if (picker != null && t > 0f && picker.heightPx > 0f && picker.appear() > 0f) picker.merge() else 0f
+                        val merged = if (picker != null && t > 0f && picker.drawn()) picker.joined() else 0f
                         // Square under a page, rounded in the overview, a little more as the drawer.
                         val r = BarTokens.DockRadius.toPx() * row * (1f - d) + DrawerTokens.TopRadius.toPx() * d +
                             FieldLayout.TrayRadius.toPx() * t * (1f - merged)

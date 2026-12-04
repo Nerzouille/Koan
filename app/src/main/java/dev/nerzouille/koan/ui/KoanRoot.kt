@@ -1017,8 +1017,18 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
         val tray = dev.nerzouille.koan.ui.kit.rememberPresence(searchOpen && newSheet, Motion.SearchScrim)
         // "@" typed (or the field's chip tapped): the tray grows into the engine picker.
         val latestShortcuts by rememberUpdatedState(shortcuts)
-        val picking by remember { derivedStateOf { dev.nerzouille.koan.ui.search.pickerTyped(searchField, latestShortcuts) != null } }
-        val pickMorph = dev.nerzouille.koan.ui.search.rememberPickerMorph(searchOpen && newSheet && picking)
+        // 0 the cards, 1 the picker on the tray, 2 an engine chosen (the picker became its top hit).
+        val pickTarget by remember {
+            derivedStateOf {
+                when {
+                    dev.nerzouille.koan.ui.search.pickerTyped(searchField, latestShortcuts) != null -> 1
+                    // The picker becomes the engine's "Search …" prompt only with nothing typed after it.
+                    dev.nerzouille.koan.search.parseQuery(searchField.typed, latestShortcuts).let { it.shortcut != null && it.rest.isEmpty() } -> 2
+                    else -> 0
+                }
+            }
+        }
+        val pickMorph = dev.nerzouille.koan.ui.search.rememberPickerMorph(if (searchOpen && newSheet) pickTarget else 0)
         // "Open link you copied": checked each time the field opens, gone once something is typed.
         val copied = rememberCopiedLink(editing, currentPage.url.takeIf { !startPage })?.takeIf { !searchField.edited }
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
@@ -1073,7 +1083,7 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
             // The page behind, blurred (not the start page: nothing of Gecko's shows there).
             grab = if (startPage) null else activeTabId?.let { id -> { tabs.grabScreen(id, SearchCardTokens.GRAB_TIMEOUT_MS) } },
             toTop = hideStatus,
-            pick = { pickMorph.cardsOut() },
+            pick = { 1f - pickMorph.cardsAlpha() },
             actions = searchActions,
         )
         // Fullscreen: the page alone.

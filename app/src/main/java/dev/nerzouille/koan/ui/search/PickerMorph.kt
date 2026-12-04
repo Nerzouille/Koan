@@ -3,16 +3,19 @@ package dev.nerzouille.koan.ui.search
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
@@ -24,9 +27,21 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -34,72 +49,141 @@ import dev.nerzouille.koan.search.QueryKind
 import dev.nerzouille.koan.search.Scope
 import dev.nerzouille.koan.search.SearchEngine
 import dev.nerzouille.koan.search.Shortcut
+import dev.nerzouille.koan.search.TopHit
 import dev.nerzouille.koan.search.parseQuery
 import dev.nerzouille.koan.search.queryKind
 import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
+import dev.nerzouille.koan.ui.overview.Favicon
+import dev.nerzouille.koan.ui.theme.KoanTheme
+import dev.nerzouille.koan.ui.theme.SearchCardTokens
+import dev.nerzouille.koan.ui.theme.SearchTokens
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * New sheet, "@": the engine picker joins the field's tray. One timeline, [progress] 0 … 1
- * ([PICK_MS] for the whole way, played backwards to undo):
- * 1. the cards shown fade out ([cardsOut]), all gone before the picker shows;
- * 2. the picker comes in as a card of its own, all corners round, [FieldLayout.Gap] above the
- *    tray: it fades in and settles down from [SLIDE] higher ([appear]);
- * 3. it merges with the tray ([merge]): the gap closes, the corners where they meet go square,
- *    one surface with one edge and one shadow.
- * The dock draws both surfaces (drawSearchTray), [SearchPicker] the content. Read in draw and
- * layers only.
+ * New sheet, "@": the engine picker and the field's tray, one element in motion. [pos]:
+ * - 0 → 1 ("@" typed): the cards fade out, the picker comes in as a card of its own as they are
+ *   almost gone, and settles onto the tray in one travel, the gap and the corners where they meet
+ *   closing as it lands: one surface;
+ * - 1 → 2 (an engine picked): it lifts off the tray and becomes the "Search …" top-hit card:
+ *   narrower, its height down to the top hit's, its corners the cards', the engine's tile moving
+ *   into the top hit's icon, the rest cross-fading into its title. At 2 the stack's own card takes
+ *   over (drawn the same).
+ * Played backwards to undo. One time curve over the whole way (fast start, settling), every shape
+ * a plain function of [pos]: no stop on the way, no slow start back. The dock draws the surfaces
+ * (drawSearchTray), [SearchPicker] the content. Positions are px from the tray's resting top
+ * edge, up negative. Read in draw, layers and placement only.
  */
 @Stable
-class PickerMorph internal constructor(private val anim: Animatable<Float, AnimationVector1D>) {
-    val progress: Float get() = anim.value
+class PickerMorph internal constructor(
+    private val anim: Animatable<Float, AnimationVector1D>,
+    internal val height: Animatable<Float, AnimationVector1D>,
+) {
+    val pos: Float get() = anim.value
 
-    /** The picker's content height (px), measured: its top gap, the engines and the scopes. */
-    var heightPx by mutableFloatStateOf(0f)
-        internal set
+    /** The picker's height as shown (px): follows its measured height, animated as it filters. */
+    val heightPx: Float get() = height.value
+    internal var measuredPx by mutableFloatStateOf(0f)
+
     internal var gapPx = 0f
     internal var slidePx = 0f
+    internal var sidePx = 0f
+    internal var trayRadiusPx = 0f
+    internal var cardRadiusPx = 0f
+    internal var topRowPx = 0f
+    internal var aboveFieldPx = 0f
 
-    /** 0 … 1: the cards fade out (linear, quick). */
-    fun cardsOut(): Float = phase(0f, CARDS_END)
+    /** The picker's surface is drawn (between the cards and the stack's own top hit). */
+    fun drawn(): Boolean = pos > 0f && pos < 2f && heightPx > 0f
 
-    /** 0 … 1: the picker card fades in and settles. */
-    fun appear(): Float = FastOutSlowInEasing.transform(phase(CARDS_END, APPEAR_END))
+    /** The stack's cards: fading out as the picker comes, hidden while it becomes the top hit. */
+    fun cardsAlpha(): Float = when {
+        pos >= 2f -> 1f
+        pos > 1f -> 0f
+        else -> 1f - span(pos, 0f, CARDS_END)
+    }
 
-    /** 0 … 1: the picker card and the tray become one surface. */
-    fun merge(): Float = FastOutSlowInEasing.transform(phase(APPEAR_END, 1f))
+    /** The picker card's surface and its content come in. */
+    fun surfaceAlpha(): Float = if (pos > 1f) 1f else span(pos, APPEAR_START, APPEAR_END)
 
-    /**
-     * Where the content sits (px) from its place on the merged surface (its bottom on the tray's
-     * resting top edge): as a card, a gap above the tray plus the card's own bottom gap.
-     */
-    fun contentOffset(): Float = -2f * gapPx * (1f - merge()) - slidePx * (1f - appear())
+    /** The picker's own content: in with the surface, out as it becomes the top hit. */
+    fun pickerAlpha(): Float = if (pos > 1f) 1f - span(b(), 0f, PICKER_OUT) else surfaceAlpha()
 
-    /** The picker card's bottom edge (px) from the tray's resting top edge. */
-    fun cardBottomOffset(): Float = -gapPx * (1f - merge()) - slidePx * (1f - appear())
+    /** The top hit's title and subtitle, cross-fading in. */
+    fun hitAlpha(): Float = span(b(), HIT_IN, 1f)
 
-    private fun phase(from: Float, to: Float) = ((progress - from) / (to - from)).coerceIn(0f, 1f)
+    /** The engine's tile on its way to the top hit's icon: 0 … 1 (there before the title is in). */
+    fun share(): Float = FastOutSlowInEasing.transform(span(b(), 0f, SHARE_END))
+
+    /** 1 while card and tray are one (corners square where they meet), 0 apart. */
+    fun joined(): Float = if (pos <= 1f) span(travel(), JOIN_START, LAND) else 1f - span(b(), SPLIT_START, SPLIT_END)
+
+    /** The two edges where card and tray meet: gone while they are one. */
+    fun jointEdges(): Float = if (pos <= 1f) 1f - span(travel(), JOIN_START, EDGE_END) else span(b(), SPLIT_START, SPLIT_END)
+
+    fun cardBottom(): Float = if (pos <= 1f) -(gapPx + slidePx) * (1f - landing()) else -aboveFieldPx * b()
+
+    fun cardTop(): Float = if (pos <= 1f) {
+        cardBottom() - heightPx - gapPx * (1f - landing())
+    } else {
+        cardBottom() - (heightPx + (topRowPx - heightPx) * b())
+    }
+
+    fun cardInset(): Float = if (pos <= 1f) 0f else sidePx * b()
+
+    fun cardTopRadius(): Float = if (pos <= 1f) trayRadiusPx else trayRadiusPx + (cardRadiusPx - trayRadiusPx) * b()
+
+    fun cardBottomRadius(): Float = if (pos <= 1f) trayRadiusPx * (1f - joined()) else cardRadiusPx * (1f - joined())
+
+    /** The card's shadow: cast upward on the tray, downward as the top hit (−1 … 1). */
+    fun shadowDir(): Float = if (pos <= 1f) -1f else -1f + 2f * b()
+
+    private fun b() = (pos - 1f).coerceIn(0f, 1f)
+    private fun travel() = span(pos.coerceIn(0f, 1f), APPEAR_START, 1f)
+
+    /** The card's way down: it lands on the tray at LAND (still moving, not creeping the last pixels). */
+    private fun landing() = span(travel(), 0f, LAND)
+    private fun span(x: Float, from: Float, to: Float) = ((x - from) / (to - from)).coerceIn(0f, 1f)
 }
 
-/** Plays the timeline towards [picking]; the final state at once if animations are off. */
+/**
+ * Plays towards [target] (0 the cards, 1 the picker, 2 an engine chosen); the final state at once
+ * if animations are off. Straight from the cards to an engine, or from an engine back to the
+ * cards, there is nothing to morph: the stack's own animations show it.
+ */
 @Composable
-fun rememberPickerMorph(picking: Boolean): PickerMorph {
+fun rememberPickerMorph(target: Int): PickerMorph {
     val anim = remember { Animatable(0f) }
+    val height = remember { Animatable(0f) }
     val still = rememberAnimationsOff()
-    val morph = remember(anim) { PickerMorph(anim) }
+    val morph = remember(anim) { PickerMorph(anim, height) }
     with(LocalDensity.current) {
         morph.gapPx = FieldLayout.Gap.toPx()
         morph.slidePx = SLIDE.toPx()
+        morph.sidePx = SearchCardTokens.Side.toPx()
+        morph.trayRadiusPx = FieldLayout.TrayRadius.toPx()
+        morph.cardRadiusPx = SearchCardTokens.Radius.toPx()
+        morph.topRowPx = SearchCardTokens.TopRow.toPx()
+        morph.aboveFieldPx = SearchCardTokens.AboveField.toPx()
     }
-    LaunchedEffect(picking) {
-        val to = if (picking) 1f else 0f
-        if (still) {
-            anim.snapTo(to)
-        } else {
-            // From wherever it is (a reversal mid-way): the time left for the distance left.
-            val ms = (PICK_MS * abs(to - anim.value)).roundToInt()
-            if (ms > 0) anim.animateTo(to, tween(ms, easing = LinearEasing)) else anim.snapTo(to)
+    LaunchedEffect(target) {
+        val to = target.toFloat()
+        val now = anim.value
+        when {
+            still -> anim.snapTo(to)
+            target == 2 && now < 0.5f -> anim.snapTo(to)
+            target == 0 && now > 1f -> anim.snapTo(to)
+            else -> {
+                val ms = (PICK_MS * abs(to - now)).roundToInt()
+                if (ms > 0) anim.animateTo(to, tween(ms, easing = LinearOutSlowInEasing)) else anim.snapTo(to)
+            }
+        }
+    }
+    // The height follows what the picker measures: at once while it isn't shown, else animated.
+    LaunchedEffect(morph) {
+        snapshotFlow { morph.measuredPx }.collectLatest { m ->
+            if (still || morph.pos <= 0f || height.value <= 0f) height.snapTo(m) else height.animateTo(m, tween(HEIGHT_MS, easing = FastOutSlowInEasing))
         }
     }
     return morph
@@ -118,44 +202,167 @@ fun pickerTyped(field: SearchField, shortcuts: List<Shortcut>): String? {
     return typed.takeIf { pickable }
 }
 
+/** Where the picker's tiles are, for the chosen engine's tile to move from (no state: read in draw). */
+internal class PickerSlots {
+    var root: LayoutCoordinates? = null
+    val tiles = HashMap<String, LayoutCoordinates>()
+
+    /** [key]'s tile in the picker's own coordinates. */
+    fun tile(key: String): Rect? {
+        val r = root?.takeIf { it.isAttached } ?: return null
+        val t = tiles[key]?.takeIf { it.isAttached } ?: return null
+        return r.localBoundingBoxOf(t, clipBounds = false)
+    }
+}
+
 /**
- * The picker's content (engines, scopes) above the bar, on the surface the dock draws for it:
- * placed where it ends on the merged surface (its bottom on the tray's resting top edge), moved
- * from there while it is a card ([PickerMorph.contentOffset]). While it leaves it keeps what it
- * last showed.
+ * The picker's content above the bar, on the surface the dock draws for it, and (on its way to
+ * the top hit) the top hit's title and the engine's tile moving into its icon; all clipped to the
+ * card. Built as soon as the sheet opens (off screen until it shows), so "@" only moves things.
  */
 @Composable
 fun SearchPicker(open: Boolean, morph: PickerMorph, field: SearchField, engine: SearchEngine, shortcuts: List<Shortcut>, actions: SearchActions) {
+    if (!open) return
     val latestShortcuts by rememberUpdatedState(shortcuts)
-    val latestOpen by rememberUpdatedState(open)
-    val typed by remember { derivedStateOf { if (latestOpen) pickerTyped(field, latestShortcuts) else null } }
-    val shown by remember { derivedStateOf { typed != null || morph.progress > 0f } }
+    val typed by remember { derivedStateOf { pickerTyped(field, latestShortcuts) } }
     val last = remember { arrayOf("") }
     typed?.let { last[0] = it }
-    if (!shown) return
+    // The engine the picker becomes (kept while it goes back to the picker).
+    val chosenNow by remember { derivedStateOf { parseQuery(field.typed, latestShortcuts).shortcut ?: field.tokenShortcut } }
+    val chosenHeld = remember { arrayOfNulls<Shortcut>(1) }
+    chosenNow?.let { chosenHeld[0] = it }
+    val visible by remember { derivedStateOf { morph.drawn() } }
+    val sharing by remember { derivedStateOf { morph.pos > 1f && morph.pos < 2f } }
+    val chosen = chosenHeld[0]
+    val slots = remember { PickerSlots() }
+    val density = LocalDensity.current
     Box(Modifier.fillMaxSize()) {
-        Picker(
-            last[0], engine, shortcuts, actions,
+        Box(
             Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom))
                 .padding(bottom = FieldLayout.TrayTop)
-                .onSizeChanged { morph.heightPx = it.height.toFloat() }
-                .graphicsLayer {
-                    alpha = morph.appear()
-                    translationY = morph.contentOffset()
+                .fillMaxWidth()
+                // Off screen while it doesn't show: laid out (measured, its icons loaded), never touched.
+                .layout { measurable, constraints ->
+                    val p = measurable.measure(constraints)
+                    layout(p.width, p.height) { p.place(0, if (visible) 0 else OFFSCREEN_PX) }
+                }
+                // The card's bounds; the container's bottom is the tray's resting top edge.
+                .drawWithContent {
+                    val inset = morph.cardInset()
+                    clipRect(inset, size.height + morph.cardTop(), size.width - inset, size.height + morph.cardBottom()) {
+                        this@drawWithContent.drawContent()
+                    }
                 },
-            surface = false,
+        ) {
+            // The chosen engine's tile moving under the picker: the tile's own lines ("YouTube",
+            // "@yt") stay laid out in place and fade with the rest, never covered, never popping in.
+            if (sharing && chosen != null) SharedTile(morph, slots, chosen, density)
+            Picker(
+                last[0], engine, shortcuts, actions,
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .onSizeChanged { morph.measuredPx = it.height.toFloat() }
+                    .graphicsLayer {
+                        alpha = morph.pickerAlpha()
+                        // Its top on the card's top.
+                        translationY = size.height + morph.cardTop()
+                    }
+                    .onPlaced { slots.root = it },
+                surface = false,
+                hidden = if (sharing) chosen?.key else null,
+                slots = slots,
+            )
+            if (sharing && chosen != null) {
+                val hit = remember(chosen) { TopHit(TopHit.Kind.Prompt, "Search ${chosen.label}", "Type to search ${chosen.label}", "", chosen.home) }
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(start = SearchCardTokens.Side, end = SearchCardTokens.Side, bottom = SearchCardTokens.AboveField)
+                        .fillMaxWidth()
+                        .height(SearchCardTokens.TopRow)
+                        .graphicsLayer { alpha = morph.hitAlpha() },
+                ) { TopHitRow(hit, actions, hideIcon = true) }
+            }
+        }
+    }
+}
+
+/**
+ * The chosen engine's tile on its way into the top hit's icon: its background (drawn) from the
+ * tile's bounds to the icon's, its favicon moved and scaled (layer). Laid out where the icon ends.
+ */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.SharedTile(morph: PickerMorph, slots: PickerSlots, chosen: Shortcut, density: androidx.compose.ui.unit.Density) {
+    val palette = KoanTheme.colors
+    val t = SearchCardTokens
+    // The icon's place in the container, from its bottom-left (the tray's resting top edge).
+    val (iconLeft, iconFromRest) = with(density) {
+        (t.Side + t.Padding).toPx() to (t.AboveField + (t.TopRow + t.TopIcon) / 2).toPx()
+    }
+    val (tileRadius, iconRadius, fromFav, toFav, rowPad) = with(density) {
+        listOf(SearchTokens.GroupRadius.toPx(), TOP_ICON_RADIUS.toPx(), SearchTokens.Favicon.toPx(), TOP_GLYPH.toPx(), SearchTokens.RowPadding.toPx())
+    }
+    // The tile in this box's coordinates: picker coordinates moved by the picker's place (its top on
+    // the card's top) and this box's (the icon's).
+    fun start(): Rect? = slots.tile(chosen.key)?.translate(Offset(-iconLeft, morph.cardTop() + iconFromRest))
+    Box(
+        Modifier
+            .align(Alignment.BottomStart)
+            .padding(start = t.Side + t.Padding, bottom = t.AboveField + (t.TopRow - t.TopIcon) / 2)
+            .size(t.TopIcon)
+            .drawBehind {
+                val s = morph.share()
+                val from = start() ?: return@drawBehind
+                val r = lerp(from, Rect(Offset.Zero, size), s)
+                drawRoundRect(palette.GroupedRow, r.topLeft, Size(r.width, r.height), CornerRadius(tileRadius + (iconRadius - tileRadius) * s))
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Favicon(
+            chosen.home, TOP_GLYPH,
+            modifier = Modifier.graphicsLayer {
+                val s = morph.share()
+                val from = start()
+                if (from != null) {
+                    // Its centre from the tile's favicon (RowPadding in, centred) to the icon's.
+                    val fromCenter = Offset(from.left + rowPad + fromFav / 2f, from.center.y)
+                    val toCenter = Offset(size.width / 2f, size.height / 2f)
+                    translationX = (fromCenter.x - toCenter.x) * (1f - s)
+                    translationY = (fromCenter.y - toCenter.y) * (1f - s)
+                    val scale = fromFav / toFav + (1f - fromFav / toFav) * s
+                    scaleX = scale
+                    scaleY = scale
+                }
+            },
         )
     }
 }
 
-/** The whole timeline (owner: 300–400 ms, no cut). */
+/** The whole way between two states (owner: 300–400 ms, no cut). */
 private const val PICK_MS = 360
+private const val HEIGHT_MS = 220
 
-/** Its phases: the cards are gone by [CARDS_END], the picker card in by [APPEAR_END], then the merge. */
-private const val CARDS_END = 0.25f
-private const val APPEAR_END = 0.6f
+// 0 → 1: the cards are gone by CARDS_END; the picker comes in from APPEAR_START (the cards nearly
+// gone) to APPEAR_END and travels down from APPEAR_START to 1, joining the tray from JOIN_START
+// (its two edges there gone by EDGE_END).
+private const val CARDS_END = 0.3f
+private const val APPEAR_START = 0.22f
+private const val APPEAR_END = 0.5f
+private const val JOIN_START = 0.55f
+private const val EDGE_END = 0.8f
+private const val LAND = 0.95f
 
-/** How far above its place the picker card starts as it fades in. */
+// 1 → 2: it parts from the tray (SPLIT_START … SPLIT_END), its content gone by PICKER_OUT, the top
+// hit's title in from HIT_IN.
+private const val SPLIT_START = 0.02f
+private const val SPLIT_END = 0.35f
+private const val PICKER_OUT = 0.5f
+private const val HIT_IN = 0.35f
+private const val SHARE_END = 0.6f
+
+/** How far above its place the picker card starts as it comes in. */
 private val SLIDE = 16.dp
+
+private const val OFFSCREEN_PX = 100_000

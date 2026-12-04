@@ -5,12 +5,14 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import dev.nerzouille.koan.ui.search.FieldLayout
 import dev.nerzouille.koan.ui.search.PickerMorph
 import dev.nerzouille.koan.ui.theme.SearchCardColors
 import dev.nerzouille.koan.ui.theme.SearchCardTokens
@@ -18,16 +20,19 @@ import dev.nerzouille.koan.ui.theme.SearchCardTokens
 /** What the search tray draws with, made once (drawWithCache). */
 internal class TrayPaths {
     val card = Path()
+    val joined = Path()
     val edge = Path()
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
 }
 
 /**
- * The dock as the search tray ([t] 0 … 1, [tray] its path, top corners [r]) and, while "@" is
- * typed, the engine picker's card above it ([picker]), merging into it. Shadows first (the top-hit
- * card's, cast upward), then the fills over them (no shadow lands on either surface), then the
- * edges: top and sides for the tray (not the bottom, on the keyboard), all round for the card; the
- * two edges where they meet fade out as they merge.
+ * The dock as the search tray ([t] 0 … 1, [tray] its path from [trayTop], top corners [r]) and the
+ * "@" picker's card ([picker]): coming in above it, joining it, parting from it and becoming the
+ * top hit (its geometry from [PickerMorph]). Shadows first (the tray's cast upward, the card's up
+ * on the tray and down as the top hit), then the fills over them (no shadow lands on either
+ * surface), then the edges: top and sides for the tray (not the bottom, on the keyboard), all round
+ * for the card, the two where they meet fading as they join. Once the gap between them is under a
+ * pixel they are one shape: one fill, one edge, no seam.
  */
 internal fun DrawScope.drawSearchTray(
     p: TrayPaths,
@@ -39,102 +44,140 @@ internal fun DrawScope.drawSearchTray(
     t: Float,
     picker: PickerMorph?,
 ) {
-    val appear = if (picker != null && picker.heightPx > 0f) picker.appear() * t else 0f
-    val merge = if (appear > 0f) picker!!.merge() else 0f
-    val radius = FieldLayout.TrayRadius.toPx()
-    var cardTop = 0f
-    var cardBottom = 0f
-    val rb = radius * (1f - merge)
-    if (appear > 0f) {
-        cardBottom = trayTop + picker!!.cardBottomOffset()
-        cardTop = trayTop + picker.contentOffset() - picker.heightPx
-        p.card.apply {
-            rewind()
-            addRoundRect(
-                RoundRect(
-                    0f, cardTop, size.width, cardBottom,
-                    topLeftCornerRadius = CornerRadius(radius), topRightCornerRadius = CornerRadius(radius),
-                    bottomRightCornerRadius = CornerRadius(rb), bottomLeftCornerRadius = CornerRadius(rb),
-                ),
-            )
-        }
-    }
-    shadowed(p.paint, tray, fill, colors.topShadow, t)
-    if (appear > 0f) shadowed(p.paint, p.card, fill, colors.topShadow, appear)
-    drawPath(tray, fill)
-    if (appear > 0f) drawPath(p.card, fill, alpha = appear)
-
     val e = SearchCardTokens.Edge.toPx()
     val stroke = Stroke(e)
     val h = e / 2f
     val w = size.width
-    // The tray: sides, and its top (gone once merged).
+    val card = picker?.takeIf { it.drawn() && t > 0f }
+    if (card == null) {
+        shadowed(p.paint, tray, fill, colors.topShadow, t, -1f)
+        drawPath(tray, fill)
+        p.edge.apply {
+            rewind()
+            sides(h, w - h, trayTop + r.coerceAtLeast(h), size.height)
+            top(h, w - h, trayTop, r, h)
+        }
+        drawPath(p.edge, colors.edge, alpha = t, style = stroke)
+        return
+    }
+    val a = card.surfaceAlpha() * t
+    val inset = card.cardInset()
+    val left = inset
+    val right = w - inset
+    val cardTop = trayTop + card.cardTop()
+    val cardBottom = trayTop + card.cardBottom()
+    val rt = card.cardTopRadius()
+    val rb = card.cardBottomRadius()
+    p.card.apply {
+        rewind()
+        addRoundRect(
+            RoundRect(
+                left, cardTop, right, cardBottom,
+                topLeftCornerRadius = CornerRadius(rt), topRightCornerRadius = CornerRadius(rt),
+                bottomRightCornerRadius = CornerRadius(rb), bottomLeftCornerRadius = CornerRadius(rb),
+            ),
+        )
+    }
+    if (trayTop - cardBottom <= 1f && a >= 1f) {
+        // One surface: the card's bottom into the tray (no sub-pixel gap left between them, which
+        // would draw both edges as a line).
+        p.card.apply {
+            rewind()
+            addRoundRect(
+                RoundRect(
+                    left, cardTop, right, trayTop + 2f * e,
+                    topLeftCornerRadius = CornerRadius(rt), topRightCornerRadius = CornerRadius(rt),
+                ),
+            )
+        }
+        p.joined.apply {
+            rewind()
+            op(p.card, tray, PathOperation.Union)
+        }
+        shadowed(p.paint, p.joined, fill, colors.topShadow, t, -1f)
+        drawPath(p.joined, fill)
+        // Its outline inside it (as a border), not along the bottom (on the keyboard).
+        clipPath(p.joined) {
+            clipRect(bottom = size.height - 2f * e) {
+                drawPath(p.joined, colors.edge, alpha = t, style = Stroke(2f * e))
+            }
+        }
+        return
+    }
+    shadowed(p.paint, tray, fill, colors.topShadow, t, -1f)
+    shadowed(p.paint, p.card, fill, colors.topShadow, a, card.shadowDir())
+    drawPath(tray, fill)
+    drawPath(p.card, fill, alpha = a)
+    val joint = card.jointEdges()
+    // The tray: sides, and its top (gone while joined).
     p.edge.apply {
         rewind()
-        sides(w, trayTop + r.coerceAtLeast(h), size.height, h)
+        sides(h, w - h, trayTop + r.coerceAtLeast(h), size.height)
     }
     drawPath(p.edge, colors.edge, alpha = t, style = stroke)
     p.edge.apply {
         rewind()
-        top(w, trayTop, r, h)
+        top(h, w - h, trayTop, r, h)
     }
-    drawPath(p.edge, colors.edge, alpha = t * (1f - merge), style = stroke)
-    if (appear <= 0f) return
-    // The card: sides and top, and its bottom (gone once merged).
+    drawPath(p.edge, colors.edge, alpha = t * joint, style = stroke)
+    // The card: sides and top, and its bottom (gone while joined).
     p.edge.apply {
         rewind()
-        sides(w, cardTop + radius, cardBottom - rb.coerceAtLeast(h), h)
-        top(w, cardTop, radius, h)
+        sides(left + h, right - h, cardTop + rt.coerceAtLeast(h), cardBottom - rb.coerceAtLeast(h))
+        top(left + h, right - h, cardTop, rt, h)
     }
-    drawPath(p.edge, colors.edge, alpha = appear, style = stroke)
+    drawPath(p.edge, colors.edge, alpha = a, style = stroke)
     p.edge.apply {
         rewind()
-        bottom(w, cardBottom, rb, h)
+        bottom(left + h, right - h, cardBottom, rb, h)
     }
-    drawPath(p.edge, colors.edge, alpha = appear * (1f - merge), style = stroke)
+    drawPath(p.edge, colors.edge, alpha = a * joint, style = stroke)
 }
 
-/** [path] filled with [fill] and its shadow cast upward, both at [alpha] (hardware shadow layer). */
-private fun DrawScope.shadowed(paint: android.graphics.Paint, path: Path, fill: Color, shadow: Color, alpha: Float) {
+/**
+ * [path] filled with [fill] and its shadow, both at [alpha] (hardware shadow layer): cast up
+ * ([dir] −1) or down (1) by the top-hit card's offset.
+ */
+private fun DrawScope.shadowed(paint: android.graphics.Paint, path: Path, fill: Color, shadow: Color, alpha: Float, dir: Float) {
     if (shadow.alpha <= 0f || alpha <= 0f) return
     paint.style = android.graphics.Paint.Style.FILL
     paint.color = fill.copy(alpha = fill.alpha * alpha).toArgb()
     paint.setShadowLayer(
-        SearchCardTokens.TopShadowBlur.toPx(), 0f, -SearchCardTokens.TopShadowY.toPx(),
+        SearchCardTokens.TopShadowBlur.toPx(), 0f, dir * SearchCardTokens.TopShadowY.toPx(),
         shadow.copy(alpha = shadow.alpha * alpha).toArgb(),
     )
     drawContext.canvas.nativeCanvas.drawPath(path.asAndroidPath(), paint)
     paint.clearShadowLayer()
 }
 
-// Edge pieces, the stroke's centre [h] inside the shape, full width [w].
+// Edge pieces along the stroke's centre: [l] and [r] its left and right lines, [h] half the stroke.
 
-private fun Path.sides(w: Float, from: Float, to: Float, h: Float) {
+private fun Path.sides(l: Float, r: Float, from: Float, to: Float) {
     if (to <= from) return
-    moveTo(h, from)
-    lineTo(h, to)
-    moveTo(w - h, from)
-    lineTo(w - h, to)
+    moveTo(l, from)
+    lineTo(l, to)
+    moveTo(r, from)
+    lineTo(r, to)
 }
 
-/** The top edge with its corners, from the left side's top to the right side's. */
-private fun Path.top(w: Float, y: Float, r: Float, h: Float) {
-    val c = r.coerceAtLeast(h)
+/** The top edge with its corners (radius [radius] outside), from the left side's top to the right's. */
+private fun Path.top(l: Float, r: Float, y: Float, radius: Float, h: Float) {
+    val c = radius.coerceAtLeast(h)
     val s = 2f * (c - h)
-    moveTo(h, y + c)
-    corner(Rect(h, y + h, h + s, y + h + s), 180f, 90f, c, y + h)
-    lineTo(w - c, y + h)
-    corner(Rect(w - h - s, y + h, w - h, y + h + s), 270f, 90f, w - h, y + c)
+    moveTo(l, y + c)
+    corner(Rect(l, y + h, l + s, y + h + s), 180f, 90f, l + c - h, y + h)
+    lineTo(r - (c - h), y + h)
+    corner(Rect(r - s, y + h, r, y + h + s), 270f, 90f, r, y + c)
 }
 
-/** The bottom edge with its corners, from the left side's bottom to the right side's. */
-private fun Path.bottom(w: Float, y: Float, r: Float, h: Float) {
-    val c = r.coerceAtLeast(h)
+/** The bottom edge with its corners, from the left side's bottom to the right's. */
+private fun Path.bottom(l: Float, r: Float, y: Float, radius: Float, h: Float) {
+    val c = radius.coerceAtLeast(h)
     val s = 2f * (c - h)
-    moveTo(h, y - c)
-    corner(Rect(h, y - h - s, h + s, y - h), 180f, -90f, c, y - h)
-    lineTo(w - c, y - h)
-    corner(Rect(w - h - s, y - h - s, w - h, y - h), 90f, -90f, w - h, y - c)
+    moveTo(l, y - c)
+    corner(Rect(l, y - h - s, l + s, y - h), 180f, -90f, l + c - h, y - h)
+    lineTo(r - (c - h), y - h)
+    corner(Rect(r - s, y - h - s, r, y - h), 90f, -90f, r, y - c)
 }
 
 /** An arc, or a straight line to its end once the corner is square. */

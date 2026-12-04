@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import dev.nerzouille.koan.search.Hit
@@ -164,7 +165,18 @@ internal fun Chip(text: String, icon: ImageVector?, onClick: () -> Unit) {
  * grown tray ([SearchPicker]), the labels further in, clear of the tray's corners.
  */
 @Composable
-internal fun Picker(typed: String, engine: SearchEngine, shortcuts: List<Shortcut>, actions: SearchActions, modifier: Modifier, surface: Boolean = true) {
+internal fun Picker(
+    typed: String,
+    engine: SearchEngine,
+    shortcuts: List<Shortcut>,
+    actions: SearchActions,
+    modifier: Modifier,
+    surface: Boolean = true,
+    /** This engine's tile shows only its text: its background and icon are on their way to the top hit. */
+    hidden: String? = null,
+    /** Where the engine tiles are ([SearchPicker]'s tile on its way to the top hit). */
+    slots: PickerSlots? = null,
+) {
     val palette = KoanTheme.colors
     val engines = shortcuts.filter { pickMatch(typed, it.key, it.label) }
     val scopes = Scope.entries.filter { pickMatch(typed, it.key, it.label) }
@@ -201,13 +213,14 @@ internal fun Picker(typed: String, engine: SearchEngine, shortcuts: List<Shortcu
                             Modifier
                                 .weight(1f)
                                 .height(SearchTokens.TileHeight)
+                                .then(if (slots != null) Modifier.onPlaced { slots.tiles[s.key] = it } else Modifier)
                                 .clip(RoundedCornerShape(SearchTokens.GroupRadius))
-                                .background(palette.GroupedRow)
+                                .background(if (s.key == hidden) androidx.compose.ui.graphics.Color.Transparent else palette.GroupedRow)
                                 .clickable { actions.pick("@${s.key} ") }
                                 .padding(horizontal = SearchTokens.RowPadding),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Favicon(s.home, SearchTokens.Favicon)
+                            Favicon(s.home, SearchTokens.Favicon, modifier = Modifier.graphicsLayer { alpha = if (s.key == hidden) 0f else 1f })
                             Spacer(Modifier.width(SearchTokens.RowPadding))
                             Column {
                                 Text(s.label, color = palette.TextPrimary, fontSize = SearchTokens.TitleSize, fontWeight = FontWeight.Medium, maxLines = 1)

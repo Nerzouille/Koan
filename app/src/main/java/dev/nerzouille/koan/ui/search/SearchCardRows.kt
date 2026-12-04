@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.SpanStyle
@@ -44,7 +45,7 @@ import androidx.compose.ui.unit.sp
  * just copied with an "Open" pill.
  */
 @Composable
-internal fun TopHitRow(top: TopHit, actions: SearchActions) {
+internal fun TopHitRow(top: TopHit, actions: SearchActions, hideIcon: Boolean = false) {
     val palette = KoanTheme.colors
     Row(
         Modifier
@@ -63,7 +64,8 @@ internal fun TopHitRow(top: TopHit, actions: SearchActions) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(T.TopIcon).clip(RoundedCornerShape(TOP_ICON_RADIUS)).background(palette.GroupedRow),
+            // hideIcon: the "@" picker's tile is on its way here ([SearchPicker]).
+            Modifier.size(T.TopIcon).graphicsLayer { alpha = if (hideIcon) 0f else 1f }.clip(RoundedCornerShape(TOP_ICON_RADIUS)).background(palette.GroupedRow),
             contentAlignment = Alignment.Center,
         ) {
             when (top.kind) {
@@ -212,8 +214,8 @@ internal fun SectionHeader(label: String, glyph: ImageVector?, favicon: String? 
 @Composable
 internal fun RowDivider() = KoanDivider(inset = T.DividerInset, thickness = T.Edge)
 
-private val TOP_ICON_RADIUS = 10.dp
-private val TOP_GLYPH = 22.dp
+internal val TOP_ICON_RADIUS = 10.dp
+internal val TOP_GLYPH = 22.dp
 private val PILL_PAD = 14.dp
 private val OPEN_TEXT = 14.sp
 private val HINT_RADIUS = 8.dp
