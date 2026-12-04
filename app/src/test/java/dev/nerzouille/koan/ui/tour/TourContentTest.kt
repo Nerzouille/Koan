@@ -45,14 +45,33 @@ class TourContentTest {
     }
 
     @Test
-    fun `the 1_0 beta shows What's new 1_0 once after 0_4, and a later beta nothing`() {
-        val beta1 = featureVersion("1.0.0-beta.1")
-        assertEquals("1.0", beta1)
-        assertEquals(TourSheet.WhatsNew("1.0"), dueSheet("0.4", beta1))
-        assert(Highlights.getValue("1.0").size in 3..5)
-        assertNull(dueSheet(beta1, beta1))
-        assertNull(dueSheet(beta1, featureVersion("1.0.0-beta.2")))
-        assertNull(dueSheet(beta1, featureVersion("1.0.0")))
+    fun `feature version keeps a pre-release tag`() {
+        assertEquals("1.0-beta.2", featureVersion("1.0.0-beta.2"))
+        assertEquals("1.0", featureVersion("1.0.0"))
+        assert(compareVersions("1.0-beta.2", "1.0-beta.10") < 0)
+        assert(compareVersions("1.0-beta.9", "1.0-rc.1") < 0)
+        assert(compareVersions("1.0-rc.1", "1.0") < 0)
+        assert(compareVersions("0.4", "1.0-beta.1") < 0)
+    }
+
+    @Test
+    fun `beta_1 users get the beta_2 sheet once, and nothing after`() {
+        val beta2 = featureVersion("1.0.0-beta.2")
+        // beta.1 saved "1.0".
+        assertEquals(TourSheet.WhatsNew("1.0-beta.2"), dueSheet("1.0", beta2))
+        assertNull(dueSheet(beta2, beta2))
+        assertNull(dueSheet(beta2, featureVersion("1.0.0-beta.3")))
+        assert(Highlights.getValue("1.0-beta.2").size in 3..5)
+    }
+
+    @Test
+    fun `0_4 users updating to beta_2 get the newest sheet`() {
+        assertEquals(TourSheet.WhatsNew("1.0-beta.2"), dueSheet("0.4", featureVersion("1.0.0-beta.2")))
+    }
+
+    @Test
+    fun `the final 1_0 shows nothing after the betas unless it gets its own sheet`() {
+        assertNull(dueSheet("1.0-beta.2", featureVersion("1.0.0")))
     }
 
     @Test

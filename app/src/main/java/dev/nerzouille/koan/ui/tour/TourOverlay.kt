@@ -106,6 +106,8 @@ fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, o
         pager.scrollToPage(0)
         if (hasWelcome) motion.play(still, pop = sheet is TourSheet.WhatsNew)
     }
+    val dp = debugStartPage.intValue
+    LaunchedEffect(dp) { if (dp >= 0) { pager.scrollToPage(dp.coerceIn(0, cards.lastIndex)); debugStartPage.intValue = -1 } }
     // The welcome card's idle motion runs only while it is (partly) on screen.
     val welcomeOnScreen by remember { derivedStateOf { hasWelcome && pager.currentPage + pager.currentPageOffsetFraction < 1f } }
     LaunchedEffect(open, welcomeOnScreen) { if (open && welcomeOnScreen && !still) motion.run() }
@@ -153,7 +155,7 @@ fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, o
             }
             if (sheet is TourSheet.WhatsNew) {
                 Text(
-                    "What's new in ${sheet.version}",
+                    "What's new in ${displayVersion(sheet.version)}",
                     color = palette.TextSecondary,
                     fontSize = TourTokens.LineSize,
                     fontWeight = FontWeight.Medium,
@@ -166,6 +168,8 @@ fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, o
                 val card = cards[i]
                 if (card.welcome) {
                     WelcomePage(card, motion) { (pager.currentPage + pager.currentPageOffsetFraction - i).coerceIn(0f, 1f) }
+                } else if (card.action != null) {
+                    TourPage(card) { CardAction(card.action) { url -> if (open) onOpenUrl(url) } }
                 } else if (sheet is TourSheet.WhatsNew && i == cards.lastIndex) {
                     TourPage(card) { WhatsNewEnd { if (open) onOpenUrl(releaseUrl(dev.nerzouille.koan.BuildConfig.VERSION_NAME)) } }
                 } else {
@@ -232,7 +236,10 @@ private fun TourPage(card: TourCard, footer: (@Composable () -> Unit)? = null) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = if (card.centred) Arrangement.Center else Arrangement.Top,
     ) {
-        if (!media && card.icon != null) {
+        if (!media && card.hero != null) {
+            HeroPicture(card.hero)
+            Spacer(Modifier.height(TourTokens.Gap))
+        } else if (!media && card.icon != null) {
             Box(
                 Modifier.size(TourTokens.IconTile).clip(RoundedCornerShape(TourTokens.IconTileRadius)).background(palette.GroupedRow),
                 contentAlignment = Alignment.Center,
@@ -266,15 +273,7 @@ private fun TourPage(card: TourCard, footer: (@Composable () -> Unit)? = null) {
                 val aspect = card.framing.aspect
                 val width = if (aspect == null) maxWidth else min(maxWidth, (maxHeight - bezels) * aspect + bezels)
                 val height = if (aspect == null) maxHeight else min(maxHeight, (width - bezels) / aspect + bezels)
-                PhoneFrame(Modifier.size(width, height)) { inner ->
-                    if (card.scene == TourScene.SignIn) {
-                        SignInScene(inner)
-                    } else if (res != null) {
-                        TourVideo(res, inner)
-                    } else if (still != null) {
-                        Image(painterResource(still), null, inner, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-                    }
-                }
+                PhoneFrame(Modifier.size(width, height)) { inner -> CardMedia(card.scene, res, still, inner) }
             }
             Spacer(Modifier.height(TourTokens.FrameShadow / 2))
         }
@@ -282,9 +281,50 @@ private fun TourPage(card: TourCard, footer: (@Composable () -> Unit)? = null) {
     }
 }
 
+/** A card's media in its frame: a scene drawn in code, a clip, or a still. */
+@Composable
+private fun CardMedia(scene: TourScene?, clip: Int?, still: Int?, modifier: Modifier) {
+    when {
+        scene == TourScene.SignIn -> SignInScene(modifier)
+        clip != null -> TourVideo(clip, modifier)
+        still != null -> Image(painterResource(still), null, modifier, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+    }
+}
+
 /** Under the last highlight: the full changelog on GitHub ([onChangelog]). */
 @Composable
-private fun WhatsNewEnd(onChangelog: () -> Unit) {
+private fun WhatsNewEnd(onChangelog: () -> Unit) = TourPill(KoanIcons.GitHub, "See the full changelog", onChangelog)
+
+/**
+ * A card's own button: Add to home screen (Koan's search widget, through the launcher's own
+ * dialog; hidden where the launcher can't pin widgets), or this version's release notes.
+ */
+@Composable
+private fun CardAction(action: TourAction, onOpenUrl: (String) -> Unit) {
+    val context = LocalContext.current
+    when (action) {
+        TourAction.AddWidget -> {
+            val widgets = remember { android.appwidget.AppWidgetManager.getInstance(context) }
+            if (!widgets.isRequestPinAppWidgetSupported) return
+            TourPill(KoanIcons.Plus, "Add to home screen") {
+                runCatching {
+                    val provider = android.content.ComponentName(context, dev.nerzouille.koan.widget.SearchWidget::class.java)
+                    widgets.requestPinAppWidget(provider, null, null)
+                }
+            }
+        }
+        TourAction.Changelog -> TourPill(KoanIcons.GitHub, "Full changelog") {
+            onOpenUrl(releaseUrl(dev.nerzouille.koan.BuildConfig.VERSION_NAME))
+        }
+    }
+}
+
+/** Dev and debug builds: the page a `debug_whatsnew` intent opens the sheet on (-1 = none). */
+internal val debugStartPage = androidx.compose.runtime.mutableIntStateOf(-1)
+
+/** A soft pill button under a card: an icon and a label. */
+@Composable
+private fun TourPill(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     val palette = KoanTheme.colors
     Spacer(Modifier.height(TourTokens.Gap))
     Row(
@@ -292,13 +332,13 @@ private fun WhatsNewEnd(onChangelog: () -> Unit) {
             .height(ButtonTokens.Height)
             .clip(CircleShape)
             .background(palette.GroupedRow)
-            .clickable(onClick = onChangelog)
+            .clickable(onClick = onClick)
             .padding(horizontal = ButtonTokens.PaddingH),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(KoanIcons.GitHub, null, tint = palette.TextPrimary, modifier = Modifier.size(TourTokens.ChangelogIcon))
+        Icon(icon, null, tint = palette.TextPrimary, modifier = Modifier.size(TourTokens.ChangelogIcon))
         Spacer(Modifier.width(TourTokens.TitleGap * 1.5f))
-        Text("See the full changelog", color = palette.TextPrimary, fontSize = ButtonTokens.TextSize, fontWeight = FontWeight.Medium)
+        Text(label, color = palette.TextPrimary, fontSize = ButtonTokens.TextSize, fontWeight = FontWeight.Medium)
     }
 }
 

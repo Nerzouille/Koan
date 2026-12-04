@@ -231,7 +231,14 @@ class MainActivity : FragmentActivity() {
         dev.nerzouille.koan.data.ThemeMode.entries.firstOrNull { it.name == theme }?.let { mode ->
             lifecycleScope.launch { (application as KoanApp).components.settings.setThemeMode(mode) }
         }
-        return pull != null || theme != null || sheet != null
+        // `--ei debug_whatsnew <page>`: this version's What's new, on that page (screenshots).
+        val page = intent?.takeIf { lab && it.hasExtra("debug_whatsnew") }?.getIntExtra("debug_whatsnew", 0)
+        page?.let {
+            dev.nerzouille.koan.ui.tour.debugStartPage.intValue = it
+            val version = dev.nerzouille.koan.ui.tour.featureVersion(BuildConfig.VERSION_NAME)
+            (application as KoanApp).components.tour.value = dev.nerzouille.koan.ui.tour.TourSheet.WhatsNew(version)
+        }
+        return pull != null || theme != null || sheet != null || page != null
     }
 
     /**

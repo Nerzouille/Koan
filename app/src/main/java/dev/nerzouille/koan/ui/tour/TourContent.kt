@@ -26,10 +26,21 @@ class TourCard(
     @param:DrawableRes val stillDark: Int? = null,
     @param:DrawableRes val stillLight: Int? = null,
     val scene: TourScene? = null,
+    val action: TourAction? = null,
+    val hero: TourHero? = null,
 )
 
 /** Looping illustrations drawn in code, where a recording would show a real account. */
 enum class TourScene { SignIn }
+
+/** A small animated picture drawn above the title instead of an icon (WhatsNewScenes.kt). */
+enum class TourHero { Refined, Offline, Widget, Thanks }
+
+/**
+ * A button under a card: put Koan's search widget on the home screen (only where the launcher
+ * can), or open this version's release notes.
+ */
+enum class TourAction { AddWidget, Changelog }
 
 /**
  * How a clip is framed, and its shape (width / height; null = the frame's whole slot): the whole
@@ -124,7 +135,7 @@ val Highlights: Map<String, List<TourCard>> = mapOf(
     // Every card with media in the same Screen frame (the player in a Landscape one: it plays
     // sideways), taken with demo pages and public videos; the sync card stays text-only: its screen
     // shows the account's email.
-    "1.0" to listOf(
+    "1.0-beta.1" to listOf(
         TourCard(
             "Private browsing",
             "Tap the switch at the right of the overview's header: private tabs in their own set, locked behind your fingerprint.",
@@ -157,6 +168,32 @@ val Highlights: Map<String, List<TourCard>> = mapOf(
             icon = KoanIcons.Key,
         ),
     ),
+    // Small pictures drawn in code (no recordings), all one size so the cards line up.
+    "1.0-beta.2" to listOf(
+        TourCard(
+            "Refined, from top to bottom",
+            "Search, cards, transitions and a few surprises were reworked to feel calmer and smoother.",
+            hero = TourHero.Refined,
+        ),
+        TourCard(
+            "Koan now knows when you're offline",
+            "Yes, it didn't before. It used to just wait. Now it tells you gently when something goes wrong, " +
+                "and reloads the page by itself once you're back.",
+            hero = TourHero.Offline,
+        ),
+        TourCard(
+            "Search from your home screen",
+            "Thanks GUARINOO for the idea (#5)!",
+            hero = TourHero.Widget,
+            action = TourAction.AddWidget,
+        ),
+        TourCard(
+            "Thank you, zy6p",
+            "zy6p brought the groundwork for passkeys and for password managers in Koan (#16, #17). Thank you!",
+            hero = TourHero.Thanks,
+            action = TourAction.Changelog,
+        ),
+    ),
 )
 
 /**
@@ -167,10 +204,21 @@ fun releaseUrl(versionName: String): String = "$REPO/releases/tag/v$versionName"
 
 /** The first card of a "What's new": the welcome card's gradient and K, with the version. */
 fun whatsNewIntro(version: String): TourCard =
-    TourCard("What's new in $version", "A few new things since last time ✨", welcome = true)
+    TourCard("What's new in ${displayVersion(version)}", "A few new things since last time ✨", welcome = true)
 
-/** "0.3.1" → "0.3": the tour and highlights go by feature version. */
-fun featureVersion(versionName: String): String = versionName.split('.').take(2).joinToString(".")
+/**
+ * "0.3.1" → "0.3", "1.0.0-beta.2" → "1.0-beta.2": the tour and highlights go by feature version,
+ * and a pre-release keeps its tag so each beta can have its own sheet.
+ */
+fun featureVersion(versionName: String): String {
+    val core = versionName.substringBefore('-').split('.').take(2).joinToString(".")
+    val pre = versionName.substringAfter('-', "")
+    return if (pre.isEmpty()) core else "$core-$pre"
+}
+
+/** "1.0-beta.2" → "1.0 beta 2", for the sheet's title. */
+fun displayVersion(version: String): String =
+    version.replace("-beta.", " beta ").replace("-rc.", " RC ")
 
 /**
  * What to show on a normal launch, given the feature version whose sheet was last seen ([seen],
@@ -178,15 +226,32 @@ fun featureVersion(versionName: String): String = versionName.split('.').take(2)
  */
 fun dueSheet(seen: String?, current: String, highlights: Map<String, List<TourCard>> = Highlights): TourSheet? {
     if (seen == null) return TourSheet.Tour
+    // Builds before beta.2 saved "1.0" for any 1.0 beta: on a later 1.0 beta, that was beta.1.
+    val last = if ('-' !in seen && '-' in current && current.substringBefore('-') == seen) "$seen-beta.1" else seen
     // The newest highlights after the last seen sheet, up to this version.
     val version = highlights.keys
-        .filter { compareVersions(it, seen) > 0 && compareVersions(it, current) <= 0 }
+        .filter { compareVersions(it, last) > 0 && compareVersions(it, current) <= 0 }
         .maxWithOrNull(::compareVersions)
         ?: return null
     return TourSheet.WhatsNew(version)
 }
 
-private fun compareVersions(a: String, b: String): Int {
+/** Semver-like order on feature versions: numbers by value, and "1.0-beta.2" < "1.0-rc.1" < "1.0". */
+internal fun compareVersions(a: String, b: String): Int {
+    val c = compareNumbers(a.substringBefore('-'), b.substringBefore('-'))
+    if (c != 0) return c
+    val pa = a.substringAfter('-', "")
+    val pb = b.substringAfter('-', "")
+    return when {
+        pa == pb -> 0
+        pa.isEmpty() -> 1
+        pb.isEmpty() -> -1
+        pa.substringBefore('.') != pb.substringBefore('.') -> pa.substringBefore('.').compareTo(pb.substringBefore('.'))
+        else -> compareNumbers(pa.substringAfter('.', "0"), pb.substringAfter('.', "0"))
+    }
+}
+
+private fun compareNumbers(a: String, b: String): Int {
     val x = a.split('.').map { it.toIntOrNull() ?: 0 }
     val y = b.split('.').map { it.toIntOrNull() ?: 0 }
     for (i in 0 until maxOf(x.size, y.size)) {

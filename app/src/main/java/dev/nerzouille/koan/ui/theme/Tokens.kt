@@ -708,6 +708,14 @@ object TourTokens {
     val IconTileRadius = 28.dp
     val IconGlyph = 44.dp
 
+    /** A highlight's small animated picture (HeroPicture), in place of the icon tile: all one height. */
+    val Hero = 168.dp
+    val HeroTile = 144.dp
+    val HeroTileRadius = 36.dp
+    val HeroAvatar = 116.dp
+    val HeroRing = 4.dp
+    const val HERO_WIDGET_WIDTH = 0.82f
+
     /** The GitHub mark on the last highlight's "See the full changelog". */
     val ChangelogIcon = 20.dp
 
