@@ -114,9 +114,12 @@ fun rememberSearch(
     return state
 }
 
-/** Every open web page tab in every space as a hit, except [current] (the one on screen). */
+/**
+ * Every open web page tab in every space as a hit, except [current] (the one on screen). Two tabs
+ * on the same page in one space show once ([onePerPage]).
+ */
 private fun openTabs(spaces: List<SpaceWithTabs>, models: List<SpaceModel>, current: String?): List<Hit> =
-    spaces.flatMapIndexed { i, s ->
+    onePerPage(spaces.flatMapIndexed { i, s ->
         val model = models.getOrNull(i)
         (s.stack.flatMap { it.tabs } + s.pinnedTabs + s.essentials)
             .filter { it.url.startsWith("http") && it.koanTabId != current }
@@ -127,7 +130,17 @@ private fun openTabs(spaces: List<SpaceWithTabs>, models: List<SpaceModel>, curr
                     payload = TabTarget(i, t.koanTabId, model?.name ?: s.space.name, model?.icon ?: s.space.icon),
                 )
             }
-    }
+    })
+
+/**
+ * One row per page and space: the most recently used tab of those on the same page in the same
+ * space. The same page in another space stays (its space chip tells them apart).
+ */
+internal fun onePerPage(tabs: List<Hit>): List<Hit> {
+    val kept = tabs.groupBy { it.url to (it.payload as? TabTarget)?.spaceIndex }
+        .values.mapTo(HashSet()) { same -> same.maxBy { it.lastUsed } }
+    return tabs.filter { it in kept }
+}
 
 private const val QUERY_DELAY_MS = 40L
 private const val SUGGEST_DELAY_MS = 180L
