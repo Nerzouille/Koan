@@ -1,9 +1,14 @@
 # Changelog
 
-## 1.0.0-beta.2 — unreleased (pre-release)
+## 1.0.0-beta.2 — 2026-12-04 (pre-release)
 
 ### New
 
+- **A new search:** results stack up from the field as cards, the best one on the field (what Go
+  does); suggestions, open tabs, history and bookmarks above it. Typing `@` opens the engines and
+  scopes right on the keyboard's tray, and the one you pick becomes the top card in one motion.
+- **Shortcut chip:** `@yt` and a space (or an engine picked under "Search with") turns into a chip
+  in the field with the engine's icon and name; tap it to switch engines, your text stays.
 - **Passkeys:** a website's button to create or use a passkey now opens Android's credential
   flow (Android 14 and up). Your password manager may still refuse Koan until it adds Koan to its
   list of trusted browsers. Thanks zy6p, #16.
@@ -29,15 +34,20 @@
   replaced by an error (pulling down offline keeps it). Offline, a loading page shows the offline
   page after about 4 seconds, even with a VPN app on. Security errors offer no "continue
   anyway".
-
 - **Search widget:** a home-screen widget (4 × 1, resizable from 2 to 5 cells wide). Tap it to
   open Koan's start page with the keyboard up, the mic to search by voice, the QR icon to scan a
   code: a web link opens in a new tab, anything else is shown first with Open and Copy. It always
   opens in normal tabs, never in Private. Thanks GUARINOO, #5.
+- **What's new for each beta:** after updating from 1.0.0-beta.1 you get this version's highlights
+  once (also from Settings › About Koan).
 
 ### Improved
 
 - The search field opens out of the address pill and closes back into it.
+- The ✕ in the search field empties it and keeps the search open; on an empty field it closes it.
+- Pasted text goes on one line, and a link broken over several lines is joined back.
+- **QR scanner** (widget and sign-in from a computer): the camera fills the screen, with the aim
+  frame in the middle and the steps or hint under it.
 - On the start page, a tap or a drag anywhere puts the keyboard away; tap the field to bring it
   back.
 - **Pull to refresh:** the page follows your finger like a card pulled off a coloured surface, with
@@ -58,6 +68,9 @@
 
 ### Fixed
 
+- Back on a tab opened from the widget closes it like any other tab.
+- Find in page highlights every match on every page.
+- Save image looks for the full picture under every image at the pressed spot.
 - **Private:** Koan's own fields (the address field, Find in page, prompts) are no longer shown
   to Android's autofill service or its suggestions while Private shows.
 - Typing fast in the search field no longer loses letters.
@@ -74,6 +87,8 @@
   site sees it fail.
 - **Save image on Google Images** before the full picture has loaded may still save the preview.
 - **Long screenshots** on HyperOS still don't scroll Koan's pages.
+- **Pull to refresh on Google results:** after a reload the page may come back a few pixels
+  scrolled, so the next pull first scrolls it to the top.
 - **arm64 only** (64-bit ARM phones).
 - Spaces stay read-only for now.
 

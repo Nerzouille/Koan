@@ -1,4 +1,4 @@
-# Koan — user guide (v1.0.0-beta.1)
+# Koan — user guide (v1.0.0-beta.2)
 
 Everything that works in this build, how to use it, and what isn't there yet. Koan is a browser
 built on GeckoView (Firefox's engine). Its workspaces are your Zen Browser Spaces, read from your
@@ -21,7 +21,7 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
   installing apps from that source (your browser or file manager) the first time.
 - **Updates:** install with [Obtainium](https://github.com/ImranR98/Obtainium) from the GitHub
   releases (add `https://github.com/Nerzouille/Koan`) and it fetches new versions for you; turn
-  on its **Include prereleases** option to get betas such as 1.0.0-beta.1.
+  on its **Include prereleases** option to get betas such as 1.0.0-beta.2.
   Otherwise Settings › About checks once when you open it.
 - Installing over a previous Koan version keeps your tabs, spaces, logins and settings.
 - The APK is about 223 MB. See [Known limitations](#13-known-limitations).
@@ -35,10 +35,13 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
   shows once (also after updating from 0.2.x), and not when a link from another app opens Koan.
   Replay it from **Settings › About Koan › Take the tour**.
 - **What's new:** after an update that brings new features, a short sheet of the same kind shows
-  the highlights once: it opens on the tour's welcome look ("What's new in 1.0"), then one card
-  per highlight (a clip, a screenshot or a small drawn animation), ending with
-  **See the full changelog** (this version's GitHub release page). **Settings › About Koan ›
-  What's new in 1.0** shows it again.
+  the highlights once: it opens on the tour's welcome look ("What's new in 1.0 beta 2"), then one
+  card per highlight (a clip, a screenshot or a small drawn animation). The last card links to
+  this version's GitHub release page (**See the full changelog**, or **Full changelog** on 1.0
+  beta 2's thank-you card); 1.0 beta 2's widget card has **Add to home screen** (Android's own
+  dialog, hidden when the launcher can't add widgets). Each beta can have its own sheet: updating
+  from 1.0.0-beta.1 shows 1.0 beta 2's once. **Settings › About Koan › What's new in 1.0** shows
+  the current one again.
 - Without an account, Koan is a plain browser with one space called **Phone** (📱). The overview
   opens on a **Connect your Zen Spaces** card; you can ignore it and just browse.
 - Tap the address pill, type an address or a search, and go. The pill grows into the search field
@@ -56,7 +59,8 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
   - **Sign in from your computer:** on the computer, open Zen › Settings › Sync › **Connect
     another device**; on the phone, tap **From your computer** (Koan asks for the camera only
     then; if it was refused for good, "Allow the camera" opens Koan's app settings) and point it
-    at the code, then confirm on the computer. **Paste the link instead**
+    at the code, then confirm on the computer. The camera fills the screen, with the aim frame
+    in the middle, the three steps under it, and Paste the link instead at the bottom. **Paste the link instead**
     works too if you copied the code's link (Google Lens…), and when Koan is the default
     browser, scanning the code with the phone's own camera opens it in Koan directly. When a
     sign-in link comes from another app, Koan asks first (**Sign in from another app?**, or
@@ -304,6 +308,8 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
   the chip's engine. The field keeps its gradient ring while the chip is there.
 - The ✕ in the field empties it (the chip too) and keeps the search open; on an empty field it
   closes the search.
+- Pasted text goes on one line (line breaks and tabs become spaces), and a link broken over
+  several lines is joined back.
 - On Android 12 and up the page behind is blurred under a light veil; on Android 11 it is a
   stronger veil without blur.
 - Test builds (never the release): a small **Old / New** chip at the top right switches back to
@@ -337,9 +343,11 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
 
 ### @ shortcuts
 
-- Type **@** in the field: a picker shows **Search with** (DuckDuckGo `@ddg`, Google `@g`,
+- Type **@** in the field: a picker rises on the keyboard's tray and shows **Search with** (DuckDuckGo `@ddg`, Google `@g`,
   Wikipedia `@wiki`, YouTube `@yt`, Baidu `@bd`) and **Search in** (Tabs, History, Bookmarks).
-- Tap one, or type it: `@wiki koan` searches Wikipedia, with that engine's own suggestions.
+- Tap one, or type it: `@wiki koan` searches Wikipedia, with that engine's own suggestions. A
+  picked engine turns into the top card ("Search Wikipedia") in one motion, and into the field's
+  chip.
   `@history docs` searches only your history (up to 8 results).
 - Wikipedia searches in your phone's language.
 
@@ -352,7 +360,8 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
   up ("Open link you copied" shows as usual).
 - **Mic:** Android's speech recogniser listens, then Koan searches what you said (a spoken site
   name like "example.com" opens the site). Phones without a recogniser show no mic.
-- **QR icon:** the camera scanner (Koan asks for the camera the first time). A web link (http or
+- **QR icon:** the camera scanner, full screen with an aim frame in the middle (Koan asks for the
+  camera the first time). A web link (http or
   https) opens in a new tab at once. Anything else (Wi-Fi codes, text, other apps' links) is
   shown first with **Copy** and **Open**, and Open searches it or opens it as a web address,
   never in another app.
@@ -791,6 +800,8 @@ offered the next beta and the final release; on a final release, only final rele
   sign-in method on that site, or a password manager that lets Koan in.
 - **Blocked-port pages:** the engine replaces the previous page in the tab's history, so that
   page offers Close tab instead of Go back.
+- **Pull to refresh on Google results:** after a reload the page may come back a few pixels
+  scrolled, so the next pull first scrolls it to the top.
 - **Pull to refresh in some chats:** a site whose message list scrolls inside the page (instead of
   the page itself) may reload when you pull down at the top of the list.
 - **Not there yet:** web notifications, a bookmarks screen, other add-ons than uBlock Origin,
