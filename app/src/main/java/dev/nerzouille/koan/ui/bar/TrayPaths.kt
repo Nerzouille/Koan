@@ -61,13 +61,13 @@ internal fun DrawScope.drawSearchTray(
         return
     }
     val a = card.surfaceAlpha() * t
-    val inset = card.cardInset()
+    val inset = card.cardInset
     val left = inset
     val right = w - inset
     val cardTop = trayTop + card.cardTop()
     val cardBottom = trayTop + card.cardBottom()
-    val rt = card.cardTopRadius()
-    val rb = card.cardBottomRadius()
+    val rt = card.cardTopRadius
+    val rb = card.cardBottomRadius
     p.card.apply {
         rewind()
         addRoundRect(
@@ -79,59 +79,94 @@ internal fun DrawScope.drawSearchTray(
         )
     }
     if (trayTop - cardBottom <= 1f && a >= 1f) {
-        // One surface: the card's bottom into the tray (no sub-pixel gap left between them, which
-        // would draw both edges as a line).
-        p.card.apply {
-            rewind()
-            addRoundRect(
-                RoundRect(
-                    left, cardTop, right, trayTop + 2f * e,
-                    topLeftCornerRadius = CornerRadius(rt), topRightCornerRadius = CornerRadius(rt),
-                ),
-            )
-        }
-        p.joined.apply {
-            rewind()
-            op(p.card, tray, PathOperation.Union)
-        }
-        shadowed(p.paint, p.joined, fill, colors.topShadow, t, -1f)
-        drawPath(p.joined, fill)
-        // Its outline inside it (as a border), not along the bottom (on the keyboard).
-        clipPath(p.joined) {
-            clipRect(bottom = size.height - 2f * e) {
-                drawPath(p.joined, colors.edge, alpha = t, style = Stroke(2f * e))
-            }
-        }
+        drawJoined(p, tray, Rect(left, cardTop, right, trayTop + 2f * e), rt, fill, colors, t, e)
         return
     }
     shadowed(p.paint, tray, fill, colors.topShadow, t, -1f)
-    shadowed(p.paint, p.card, fill, colors.topShadow, a, card.shadowDir())
+    shadowed(p.paint, p.card, fill, colors.topShadow, a, card.shadowDir)
     drawPath(tray, fill)
     drawPath(p.card, fill, alpha = a)
-    val joint = card.jointEdges()
+    drawEdges(p, colors.edge, stroke, Rect(left, cardTop, right, cardBottom), trayTop, r, rt, rb, t, a, card.jointEdges())
+}
+
+/**
+ * The card and the tray as one surface: the card's bottom into the tray ([card] reaches into it,
+ * so no sub-pixel gap is left between them, which would draw both edges as a line).
+ */
+private fun DrawScope.drawJoined(
+    p: TrayPaths,
+    tray: Path,
+    card: Rect,
+    rt: Float,
+    fill: Color,
+    colors: SearchCardColors,
+    t: Float,
+    e: Float,
+) {
+    p.card.apply {
+        rewind()
+        addRoundRect(RoundRect(card, topLeft = CornerRadius(rt), topRight = CornerRadius(rt)))
+    }
+    p.joined.apply {
+        rewind()
+        op(p.card, tray, PathOperation.Union)
+    }
+    shadowed(p.paint, p.joined, fill, colors.topShadow, t, -1f)
+    drawPath(p.joined, fill)
+    // Its outline inside it (as a border), not along the bottom (on the keyboard).
+    clipPath(p.joined) {
+        clipRect(bottom = size.height - 2f * e) {
+            drawPath(p.joined, colors.edge, alpha = t, style = Stroke(2f * e))
+        }
+    }
+}
+
+/**
+ * The edges while card and tray are apart: the tray's sides, and its top (gone while joined,
+ * [joint]); the card's sides and top, and its bottom (gone while joined).
+ */
+private fun DrawScope.drawEdges(
+    p: TrayPaths,
+    edge: Color,
+    stroke: Stroke,
+    card: Rect,
+    trayTop: Float,
+    r: Float,
+    rt: Float,
+    rb: Float,
+    t: Float,
+    a: Float,
+    joint: Float,
+) {
+    val h = stroke.width / 2f
+    val w = size.width
+    val left = card.left
+    val right = card.right
+    val cardTop = card.top
+    val cardBottom = card.bottom
     // The tray: sides, and its top (gone while joined).
     p.edge.apply {
         rewind()
         sides(h, w - h, trayTop + r.coerceAtLeast(h), size.height)
     }
-    drawPath(p.edge, colors.edge, alpha = t, style = stroke)
+    drawPath(p.edge, edge, alpha = t, style = stroke)
     p.edge.apply {
         rewind()
         top(h, w - h, trayTop, r, h)
     }
-    drawPath(p.edge, colors.edge, alpha = t * joint, style = stroke)
+    drawPath(p.edge, edge, alpha = t * joint, style = stroke)
     // The card: sides and top, and its bottom (gone while joined).
     p.edge.apply {
         rewind()
         sides(left + h, right - h, cardTop + rt.coerceAtLeast(h), cardBottom - rb.coerceAtLeast(h))
         top(left + h, right - h, cardTop, rt, h)
     }
-    drawPath(p.edge, colors.edge, alpha = a, style = stroke)
+    drawPath(p.edge, edge, alpha = a, style = stroke)
     p.edge.apply {
         rewind()
         bottom(left + h, right - h, cardBottom, rb, h)
     }
-    drawPath(p.edge, colors.edge, alpha = a * joint, style = stroke)
+    drawPath(p.edge, edge, alpha = a * joint, style = stroke)
 }
 
 /**
@@ -150,6 +185,11 @@ private fun DrawScope.shadowed(paint: android.graphics.Paint, path: Path, fill: 
     paint.clearShadowLayer()
 }
 
+// Arc angles (degrees, clockwise from the right).
+private const val QUARTER = 90f
+private const val LEFT = 180f
+private const val UP = 270f
+
 // Edge pieces along the stroke's centre: [l] and [r] its left and right lines, [h] half the stroke.
 
 private fun Path.sides(l: Float, r: Float, from: Float, to: Float) {
@@ -165,9 +205,9 @@ private fun Path.top(l: Float, r: Float, y: Float, radius: Float, h: Float) {
     val c = radius.coerceAtLeast(h)
     val s = 2f * (c - h)
     moveTo(l, y + c)
-    corner(Rect(l, y + h, l + s, y + h + s), 180f, 90f, l + c - h, y + h)
+    corner(Rect(l, y + h, l + s, y + h + s), LEFT, QUARTER, l + c - h, y + h)
     lineTo(r - (c - h), y + h)
-    corner(Rect(r - s, y + h, r, y + h + s), 270f, 90f, r, y + c)
+    corner(Rect(r - s, y + h, r, y + h + s), UP, QUARTER, r, y + c)
 }
 
 /** The bottom edge with its corners, from the left side's bottom to the right's. */
@@ -175,9 +215,9 @@ private fun Path.bottom(l: Float, r: Float, y: Float, radius: Float, h: Float) {
     val c = radius.coerceAtLeast(h)
     val s = 2f * (c - h)
     moveTo(l, y - c)
-    corner(Rect(l, y - h - s, l + s, y - h), 180f, -90f, l + c - h, y - h)
+    corner(Rect(l, y - h - s, l + s, y - h), LEFT, -QUARTER, l + c - h, y - h)
     lineTo(r - (c - h), y - h)
-    corner(Rect(r - s, y - h - s, r, y - h), 90f, -90f, r, y - c)
+    corner(Rect(r - s, y - h - s, r, y - h), QUARTER, -QUARTER, r, y - c)
 }
 
 /** An arc, or a straight line to its end once the corner is square. */

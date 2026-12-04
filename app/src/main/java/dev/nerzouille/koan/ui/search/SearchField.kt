@@ -206,25 +206,34 @@ class SearchField {
 internal fun singleLine(value: TextFieldValue): TextFieldValue {
     val text = value.text
     if (text.none(::breaks)) return value
-    val joined = text.filterNot(::breaks)
-    val join = joined.none { it.isWhitespace() } &&
-        ("://" in joined || joined.startsWith("www.", ignoreCase = true) || ('.' in joined && '/' in joined))
-    fun clean(part: String, isEnd: Boolean): String = buildString {
-        var i = 0
-        while (i < part.length) {
-            if (!breaks(part[i])) {
-                append(part[i++])
-                continue
-            }
-            val start = i
-            while (i < part.length && breaks(part[i])) i++
-            val edge = start == 0 || (isEnd && i == part.length)
-            if (!join && !edge) append(' ')
-        }
-    }
-    val cleaned = clean(text, isEnd = true)
-    fun at(offset: Int) = clean(text.substring(0, offset.coerceIn(0, text.length)), isEnd = false).length.coerceAtMost(cleaned.length)
+    val join = brokenLink(text.filterNot(::breaks))
+    val cleaned = cleanBreaks(text, isEnd = true, join)
+    fun at(offset: Int) =
+        cleanBreaks(text.substring(0, offset.coerceIn(0, text.length)), isEnd = false, join).length.coerceAtMost(cleaned.length)
     return TextFieldValue(cleaned, TextRange(at(value.selection.start), at(value.selection.end)))
+}
+
+/** [joined] (the text without its breaks) is a link broken over lines: no space, and "://", "www." or a "." and a "/". */
+private fun brokenLink(joined: String): Boolean =
+    joined.none { it.isWhitespace() } &&
+        ("://" in joined || joined.startsWith("www.", ignoreCase = true) || ('.' in joined && '/' in joined))
+
+/**
+ * [part] without its breaks: each run of them becomes one space ([join]: nothing), none at the
+ * start, nor at the end when [isEnd].
+ */
+private fun cleanBreaks(part: String, isEnd: Boolean, join: Boolean): String = buildString {
+    var i = 0
+    while (i < part.length) {
+        if (!breaks(part[i])) {
+            append(part[i++])
+            continue
+        }
+        val start = i
+        while (i < part.length && breaks(part[i])) i++
+        val edge = start == 0 || (isEnd && i == part.length)
+        if (!join && !edge) append(' ')
+    }
 }
 
 /** Line breaks, tabs and other control characters (Unicode line and paragraph separators too). */

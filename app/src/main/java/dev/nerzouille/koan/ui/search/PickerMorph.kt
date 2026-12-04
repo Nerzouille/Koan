@@ -108,44 +108,45 @@ class PickerMorph internal constructor(
     fun surfaceAlpha(): Float = if (pos > 1f) 1f else span(pos, APPEAR_START, APPEAR_END)
 
     /** The picker's own content: in with the surface, out as it becomes the top hit. */
-    fun pickerAlpha(): Float = if (pos > 1f) 1f - span(b(), 0f, PICKER_OUT) else surfaceAlpha()
+    fun pickerAlpha(): Float = if (pos > 1f) 1f - span(b, 0f, PICKER_OUT) else surfaceAlpha()
 
     /** The top hit's title and subtitle, cross-fading in. */
-    fun hitAlpha(): Float = span(b(), HIT_IN, 1f)
+    fun hitAlpha(): Float = span(b, HIT_IN, 1f)
 
     /** The engine's tile on its way to the top hit's icon: 0 … 1 (there before the title is in). */
-    fun share(): Float = FastOutSlowInEasing.transform(span(b(), 0f, SHARE_END))
+    fun share(): Float = FastOutSlowInEasing.transform(span(b, 0f, SHARE_END))
 
     /** 1 while card and tray are one (corners square where they meet), 0 apart. */
-    fun joined(): Float = if (pos <= 1f) span(travel(), JOIN_START, LAND) else 1f - span(b(), SPLIT_START, SPLIT_END)
+    fun joined(): Float = if (pos <= 1f) span(travel, JOIN_START, LAND) else 1f - span(b, SPLIT_START, SPLIT_END)
 
     /** The two edges where card and tray meet: gone while they are one. */
-    fun jointEdges(): Float = if (pos <= 1f) 1f - span(travel(), JOIN_START, EDGE_END) else span(b(), SPLIT_START, SPLIT_END)
+    fun jointEdges(): Float = if (pos <= 1f) 1f - span(travel, JOIN_START, EDGE_END) else span(b, SPLIT_START, SPLIT_END)
 
-    fun cardBottom(): Float = if (pos <= 1f) -(gapPx + slidePx) * (1f - landing()) else -aboveFieldPx * b()
+    fun cardBottom(): Float = if (pos <= 1f) -(gapPx + slidePx) * (1f - landing) else -aboveFieldPx * b
 
     fun cardTop(): Float = if (pos <= 1f) {
-        cardBottom() - heightPx - gapPx * (1f - landing())
+        cardBottom() - heightPx - gapPx * (1f - landing)
     } else {
-        cardBottom() - (heightPx + (topRowPx - heightPx) * b())
+        cardBottom() - (heightPx + (topRowPx - heightPx) * b)
     }
 
-    fun cardInset(): Float = if (pos <= 1f) 0f else sidePx * b()
+    val cardInset: Float get() = if (pos <= 1f) 0f else sidePx * b
 
-    fun cardTopRadius(): Float = if (pos <= 1f) trayRadiusPx else trayRadiusPx + (cardRadiusPx - trayRadiusPx) * b()
+    val cardTopRadius: Float get() = if (pos <= 1f) trayRadiusPx else trayRadiusPx + (cardRadiusPx - trayRadiusPx) * b
 
-    fun cardBottomRadius(): Float = if (pos <= 1f) trayRadiusPx * (1f - joined()) else cardRadiusPx * (1f - joined())
+    val cardBottomRadius: Float get() = if (pos <= 1f) trayRadiusPx * (1f - joined()) else cardRadiusPx * (1f - joined())
 
     /** The card's shadow: cast upward on the tray, downward as the top hit (−1 … 1). */
-    fun shadowDir(): Float = if (pos <= 1f) -1f else -1f + 2f * b()
+    val shadowDir: Float get() = if (pos <= 1f) -1f else -1f + 2f * b
 
-    private fun b() = (pos - 1f).coerceIn(0f, 1f)
-    private fun travel() = span(pos.coerceIn(0f, 1f), APPEAR_START, 1f)
+    private val b get() = (pos - 1f).coerceIn(0f, 1f)
+    private val travel get() = span(pos.coerceIn(0f, 1f), APPEAR_START, 1f)
 
     /** The card's way down: it lands on the tray at LAND (still moving, not creeping the last pixels). */
-    private fun landing() = span(travel(), 0f, LAND)
-    private fun span(x: Float, from: Float, to: Float) = ((x - from) / (to - from)).coerceIn(0f, 1f)
+    private val landing get() = span(travel, 0f, LAND)
 }
+
+private fun span(x: Float, from: Float, to: Float) = ((x - from) / (to - from)).coerceIn(0f, 1f)
 
 /**
  * Plays towards [target] (0 the cards, 1 the picker, 2 an engine chosen); the final state at once
@@ -183,7 +184,11 @@ fun rememberPickerMorph(target: Int): PickerMorph {
     // The height follows what the picker measures: at once while it isn't shown, else animated.
     LaunchedEffect(morph) {
         snapshotFlow { morph.measuredPx }.collectLatest { m ->
-            if (still || morph.pos <= 0f || height.value <= 0f) height.snapTo(m) else height.animateTo(m, tween(HEIGHT_MS, easing = FastOutSlowInEasing))
+            if (still || morph.pos <= 0f || height.value <= 0f) {
+                height.snapTo(m)
+            } else {
+                height.animateTo(m, tween(HEIGHT_MS, easing = FastOutSlowInEasing))
+            }
         }
     }
     return morph
@@ -196,9 +201,9 @@ fun rememberPickerMorph(target: Int): PickerMorph {
 fun pickerTyped(field: SearchField, shortcuts: List<Shortcut>): String? {
     if (field.choosingEngine) return ""
     val parsed = parseQuery(field.typed, shortcuts)
-    if (queryKind(field.typed, field.edited, parsed) != QueryKind.Picking) return null
     val typed = parsed.rest
-    val pickable = shortcuts.any { pickMatch(typed, it.key, it.label) } || Scope.entries.any { pickMatch(typed, it.key, it.label) }
+    val pickable = queryKind(field.typed, field.edited, parsed) == QueryKind.Picking &&
+        (shortcuts.any { pickMatch(typed, it.key, it.label) } || Scope.entries.any { pickMatch(typed, it.key, it.label) })
     return typed.takeIf { pickable }
 }
 
@@ -209,9 +214,9 @@ internal class PickerSlots {
 
     /** [key]'s tile in the picker's own coordinates. */
     fun tile(key: String): Rect? {
-        val r = root?.takeIf { it.isAttached } ?: return null
-        val t = tiles[key]?.takeIf { it.isAttached } ?: return null
-        return r.localBoundingBoxOf(t, clipBounds = false)
+        val r = root?.takeIf { it.isAttached }
+        val t = tiles[key]?.takeIf { it.isAttached }
+        return if (r != null && t != null) r.localBoundingBoxOf(t, clipBounds = false) else null
     }
 }
 
@@ -221,7 +226,14 @@ internal class PickerSlots {
  * card. Built as soon as the sheet opens (off screen until it shows), so "@" only moves things.
  */
 @Composable
-fun SearchPicker(open: Boolean, morph: PickerMorph, field: SearchField, engine: SearchEngine, shortcuts: List<Shortcut>, actions: SearchActions) {
+fun SearchPicker(
+    open: Boolean,
+    morph: PickerMorph,
+    field: SearchField,
+    engine: SearchEngine,
+    shortcuts: List<Shortcut>,
+    actions: SearchActions,
+) {
     if (!open) return
     val latestShortcuts by rememberUpdatedState(shortcuts)
     val typed by remember { derivedStateOf { pickerTyped(field, latestShortcuts) } }
@@ -250,7 +262,7 @@ fun SearchPicker(open: Boolean, morph: PickerMorph, field: SearchField, engine: 
                 }
                 // The card's bounds; the container's bottom is the tray's resting top edge.
                 .drawWithContent {
-                    val inset = morph.cardInset()
+                    val inset = morph.cardInset
                     clipRect(inset, size.height + morph.cardTop(), size.width - inset, size.height + morph.cardBottom()) {
                         this@drawWithContent.drawContent()
                     }
@@ -275,7 +287,9 @@ fun SearchPicker(open: Boolean, morph: PickerMorph, field: SearchField, engine: 
                 slots = slots,
             )
             if (sharing && chosen != null) {
-                val hit = remember(chosen) { TopHit(TopHit.Kind.Prompt, "Search ${chosen.label}", "Type to search ${chosen.label}", "", chosen.home) }
+                val hit = remember(chosen) {
+                    TopHit(TopHit.Kind.Prompt, "Search ${chosen.label}", "Type to search ${chosen.label}", "", chosen.home)
+                }
                 Box(
                     Modifier
                         .align(Alignment.BottomCenter)
@@ -294,16 +308,23 @@ fun SearchPicker(open: Boolean, morph: PickerMorph, field: SearchField, engine: 
  * tile's bounds to the icon's, its favicon moved and scaled (layer). Laid out where the icon ends.
  */
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.SharedTile(morph: PickerMorph, slots: PickerSlots, chosen: Shortcut, density: androidx.compose.ui.unit.Density) {
+private fun androidx.compose.foundation.layout.BoxScope.SharedTile(
+    morph: PickerMorph,
+    slots: PickerSlots,
+    chosen: Shortcut,
+    density: androidx.compose.ui.unit.Density,
+) {
     val palette = KoanTheme.colors
     val t = SearchCardTokens
     // The icon's place in the container, from its bottom-left (the tray's resting top edge).
     val (iconLeft, iconFromRest) = with(density) {
         (t.Side + t.Padding).toPx() to (t.AboveField + (t.TopRow + t.TopIcon) / 2).toPx()
     }
-    val (tileRadius, iconRadius, fromFav, toFav, rowPad) = with(density) {
-        listOf(SearchTokens.GroupRadius.toPx(), TOP_ICON_RADIUS.toPx(), SearchTokens.Favicon.toPx(), TOP_GLYPH.toPx(), SearchTokens.RowPadding.toPx())
-    }
+    val tileRadius = with(density) { SearchTokens.GroupRadius.toPx() }
+    val iconRadius = with(density) { TOP_ICON_RADIUS.toPx() }
+    val fromFav = with(density) { SearchTokens.Favicon.toPx() }
+    val toFav = with(density) { TOP_GLYPH.toPx() }
+    val rowPad = with(density) { SearchTokens.RowPadding.toPx() }
     // The tile in this box's coordinates: picker coordinates moved by the picker's place (its top on
     // the card's top) and this box's (the icon's).
     fun start(): Rect? = slots.tile(chosen.key)?.translate(Offset(-iconLeft, morph.cardTop() + iconFromRest))
@@ -316,7 +337,8 @@ private fun androidx.compose.foundation.layout.BoxScope.SharedTile(morph: Picker
                 val s = morph.share()
                 val from = start() ?: return@drawBehind
                 val r = lerp(from, Rect(Offset.Zero, size), s)
-                drawRoundRect(palette.GroupedRow, r.topLeft, Size(r.width, r.height), CornerRadius(tileRadius + (iconRadius - tileRadius) * s))
+                val corner = CornerRadius(tileRadius + (iconRadius - tileRadius) * s)
+                drawRoundRect(palette.GroupedRow, r.topLeft, Size(r.width, r.height), corner)
             },
         contentAlignment = Alignment.Center,
     ) {

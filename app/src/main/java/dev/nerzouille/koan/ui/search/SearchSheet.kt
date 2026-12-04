@@ -159,6 +159,32 @@ internal fun Chip(text: String, icon: ImageVector?, onClick: () -> Unit) {
     }
 }
 
+/** One engine in the picker: its icon, name and @key. [hidden]: only its text shows (on its way to the top hit). */
+@Composable
+private fun EngineTile(s: Shortcut, engine: SearchEngine, hidden: Boolean, slots: PickerSlots?, modifier: Modifier, onPick: () -> Unit) {
+    val palette = KoanTheme.colors
+    Row(
+        modifier
+            .height(SearchTokens.TileHeight)
+            .then(if (slots != null) Modifier.onPlaced { slots.tiles[s.key] = it } else Modifier)
+            .clip(RoundedCornerShape(SearchTokens.GroupRadius))
+            .background(if (hidden) androidx.compose.ui.graphics.Color.Transparent else palette.GroupedRow)
+            .clickable(onClick = onPick)
+            .padding(horizontal = SearchTokens.RowPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Favicon(s.home, SearchTokens.Favicon, modifier = Modifier.graphicsLayer { alpha = if (hidden) 0f else 1f })
+        Spacer(Modifier.width(SearchTokens.RowPadding))
+        Column {
+            Text(s.label, color = palette.TextPrimary, fontSize = SearchTokens.TitleSize, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(
+                "@${s.key}" + if (s.isDefault(engine)) " · default" else "",
+                color = palette.TextSecondary, fontSize = SearchTokens.UrlSize, maxLines = 1,
+            )
+        }
+    }
+}
+
 /**
  * "@" typed (design 7d): the engines to search once, and where to search in Koan. [surface]: its
  * own rounded panel (Old); without, only the content, FieldGap from the edges, on the New sheet's
@@ -205,38 +231,30 @@ internal fun Picker(
         verticalArrangement = Arrangement.spacedBy(if (surface) SearchTokens.ChipGap else FieldLayout.Gap),
     ) {
         if (engines.isNotEmpty()) {
-            Text("Search with", color = palette.TextSecondary, fontSize = SearchTokens.LabelSize, fontWeight = FontWeight.Medium, modifier = labelInset)
+            Text(
+                "Search with",
+                color = palette.TextSecondary,
+                fontSize = SearchTokens.LabelSize,
+                fontWeight = FontWeight.Medium,
+                modifier = labelInset,
+            )
             engines.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(SearchTokens.ChipGap)) {
                     pair.forEach { s ->
-                        Row(
-                            Modifier
-                                .weight(1f)
-                                .height(SearchTokens.TileHeight)
-                                .then(if (slots != null) Modifier.onPlaced { slots.tiles[s.key] = it } else Modifier)
-                                .clip(RoundedCornerShape(SearchTokens.GroupRadius))
-                                .background(if (s.key == hidden) androidx.compose.ui.graphics.Color.Transparent else palette.GroupedRow)
-                                .clickable { actions.pick("@${s.key} ") }
-                                .padding(horizontal = SearchTokens.RowPadding),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Favicon(s.home, SearchTokens.Favicon, modifier = Modifier.graphicsLayer { alpha = if (s.key == hidden) 0f else 1f })
-                            Spacer(Modifier.width(SearchTokens.RowPadding))
-                            Column {
-                                Text(s.label, color = palette.TextPrimary, fontSize = SearchTokens.TitleSize, fontWeight = FontWeight.Medium, maxLines = 1)
-                                Text(
-                                    "@${s.key}" + if (s.isDefault(engine)) " · default" else "",
-                                    color = palette.TextSecondary, fontSize = SearchTokens.UrlSize, maxLines = 1,
-                                )
-                            }
-                        }
+                        EngineTile(s, engine, hidden == s.key, slots, Modifier.weight(1f)) { actions.pick("@${s.key} ") }
                     }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
         if (scopes.isNotEmpty()) {
-            Text("Search in", color = palette.TextSecondary, fontSize = SearchTokens.LabelSize, fontWeight = FontWeight.Medium, modifier = labelInset.padding(top = SearchTokens.ChipGap))
+            Text(
+                "Search in",
+                color = palette.TextSecondary,
+                fontSize = SearchTokens.LabelSize,
+                fontWeight = FontWeight.Medium,
+                modifier = labelInset.padding(top = SearchTokens.ChipGap),
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(SearchTokens.ChipGap)) {
                 scopes.forEach { scope ->
                     Chip(scope.label, when (scope) { Scope.Tabs -> KoanIcons.Essentials; Scope.History -> KoanIcons.Reload; Scope.Bookmarks -> KoanIcons.Star }) {

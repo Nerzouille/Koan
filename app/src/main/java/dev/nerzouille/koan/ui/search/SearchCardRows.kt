@@ -65,7 +65,11 @@ internal fun TopHitRow(top: TopHit, actions: SearchActions, hideIcon: Boolean = 
     ) {
         Box(
             // hideIcon: the "@" picker's tile is on its way here ([SearchPicker]).
-            Modifier.size(T.TopIcon).graphicsLayer { alpha = if (hideIcon) 0f else 1f }.clip(RoundedCornerShape(TOP_ICON_RADIUS)).background(palette.GroupedRow),
+            Modifier
+                .size(T.TopIcon)
+                .graphicsLayer { alpha = if (hideIcon) 0f else 1f }
+                .clip(RoundedCornerShape(TOP_ICON_RADIUS))
+                .background(palette.GroupedRow),
             contentAlignment = Alignment.Center,
         ) {
             when (top.kind) {

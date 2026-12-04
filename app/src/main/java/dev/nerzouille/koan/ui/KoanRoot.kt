@@ -1023,7 +1023,8 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
                 when {
                     dev.nerzouille.koan.ui.search.pickerTyped(searchField, latestShortcuts) != null -> 1
                     // The picker becomes the engine's "Search …" prompt only with nothing typed after it.
-                    dev.nerzouille.koan.search.parseQuery(searchField.typed, latestShortcuts).let { it.shortcut != null && it.rest.isEmpty() } -> 2
+                    dev.nerzouille.koan.search.parseQuery(searchField.typed, latestShortcuts)
+                        .let { it.shortcut != null && it.rest.isEmpty() } -> 2
                     else -> 0
                 }
             }
