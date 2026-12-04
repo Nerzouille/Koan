@@ -1570,7 +1570,7 @@ Old / New; Settings › Debug › Search sheet; adb `--es debug_search Old|New`)
 (status + 4 + 26 + 8dp) so the chip never covers a card. Reference screen 412 × 892dp.
 
 **Order** (`search/SearchStack.kt` `buildStack`, nearest the field first; tested in `SearchStackTest`):
-- Empty (not edited or blank): copied link ("Open") → Recent tabs (2).
+- Empty (not edited or blank): copied link ("Open") → Recent tabs (2); two tabs on the same page in one space show once (the most recent, `onePerPage`, also for Open tabs), the same page in another space keeps its space chip.
 - Word: completed page (`Results.top`, only while the field shows its completion: the same test
   as Go in `submitSearch`, recomputed on every key) else "Search <engine> for …"
   → engine suggestions (3) → Open tabs (2) → History (2) → Bookmarks (2). The top page leaves its group.
@@ -1587,7 +1587,7 @@ Old / New; Settings › Debug › Search sheet; adb `--es debug_search Old|New`)
   Backspace on an empty query (the keyboard deleting the hidden space, or a Backspace key event)
   removes it; a tap on it sets `choosingEngine` (the sheet shows "Search with"; a pick keeps the
   query). The gradient ring stays on while it shows.
-- "@" alone: the picker below, unchanged.
+- "@" alone (or the field's chip tapped): the tray grows into the picker (see "@" picker below).
 
 **Tokens** (`SearchCardTokens`, colours `KoanPalette.SearchCards` = `SearchCardColors`):
 
@@ -1601,6 +1601,8 @@ Old / New; Settings › Debug › Search sheet; adb `--es debug_search Old|New`)
 | Suggestion row | 48dp, search glyph 18 in the 28dp slot, text 16/22 (untyped part SemiBold), fill-in arrow (`KoanIcons.FillIn`) 18dp in a 44dp button |
 | Section header | 32dp, glyph 14 (or the engine's favicon) + 6dp + label 12/16 SemiBold tracking 0.4 `label` (#66666B / #FFFFFF9E); 16dp sides; card ends with 4dp |
 | Max height | up to the status bar's height (even while hidden, `statusBarsIgnoringVisibility` ∪ cutout) + 12dp, then the stack scrolls inside. The `LazyColumn(reverseLayout)` is a fixed viewport (fills the space from the field to the limit, sized from the insets in the same layout pass), cards stack from its bottom; when the cards change it is kept on its bottom (`requestScrollToItem(0)`, applied before that frame), so new cards show up above the others. Its top edge fades over 24dp only while more cards are above (`topFade`, drawn, offscreen only then). A tap on the empty space or between cards closes, as the dim does |
+| Field tray (`FieldLayout`) | while the sheet is open (page view) the dock fades (with the dim, `Motion.SearchScrim`) into a tray on the keyboard: the field row drops by `Drop` so the field ends `FieldGap` (8dp) above the keyboard, 8dp from the tray's sides and top, the ✕ inside the field (trailing); tray top corners concentric with the pill (25 + 8 = 33dp), `card` fill, 1dp `edge` on the top and sides, the top hit's shadow cast upward; the cards end `AboveField` over the tray. All from tokens |
+| "@" picker (`PickerMorph`, `SearchPicker`, `drawSearchTray`) | one timeline, 360ms linear (`PICK_MS`, played backwards to undo, from wherever it is; at once with animations off): 0–25% the cards shown fade out (all gone first, then can't be tapped, a tap there closes); 25–60% the picker comes in as its own full-width card (33dp corners all round, 8dp above the tray, 8dp inner gaps, labels 16dp in), fading in and settling down from 16dp higher (FastOutSlowIn); 60–100% it merges: the gap and its bottom gap close, the corners where they meet go square, their two edges there fade, one surface, one shadow (shadows drawn first, fills over them). Content above the bar, the surfaces drawn by the dock. An engine picked ("@yt " or a tap): the same backwards, the chip in the field, the "Search …" top hit fades in above |
 | Field ring | 1.5dp `ring` #B4B4BA / #FFFFFF47; "@" mode 2dp brand gradient (unchanged) |
 | Motion | `animateItem`: fade in 160ms, fade out 120ms, placement spring (damping 1, stiffness 500) while the stack fits; at full height (it scrolls) no placement slide, only the fades |
 
