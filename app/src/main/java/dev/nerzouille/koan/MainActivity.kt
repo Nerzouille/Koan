@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import dev.nerzouille.koan.data.ThemeMode
+import dev.nerzouille.koan.widget.WidgetRoute
 import dev.nerzouille.koan.favicon.IconStore
 import dev.nerzouille.koan.thumbs.BakedBlur
 import dev.nerzouille.koan.thumbs.ThumbnailStore
@@ -62,6 +63,10 @@ class MainActivity : FragmentActivity() {
         }
 
         DeviceProfile.initialize(this)
+        dev.nerzouille.koan.ui.overview.StackLab.load(this)
+        dev.nerzouille.koan.ui.browser.PullLab.load(this)
+        dev.nerzouille.koan.ui.search.SearchLab.load(this)
+        debugLooks(intent)
         val app = application as KoanApp
         val components = app.components
         app.componentsReady = true
@@ -91,6 +96,7 @@ class MainActivity : FragmentActivity() {
         components.pageVideo.start()
         components.startExtensions()
         components.startMedia()
+        components.errorPages.start()
         components.watchDownloadLocation()
         pip = PictureInPicture(this, components.store, components.settings, lifecycleScope, components.pageVideo.videos).also { p ->
             components.pip.value = p
@@ -203,7 +209,36 @@ class MainActivity : FragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (debugLooks(intent)) return
         handleIntent(intent)
+    }
+
+    /**
+     * Dev and debug builds only (never a release build): `--es debug_pull Arc` picks a pull-to-refresh
+     * look, `--es debug_search Old|New` the search sheet, `--es debug_theme Light|Dark|System` the
+     * theme (Settings › Appearance), from adb, for
+     * recordings and screenshots. True when the intent was only that.
+     */
+    private fun debugLooks(intent: Intent?): Boolean {
+        val lab = dev.nerzouille.koan.ui.overview.StackLab.available
+        val pull = intent?.getStringExtra("debug_pull")?.takeIf { lab }
+        val style = dev.nerzouille.koan.ui.browser.PullStyle.entries.firstOrNull { it.name == pull }
+        style?.let(dev.nerzouille.koan.ui.browser.PullLab::select)
+        val sheet = intent?.getStringExtra("debug_search")?.takeIf { lab }
+        val sheetStyle = dev.nerzouille.koan.ui.search.SearchSheetStyle.entries.firstOrNull { it.name == sheet }
+        sheetStyle?.let(dev.nerzouille.koan.ui.search.SearchLab::select)
+        val theme = intent?.getStringExtra("debug_theme")?.takeIf { lab }
+        dev.nerzouille.koan.data.ThemeMode.entries.firstOrNull { it.name == theme }?.let { mode ->
+            lifecycleScope.launch { (application as KoanApp).components.settings.setThemeMode(mode) }
+        }
+        // `--ei debug_whatsnew <page>`: this version's What's new, on that page (screenshots).
+        val page = intent?.takeIf { lab && it.hasExtra("debug_whatsnew") }?.getIntExtra("debug_whatsnew", 0)
+        page?.let {
+            dev.nerzouille.koan.ui.tour.debugStartPage.intValue = it
+            val version = dev.nerzouille.koan.ui.tour.featureVersion(BuildConfig.VERSION_NAME)
+            (application as KoanApp).components.tour.value = dev.nerzouille.koan.ui.tour.TourSheet.WhatsNew(version)
+        }
+        return pull != null || theme != null || sheet != null || page != null
     }
 
     /**
@@ -211,6 +246,12 @@ class MainActivity : FragmentActivity() {
      * new tab in the current space (KoanRoot).
      */
     private fun handleIntent(intent: Intent?) {
+        // The home-screen widget's bar: the start page, keyboard up (no tour sheet under it).
+        if (WidgetRoute.actionFor(intent?.action) == WidgetRoute.Action.Search) {
+            openedFromLink = true
+            (application as KoanApp).components.widgetSearch.value = true
+            return
+        }
         val link = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString
         if (PairingFlow.isPairingLink(link)) {
             openedFromLink = true
@@ -241,7 +282,7 @@ class MainActivity : FragmentActivity() {
                         if (dev.nerzouille.koan.ui.player.isVideoFile(url)) {
                             player.open(dev.nerzouille.koan.ui.player.videoOfLink(url))
                         } else {
-                            components.incoming.value = Incoming(url, Incoming.Kind.Url, referrer = from)
+                            components.incoming.value = Incoming(url, Incoming.Kind.Url, referrer = from, fromWidget = fromWidget(intent))
                         }
                     }
                     return
@@ -254,13 +295,17 @@ class MainActivity : FragmentActivity() {
             Intent.ACTION_WEB_SEARCH -> intent.getStringExtra(SearchManager.QUERY)?.let { Incoming(it, Incoming.Kind.Shared) }
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let { Incoming(it, Incoming.Kind.Shared) }
             Intent.ACTION_PROCESS_TEXT -> intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.let { Incoming(it.toString(), Incoming.Kind.Selected) }
+            WidgetRoute.ACTION_QUERY -> intent.getStringExtra(WidgetRoute.EXTRA_QUERY)?.let { Incoming(it, Incoming.Kind.Search) }
             else -> null
         } ?: return
         if (incoming.text.isBlank()) return
         openedFromLink = true
         val from = referrer?.takeIf { it.scheme == "android-app" }?.host?.takeIf { it != packageName }
-        (application as KoanApp).components.incoming.value = incoming.copy(referrer = from)
+        (application as KoanApp).components.incoming.value = incoming.copy(referrer = from, fromWidget = fromWidget(intent))
     }
+
+    /** Sent by Koan's own widget (its QR scanner or mic): Back closes the tab like any other. */
+    private fun fromWidget(intent: Intent?) = intent?.getBooleanExtra(WidgetRoute.EXTRA_FROM_WIDGET, false) == true
 
     /** This time Koan came to the front for a link or a share: never the start page. */
     private var openedFromLink = false

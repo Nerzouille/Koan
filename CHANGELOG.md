@@ -1,12 +1,96 @@
 # Changelog
 
-## 1.0.0-beta.2 — unreleased (pre-release)
+## 1.0.0-beta.2 — 2026-12-04 (pre-release)
 
 ### New
 
+- **A new search:** results stack up from the field as cards, the best one on the field (what Go
+  does); suggestions, open tabs, history and bookmarks above it. Typing `@` opens the engines and
+  scopes right on the keyboard's tray, and the one you pick becomes the top card in one motion.
+- **Shortcut chip:** `@yt` and a space (or an engine picked under "Search with") turns into a chip
+  in the field with the engine's icon and name; tap it to switch engines, your text stays.
 - **Passkeys:** a website's button to create or use a passkey now opens Android's credential
   flow (Android 14 and up). Your password manager may still refuse Koan until it adds Koan to its
   list of trusted browsers. Thanks zy6p, #16.
+- **Android's autofill service** (Google Password Manager, Bitwarden…, chosen in Android's
+  settings) can fill forms in normal tabs, next to Koan's own logins. Never in private tabs, and
+  saving stays Koan's: only Koan's card asks. Thanks zy6p, #17.
+- **Captions in Koan's video player:** ⋯ › Captions lists a web video's subtitles and captions;
+  Koan draws them above its controls. The language you pick comes back on the next video.
+- **Quality** for a web video that plays a plain file and offers others (⋯ › Quality), and
+  **Download video** lets you pick the file when the page offers really different ones
+  (another resolution or format).
+- **Audio and Subtitles** for videos from Downloads and other apps: choose the audio track, show
+  the embedded subtitles, a `.srt` or `.vtt` file with the same name next to a downloaded video, or
+  ⋯ › Subtitles › Choose a file….
+- **Rotate** in the video player's ⋯ menu when the phone's auto-rotate is off.
+- **Copy link text** in the menu of a long-pressed link.
+- **New page:** long-press the tab counter › New page opens the start page.
+- **Open link you copied:** a link copied in the last few minutes is offered on the start page
+  and first in the search field, until you type.
+- **Koan's own error pages:** offline, site not found, too slow, connection problems, certificate
+  problems and blocked pages each get a calm page in Koan's colours with one clear action. The
+  page in front reloads by itself when the network comes back, and a loaded page is never
+  replaced by an error (pulling down offline keeps it). Offline, a loading page shows the offline
+  page after about 4 seconds, even with a VPN app on. Security errors offer no "continue
+  anyway".
+- **Search widget:** a home-screen widget (4 × 1, resizable from 2 to 5 cells wide). Tap it to
+  open Koan's start page with the keyboard up, the mic to search by voice, the QR icon to scan a
+  code: a web link opens in a new tab, anything else is shown first with Open and Copy. It always
+  opens in normal tabs, never in Private. Thanks GUARINOO, #5.
+- **What's new for each beta:** after updating from 1.0.0-beta.1 you get this version's highlights
+  once (also from Settings › About Koan).
+
+### Improved
+
+- The search field opens out of the address pill and closes back into it.
+- The ✕ in the search field empties it and keeps the search open; on an empty field it closes it.
+- Pasted text goes on one line, and a link broken over several lines is joined back.
+- **QR scanner** (widget and sign-in from a computer): the camera fills the screen, with the aim
+  frame in the middle and the steps or hint under it.
+- On the start page, a tap or a drag anywhere puts the keyboard away; tap the field to bring it
+  back.
+- **Pull to refresh:** the page follows your finger like a card pulled off a coloured surface, with
+  a K that spins as it reloads and always comes to rest upright. The page goes back up as soon as
+  the reload shows (or after 1.5 s, then the address bar's load line carries on); a second pull
+  right after a reload always works.
+- The tab stack looks more like real cards on a table: each card casts a soft shadow on the one
+  behind it and around the pile, with a thin edge and a header lit from above.
+- The translate icon stays in the address bar once a page is translated, filled; a tap opens
+  Translate page (Show original, the languages). While a download runs, its ring takes the
+  icon's place.
+- With Find in page open, the translation card no longer opens by itself over the counter.
+- The space drawer keeps one height when you swipe between spaces, the tallest space's, and the
+  whole dock stays under three quarters of the screen (#11).
+- The dock no longer comes back after the smallest scroll up: it waits for a real one (#9).
+- Downloads: a file moved or deleted outside Koan is greyed out ("Moved or deleted") with
+  Download again and Remove from list, and opening it from anywhere says "File moved or missing".
+
+### Fixed
+
+- Back on a tab opened from the widget closes it like any other tab.
+- Find in page highlights every match on every page.
+- Save image looks for the full picture under every image at the pressed spot.
+- **Private:** Koan's own fields (the address field, Find in page, prompts) are no longer shown
+  to Android's autofill service or its suggestions while Private shows.
+- Typing fast in the search field no longer loses letters.
+- Private mode: after Android closed Koan in the background, it came back on the first space
+  instead of the last one.
+- A translated page's state no longer carries over to the next page in the same tab.
+- Find in page: no more "0/0" while a match is highlighted, and an empty field leaves no
+  highlight behind.
+- The download ring's check at the end of a download shows again.
+
+### Known limitations
+
+- **Passkeys that fail say nothing in Koan:** when your password manager refuses Koan, only the
+  site sees it fail.
+- **Save image on Google Images** before the full picture has loaded may still save the preview.
+- **Long screenshots** on HyperOS still don't scroll Koan's pages.
+- **Pull to refresh on Google results:** after a reload the page may come back a few pixels
+  scrolled, so the next pull first scrolls it to the top.
+- **arm64 only** (64-bit ARM phones).
+- Spaces stay read-only for now.
 
 ## 1.0.0-beta.1 — 2026-11-13 (pre-release)
 

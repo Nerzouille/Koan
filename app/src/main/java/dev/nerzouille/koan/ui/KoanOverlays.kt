@@ -20,6 +20,7 @@ import dev.nerzouille.koan.data.TabEntity
 import dev.nerzouille.koan.engine.Components
 import dev.nerzouille.koan.engine.SiteAsk
 import dev.nerzouille.koan.engine.UBlock
+import dev.nerzouille.koan.engine.findCount
 import dev.nerzouille.koan.search.SearchEngine
 import dev.nerzouille.koan.ui.bar.DrawerStatus
 import dev.nerzouille.koan.ui.bar.FindUi
@@ -91,13 +92,30 @@ class Overlays(scope: CoroutineScope, density: Density) {
     val askCard = SheetState(scope, splineBasedDecay(density))
     var ask by mutableStateOf<Ask?>(null)
 
-    /** [destructive]: the action deletes or loses something (red); otherwise the primary button. */
-    fun ask(title: String, text: String, confirm: String, destructive: Boolean = true, action: () -> Unit) {
-        ask = Ask(title, text, confirm, destructive, action)
+    /**
+     * [destructive]: the action deletes or loses something (red); otherwise the primary button.
+     * [other]: a second action in place of Cancel (its label, what it does); dismissing does nothing.
+     */
+    fun ask(
+        title: String,
+        text: String,
+        confirm: String,
+        destructive: Boolean = true,
+        other: Pair<String, () -> Unit>? = null,
+        action: () -> Unit,
+    ) {
+        ask = Ask(title, text, confirm, destructive, action, other)
         askCard.animateTo(Detent.Compact)
     }
 
-    class Ask(val title: String, val text: String, val confirm: String, val destructive: Boolean, val action: () -> Unit)
+    class Ask(
+        val title: String,
+        val text: String,
+        val confirm: String,
+        val destructive: Boolean,
+        val action: () -> Unit,
+        val other: Pair<String, () -> Unit>? = null,
+    )
     val clearDataCard = SheetState(scope, splineBasedDecay(density))
 
     /** Logins: the full "Sign in with" list (7e), and "Save in Koan". */
@@ -179,6 +197,8 @@ fun KoanOverlays(
     currentSpaceUuid: String?,
     /** Private shown: copies are marked sensitive, no Essentials, the site's Protections switch. */
     private: Boolean = false,
+    /** The tab counter's New page: the start page. */
+    onNewPage: () -> Unit = onNewTab,
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val context = LocalContext.current
@@ -274,7 +294,7 @@ fun KoanOverlays(
     LinkCardOverlay(components, overlays, scope, page, activeTabId, clipboard, onOpenNew, onToast, ::share)
 
     // ---- the tab counter's long-press menu; back's long-press list ----
-    DockMenus(components, overlays, activeTabId, currentSpaceUuid, onNewTab, onCloseTab, onRestoreClosed)
+    DockMenus(components, overlays, activeTabId, currentSpaceUuid, onNewPage, onCloseTab, onRestoreClosed)
 
     // ---- Settings, full screen, sliding up over everything ----
     SettingsOverlays(
@@ -296,20 +316,17 @@ fun KoanOverlays(
 @Composable
 fun rememberFindUi(components: Components, overlays: Overlays, activeTabId: String?): FindUi? {
     if (!overlays.finding || activeTabId == null) return null
-    val result by components.store.observeSlice(activeTabId) { s -> s.findTab(activeTabId)?.content?.findResults?.lastOrNull() }
-    val count = when {
-        overlays.findQuery.isEmpty() -> ""
-        result == null -> ""
-        result!!.numberOfMatches == 0 -> "0/0"
-        else -> "${result!!.activeMatchOrdinal + 1}/${result!!.numberOfMatches}"
-    }
+    val hit by components.pageTools.findHit.collectAsStateWithLifecycle()
+    val count = findCount(activeTabId, overlays.findQuery, hit)
     return FindUi(
         count = count,
         onQuery = { q ->
             overlays.findQuery = q
             components.pageTools.find(activeTabId, q)
         },
-        onNext = { forward -> if (overlays.findQuery.isNotEmpty()) components.pageTools.findNext(activeTabId, forward) },
+        onNext = { forward ->
+            if (overlays.findQuery.isNotEmpty()) components.pageTools.findNext(activeTabId, overlays.findQuery, forward)
+        },
         onClose = {
             overlays.finding = false
             overlays.findQuery = ""

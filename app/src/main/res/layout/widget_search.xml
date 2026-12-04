@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Koan's home-screen search widget (widget/SearchWidget.kt): a 56dp pill with a 3dp side margin
+     (edges in line with the icon grid) and 8dp above and below for the shadow, K, placeholder, mic and QR. Values: docs/DESIGN_SYSTEM.md "Search widget". -->
+<!-- The FrameLayout centres the pill in a cell taller than it (UselessParent doesn't see that). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/widget_bar"
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:layout_gravity="center_vertical"
+        android:background="@drawable/widget_bg"
+        android:contentDescription="@string/widget_search"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="18dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="7dp"
+        android:paddingBottom="8dp"
+        tools:ignore="UselessParent">
+
+        <ImageView
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_k" />
+
+        <TextView
+            android:id="@+id/widget_text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:importantForAccessibility="no"
+            android:letterSpacing="0.0125"
+            android:lineHeight="20sp"
+            android:maxLines="1"
+            android:text="@string/widget_placeholder"
+            android:textColor="@color/widget_text"
+            android:textSize="16sp" />
+
+        <ImageView
+            android:id="@+id/widget_mic"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/widget_icon_bg"
+            android:contentDescription="@string/widget_voice"
+            android:padding="12dp"
+            android:src="@drawable/ic_widget_mic" />
+
+        <ImageView
+            android:id="@+id/widget_scan"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/widget_icon_bg"
+            android:contentDescription="@string/widget_scan"
+            android:padding="12dp"
+            android:src="@drawable/ic_widget_qr" />
+    </LinearLayout>
+</FrameLayout>

@@ -3,12 +3,10 @@ package dev.nerzouille.koan.ui.search
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -24,10 +22,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,20 +34,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import dev.nerzouille.koan.search.Hit
 import dev.nerzouille.koan.search.Scope
 import dev.nerzouille.koan.search.SearchEngine
 import dev.nerzouille.koan.search.Shortcut
-import dev.nerzouille.koan.search.Source
-import dev.nerzouille.koan.search.bareUrl
-import dev.nerzouille.koan.search.displayHost
-import dev.nerzouille.koan.search.parseQuery
 import dev.nerzouille.koan.ui.icons.KoanIcons
-import dev.nerzouille.koan.ui.icons.ZenIcon
-import dev.nerzouille.koan.ui.kit.KoanDivider
 import dev.nerzouille.koan.ui.kit.rememberPresence
 import dev.nerzouille.koan.ui.overview.Favicon
 import dev.nerzouille.koan.ui.theme.KoanTheme
@@ -73,6 +63,8 @@ class SearchActions(
     /** The "@" picker chose an engine or a scope: the field's new text ("@wiki "). */
     val pick: (String) -> Unit,
     val cancel: () -> Unit,
+    /** A suggestion's arrow: the field's new text (the suggestion, "@yt " kept), to go on typing. */
+    val fill: (String) -> Unit = pick,
 )
 
 /**
@@ -96,180 +88,59 @@ fun SearchSheet(
     modifier: Modifier = Modifier,
     /** Private: the notice first, bookmarks and private tabs only. */
     private: Boolean = false,
+    /** A link just copied: offered first (right on the field) until something is typed. */
+    copied: CopiedLink? = null,
+    /** Old (beta.1's groups) or New (the card stack): see [SearchLab]. */
+    style: SearchSheetStyle = SearchSheetStyle.New,
+    /** The page's pixels for the blurred backdrop (New); null on the start page. */
+    grab: (suspend () -> android.graphics.Bitmap?)? = null,
+    /** The page runs under the status bar ("Hide status bar"). */
+    toTop: Boolean = false,
+    /** New: 0 … 1, the cards fade out before the "@" picker comes in ([PickerMorph]). Read in a layer. */
+    pick: () -> Float = { 0f },
 ) {
     val fade = rememberPresence(open, Motion.SearchScrim)
     if (!fade.composed) return
     val palette = KoanTheme.colors
+    val cards = style == SearchSheetStyle.New
+    if (cards) SearchBackdrop(open, { fade.progress }, grab, toTop)
     Box(
         modifier
             .fillMaxSize()
-            .drawBehind { drawRect(palette.SheetScrim, alpha = fade.progress) }
+            .then(if (cards) Modifier else Modifier.drawBehind { drawRect(palette.SheetScrim, alpha = fade.progress) })
             .then(if (open) Modifier.pointerInput(Unit) { detectTapGestures { actions.cancel() } } else Modifier),
     ) {
-        if (open) Results(field, search, engine, shortcuts, bottom, currentSpace, actions, private)
-    }
-}
-
-/** What the sheet shows for what is typed: the "@" picker, or the result groups. */
-@Composable
-private fun BoxScope.Results(
-    field: SearchField,
-    search: SearchState,
-    engine: SearchEngine,
-    shortcuts: List<Shortcut>,
-    bottom: Dp,
-    currentSpace: Int,
-    actions: SearchActions,
-    private: Boolean,
-) {
-    val palette = KoanTheme.colors
-    val parsed = parseQuery(field.typed, shortcuts)
-    val results = search.results
-    val suggestions = search.suggestions
-    val shortcut = parsed.shortcut
-    val pickable = parsed.picking && (
-        shortcuts.any { pickMatch(parsed.rest, it.key, it.label) } || Scope.entries.any { pickMatch(parsed.rest, it.key, it.label) }
-        )
-    if (pickable) {
-        Picker(
-            parsed.rest, engine, shortcuts, actions,
-            Modifier
-                .align(Alignment.BottomCenter)
-                .keyboardRoom()
-                .padding(top = SearchTokens.StatusGap + SearchTokens.GroupGap, bottom = bottom),
-        )
-        return
-    }
-    val showing = !parsed.picking && (private || !results.isEmpty || suggestions.isNotEmpty() || (shortcut != null && parsed.rest.isNotEmpty()))
-    if (!showing) return
-    Column(
-        Modifier
-            .align(Alignment.BottomCenter)
-            .keyboardRoom()
-            .padding(top = SearchTokens.StatusGap, bottom = bottom + SearchTokens.GroupGap)
-            .padding(horizontal = SearchTokens.Margin)
-            // Starts at its bottom (the best results), scrolls up to the rest.
-            .verticalScroll(rememberScrollState(), reverseScrolling = true)
-            // Taps between groups land here, not on the "close" behind.
-            .pointerInput(Unit) { detectTapGestures { } },
-        verticalArrangement = Arrangement.spacedBy(SearchTokens.GroupGap, Alignment.Bottom),
-    ) {
-        // Top to bottom = furthest to closest to the thumb: history and bookmarks, then open
-        // tabs, then the engine's suggestions right on the field.
-        if (private) dev.nerzouille.koan.ui.privacy.PrivateSearchNotice()
-        if (results.pages.isNotEmpty()) {
-            val label = when {
-                results.pages.all { it.source == Source.Bookmark } -> "Bookmarks"
-                results.pages.any { it.source == Source.Bookmark } -> "History & bookmarks"
-                else -> "History"
-            }
-            Group(label, KoanIcons.Reload) { results.pages.forEachIndexed { i, h -> if (i > 0) Divider(); HitRow(h, currentSpace, actions) } }
-        }
-        if (results.tabs.isNotEmpty()) Group(if (private) "Switch to private tab" else "Switch to tab", KoanIcons.Essentials) { results.tabs.forEachIndexed { i, h -> if (i > 0) Divider(); HitRow(h, currentSpace, actions) } }
-        if (suggestions.isNotEmpty()) {
-            Group(search.suggestionsFrom, null, favicon = search.suggestionsHome) {
-                Row(
-                    Modifier
-                        .horizontalScroll(rememberScrollState())
-                        .padding(start = SearchTokens.RowPadding, end = SearchTokens.RowPadding, bottom = SearchTokens.RowPadding),
-                    horizontalArrangement = Arrangement.spacedBy(SearchTokens.ChipGap),
-                ) {
-                    suggestions.forEach { s ->
-                        Chip(s, KoanIcons.Search) {
-                            actions.search(shortcut?.searchUrl(s) ?: engine.searchUrl(s))
-                        }
-                    }
-                }
-            }
-        }
-        if (shortcut != null && parsed.rest.isNotEmpty()) {
-            Group(null, null) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(SearchTokens.RowHeight)
-                        .clickable { actions.search(shortcut.searchUrl(parsed.rest)) }
-                        .padding(horizontal = SearchTokens.RowPadding),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Favicon(shortcut.home, SearchTokens.Favicon)
-                    Spacer(Modifier.width(SearchTokens.RowPadding))
-                    Text("Search ${shortcut.label} for “${parsed.rest}”", color = palette.TextPrimary, fontSize = SearchTokens.TitleSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Group(label: String?, icon: ImageVector?, favicon: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    val palette = KoanTheme.colors
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(SearchTokens.GroupRadius))
-            .background(palette.Card),
-    ) {
-        if (label != null) {
-            Row(Modifier.padding(start = SearchTokens.LabelPadding, top = SearchTokens.LabelPadding, bottom = SearchTokens.ChipGap / 2), verticalAlignment = Alignment.CenterVertically) {
-                if (icon != null) {
-                    Icon(icon, null, tint = palette.TextSecondary, modifier = Modifier.size(SearchTokens.ChipIcon))
-                    Spacer(Modifier.width(SearchTokens.ChipGap / 2))
-                }
-                if (!favicon.isNullOrEmpty()) {
-                    Favicon(favicon, SearchTokens.ChipIcon)
-                    Spacer(Modifier.width(SearchTokens.ChipGap / 2))
-                }
-                Text(label, color = palette.TextSecondary, fontSize = SearchTokens.LabelSize, fontWeight = FontWeight.Medium)
-            }
-        }
-        content()
-    }
-}
-
-@Composable
-private fun Divider() = KoanDivider(inset = SearchTokens.RowPadding * 2 + SearchTokens.Favicon, thickness = SearchTokens.ChipGap / 8)
-
-/** A page: favicon, title and address; an open tab shows its space. */
-@Composable
-private fun HitRow(hit: Hit, currentSpace: Int, actions: SearchActions) {
-    val palette = KoanTheme.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(SearchTokens.RowHeight)
-            .clickable { actions.open(hit) }
-            .padding(horizontal = SearchTokens.RowPadding),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Favicon(hit.url, SearchTokens.Favicon)
-        Spacer(Modifier.width(SearchTokens.RowPadding))
-        Column(Modifier.weight(1f)) {
-            Text(hit.title.ifBlank { displayHost(hit.url) }, color = palette.TextPrimary, fontSize = SearchTokens.TitleSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(bareUrl(hit.url), color = palette.TextSecondary, fontSize = SearchTokens.UrlSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        // Its space only when it's another one than the space on screen.
-        (hit.payload as? TabTarget)?.takeIf { it.spaceIndex != currentSpace }?.let { target ->
-            Spacer(Modifier.width(SearchTokens.ChipGap))
-            Row(
+        // Closing: what was showing (the "@" picker too) fades out with the dim, untouchable.
+        // Opening: nothing from the last editing, until the field has started on this one.
+        if (if (open) field.current else fade.composed) {
+            Box(
                 Modifier
-                    .clip(CircleShape)
-                    .background(palette.GroupedRow)
-                    .padding(horizontal = SearchTokens.ChipGap, vertical = SearchTokens.ChipGap / 2),
-                verticalAlignment = Alignment.CenterVertically,
+                    .matchParentSize()
+                    .graphicsLayer { alpha = if (open) 1f else fade.progress }
+                    .then(if (open) Modifier else Modifier.pointerInput(Unit) { swallowTouches() }),
             ) {
-                if (!target.spaceIcon.isNullOrBlank()) {
-                    ZenIcon(target.spaceIcon, SearchTokens.SpaceIcon, tint = palette.TextPrimary)
-                    Spacer(Modifier.width(SearchTokens.ChipGap / 2))
+                val link = copied?.takeIf { !field.edited }
+                if (cards) {
+                    CardStack(field, search, engine, shortcuts, currentSpace, actions, private, link, pick)
+                } else {
+                    OldResults(field, search, engine, shortcuts, bottom, currentSpace, actions, private, link)
                 }
-                Text(target.spaceName, color = palette.TextPrimary, fontSize = SearchTokens.UrlSize, maxLines = 1)
             }
         }
+        // Dev builds: Old / New, live.
+        if (open && SearchLab.available) LabChip(Modifier.align(Alignment.TopEnd))
+    }
+}
+
+/** Every touch stops here (the results fading out can't be tapped). */
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.swallowTouches() {
+    awaitPointerEventScope {
+        while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() }
     }
 }
 
 @Composable
-private fun Chip(text: String, icon: ImageVector?, onClick: () -> Unit) {
+internal fun Chip(text: String, icon: ImageVector?, onClick: () -> Unit) {
     val palette = KoanTheme.colors
     Row(
         Modifier
@@ -288,54 +159,102 @@ private fun Chip(text: String, icon: ImageVector?, onClick: () -> Unit) {
     }
 }
 
-/** "@" typed (design 7d): the engines to search once, and where to search in Koan. */
+/** One engine in the picker: its icon, name and @key. [hidden]: only its text shows (on its way to the top hit). */
 @Composable
-private fun Picker(typed: String, engine: SearchEngine, shortcuts: List<Shortcut>, actions: SearchActions, modifier: Modifier) {
+private fun EngineTile(s: Shortcut, engine: SearchEngine, hidden: Boolean, slots: PickerSlots?, modifier: Modifier, onPick: () -> Unit) {
+    val palette = KoanTheme.colors
+    Row(
+        modifier
+            .height(SearchTokens.TileHeight)
+            .then(if (slots != null) Modifier.onPlaced { slots.tiles[s.key] = it } else Modifier)
+            .clip(RoundedCornerShape(SearchTokens.GroupRadius))
+            .background(if (hidden) androidx.compose.ui.graphics.Color.Transparent else palette.GroupedRow)
+            .clickable(onClick = onPick)
+            .padding(horizontal = SearchTokens.RowPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Favicon(s.home, SearchTokens.Favicon, modifier = Modifier.graphicsLayer { alpha = if (hidden) 0f else 1f })
+        Spacer(Modifier.width(SearchTokens.RowPadding))
+        Column {
+            Text(s.label, color = palette.TextPrimary, fontSize = SearchTokens.TitleSize, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(
+                "@${s.key}" + if (s.isDefault(engine)) " · default" else "",
+                color = palette.TextSecondary, fontSize = SearchTokens.UrlSize, maxLines = 1,
+            )
+        }
+    }
+}
+
+/**
+ * "@" typed (design 7d): the engines to search once, and where to search in Koan. [surface]: its
+ * own rounded panel (Old); without, only the content, FieldGap from the edges, on the New sheet's
+ * grown tray ([SearchPicker]), the labels further in, clear of the tray's corners.
+ */
+@Composable
+internal fun Picker(
+    typed: String,
+    engine: SearchEngine,
+    shortcuts: List<Shortcut>,
+    actions: SearchActions,
+    modifier: Modifier,
+    surface: Boolean = true,
+    /** This engine's tile shows only its text: its background and icon are on their way to the top hit. */
+    hidden: String? = null,
+    /** Where the engine tiles are ([SearchPicker]'s tile on its way to the top hit). */
+    slots: PickerSlots? = null,
+) {
     val palette = KoanTheme.colors
     val engines = shortcuts.filter { pickMatch(typed, it.key, it.label) }
     val scopes = Scope.entries.filter { pickMatch(typed, it.key, it.label) }
+    val labelInset = if (surface) Modifier else Modifier.padding(horizontal = SearchTokens.PickerPadding - FieldLayout.Gap)
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = SearchTokens.PickerRadius, topEnd = SearchTokens.PickerRadius))
-            .background(palette.Dock)
+            .then(
+                if (surface) {
+                    Modifier
+                        .clip(RoundedCornerShape(topStart = SearchTokens.PickerRadius, topEnd = SearchTokens.PickerRadius))
+                        .background(palette.Dock)
+                } else {
+                    Modifier
+                },
+            )
             // Taps inside the picker never reach the dim area's "close".
             .pointerInput(Unit) { detectTapGestures { } }
-            .padding(SearchTokens.PickerPadding),
-        verticalArrangement = Arrangement.spacedBy(SearchTokens.ChipGap),
+            .then(
+                if (surface) {
+                    Modifier.padding(SearchTokens.PickerPadding)
+                } else {
+                    Modifier.padding(start = FieldLayout.Gap, end = FieldLayout.Gap, top = FieldLayout.Gap)
+                },
+            ),
+        verticalArrangement = Arrangement.spacedBy(if (surface) SearchTokens.ChipGap else FieldLayout.Gap),
     ) {
         if (engines.isNotEmpty()) {
-            Text("Search with", color = palette.TextSecondary, fontSize = SearchTokens.LabelSize, fontWeight = FontWeight.Medium)
+            Text(
+                "Search with",
+                color = palette.TextSecondary,
+                fontSize = SearchTokens.LabelSize,
+                fontWeight = FontWeight.Medium,
+                modifier = labelInset,
+            )
             engines.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(SearchTokens.ChipGap)) {
                     pair.forEach { s ->
-                        Row(
-                            Modifier
-                                .weight(1f)
-                                .height(SearchTokens.TileHeight)
-                                .clip(RoundedCornerShape(SearchTokens.GroupRadius))
-                                .background(palette.GroupedRow)
-                                .clickable { actions.pick("@${s.key} ") }
-                                .padding(horizontal = SearchTokens.RowPadding),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Favicon(s.home, SearchTokens.Favicon)
-                            Spacer(Modifier.width(SearchTokens.RowPadding))
-                            Column {
-                                Text(s.label, color = palette.TextPrimary, fontSize = SearchTokens.TitleSize, fontWeight = FontWeight.Medium, maxLines = 1)
-                                Text(
-                                    "@${s.key}" + if (s.isDefault(engine)) " · default" else "",
-                                    color = palette.TextSecondary, fontSize = SearchTokens.UrlSize, maxLines = 1,
-                                )
-                            }
-                        }
+                        EngineTile(s, engine, hidden == s.key, slots, Modifier.weight(1f)) { actions.pick("@${s.key} ") }
                     }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
         if (scopes.isNotEmpty()) {
-            Text("Search in", color = palette.TextSecondary, fontSize = SearchTokens.LabelSize, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = SearchTokens.ChipGap))
+            Text(
+                "Search in",
+                color = palette.TextSecondary,
+                fontSize = SearchTokens.LabelSize,
+                fontWeight = FontWeight.Medium,
+                modifier = labelInset.padding(top = SearchTokens.ChipGap),
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(SearchTokens.ChipGap)) {
                 scopes.forEach { scope ->
                     Chip(scope.label, when (scope) { Scope.Tabs -> KoanIcons.Essentials; Scope.History -> KoanIcons.Reload; Scope.Bookmarks -> KoanIcons.Star }) {
@@ -348,7 +267,7 @@ private fun Picker(typed: String, engine: SearchEngine, shortcuts: List<Shortcut
 }
 
 /** "@wi" picks Wikipedia: what's typed after "@" starts its key or its name. */
-private fun pickMatch(typed: String, key: String, label: String) =
+internal fun pickMatch(typed: String, key: String, label: String) =
     typed.isEmpty() || key.startsWith(typed, ignoreCase = true) || label.startsWith(typed, ignoreCase = true)
 
 /**

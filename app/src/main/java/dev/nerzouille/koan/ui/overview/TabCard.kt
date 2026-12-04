@@ -222,6 +222,9 @@ private fun CardEdge() {
 }
 
 private val CardShape = RoundedCornerShape(CardTokens.Radius)
+private val SurfaceLight =
+    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(LabTokens.SurfaceTopLight, LabTokens.SurfaceBottomLight))
+private val SurfaceDark = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(LabTokens.SurfaceTopDark, LabTokens.SurfaceBottomDark))
 
 @Composable
 internal fun CardHeader(card: CardModel, depth: () -> Float, dimColor: Color) {
@@ -287,6 +290,10 @@ internal fun CardHeader(card: CardModel, depth: () -> Float, dimColor: Color) {
                     Icon(KoanIcons.Close, null, tint = palette.CloseIcon, modifier = Modifier.size(CardTokens.CloseIcon))
                 }
             }
+        }
+        // Cast's surface light: the header lit from above, under its depth dim.
+        if (StackLab.style == StackStyle.Cast) {
+            Box(Modifier.matchParentSize().background(if (palette.isDark) SurfaceDark else SurfaceLight))
         }
         // The depth dim over the header: a layer's alpha, nothing re-recorded per scroll frame.
         Box(

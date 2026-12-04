@@ -82,13 +82,11 @@ Rules (docs/UI_SPEC.md "Themes", "Visual restraint"):
 | `FindCurrentText` | `#FFFFFFFF` | `#FFFFFFFF` | Its text (`ui.textSelectAttentionForeground`). |
 | `FindMatch` | `#D0DDF5FF` | `#1C396EFF` | Every other match (`ui.textHighlightBackground`). |
 | `FindMatchText` | `#000000FF` | `#FFFFFFFF` | Their text (`ui.textHighlightForeground`), so Gecko never forces its own white. |
-| `CardShadowColor` | `#1C1C3024` | `#00000099` | Key shadow of stack cards (ambient and spot); alpha × (1 − 0.1 d), min 0.6, behind the focus. |
-| `ContactShadow` | `#1C1C302E` | `#000000A6` | Short, soft shadow a card casts on the card behind it, just above its top edge. |
-| `ContactShadowLength` (dp) | 16 | 18 | How far above a card's top edge its contact shadow starts. |
+| `CardShadowColor` | `#1C1C3024` | `#00000099` | A lifted card's (long press) and the page ↔ card hero's elevation shadow; the stack's own shadows are Cast's (`LabShadows`). |
 | `CardHairline` | `#1C1C301A` | `#FFFFFF1F` | 1dp line all around a stack card, drawn over its depth dim so back cards keep their edge. |
 | `CardRim` | — (transparent) | `#FFFFFF1A` | Dark only: 1dp light line inside a stack card's top edge. |
 | `SyncDot` | `#C0841AFF` | `#E8B45AFF` | The overview header's "sync failed" dot. |
-| `DimColor` | `#F5F5F7FF` | `#000000FF` | What back cards fade towards (light: Base, a haze; dark: black). |
+| `DimColor` | `#F5F5F7FF` | `#000000FF` | What back cards dim towards: light, Base (a haze); dark, black (as in beta.1). |
 | `PrivateAccent`, `PrivatePill`, `PrivateInk` | — | — | Set only in the private palettes (see below). |
 
 Private mode has two more palettes, `KoanPalette.Dusk` (light theme) and `KoanPalette.Night` (dark
@@ -149,7 +147,7 @@ text on the pill ("ink") = the accent at 38% / 80% lightness.
 | `SheetScrim` | `#1C1C284D` | `#00000080` | Over the page while a sheet or floating card is open |
 | `DrawerScrim` | `#1C1C2829` | `#00000073` | Over the overview at full drawer open (with 14dp blur) |
 | `DrawerScrimNoBlur` | `#1C1C2852` | `#0000009E` | Same on Android 11 (no live blur) |
-| Stack dim | haze towards `DimColor` (= `Base`), ×1.25, max 0.85 | towards black, ×1, max 1.0 (as in v0.4.0) | Back cards in the depth stack (see 3.B Depth stack) |
+| Stack dim | towards `Base`, `StackTokens.Dim` × 1.25, at most 0.85 | towards black, `StackTokens.Dim` | Back cards in the depth stack (see 3.B Depth stack) |
 
 ### 1.2 Typography
 
@@ -227,8 +225,10 @@ drawer, sheets, first run), 16dp (start page), 20dp (settings, sign-in pages), 2
 
 | What | Light | Dark |
 |---|---|---|
-| Stack card shadow (`CardElevation`, `CardShadowColor`) | 12dp, `#1C1C30` at 14% | 20dp, black at 60% |
-| Contact shadow (a card on the card behind it, just above its top edge) | `#1C1C30` at 18%, 16dp long, at most 35% of the visible sliver | black at 65%, 18dp |
+| Stack card shadow, Cast (every card, light from above) | 0/10/30/+2 `#1C1C30` at 30% × 0.45 | black at 80% × 0.45 |
+| Cast's contact shadow (a card on the card behind it, just above its top edge) | `#1C1C30` at 30% × 0.45, 30dp long, at most 70% of the visible sliver | black at 85% × 0.45, same |
+| Cast's thickness (a band just above each card's top edge) | 1.5dp, `#1C1C30` at 18% | black at 70% |
+| Cast's surface light (header gradient, top → bottom) | white 8% → `#1C1C30` 4% | white 4% → black 10.7% |
 | Dock's upward shadow (`DockShadow`, 28dp tall, no hairline) | `#3C281E` at 7% | black at 35% |
 | Drawer sheet shadow over the cards without blur (Android 11, 56dp) | `#1C1C28` at 16% | black at 45% |
 | Long-press lifted card | +16dp shadow, scale +3% | same |
@@ -260,6 +260,14 @@ Springs are Compose `spring(dampingRatio, stiffness)`; damping 1.0 = no overshoo
 `graphicsLayer` properties animate in hot paths (translation, scale, alpha, clip, corner radius).
 "Remove animations" (system setting) freezes the decorative loops.
 
+**Rule: prefer morphs and smooth transitions everywhere, as long as they stay light** (owner,
+2026-11-26). When one thing becomes another (the dock's pill and the search field, a pill and its
+menu, a row and its card), it grows out of it rather than swapping or cutting: shared bounds, a
+clip from the old shape to the new one, contents crossfading late. "Light" means the same limits as
+above: one animated value read in layer and draw lambdas, no recomposition or relayout per frame,
+no new offscreen buffers in hot paths, and checked on a release build on the phone. A transition
+that can't be made light stays a quick fade.
+
 | Spring | Damping | Stiffness | What moves |
 |---|---|---|---|
 | `ToggleTokens.Spring` | 0.72 | 520 |  |
@@ -273,6 +281,7 @@ Springs are Compose `spring(dampingRatio, stiffness)`; damping 1.0 = no overshoo
 | `Motion.TabSwipe` | 0.9 | 400 | Page view: the swiped page sliding out, the neighbour tab sliding in (or back). |
 | `Motion.ScrubHighlight` | 0.85 | 900 | Page view space scrub: the highlight springing to the space under the finger. |
 | `Motion.FolderChevron` | 0.85 | 600 |  |
+| `BarTokens.SearchMorph` | 0.9 | 420 | Fallback only: the search morph follows the keyboard's own slide (`KeyboardSlide`, WindowInsetsAnimation); this spring runs when no keyboard comes within `SEARCH_KEYBOARD_WAIT_MS` 600 ms (a hardware keyboard). The morph: one shape, drawn once by the field, from the pill's bounds to the field's while the dock rises with the keyboard (a layer translation, `keyboardRise`); its ring fades in, the host cross-fades into the address, the side buttons step aside `SearchMorphStep` 24 dp. Back is the reverse, following the keyboard down. |
 | `Motion.SheetPush` | 1 | 520 | A page pushed into a sheet sliding in, or popped. |
 | `Motion.Toast` | 1 | 700 | The bottom toast rising in and sinking away. |
 | `Motion.Sheet` | 1 | 380 | Full-screen sheets (sign-in) sliding up and down. |
@@ -352,7 +361,7 @@ Gesture thresholds:
 | Tab swipe on the dock | tabs 24dp apart; the resting tab goes live after 300 ms without a new swipe |
 | Sheets | commit past 25% of the gap to the next detent, or a fling ≥ 600dp/s; compact detent ≤ 55% of the screen; full detent 12dp below the status bar |
 | Toast | swipe past 30% of its width or fling ≥ 800dp/s; shown 3 s |
-| Pull to refresh | indicator moves 0.5× the finger; reloads past 72dp (max 120dp) |
+| Pull to refresh (Arc) | the page follows the finger 1 : 1 to 70% of 35% of the window, then a rubber band; reloads past 100dp and rests there; back up 0.5–1.5s after the release. Current (Debug fallback): indicator moves 0.5× the finger, reloads past 72dp (max 120dp) |
 | Dismiss overview / start page by pulling down | 48dp / 64dp |
 | Dock on page scroll | always shown within 48dp of the top |
 
@@ -383,6 +392,9 @@ sign-in choice 24 (44dp box); tour icon tiles 44 (96dp tile, 28dp radius); histo
 sync glyph 16; download file glyph 18 (40dp tile).
 
 Space icons are Zen's own (emoji or Zen's SVG icon names), drawn by `ui/icons/ZenIcon.kt`.
+
+The home-screen widget has its own vector drawables in the same style: `icon-mic` and the new
+**`icon-qr-scan`** (four rounded corner brackets and three QR marks, `res/drawable/ic_widget_qr.xml`).
 
 
 ## 2. Brand
@@ -853,13 +865,10 @@ Palette tokens used in this file (resolved once):
 | Skeleton | black @ 0.06 | white @ 0.07 |
 | IconBacking | Unspecified (never used) | #E9E9EE |
 | Attention | #8A5C00 | #E8B45A |
-| DimToBase | true (back cards haze towards Base) | false (they darken towards black) |
 | DimGain | 1.25 | 1.0 |
-| DimMax | 0.60 | 0.80 |
-| CardElevation | 12dp | 20dp |
-| CardShadowColor | #1C1C30 @ 0.14 | black @ 0.60 |
-| ContactShadow | #1C1C30 @ 0.18 | black @ 0.65 |
-| ContactShadowLength | 16dp | 18dp |
+| DimMax | 0.85 | 1.0 |
+| CardElevation | 12dp | 20dp (hero and lift only) |
+| CardShadowColor | #1C1C30 @ 0.14 | black @ 0.60 (hero and lift only) |
 
 Brand gradient (`BrandTokens`): Pink #FF5FA2 → Violet #B46BFF → Blue #4F8DFF, same in both themes.
 `BrandSpinner` (`UI/theme/Brand.kt`): sweep-gradient arc of those colours, stroke 2dp (`BrandTokens.SpinnerStroke`), sweep 270° (`BrandTokens.SPINNER_SWEEP`), one turn every 900ms, linear, repeating (`BrandTokens.SPINNER_TURN_MS`, Brand.kt), round caps.
@@ -873,7 +882,7 @@ Brand gradient (`BrandTokens`): Pink #FF5FA2 → Violet #B46BFF → Blue #4F8DFF
 
 **Anatomy** (`OV/DepthStack.kt`)
 - Viewport: a `BoxWithConstraints`, clipped except while the hero card flies out of it (`DepthStack.kt`).
-- Per card, back to front by index: an optional `ContactShadow` layer (if there is a card behind it), the `TabCard`, and, for the card the page transition is flying, the `FlyingHero` drawn in that card's place (`DepthStack.kt`).
+- Per card, back to front by index: its shadow layer (`LabShadows`), the `TabCard`, and, for the card the page transition is flying, the `FlyingHero` drawn in that card's place (`DepthStack.kt`).
 - Cards closed and flying off are drawn where they were in the pile: over the cards behind, under the ones in front (`DepthStack.kt`).
 - Only cards near the focus are composed: visible range plus `WINDOW_MARGIN` = 2 each side once settled, growing while idle to 16 behind / 10 in front, 1 more card per side per frame (`DepthStack.kt`).
 
@@ -896,29 +905,36 @@ Parameters: r = `R` = 0.45, r_s = `SCALE_R` = 0.52, sMin = `S_MIN` = 0.58, `PEEK
 | drop(d) | 0 | −d | 1 | DepthCurve.kt |
 | top (translationY) | focusTop − A·(1 − 0.45^d) | focusTop + (peekTop − focusTop)·(−d) | peekTop + (−1 − d)·(H − peekTop) | DepthStack.kt |
 | scale | 0.58 + 0.42·0.52^d | 1 + 0.05·(−d) (1.05 at d = −1) | 1.05 | DepthCurve.kt |
-| dim (overlay alpha on thumbnail) | keyframes `Dim`, linear between integer d | 0.12·(−d) | 0.12 | DepthCurve.kt |
+| dim (overlay alpha on the thumbnail; header: half, at most `HEADER_DIM_MAX` 0.2, then × gain) | keyframes `Dim` × `DimGain`, at most `DimMax` | 0.12·(−d) | 0.12 | DepthCurve.kt |
 | blur radius (dp) | keyframes `BlurDp` (0 at d ≤ 0) | 0 | 0 | DepthCurve.kt |
 | card alpha | keyframes `Alpha` | 1 | 1 | DepthCurve.kt |
-| header dim | min(dim × 0.5, 0.2) | same | same | DepthCurve.kt, `StackTokens.HEADER_DIM_MAX` |
 | ✕ alpha | clamp(1 − 2·abs(d), 0, 1) | same | same | TabCard.kt |
 
 Keyframes at d = 0, 1, 2, … joined linearly and held at the last value (`DepthCurve.kt`):
-- `Dim` = [0, 0.16, 0.28, 0.38, 0.48, 0.58, 0.66]. Effective dim = min(dim × DimGain, DimMax) → Light ×1.25 capped 0.60, Dark ×1.0 capped 0.80 (`TabCard.kt`). Overlay colour: Light = `Base` (haze), Dark = black (`DepthStack.kt`).
+- `Dim` = [0, 0.16, 0.28, 0.38, 0.48, 0.58, 0.66] (as in beta.1); the overlay colour is `DimColor` (light: Base, a haze; dark: black), under the card's edge (`TabCard.kt`).
 - `BlurDp` = [0, 0, 0, 0.9, 1.9, 2.9, 4.0] dp; quantised to 0.5dp steps (`DepthStack.kt`). Only a top slice of 512px of the thumbnail is blurred (`CardTokens.BLUR_SLICE_PX`, `TabCard.kt`). Without live blur (Android 11) or before baked copies exist, an extra dim of `NO_BLUR_DIM` 0.22 × (blurDp/4dp) is added instead (`TabCard.kt`).
 - `Alpha` = [1, 1, 1, 1, 1, 0.85, 0.6, 0.3, 0] → cards fade from d = 5 and are invisible at d = 8 (`MAX_VISIBLE_D` = 8, DepthCurve.kt). In front, cards are invisible below d = −2 (`MIN_VISIBLE_D`, DepthCurve.kt). Invisible cards get alpha 0 and are not hit-tested.
-- Header dim: the result is then also × DimGain capped DimMax (`TabCard.kt`), so the header strip is dimmed at most 0.20 in Dark and 0.25 in Light.
 
 Worked values (computed from the formulas): scale d=1 0.798, d=2 0.694, d=3 0.639, d=4 0.611; rise d=1 0.55, d=2 0.798, d=3 0.909, d=4 0.959.
 
 **Corner radius vs depth:** the card's shape is a constant `RoundedCornerShape(28dp)` (`CardTokens.Radius`, `DepthStack.kt`) applied before the layer scale, so on screen the corner is 28dp × scale(d) (e.g. ≈ 22.3dp at d = 1, 29.4dp at the peek). Not animated separately.
 
-**Shadow:** every visible card has `shadowElevation = CardElevation + lift × 16dp` (Light 12dp, Dark 20dp; LiftShadow), ambient and spot colour `CardShadowColor`, its alpha × (1 − 0.1 d) for back cards (min 0.6; the peek card keeps it all) (`DepthStack.kt`).
+**Shadow: Cast** (owner, 2026-11-26), light from above, so the pile reads as objects on a surface; the same in every build, light and dark. Each card's shadow layer (`LabShadows`, under the card, with its transform) draws:
+- a soft shadow all around the card (Compose `dropShadow`, 0/10/30/+2: `#1C1C30` at 30% in light, black at 80% in dark), which lands on the card behind and on the background beside and below the pile;
+- a contact shadow rising from the card's top edge onto the card behind (30dp, at most 70% of the visible sliver, `#1C1C30` at 30% / black at 85%, fading as t²);
+- the card's thickness: its own shape raised 1.5dp, so a thin darker band shows just above its top edge, in the strip of the card behind (`#1C1C30` at 18% / black at 70%).
+
+Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surface light: a vertical gradient under its depth dim, lighter at the top, a little darker at the bottom (light: white 8% → `#1C1C30` 4%; dark: white 4% → black 10.7%, with the existing top-edge rim kept). The thickness was tuned at strength 1.00 and the surface light at 0.67 in a dev build, then fixed as these values. All of it is fixed drawing in the card's layers: nothing animates or recomposes per frame. A lifted card (long press) adds an elevation of 16dp × lift (`LiftShadow`, `CardShadowColor`).
+
+**Debug switcher** (dev, debug and staging builds only, never in a release build): Settings › Debug › Stack style (`StackStylePage.kt`, state in `StackLab`, kept in the app's preferences) switches between Cast and Before, beta.1's stack to compare: its key shadow (`CardElevation`, softening 10% per depth step down to 60%) and its 16dp / 18dp contact shadow, no thickness, no surface light.
+
+**Pull to refresh: Arc** (owner, 2026-11-26, final pass 2026-12-04 with Claude Design's "calm Arc fields", option C; every build; Settings › Debug › Pull to refresh keeps the old circle, Current, as a fallback in dev, debug and staging builds; `PullLab`, `PullBackdrop.kt`, `PullGeometry.kt`, `PullSpin.kt`, `PullTiming.kt`, `PullMachine.kt`; all values in `PullTokens`). The page slides down with the finger, 1 : 1 up to 70% of its max (35% of the window's height), then a rubber band; let go past 100dp it rests 100dp down while it reloads, then slides back up (spring, no bounce). **Backdrop:** opaque and fixed to the screen, from its top (behind the status bar) to the status bar + 35% of the window: a linear gradient at 105° (CSS angle, almost left → right, so pink, violet and blue all show across the band at the refresh point), stops 0/24/50/76/100%, dithered; past its height (the slivers beside the scaled card) its colours carry on. Claude Design's colours 10% less saturated (same hue and lightness): light `#F25D9B · #D263C6 · #B56DF4 · #867CF4 · #5487F1`; dark `#8A3659 · #783973 · #6A3F90 · #4E478D · #304E8A` (`ARC_DARK_BRIGHT` switches dark to the light set). Behind the status bar it fades in over the first 60dp of the pull and out over the last 60dp of the way back (~250ms of the slide), never a snap. **Card:** while pulled the page's top corners round to 28dp and it casts shadows on that rounded shape, light from above, a contact line darkest right at the rounded edge and a large, soft, light one (light: 0 −1 4 `#14142840` + 0 −10 44 `#1414284D`; dark: 0 −1 4 `#00000080` + 0 −10 44 `#0000008C`, plus a 1dp `#FFFFFF14` line along the top edge inside the corners). Depth cue: the page card scales down from its top centre to 0.98 at the trigger (1 at rest, a `graphicsLayer` scale). All of it grows over the first 50dp and is gone at rest. GeckoView's surface can't be clipped, so the backdrop is drawn over the page, clipped to everything outside the card shape (the band and the two corners), and the shadows show only there. **K:** 40dp, white, full opacity, centred across and fixed to the screen: its bottom 10dp above the refresh line (100dp below the status bar), so the page covers it at first and uncovers all of it right at the refresh point; it stays put on longer pulls. Past the trigger it locks: a pop to 1.16 (90ms, then a spring) with the `CLOCK_TICK` haptic. Let go: a flick at 1800°/s that slows down exponentially (420ms), small pushes of 160–320°/s at uneven intervals while it reloads, never past 420°/s; then it coasts on to the next full turn (a Hermite ease from its own speed, at most 1.6s), so it always rests upright; a new pull first eases it upright (260ms to the nearest turn when slow or still). **Timing** (`PullTiming`): the band stays at least 500ms after the release, then the page goes back up as soon as the page paints new content (the paint flag reset by the new document, then set), an error page shows, the tab navigates, or the load ends; at 1.5s it goes back up anyway and the address bar's load line takes over. Phases: idle → pulling → refreshing → settling → idle (`PullRules`); a pull can start from idle or while settling, owns the gesture until the finger lifts, and waits up to 120ms for the page's engine to say whether it keeps the touch. "Remove animations": no spin, no pop, the page jumps back. Floats read at draw time only; nothing recomposes per frame.
 
 **Swipe tilt / fade** (applied to the same layer, `DepthStack.kt`): tilt = swipeX(dp) × 0.03°/dp (`StackTokens.SWIPE_TILT_PER_DP`), pivot at the card's bottom centre; alpha × max(1 − abs(swipeX)/420dp, 0.3) (`StackTokens.SwipeFadeDistance`, `StackTokens.SWIPE_MIN_ALPHA`).
 
 **States**
 - Focused (abs(d) < 0.5 is "focused" for taps, `DepthStack.kt`): full size, no dim, ✕ visible.
-- Pile (d > 0): smaller, higher, dimmed/hazed, blurred from d = 3, fading from d = 5.
+- Pile (d > 0): smaller, higher, faded towards the background, blurred from d = 3, fading out from d = 5.
 - Peek (d = −1): 1.05×, 12% dim, overlaps the focused card's bottom by 40dp; 60dp visible above the dock.
 - Lifted (long press): see TabCard / Reorder below.
 - Swiping / flying off: see Swipe-to-close below.
@@ -1031,20 +1047,13 @@ Worked values (computed from the formulas): scale d=1 0.798, d=2 0.694, d=3 0.63
 
 ---
 
-### ContactShadow
+### LabShadows
 
-**Purpose:** the short soft shadow a card casts upward onto the card behind it, which layers the pile.
+**Purpose:** a stack card's shadows in its look: Cast's all-around shadow, contact shadow and thickness (or Before's contact shadow).
 
-**Anatomy** (`OV/ContactShadow.kt`): a separate layer drawn just under the casting card, with the card's size and transform.
-- Vertical gradient from `ContactShadowLength` (16dp light, 18dp dark) above the card's top edge down to the edge; alpha ∝ t² at stops 0, 0.25, 0.5, 0.75, 1 (`ContactShadow.kt`).
-- Horizontal mask fading the ends before the corners: transparent at 0.5 × radius, opaque from 1.5 × radius, symmetric at the right (radius = 28dp) (`ContactShadow.kt`).
-- A full-strength band of height 28dp under the card's top edge, so the shadow meets the rounded edge without a cut (`ContactShadow.kt`).
-- Length = min(`ContactShadowLength`, 0.35 × the visible sliver of the card behind) (`CardTokens.CONTACT_SHADOW_MAX_FRACTION`; `DepthStack.kt`); 0 if either card is invisible or the card behind is closed. Not drawn under 0.5px.
-- Fades with the card (same alpha incl. swipe fade).
+**Anatomy** (`OV/StackLabShadows.kt`): a separate, unclipped layer drawn just under the card, with the card's size and transform (`DepthStack.kt`): the all-around shadow (`dropShadow` with the card's shape), the contact shadow (a cached vertical gradient whose ends fade before the rounded corners, scaled to the visible sliver), and, in Cast, the thickness band. Fades with the card (same alpha incl. swipe fade). Closed cards flying off keep theirs.
 
-**Light vs dark:** colour `ContactShadow`: Light #1C1C30 @ 0.18, Dark black @ 0.65; length 16dp light, 18dp dark (still ≤ 35% of the sliver behind).
-
-**Screenshot needed:** close crop of the focused card's top edge over the pile card behind it (Light, where it is subtle, and Dark).
+**Light vs dark:** see 1.5 Elevation and shadows.
 
 ---
 
@@ -1100,7 +1109,7 @@ Worked values (computed from the formulas): scale d=1 0.798, d=2 0.694, d=3 0.63
 
 **Purpose:** a cheap stand-in for a neighbour space's page before it is composed for real, so a swipe never pops a page in.
 
-**Anatomy** (`OV/GhostSpace.kt`): the real `SpaceHeader`, then one canvas drawing the stack at rest with the same frame: for each integer depth from min(focus, 8) down to −1 (−1 only if a card exists in front): card rect in `Card` × the depth alpha, scaled per `DepthCurve.scale`, corner 28dp × scale; the focused card's screenshot only if already in memory; header band `CardStrip` (44dp × scale); dim overlay (`Base` in Light, black in Dark, depth dim × DimGain capped DimMax); 1dp `CardBorder` outline. No favicons, titles, blur or contact shadows. Hidden while the page ↔ overview hero is flying (`GhostSpace.kt`). Same parallax as the real page.
+**Anatomy** (`OV/GhostSpace.kt`): the real `SpaceHeader`, then one canvas drawing the stack at rest with the same frame: for each integer depth from min(focus, 8) down to −1 (−1 only if a card exists in front): card rect in `Card` × the depth alpha, scaled per `DepthCurve.scale`, corner 28dp × scale; the focused card's screenshot only if already in memory; header band `CardStrip` (44dp × scale); fade overlay (`DimColor`, the stack's fade × DimGain); 1dp `CardBorder` outline. No favicons, titles, blur or contact shadows. Hidden while the page ↔ overview hero is flying (`GhostSpace.kt`). Same parallax as the real page.
 
 **States:** shown, then faded out under the real page (160ms).
 
@@ -1190,13 +1199,88 @@ off the overview. A tab opened by another app goes back to that app instead (no 
 
 ### Error pages
 
-**Purpose:** what the user sees when a page fails to load.
+**Purpose:** what the user sees when a page can't load: one calm page of Koan's own instead of
+Gecko's, in Koan's colours, with no "continue anyway" for security errors.
 
-**Finding:** Koan does **not** have its own error page. The engine's only `RequestInterceptor` is `ExternalLinks` (`app/src/main/java/dev/nerzouille/koan/engine/ExternalLinks.kt`, registered at `app/src/main/java/dev/nerzouille/koan/engine/Components.kt`), and it overrides only `onLoadRequest` (`ExternalLinks.kt`); there is no `onErrorRequest`, no `ErrorPages`/`ErrorType` handling and no error-page asset anywhere in `app/src/main` (grep for onLoadError, onErrorRequest, ErrorType, ErrorPage, neterror: no hits). So load errors use **GeckoView's built-in default error pages, unchanged**. They follow the system light/dark preference (`preferredColorScheme = PreferredColorScheme.System`, `Components.kt`).
-- The page cover (`PageCover.kt`) lifts after at most 2500ms even if the page never reports a paint, so an error page is never hidden behind a cover.
-- Docs: UI_SPEC has no error-page section.
+**How it works:** `RequestInterceptor.onErrorRequest` (`engine/ExternalLinks.kt`) asks
+`engine/ErrorPages.kt`, which returns `assets/errorpages/error.html?k=<kind>&h=<host>&u=<url>&p=<0|1>&w=<ms>`.
+Gecko loads it as the failed load's error page: the tab keeps the failed address, Back returns to
+the previous page as it was, pull to refresh and Try again retry the address. The page reads its
+parameters from `document.documentURI` (its `location` is the failed address) and only uses
+`textContent`. No external loads. Rules (pure, `ErrorRulesTest`) in `engine/ErrorRules.kt`; the
+network state in `engine/NetworkWatch.kt` (online = a non-VPN network with internet).
 
-**Screenshot needed:** an unreachable host (e.g. `http://nonexistent.example/`) loaded in Koan in Light and Dark, to show the GeckoView default page inside Koan's page view with the dock.
+**Anatomy** (example.com-like, airy): one centred column, max 26em wide, 2em side padding,
+centred vertically in the visible area (`height: 100svh`, Gecko's small viewport, which ends at
+the dock).
+- Icon: 44px, 24 grid, stroke 1.4, round caps and joins, `currentColor` at 55% opacity.
+- Sentence: 18px, regular weight, line height 1.6, full text colour, 18px under the icon.
+- Host, then one helpful line: 0.875em (14px), 60% opacity.
+- One pill button: 44px high, 24px side padding, radius 22px, 16px regular, a soft fill (text
+  colour at 7 to 10%), text colour; pressed = 60% opacity. Certificate pages add a small 60% text
+  link "Try again" under it.
+- Content fades in over 200ms, after the grace wait `w` when there is one (Koan's loading line
+  keeps running meanwhile).
+- Colours: Koan's Base and text (Light #F5F5F7 / #1C1C1E, Dark #121214 / #FFFFFF); Private
+  (`p=1`): Dusk #DEDAF0 / #17142E, Night #110F24 / #FFFFFF. Light or dark follows Koan's theme
+  (Gecko's `preferredColorScheme`). No wash, no gradient.
+
+| Kind | Gecko errors | Icon | Sentence | Button |
+|---|---|---|---|---|
+| offline | OFFLINE, NO_INTERNET; any network kind while Android has no real network | Wi-Fi slashed | You're offline. This page loads again when you're back online. | Try again |
+| notfound | UNKNOWN_HOST, UNKNOWN_PROXY_HOST | Magnifier with "?" | Koan can't find this site. Check the address. | Try again |
+| timeout | NET_TIMEOUT | Hourglass | This site is taking too long to answer. | Try again |
+| refused | CONNECTION_REFUSED, PROXY_CONNECTION_REFUSED | Plug | This site refused the connection. | Try again |
+| cut | NET_RESET, NET_INTERRUPT | Plug | The connection to this site was cut. | Try again |
+| cert | SECURITY_SSL, SECURITY_BAD_CERT, BAD_HSTS_CERT | Open lock | Koan stopped here: this site's security certificate can't be trusted. | Go back / Close tab, + "Try again" link |
+| nohttps | HTTPS_ONLY (Private) | Lock slashed | This site has no secure version, so Private doesn't open it. | Go back / Close tab |
+| phishing, malware, unwanted, filetype, port, localnet | SAFEBROWSING_*, HARMFULADDON_URI, UNSAFE_CONTENT_TYPE, PORT_BLOCKED, LOCAL_NETWORK_ACCESS_DENIED | No-entry circle | Koan blocked this page: … (one per reason) | Go back / Close tab |
+| loop | REDIRECT_LOOP | Page with "!" | This site keeps redirecting. | Try again |
+| failed | everything else | Page with "!" | This page couldn't load. | Try again |
+
+HTTP errors (404, 500) are the site's own pages. Go back = `history.back()`; with no history the
+button is Close tab: it opens `koan-error:close`, which Koan acts on only from its own error page
+with a user gesture (KoanRoot closes the tab like Back on a first page); from a website it is
+denied.
+
+**Rules:**
+- A loaded page is never replaced: every Koan reload goes through `Components.reloadTab`. Offline,
+  it doesn't reload (toast "You're offline. The page stays as it is."); online, a failed reload
+  keeps the page (`onErrorRequest` returns null) with a short toast.
+- Grace: a network-kind error less than 4s after the networks changed waits the rest of the 4s
+  (`w`), then retries once if online.
+- Hung loads: while Android has no real (non-VPN) network, a top-level load still running after
+  the grace (4s since the network changed and 4s since the load began) with nothing new painted
+  is stopped (`ErrorRules.stopHungLoad`; never for localhost). A VPN that stays up with nothing
+  under it would make the engine wait ~35s. Koan then loads a stand-in address on the phone,
+  `http://127.0.0.1:4/koan-offline?t=<token>&u=<failed>` (nothing listens on port 4: below 1024,
+  only root could; Gecko doesn't block the port), which fails at once, and `onErrorRequest` serves
+  the offline page with `s=1` for the failed address. GeckoView ignores an app-initiated load of
+  the `resource://` page itself, so the stand-in is needed. The tab model, the address row,
+  private tabs and history map the stand-in back to the failed address
+  (`ErrorPageUrl.shown(tabId, url)`). Try again (`location.replace`, no referrer), pull and the
+  auto-reload load the failed address in the stand-in's place, so Back skips it. A reload of a
+  loaded page that hangs is only stopped (the page stays, toast).
+- Stand-in safety (`StandIns`, tested):
+  - **Spoof-proof:** a stand-in address counts only when Koan started it in that tab, with a
+    fresh 128-bit random token; each stop gets a new one, and it ends once the tab moves on. A
+    site's link to a stand-in address (no token, a guessed one, another tab's) is shown as itself:
+    "This site refused the connection", 127.0.0.1.
+  - **Fail-safe:** the failed address replaces the stand-in's only after the engine failed it with
+    `ERROR_CONNECTION_REFUSED`. Any other error, or a response (the stand-in's page commits before
+    an error), abandons it: the load stops, the tab goes back to the page before (or a blank page
+    in a new tab), the toast says offline, and the stand-in is never shown under the failed address.
+  - Normal tabs' stand-ins survive a restart (SharedPreferences `error_stand_ins`); private tabs'
+    stay in memory only.
+  - `tools/check-stand-in.sh` checks on a phone that the engine still fails the stand-in with
+    connection refused (run it after every GeckoView bump).
+- Auto-reload: when a real network comes back, the selected tab's network-kind error page reloads
+  (after 0.5s); a tab showing the offline page reloads when it comes up. Two automatic reloads per
+  failure at most.
+- Error pages leave no history visit.
+
+**Preview (dev, debug, staging builds):** a failed address with `koan_error_preview=<kind>` (and
+`koan_error_private=1`) shows that kind's page, e.g. `http://localhost:8766/?koan_error_preview=cert`.
 
 ---
 
@@ -1249,7 +1333,7 @@ cover, atmosphere, the flip driver), `privacy/` (private tabs, vault, engine set
 full table is in the spec §5.1. Main values: Base `#DEDAF0` / `#110F24`, Card `#FFFFFF` /
 `#1E1C38`, Dock `#F6F4FD` / `#18162F`, text `#17142E` / white, `PrivateAccent` `#4B3FD6` /
 `#9C8CFF`, `PrivatePill` accent at 16% / 20%, `PrivateInk` `#2E2399` / `#CFC6FF`. Stack dim to
-`DimColor` (`#DEDAF0` haze, gain 1.25, max 0.85 / `#050412`, gain 1.0, max 1.0: the normal stack's v0.4.0 values, owner 2026-11-12). Settings, History,
+`DimColor` (`#DEDAF0` / `#050412`, with the normal stack's dim). Settings, History,
 Downloads and the ⋯ sheet keep the normal palette (`KoanNormalTheme`).
 
 **Toggle** (`PrivateTokens`): 56×48 touch, 56×32 track (radius 16), 26dp white knob at x 3 → 27dp,
@@ -1476,7 +1560,56 @@ above the keyboard.
 
 ---
 
-### Search sheet (SearchSheet, SearchField, SearchState)
+### Search sheet, card stack (New: CardStack, SearchCardRows, SearchBackdrop, SearchStack)
+
+**Purpose:** Claude Design's "refined cards" (2026-12-04), the default look. The card touching
+the field is always the best result, the one Enter opens; cards stack upward, less relevant
+further up. Beta.1's groups below stay as "Old" in dev / debug / staging builds only
+(`SearchLab`, prefs `stack_lab` key `search`; a chip at the top right, status + 4dp, switches
+Old / New; Settings › Debug › Search sheet; adb `--es debug_search Old|New`). In those builds the stack stops below the chip
+(status + 4 + 26 + 8dp) so the chip never covers a card. Reference screen 412 × 892dp.
+
+**Order** (`search/SearchStack.kt` `buildStack`, nearest the field first; tested in `SearchStackTest`):
+- Empty (not edited or blank): copied link ("Open") → Recent tabs (2); two tabs on the same page in one space show once (the most recent, `onePerPage`, also for Open tabs), the same page in another space keeps its space chip.
+- Word: completed page (`Results.top`, only while the field shows its completion: the same test
+  as Go in `submitSearch`, recomputed on every key) else "Search <engine> for …"
+  → engine suggestions (3) → Open tabs (2) → History (2) → Bookmarks (2). The top page leaves its group.
+- Address (no space; `.`, `/` or `:`): completed page else the address (`resolveInput`) →
+  Open tabs → History → Bookmarks. No engine card.
+- `@shortcut text`: "Search <shortcut> for …" → its suggestions (3); nothing typed yet: a Prompt card
+  "Search <shortcut>" / "Type to search <shortcut>", no Enter hint, not tappable (Go does nothing).
+  `@scope`: one card of that source (8).
+- Shortcut chip in the field (`SearchField.token`, `search/TokenInput.kt`, `ShortcutChip` in
+  AddressRow): the text stays exactly what was typed ("@yt cats", so fast typing never loses a key);
+  "@key " (a known key + a space) is hidden by a `VisualTransformation` (`HidePrefix`) and drawn as
+  a chip in place of the search glyph: 28dp pill, `Card` fill, 1dp `CardBorder`, 8dp sides, favicon
+  16 + 6dp + name 14sp Medium (`SearchFieldTokens.Chip*`). The cursor never goes inside it.
+  Backspace on an empty query (the keyboard deleting the hidden space, or a Backspace key event)
+  removes it; a tap on it sets `choosingEngine` (the sheet shows "Search with"; a pick keeps the
+  query). The gradient ring stays on while it shows.
+- "@" alone (or the field's chip tapped): the tray grows into the picker (see "@" picker below).
+
+**Tokens** (`SearchCardTokens`, colours `KoanPalette.SearchCards` = `SearchCardColors`):
+
+| Part | Value (light / dark) |
+|---|---|
+| Backdrop, Android 12+ | page grabbed once on open (`grabScreen`, 300ms), shrunk ×4, blurred 32dp once (`bakeBlur`, CSS sigma, `SearchCardTokens.BlurRadius`), under `blurScrim` #F5F5F7 62% / #0B0B0D 68% (owner's pick of three presets, 2026-12-04). Private: Dusk #DEDAF0 62% / Night #110F24 68%. Start page and Android 11: `flatScrim` #F5F5F7F0 / #121214E0 |
+| Card | `card` #FFFFFF / #38383B, 1dp `edge` #E4E4EA / #FFFFFF1A, radius 20, 8dp apart, 8dp sides, 8dp above the field row |
+| Shadow | top hit 0 4 14 black 8% / 40%; others none / 0 2 8 black 30% (`dropShadow`) |
+| Top hit | 68dp; 36dp tile (radius 10, `GroupedRow`) with a 22dp favicon / link glyph; 12dp gap; title 17/22 SemiBold; subtitle 13/17 `TextSecondary`; "Enter" hint 28dp, 1dp `edge` border, radius 8, 12sp; copied link: "Open" pill 32dp `Primary` / `OnPrimary` 14sp SemiBold |
+| Item row | 56dp, 16dp sides, favicon 24 in a 28dp slot, 12dp gap, title 16/21 Regular, host 13/17 `TextSecondary`, space chip 26dp; dividers 1dp inset 56dp |
+| Suggestion row | 48dp, search glyph 18 in the 28dp slot, text 16/22 (untyped part SemiBold), fill-in arrow (`KoanIcons.FillIn`) 18dp in a 44dp button |
+| Section header | 32dp, glyph 14 (or the engine's favicon) + 6dp + label 12/16 SemiBold tracking 0.4 `label` (#66666B / #FFFFFF9E); 16dp sides; card ends with 4dp |
+| Max height | up to the status bar's height (even while hidden, `statusBarsIgnoringVisibility` ∪ cutout) + 12dp, then the stack scrolls inside. The `LazyColumn(reverseLayout)` is a fixed viewport (fills the space from the field to the limit, sized from the insets in the same layout pass), cards stack from its bottom; when the cards change it is kept on its bottom (`requestScrollToItem(0)`, applied before that frame), so new cards show up above the others. Its top edge fades over 24dp only while more cards are above (`topFade`, drawn, offscreen only then). A tap on the empty space or between cards closes, as the dim does |
+| Field tray (`FieldLayout`) | while the sheet is open (page view) the dock fades (with the dim, `Motion.SearchScrim`) into a tray on the keyboard: the field row drops by `Drop` so the field ends `FieldGap` (8dp) above the keyboard, 8dp from the tray's sides and top, the ✕ inside the field (trailing); tray top corners concentric with the pill (25 + 8 = 33dp), `card` fill, 1dp `edge` on the top and sides, the top hit's shadow cast upward; the cards end `AboveField` over the tray. All from tokens |
+| "@" picker (`PickerMorph`, `SearchPicker`, `drawSearchTray`) | one element over three states (0 the cards, 1 the picker on the tray, 2 an engine chosen), 360ms per step (`PICK_MS`) on one LinearOutSlowIn time curve, every shape a plain function of it: no stop on the way, played backwards to undo from wherever it is; at once with animations off. **0 → 1** ("@"): the cards fade out (gone by 30%, then can't be tapped, a tap there closes); the picker comes in from 22% (as they are almost gone: no blank frame) as a full-width card (33dp corners all round, 8dp above the tray, 8dp inner gaps, labels 16dp in), travelling down from 16dp higher and landing on the tray at 95% (still moving, no creep), the corners where they meet squaring and their two edges fading as it lands: then one shape (one fill, one edge, one shadow). **Filtering** ("@" → "@yt"): its height animates (220ms FastOutSlowIn), the label on the top edge. **1 → 2** (an engine picked, "@yt " or a tap): it lifts off the tray and becomes the "Search …" top-hit card: its sides in to 8dp, its height down to the top row, its corners 33 → 20dp, its shadow turning from up to down; the engine's tile (background and favicon) moves and shrinks into the top hit's icon (done by 60%), under the picker's content (the tile's own two lines stay laid out in place and fade with the rest: nothing pops in or resizes) and under the title, which cross-fades in over the picker's content. At 2 the stack's own top hit takes over, drawn the same. **2 → 1** (the chip tapped): the same backwards. Typing with the picker open from the chip closes it (1 → 0, `SearchField.onChange` clears `choosingEngine`) onto that engine's cards; the picker becomes the "Search …" prompt (2) only with nothing typed after the chip. Straight 0 ↔ 2 (backspace on the chip): no morph, the stack's own animations. Built as soon as the sheet opens (off screen), so "@" only moves things. Content above the bar, the surfaces drawn by the dock |
+| Field ring | 1.5dp `ring` #B4B4BA / #FFFFFF47; "@" mode 2dp brand gradient (unchanged) |
+| Motion | `animateItem`: fade in 160ms, fade out 120ms, placement spring (damping 1, stiffness 500) while the stack fits; at full height (it scrolls) no placement slide, only the fades |
+
+Private (Dusk / Night) uses derived values: Dusk card #FFFFFF edge #CFCAE8, scrims on #DEDAF0;
+Night card #2B2848 edge #FFFFFF1A, scrims on #110F24; the Private notice stays the furthest card.
+
+### Search sheet, Old (SearchSheetOld, SearchField, SearchState)
 
 **Purpose:** while the address field is being edited, show results above the field (best match
 nearest the thumb), or the "@" engine/scope picker; the page dims behind.
@@ -1568,6 +1701,34 @@ tabs, `example.com`, `example.org`) + suggestion chips, inline completion visibl
 Wikipedia + "Search Wikipedia for “koan”". Each in light and dark.
 
 ---
+
+### Search widget (home screen) (`widget/`, `res/layout/widget_search.xml`)
+
+Claude Design's direction A, "Solid surface, soft shadow". RemoteViews, so everything is a layout,
+a drawable or a colour resource (light in `values`, dark in `values-night`); nothing needs live blur.
+
+| Token | Light | Dark | Notes |
+|---|---|---|---|
+| Size | 4 × 1 (371 dp on a 4-column grid), resizable sideways 2 → 5 cells | same | `search_widget_info.xml`: `targetCellWidth` 4, `minResizeWidth` 110dp |
+| Pill | 56 dp tall, radius 28 dp (always a pill, not the system widget radius); 3 dp side margin so its edges line up with the icon grid, 8 dp above and below | same | Centred vertically in its cell |
+| Surface | `#FFFFFF` | `#1C1C1E` | Dark is a step deeper than Card `#2C2C2E` (owner) |
+| Edge | 1 dp inside, `#1C1C300F` (6%) | `#FFFFFF1A` (10%) | |
+| Shadow | 0 1 2 `#00000014` + 0 3 6 `#0000001A` | 0 1 2 `#00000066` + 0 3 6 `#0000004D` | Tight and mostly downward (the board's 0 6 16 was cut by the launcher). Baked with surface and edge into `widget_pill.9.png` (`tools/widget-background.py`), faded to 0 at every edge of the widget: never a cut |
+| Padding | start 15 dp, end 4 dp (inside the pill) | same | The icons bring their own 48 dp boxes |
+| K | 26 dp, brand gradient `#FF5FA2 → #B46BFF → #4F8DFF`, bottom-left → top-right | same | `widget_k.xml`; the only gradient on the widget |
+| K → text | 12 dp | same | |
+| Placeholder | "Search or type URL", 16 sp / 20, Medium, tracking 0.2, `#6E6E73`, 1 line, ellipsis; "Search" at 2 cells | `#FFFFFF9E` | |
+| Icons | mic, then QR scan; 24 dp glyph, 2 dp stroke, round; 48 × 48 boxes, no gap; `#6E6E73` | `#AEAEB2` | `ic_widget_mic.xml`, `ic_widget_qr.xml` |
+| Drop order | ≥ 300 dp both icons; ≥ 225 dp mic only (QR drops first); below, "Search" and no icons | same | `WidgetLayout`; no recogniser: no mic, the QR takes its place |
+| Pressed, bar | State layer over the whole pill, `#1C1C1E14` (8%), ripple from the touch | `#FFFFFF1A` (10%) | `widget_bg.xml` (ripple, pill mask) |
+| Pressed, icon | 40 dp circle centred in its box, `#1C1C1E1A` (10%) | `#FFFFFF24` (14%) | `widget_icon_bg.xml`, radius 20 dp |
+| Descriptions | "Search with Koan", "Voice search", "Scan a QR code" | same | |
+
+**Scan screen** (`WidgetScanScreen`): black, a close ✕ (48 dp touch, 24 dp glyph), the sign-in's
+viewfinder (75% of the width, radius 28, the same aim brackets), and the hint "Point the camera at a
+QR code" (15 sp, white 80%). A code that isn't a web link shows a card at the bottom (Card colour,
+radius 28, 12 dp margin, 20 dp padding): "This code isn't a web link", the text (selectable, up to
+160 dp, scrolls), then `CardChoices` **Copy** / **Open**.
 
 ### Browser menu (BrowserMenu: MenuRoot)
 

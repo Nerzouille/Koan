@@ -56,6 +56,8 @@ class StandaloneActions(
     val pip: () -> Unit,
     /** Settings › Picture-in-picture, from the ⋯ menu. */
     val setPipOnLeave: (Boolean) -> Unit = {},
+    /** Subtitle files next to the video (content address, file name). Reads the disk: off the main thread. */
+    val subtitleFiles: () -> List<Pair<String, String>> = { emptyList() },
 )
 
 /**
@@ -77,6 +79,29 @@ fun StandalonePlayer(video: StandaloneVideo, actions: StandaloneActions, inPip: 
     }
     val noMotion = remember { animationsOff(context) }
     val st = native.state
+    var notice by remember { mutableStateOf<PlayerNotice?>(null) }
+    var noticeSerial by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // Subtitles: a file with the video's name next to it, shown at once.
+    LaunchedEffect(native) {
+        val found = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            clearSubtitleCache(context)
+            actions.subtitleFiles().firstNotNullOfOrNull { (uri, name) -> subtitleFile(context, uri, name)?.let { it to name } }
+        }
+        found?.let { (path, name) -> native.tracks.addSubtitles(path, name) }
+    }
+    // ⋯ › Subtitles › Choose a file… (the system picker: no storage permission).
+    val pickSubtitles = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val name = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayName(context, uri) } ?: "Subtitles"
+            val path = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { subtitleFile(context, uri.toString(), name) }
+            if (path != null) {
+                native.tracks.addSubtitles(path, name)
+            } else {
+                notice = PlayerNotice("Not a subtitle file", "Koan reads .srt and .vtt files", error = true, serial = ++noticeSerial)
+            }
+        }
+    }
     LaunchedEffect(st.playing, st.width, st.height) {
         onPlaying(st.playing, if (st.width > 0 && st.height > 0) st.width to st.height else null)
     }
@@ -87,12 +112,10 @@ fun StandalonePlayer(video: StandaloneVideo, actions: StandaloneActions, inPip: 
     val shape = if (st.width > 0 && st.height > 0) st.height > st.width else null
     // The rotate pill (auto-rotate off) turns it the other way.
     var rotated by remember { mutableStateOf(false) }
-    LaunchedEffect(rotationLocked, shape, rotated) {
-        activity?.requestedOrientation = when {
-            !rotationLocked -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
-            shape == null -> return@LaunchedEffect
-            else -> fullscreenOrientation(fullscreen = true, videoPortrait = shape != rotated, rotationLocked = true, turned = false)
-        }
+    // Auto-rotate on and turned by ⋯ › Rotate: the other shape until the phone is held that way.
+    val turned = rememberTurned(!rotationLocked && rotated && shape != null, portrait = shape != rotated)
+    LaunchedEffect(rotationLocked, shape, rotated, turned) {
+        activity?.requestedOrientation = standaloneOrientation(rotationLocked, shape, rotated, turned) ?: return@LaunchedEffect
     }
     DisposableEffect(Unit) {
         val before = activity?.requestedOrientation
@@ -182,7 +205,28 @@ fun StandalonePlayer(video: StandaloneVideo, actions: StandaloneActions, inPip: 
                 modifier = Modifier.align(Alignment.Center),
             )
         }
-        val rows = remember(video.mode, video.download, actions, native, pipOnLeave) { listOf(pipOnLeaveRow(pipOnLeave, actions.setPipOnLeave)) + when (video.mode) {
+        // Audio and Subtitles: only with a real choice (Subtitles always has Choose a file…).
+        val audio = native.tracks.audio
+        val texts = native.tracks.text
+        val trackRows = listOfNotNull(
+            choiceRow(
+                KoanIcons.Volume, "Audio",
+                audioChoices(
+                    audio.map { it.info },
+                    audio.indexOfFirst { it.index == native.tracks.audioSelected },
+                    pick = { i -> native.tracks.selectAudio(audio[i].index) },
+                ),
+            ),
+            subtitlesRow(
+                texts.map { it.info }, texts.indexOfFirst { it.index == native.tracks.textSelected },
+                pick = { i -> native.tracks.selectText(texts.getOrNull(i)?.index ?: -1) },
+                chooseFile = {
+                    native.pause()
+                    runCatching { pickSubtitles.launch(SUBTITLE_TYPES) }
+                },
+            ),
+        )
+        val rows = trackRows + remember(video.mode, video.download, actions, native, pipOnLeave, rotationLocked) { listOfNotNull(rotateRow(rotationLocked) { rotated = !rotated }, pipOnLeaveRow(pipOnLeave, actions.setPipOnLeave)) + when (video.mode) {
             PlayerMode.File -> listOf(
                 MenuRow(KoanIcons.Share, "Share") { actions.share() },
                 MenuRow(KoanIcons.Open, "Open with another app") { native.pause(); actions.openWith() },
@@ -211,6 +255,8 @@ fun StandalonePlayer(video: StandaloneVideo, actions: StandaloneActions, inPip: 
             },
             hidden = inPip || closing || early,
             modifier = Modifier.graphicsLayer { alpha = if (closing) 0f else 1f },
+            notice = notice,
+            caption = native.tracks.caption.takeIf { native.tracks.textSelected >= 0 },
         )
         if (confirmDelete) {
             DeleteCard(
@@ -266,3 +312,8 @@ private fun CardButton(label: String, color: androidx.compose.ui.graphics.Color,
         Text(label, style = playerText(15.sp, FontWeight.SemiBold, color))
     }
 }
+
+/** What ⋯ › Subtitles › Choose a file… lets the picker show (.srt and .vtt have no settled type). */
+private val SUBTITLE_TYPES = arrayOf(
+    "application/x-subrip", "application/x-srt", "text/srt", "text/vtt", "text/plain", "application/octet-stream",
+)

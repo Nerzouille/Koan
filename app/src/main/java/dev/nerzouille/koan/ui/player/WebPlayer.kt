@@ -96,12 +96,34 @@ fun WebPlayerLayer(
         }
     }
     val pipOnLeave by components.settings.pictureInPicture.collectAsStateWithLifecycle(true)
+    val rotationLocked = rememberRotationLocked()
+    // Captions: the page's tracks; the language picked last comes back on the next video.
+    val tracks = remember(video.tracks) { video.tracks.map { TrackInfo(it.label, it.language) } }
+    LaunchedEffect(tracks, video.track) {
+        val i = rememberedTrack(tracks, video.track, host.captionLanguage)
+        if (i >= 0) components.pageVideo.caption(tabId, i)
+    }
+    val captions by components.pageVideo.captions.collectAsStateWithLifecycle()
     val rows = buildList {
+        choiceRow(
+            KoanIcons.Captions, "Captions",
+            captionChoices(tracks, video.track, pick = { i ->
+                host.captionLanguage = tracks.getOrNull(i)?.language.orEmpty()
+                components.pageVideo.caption(tabId, i)
+            }),
+        )?.let(::add)
+        val quality = qualityChoices(video.files, video.src, video.kind) { f -> components.pageVideo.source(tabId, f.src) }
+        choiceRow(KoanIcons.Quality, "Quality", quality)?.let(::add)
+        rotateRow(rotationLocked) { host.fullscreenRotated = !host.fullscreenRotated }?.let(::add)
         add(pipOnLeaveRow(pipOnLeave) { on -> saveScope.launch { components.settings.setPictureInPicture(on) } })
         // Always there (F6): greyed out, with why, when the video isn't a file Koan can save.
         add(
             when (save) {
-                is VideoSave.File -> MenuRow(KoanIcons.Download, "Download video") { startDownload(save.url) }
+                // Several files of this video: pick which one (one list with ⋯ › Quality).
+                is VideoSave.File -> downloadChoices(video.files) { f -> startDownload(f.src) }
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { MenuRow(KoanIcons.Download, "Download video", choices = it) }
+                    ?: MenuRow(KoanIcons.Download, "Download video") { startDownload(save.url) }
                 // No video ending: asked the server only now, on the tap.
                 is VideoSave.Check -> MenuRow(KoanIcons.Download, "Download video") {
                     saveScope.launch {
@@ -144,6 +166,7 @@ fun WebPlayerLayer(
         hidden = inPip,
         notice = notice,
         onRotate = { host.fullscreenRotated = !host.fullscreenRotated },
+        caption = captions[tabId]?.takeIf { video.track >= 0 },
     )
 }
 

@@ -30,10 +30,23 @@ class TranslateCueTest {
         assertEquals(TranslateCue.Icon, cue(article.copy(processing = true)))
     }
 
+    @Test fun `a translated page keeps an active icon, whatever the offer`() {
+        assertEquals(TranslateCue.Active, cue(article.copy(translated = true)))
+        assertEquals(TranslateCue.Active, cue(article.copy(translated = true, always = true)))
+        assertEquals(TranslateCue.Active, cue(article.copy(translated = true), offerOn = false))
+        assertEquals(TranslateCue.Active, cue(article.copy(translated = true, pageLanguage = null)))
+    }
+
+    @Test fun `with Find open the card never opens on its own, the icon stays`() {
+        fun withFind(s: TranslateSignals) =
+            translateCue(s, phone, offerOn = true, searchPage = false, siteDismissed = false, findOpen = true)
+        assertEquals(TranslateCue.Icon, withFind(article))
+        assertEquals(TranslateCue.None, withFind(article.copy(pageLanguage = "fr")))
+    }
+
     @Test fun `nothing for a phone language, an unknown one, a translated page or the switch off`() {
         assertEquals(TranslateCue.None, cue(article.copy(pageLanguage = "fr-CA")))
         assertEquals(TranslateCue.None, cue(article.copy(pageLanguage = null)))
-        assertEquals(TranslateCue.None, cue(article.copy(translated = true)))
         assertEquals(TranslateCue.None, cue(offerOn = false))
         assertEquals(TranslateCue.None, cue(article.copy(always = true)))
         assertEquals(TranslateCue.None, cue(article.copy(never = true)))

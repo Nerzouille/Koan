@@ -18,7 +18,7 @@ import androidx.compose.runtime.setValue
 /**
  * Koan's own video (the standalone player): the platform MediaPlayer on a TextureView (so it
  * moves and clips with the UI). mp4 / webm / mkv, from a content:// file or an http(s) address.
- * Main thread only.
+ * Its audio and timed-text tracks are in [tracks]. Main thread only.
  */
 class NativeVideo(private val context: Context, private val uri: String) : PlayerControls {
     var state by mutableStateOf(PlayerState(paused = false, waiting = true, at = SystemClock.uptimeMillis()))
@@ -36,6 +36,9 @@ class NativeVideo(private val context: Context, private val uri: String) : Playe
         }
 
     private val player = MediaPlayer()
+
+    /** Its audio and timed-text tracks, for ⋯ › Audio and Subtitles. */
+    val tracks = NativeTracks(player)
     private var prepared = false
     private var wantPlay = true
     private var view: TextureView? = null
@@ -55,6 +58,7 @@ class NativeVideo(private val context: Context, private val uri: String) : Playe
         player.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MOVIE).build())
         player.setOnPreparedListener {
             prepared = true
+            tracks.onPrepared()
             applyTransform()
             if (wantPlay) runCatching { it.start() }
             update()
@@ -209,3 +213,4 @@ class NativeVideo(private val context: Context, private val uri: String) : Playe
         view = null
     }
 }
+

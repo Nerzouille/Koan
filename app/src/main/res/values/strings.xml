@@ -1,4 +1,11 @@
 <resources>
     <string name="app_name">Koan</string>
     <string name="search_in_koan">Search in Koan</string>
+    <string name="widget_label">Koan search</string>
+    <string name="widget_description">Search or open a site in Koan, by voice or with a QR code.</string>
+    <string name="widget_placeholder">Search or type URL</string>
+    <string name="widget_placeholder_short">Search</string>
+    <string name="widget_search">Search with Koan</string>
+    <string name="widget_voice">Voice search</string>
+    <string name="widget_scan">Scan a QR code</string>
 </resources>

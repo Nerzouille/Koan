@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -47,14 +48,19 @@ import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.PageTokens
 import dev.nerzouille.koan.ui.theme.PullTokens
 import kotlin.math.roundToInt
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.feature.session.SessionFeature
 import mozilla.components.lib.state.ext.flow
+
+/** Arc's page card scales from its top centre. */
+private val PullCardOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
 
 /** GeckoView's own keyboard listener (GeckoView.KEYBOARD_WINDOW_INSETS_LISTENER, GeckoView 157). */
 private const val GECKO_KEYBOARD_LISTENER = "KEYBOARD_WINDOW_INSETS_LISTENER"
@@ -155,6 +161,7 @@ fun BrowserScreen(
     val dockZonePx = with(density) { barZone(overview = false).roundToPx() }
     // The dock slides off the screen entirely, the strip under the page included.
     dock.heightPx = if (fullScreen) 0f else (dockZonePx + navPx).toFloat()
+    dock.deadZonePx = with(density) { PageTokens.DockDeadZone.toPx() }
     // A field in the page has the keyboard (not the address field, find, the overview): the dock
     // steps aside and the page runs exactly down to the keyboard, no room kept for the dock.
     // Decided as the keyboard comes up: the address field closing with the keyboard still sliding
@@ -189,20 +196,48 @@ fun BrowserScreen(
     // Pull to refresh: the indicator lets go once the reload has loaded (or another tab came up).
     val scope = rememberCoroutineScope()
     val pull = remember { PullRefresh(scope) }
+    pull.still = dev.nerzouille.koan.ui.kit.rememberAnimationsOff()
+    val pullStyle = PullLab.style
+    val windowHeight = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height
     with(density) {
-        pull.triggerPx = PullTokens.Trigger.toPx()
-        pull.maxPx = PullTokens.Max.toPx()
+        pull.slides = pullStyle.slides
+        pull.triggerPx = (if (pullStyle.slides) PullTokens.SlideTrigger else PullTokens.Trigger).toPx()
+        pull.restPx = (if (pullStyle.slides) PullTokens.SlideRest else PullTokens.Trigger).toPx()
+        pull.maxPx = if (pullStyle.slides) windowHeight * PullTokens.SLIDE_MAX_FRACTION else PullTokens.Max.toPx()
     }
     val currentId by components.store.observeSlice(Unit) { it.selectedTabId }
     LaunchedEffect(currentId) { pull.done() }
+    // Let go past the trigger: reload. It listens before it reloads (a quick reload is never
+    // missed); the page goes back up on the first sign the reload shows (PullTiming), never before
+    // MIN_SPIN_MS, never after HAND_OFF_MS (the address bar's load line then takes over).
     LaunchedEffect(pull.refreshing) {
         if (!pull.refreshing) return@LaunchedEffect
         val start = System.currentTimeMillis()
-        val loading = store.flow().map { s -> s.selectedTabId?.let(s::findTab)?.content?.loading == true }
-        withTimeoutOrNull(PullTokens.START_TIMEOUT_MS) { loading.first { it } }
-        loading.first { !it }
-        // A quick reload still shows that it happened.
-        delay(PullTokens.MIN_SPIN_MS - (System.currentTimeMillis() - start))
+        val id = currentId
+        val errors = components.errorPages
+        fun seen(s: mozilla.components.browser.state.state.BrowserState, waiting: Set<String>): PullSeen {
+            val c = id?.let(s::findTab)?.content
+            val error = id != null && id !in waiting && errors.isShowing(id)
+            return PullSeen(c?.url, c?.firstContentfulPaint == true, c?.loading == true, error)
+        }
+        val timing = PullTiming(seen(store.state, errors.waiting.value))
+        val sign = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            withTimeoutOrNull(PullTokens.HAND_OFF_MS) {
+                kotlinx.coroutines.flow.combine(store.flow(), errors.waiting, ::seen).mapNotNull(timing::see).first()
+            }
+        }
+        // Offline on a loaded page: no reload, the page stays (ErrorPages); the pull lets go at once.
+        if (id == null || !components.reloadTab(id)) {
+            sign.cancel()
+            pullLog("reload: skipped, the page stays")
+            pull.done()
+            return@LaunchedEffect
+        }
+        val why = sign.await()
+        val signAt = if (why == null) null else System.currentTimeMillis() - start
+        delay(PullTiming.backAt(signAt) - (System.currentTimeMillis() - start))
+        val at = signAt?.let { " (sign at ${it}ms)" }.orEmpty()
+        pullLog("reload: back up after ${System.currentTimeMillis() - start}ms, ${(why ?: PullBack.HandOff).why}$at")
         pull.done()
     }
     val view = LocalView.current
@@ -223,8 +258,17 @@ fun BrowserScreen(
                 atTop = { !fullScreen && !swipe.active && engineView.verticalScrollPosition.value < 1f },
                 // Gecko's own "can overscroll top" is never set while the dock is on the page:
                 // the page only has to keep its touches (maps, canvases, pages with their own pull).
-                pageKeepsTouch = { engineView.getInputResultDetail().let { it.isTouchHandledByWebsite() || it.isTouchHandlingUnknown() } },
-                onRefresh = { currentId?.let { session.reload(it) } },
+                pageTouch = {
+                    engineView.getInputResultDetail().let {
+                        when {
+                            it.isTouchHandledByWebsite() -> PageTouch.Kept
+                            it.isTouchHandlingUnknown() -> PageTouch.Unknown
+                            else -> PageTouch.Free
+                        }
+                    }
+                },
+                // The reload itself is the watcher's above (it listens first).
+                onRefresh = {},
                 onTick = { KoanHaptics.tick(view) },
             )
             .pointerInput(dock) {
@@ -248,6 +292,12 @@ fun BrowserScreen(
         Box(
             Modifier.fillMaxSize().graphicsLayer {
                 translationX = if (swipe.active) (swipe.live - swipe.pos) * swipe.pageWidthPx else 0f
+                // Arc: the page itself slides down with the pull, a card that scales down a little.
+                translationY = if (pullStyle.slides && !fullScreen) pull.pull.value else 0f
+                val card = if (pullStyle.slides && !fullScreen) cardScale(pull.pull.value, pull.triggerPx) else 1f
+                scaleX = card
+                scaleY = card
+                transformOrigin = if (fullScreen) androidx.compose.ui.graphics.TransformOrigin.Center else PullCardOrigin
                 // A fullscreen video follows the player's swipe down and flies to the mini-player.
                 if (fullScreen) {
                     val p = components.player
@@ -259,7 +309,14 @@ fun BrowserScreen(
         ) {
             AndroidView(factory = { pageView }, modifier = Modifier.fillMaxSize())
             PageCover(cover, store)
-            PullIndicator(pull, Modifier.align(Alignment.TopCenter))
+            if (!pullStyle.slides) PullIndicator(pull, Modifier.align(Alignment.TopCenter))
+        }
+        // Pull to refresh, Arc: what the page uncovers as it slides down, fixed to the screen and
+        // drawn over the page outside its card shape (its rounded corners, its shadow).
+        if (pullStyle.slides && !fullScreen) {
+            // The status bar above this box (none when it's hidden): the backdrop starts behind it.
+            val statusPx = if (toTop) 0 else WindowInsets.statusBars.getTop(density)
+            PullBackdrop(pull, statusPx = statusPx.toFloat(), windowHeightPx = windowHeight.toFloat(), Modifier.align(Alignment.TopCenter))
         }
         if (swipe.active) {
             val strip = swipe.strip

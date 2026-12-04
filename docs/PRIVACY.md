@@ -46,7 +46,13 @@ and passkey storage.
 
 If an autofill service is chosen in Android's settings (for example Google Password Manager), Android
 shows it the forms of pages in normal tabs and their site, so it can fill them. Pages in private
-tabs are never shown to it.
+tabs are never shown to it, and neither are Koan's own fields (the address field, Find in page,
+prompts) while Private shows.
+
+The home-screen widget makes no request of its own. Its mic hands your voice to Android's speech
+recogniser (the one your phone uses, often Google's, which may send the audio to its provider);
+Koan only gets the text back. Its QR scanner reads codes on the phone, from the camera's
+preview, which Koan never records or sends anywhere.
 
 While a page plays audio or video, its title and icon show in Android's media notification,
 including on the lock screen. Links like `tel:` or `mailto:` are handed to the app you choose,

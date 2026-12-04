@@ -1,5 +1,7 @@
 package dev.nerzouille.koan.ui.menu
 
+import dev.nerzouille.koan.ui.privacy.LocalPrivateInput
+import dev.nerzouille.koan.ui.privacy.noAutofill
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -115,6 +117,7 @@ fun DuplicateDownloadPrompt(
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { editing = false }),
                             modifier = Modifier
+                                .noAutofill(LocalPrivateInput.current)
                                 .weight(1f)
                                 .focusRequester(focus)
                                 .drawBehind {

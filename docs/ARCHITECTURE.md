@@ -64,7 +64,9 @@ relative to it unless they start with `app/`, `docs/` or `tools/`).
 | `ui/settings`, `ui/history`, `ui/downloads` | Full-screen pages: settings (passwords, engines, privacy, translation, about), history, downloads |
 | `ui/player` | `VideoPlayer`, `WebPlayerLayer`, `StandalonePlayer`, `NativeVideo`, `PlayerModel.kt` (`PlayerHost`, `PlayerState`) |
 | `ui/privacy` | `PrivateFlip`, `PrivateAtmosphere`, private parts (toggle, lock cover), `unlockPrivate` |
-| `ui/signin` | `SignInScreen`, Mozilla's pages in a system `WebView`, `QrScanner` (Camera2 + zxing) |
+| `ui/signin` | `SignInScreen`, Mozilla's pages in a system `WebView` |
+| `ui/scan` | `QrScanner` (Camera2 + zxing) and its aim brackets, shared by the sign-in and the widget |
+| `widget` | The home-screen search widget: `SearchWidget` (RemoteViews provider), `WidgetLayout` (what shows at each width), `WidgetRoute` (where taps lead, JVM-tested), `WidgetActivity` (mic and QR scanner, own task) |
 | `ui/tour` | First-run tour and "What's new" (`TourOverlay`, `TourContent.kt`), clips in `app/src/main/res/raw` |
 | `ui/theme`, `ui/icons` | `KoanPalette` and all tokens (`Tokens.kt`), theme, type, brand; `KoanIcons`, `ZenIcon`, `ZiaIcons` (icon set in `app/src/main/assets/zia`: Phosphor names before Zia 2.42, loose Tabler files 2.42–2.58, the `resource://zia-tabler/…` bundle after; an unknown name takes the closest by spelling) |
 
@@ -373,6 +375,9 @@ Both versions move together (`gradle/libs.versions.toml`). After a bump, check b
 - `libmegazord.so` is excluded from the APK; Gecko's crash-helper libraries must stay.
 - AC modules used without being declared (they arrive through the declared ones): `support-base`,
   `concept-base`. (`ErrorType` moved from `browser-errorpages` to `concept-engine` in AC 160.)
+- Run `tools/check-stand-in.sh` on the phone (a dev build): the offline stand-in
+  (`http://127.0.0.1:4/…`, ErrorPages) must still fail with `ERROR_CONNECTION_REFUSED`. If not,
+  Koan abandons it at run time (the offline page shows late behind a VPN again): pick another one.
 - Install and launch a full R8 release build on the phone.
 
 ## Dependencies (ask before adding others)
@@ -449,3 +454,9 @@ Coil 3, baselineprofile, Turbine, Robolectric.
   Downloads take the server's file name (`downloadDelegate`; it was never set before, so names
   came from the URL). GeckoView 160 implements Android's `ScrollCaptureCallback`: "Capture more"
   works on stock Android; HyperOS's long screenshot doesn't use that API.
+- 2026-12-03 — **Search widget on plain RemoteViews, not Glance** (no new dependency, no
+  WorkManager; static: nothing runs while it's on the home screen). Android 12+ gets one layout per
+  width and the launcher picks; Android 11 picks from the widget's width. The shadow is baked into a
+  9-patch (`tools/widget-background.py`), since RemoteViews has no elevation. Its intents are
+  explicit, with Koan's own actions (no `koan://` scheme a web page could call). Text from the
+  widget is opened as a web address or searched, never handed to another app.

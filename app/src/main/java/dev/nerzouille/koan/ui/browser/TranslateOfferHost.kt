@@ -16,7 +16,9 @@ import androidx.compose.ui.Modifier
 import dev.nerzouille.koan.engine.Components
 import dev.nerzouille.koan.ui.kit.Toast
 import dev.nerzouille.koan.ui.menu.TranslateOffer
+import dev.nerzouille.koan.ui.menu.hasPair
 import dev.nerzouille.koan.ui.menu.languageName
+import dev.nerzouille.koan.ui.menu.translatedNow
 import dev.nerzouille.koan.ui.theme.TranslateTokens
 import kotlinx.coroutines.delay
 import mozilla.components.browser.state.action.TranslationsAction
@@ -34,7 +36,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
  * "Always translate" gets no offer: its pages are translated on their own.
  */
 @Composable
-fun TranslateOfferHost(components: Components, tabId: String?, allowed: Boolean, onToast: (Toast) -> Unit, modifier: Modifier = Modifier) {
+fun TranslateOfferHost(
+    components: Components,
+    tabId: String?,
+    allowed: Boolean,
+    findOpen: Boolean,
+    onToast: (Toast) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val store = components.store
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -44,6 +53,11 @@ fun TranslateOfferHost(components: Components, tabId: String?, allowed: Boolean,
     val url = t?.second.orEmpty()
     val readable = t?.third == true
     val detected = state?.translationEngineState?.detectedLanguages
+    // What the page shows (Gecko's pair first), as the ⋯ › Translate page reads it.
+    val translated = state != null && translatedNow(
+        state.isTranslated,
+        state.translationEngineState?.let { hasPair(it.requestedTranslationPair) },
+    )
     val from = detected?.documentLangTag?.takeIf { detected.supportedDocumentLang == true }
     val to = remember { Locale.getDefault().language }
     // Every language set on the phone (Settings › Languages), not only the first: never offered.
@@ -53,8 +67,8 @@ fun TranslateOfferHost(components: Components, tabId: String?, allowed: Boolean,
     // Done: the toast says so, with the way back ([autoFrom]: translated on its own, from that language).
     var asked by remember { mutableStateOf<String?>(null) }
     var autoFrom by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(state?.isTranslated, asked) {
-        if (state?.isTranslated == true && asked == tabId && tabId != null) {
+    LaunchedEffect(translated, asked) {
+        if (translated && asked == tabId && tabId != null) {
             asked = null
             val what = autoFrom?.let { "Translated from ${languageName(it)}" } ?: "Page translated"
             autoFrom = null
@@ -72,13 +86,20 @@ fun TranslateOfferHost(components: Components, tabId: String?, allowed: Boolean,
         pageLanguage = from,
         confident = from != null && detected?.documentLangTag != null,
         readable = readable,
-        translated = state?.isTranslated == true,
+        translated = translated,
         processing = state?.isTranslateProcessing == true,
         always = always,
         never = state?.pageSettings?.neverTranslateLanguage == true || state?.pageSettings?.neverTranslateSite == true,
     )
-    val cue = if (tabId == null) TranslateCue.None else translateCue(signals, phoneLanguages, offerOn, searchPage, site in cues.dismissedSites)
-    androidx.compose.runtime.SideEffect { cues.icon = cue != TranslateCue.None }
+    val cue = if (tabId == null) {
+        TranslateCue.None
+    } else {
+        translateCue(signals, phoneLanguages, offerOn, searchPage, site in cues.dismissedSites, findOpen)
+    }
+    androidx.compose.runtime.SideEffect {
+        cues.icon = cue != TranslateCue.None
+        cues.active = cue == TranslateCue.Active
+    }
     // A tap on the icon: the card on this page, even where it wouldn't open by itself.
     var manual by remember { mutableStateOf<String?>(null) }
     val seenRequests = remember { androidx.compose.runtime.mutableIntStateOf(cues.openRequests) }
@@ -89,7 +110,7 @@ fun TranslateOfferHost(components: Components, tabId: String?, allowed: Boolean,
         dismissed = dismissed - key
     }
     val offer = allowed && tabId != null && from != null && key !in dismissed &&
-        (cue == TranslateCue.Card || (manual == key && cue != TranslateCue.None))
+        (cue == TranslateCue.Card || (manual == key && (cue == TranslateCue.Icon || cue == TranslateCue.Card)))
 
     // "Always translate" this language: the page is translated on its own (unless Gecko already
     // started it), and the toast says so, with the way back.
@@ -103,7 +124,8 @@ fun TranslateOfferHost(components: Components, tabId: String?, allowed: Boolean,
         auto = auto + key
         asked = id
         autoFrom = lang
-        if (!now.isTranslated && !now.isTranslateProcessing) {
+        val nowTranslated = translatedNow(now.isTranslated, now.translationEngineState?.let { hasPair(it.requestedTranslationPair) })
+        if (!nowTranslated && !now.isTranslateProcessing) {
             store.dispatch(TranslationsAction.TranslateAction(id, lang, to, TranslationOptions(downloadModel = true)))
         }
     }

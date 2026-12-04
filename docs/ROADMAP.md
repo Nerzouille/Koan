@@ -115,12 +115,31 @@ losing data, and the owner has approved and published the release.
   3 s after the phone turns. Same switch as the pill (`PlayerHost.fullscreenRotated`); the
   standalone player needs the same. With auto-rotate on it isn't needed (the screen follows the
   phone): hide it there or keep it, the owner's call.
-- **Quality choice for Download video:** when the page offers several files of the same video
-  (Wikimedia Commons: 240p … 1080p renditions and the 2.8 GB original), let the owner pick one
-  (a short list in the ⋯ menu, with sizes when the page or a HEAD request gives them) instead of
-  always taking the original or the largest rendition. Starts in the video extension's
-  `fileSource` (`assets/extensions/video/content.js`), which then reports every candidate, not
-  just the best one.
+- **Player captions and quality** (research 2026-11-20: `docs/plans/PLAYER_TRACKS.md`, which also
+  covers audio tracks and what each site allows). First check three things on the POCO: whether
+  Commons plays its DASH stream or a WebM, whether its player keeps the `<track>`s, and whether
+  Vimeo's videos carry `<track>`s. Then:
+  - **Captions (web):** ⋯ › Captions, Off plus the video's subtitle / caption tracks
+    (`video.textTracks`, mode `hidden`); Koan draws the active cue above the bottom pill. Works on
+    plain files, hls.js and dash.js sites; Commons likely (its player hides its own captions in
+    Koan's fullscreen today); not YouTube (its own controls).
+  - **Quality choice for Download video:** when the page offers several files of the same video
+    (Wikimedia Commons: 240p … 1080p renditions and the 2.8 GB original), let the owner pick one
+    (a short list in the ⋯ menu, with sizes when the page or a HEAD request gives them) instead of
+    always taking the original or the largest rendition. Starts in the video extension's
+    `fileSource` (`assets/extensions/video/content.js`), which then reports every candidate, not
+    just the best one.
+  - **⋯ › Quality for playback,** from the same list: only when the video plays a plain file (not a
+    `blob:` stream) and there are two or more playable renditions; switch `src`, keep the time,
+    speed and play state. Streams (hls.js, dash.js, Vimeo) keep ⋯ › Use the site's controls.
+  - **Standalone player (Downloads and phone files), approved for beta.2:** ⋯ › Audio and
+    ⋯ › Subtitles for embedded tracks (`MediaPlayer.getTrackInfo` / `selectTrack`, timed text),
+    and a `.srt` / `.vtt` file next to the video with the same name. Scoped storage limits which
+    files next to the video Koan can read: owner's choice pending (PLAYER_TRACKS.md).
+  - Every row only when there's a real choice. No audio track choice on the web (Gecko's
+    `audioTracks` needs the pref `media.track.enabled`, which Firefox doesn't ship; multi-audio
+    files are rare and the switch is unverified).
+  - Coding waits for the three checks on the POCO and the owner's OK.
 - **Translate icon after translating** (owner, 2026-11-13): the icon stays in the address pill once
   the page is translated, in an active state (filled icon, no brand gradient); a tap opens the card
   with **Show original** and the language choice. Today `translateCue` returns `None` once
@@ -160,6 +179,14 @@ losing data, and the owner has approved and published the release.
   gets an abort error and Koan shows nothing. Show a short Koan message instead, e.g. "Your password
   manager doesn't support Koan for passkeys yet".
 
+- **From the owner's notes (2026-11-26), built on `beta2-bugs`:**
+  - Typing in the search field lost letters when typing fast (inline completion replaced the
+    text under the keyboard): the completion is now drawn after the text, not typed in
+    (`SearchField`, `SearchFieldTest`).
+  - **Copy link text** in the link long-press menu.
+  - **The search morph:** the dock's pill opens into the search field above the keyboard, and Back
+    closes it back into the pill (`AddressRow`, `BarTokens.SearchMorph`).
+
 ### After the betas (GitHub issues, triaged 2026-11-20)
 
 - **Links into a chosen space** (#12): a setting to open links from other apps in a given space
@@ -168,9 +195,25 @@ losing data, and the owner has approved and published the release.
   Not a long press on the pill: that's space mode. The ⋯ menu's copy button already exists.
 - **Full URL in the toolbar** (#7): a setting to show the whole address in the pill instead of the
   site only.
-- **Search widget** (#5): a home-screen widget that opens Koan straight into search.
+- ~~**Search widget** (#5): a home-screen widget that opens Koan straight into search.~~ Done in
+  beta.2 (`widget/`), with voice search and a QR scanner.
 - **Firefox add-ons** (#4): install other add-ons from addons.mozilla.org, with an add-on manager
   and each add-on's settings. Today uBlock Origin is the only one. A big job.
+
+### After beta.2 (owner, 2026-11-26)
+
+- **Private mode's entrance as a gradient sweep:** switching Private on, its colours sweep in
+  from the right; switching it off, they leave towards the other side. Don't touch the current
+  transition before then: it was just stabilised (the interruptible flip, beta.1).
+- **Payments, return to the same tab:** a bank or pay app (Revolut, …) sending you back to the
+  checkout opens its return address in the tab that sent you to the app, not a new tab
+  (`docs/plans/PAYMENTS_RESEARCH.md`, the small fix; owner, 2026-11-26).
+- **Stack motion: parallax + drag tilt, tuned so it doesn't bounce.** While dragging the stack,
+  back cards move a little slower than the front and the dragged card tilts 2–4° with the drag
+  speed, flat again at rest (tried on Cast in a dev build, 2026-11-26, then taken out).
+- **Pull to refresh, scroll restored after a reload (watch only):** on a search results page,
+  after a pull to refresh the page restores a few px of scroll, so the next pull first scrolls the
+  page instead of pulling. Fix only if it shows up on other sites too (owner, 2026-12-04).
 
 ### Batch 4 leftovers (after the release)
 

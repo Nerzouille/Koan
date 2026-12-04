@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Density
 import dev.nerzouille.koan.DeviceProfile
+import dev.nerzouille.koan.ui.scan.QrScanner
+import dev.nerzouille.koan.ui.scan.aimBrackets
 import dev.nerzouille.koan.ui.kit.animationsOff
 import dev.nerzouille.koan.ui.kit.frameClock
 import dev.nerzouille.koan.ui.tour.Sparkle
@@ -46,13 +48,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -213,15 +211,13 @@ private fun ChoiceCard(icon: ImageVector, title: String, subtitle: String, recom
 }
 
 /**
- * Sign-in from a computer, all on one screen: the square viewfinder (or "Allow the camera" in its
- * place), three steps, then "Paste the link instead" and the switch to email and password.
+ * Sign-in from a computer while the camera isn't allowed: "Allow the camera" in the viewfinder's
+ * place, three steps, then "Paste the link instead" and the switch to email and password. Once
+ * allowed: [ComputerScan], full screen.
  */
 @Composable
 internal fun FromComputer(
-    camera: Boolean,
     enabled: Boolean,
-    onCode: (String) -> Unit,
-    onCameraError: () -> Unit,
     onAllowCamera: () -> Unit,
     onPaste: () -> Unit,
     onPassword: () -> Unit,
@@ -239,24 +235,15 @@ internal fun FromComputer(
                 .fillMaxWidth(SignInTokens.VIEWFINDER_WIDTH)
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(SignInTokens.ScanRadius))
-                .background(if (camera) Color.Black else KoanTheme.colors.Card),
+                .background(KoanTheme.colors.Card),
             contentAlignment = Alignment.Center,
         ) {
-            if (camera) {
-                QrScanner(
-                    accept = PairingFlow::isPairingLink,
-                    onCode = { if (enabled && PairingFlow.isPairingLink(it)) onCode(it) },
-                    onError = onCameraError,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(KoanIcons.Camera, null, tint = KoanTheme.colors.TextSecondary, modifier = Modifier.size(SignInTokens.ChoiceGlyph))
-                    Spacer(Modifier.height(SignInTokens.HeroLineGap))
-                    SecondaryButton("Allow the camera", onClick = { if (enabled) onAllowCamera() }, surface = KoanTheme.colors.Base)
-                }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(KoanIcons.Camera, null, tint = KoanTheme.colors.TextSecondary, modifier = Modifier.size(SignInTokens.ChoiceGlyph))
+                Spacer(Modifier.height(SignInTokens.HeroLineGap))
+                SecondaryButton("Allow the camera", onClick = { if (enabled) onAllowCamera() }, surface = KoanTheme.colors.Base)
             }
-            Box(Modifier.fillMaxSize().aimBrackets(if (camera) Color.White else KoanTheme.colors.TextSecondary))
+            Box(Modifier.fillMaxSize().aimBrackets(KoanTheme.colors.TextSecondary))
         }
         Spacer(Modifier.height(SignInTokens.StepsGap))
         Column(Modifier.fillMaxWidth(SignInTokens.VIEWFINDER_WIDTH), verticalArrangement = Arrangement.spacedBy(SignInTokens.StepGap)) {
@@ -276,32 +263,6 @@ internal fun FromComputer(
     }
 }
 
-/** Corner brackets showing where to aim, inset in the viewfinder. */
-private fun Modifier.aimBrackets(color: Color): Modifier = drawWithContent {
-    drawContent()
-    val inset = SignInTokens.BracketInset.toPx()
-    val len = SignInTokens.BracketLength.toPx()
-    val radius = SignInTokens.BracketRadius.toPx()
-    val stroke = Stroke(SignInTokens.BracketStroke.toPx(), cap = StrokeCap.Round)
-    val l = inset
-    val t = inset
-    val r = size.width - inset
-    val b = size.height - inset
-    // Each corner: one leg, a quarter circle, the other leg.
-    fun corner(x: Float, y: Float, dx: Float, dy: Float) {
-        val path = Path().apply {
-            moveTo(x, y + dy * len)
-            lineTo(x, y + dy * radius)
-            quadraticTo(x, y, x + dx * radius, y)
-            lineTo(x + dx * len, y)
-        }
-        drawPath(path, color, style = stroke)
-    }
-    corner(l, t, 1f, 1f)
-    corner(r, t, -1f, 1f)
-    corner(l, b, 1f, -1f)
-    corner(r, b, -1f, -1f)
-}
 
 @Composable
 private fun Step(number: Int, text: String) {

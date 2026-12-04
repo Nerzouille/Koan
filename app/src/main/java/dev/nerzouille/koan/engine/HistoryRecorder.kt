@@ -18,7 +18,12 @@ import mozilla.components.concept.storage.PageVisit
  * it is written, so the last one can still drop it. As the engine's history delegate it also keeps
  * titles current and makes visited links look visited.
  */
-class HistoryRecorder(private val dao: KoanDao, private val scope: CoroutineScope) : HistoryTrackingDelegate {
+class HistoryRecorder(
+    private val dao: KoanDao,
+    private val scope: CoroutineScope,
+    /** Tab, url: the tab shows Koan's error page for that url (never a visit). Main thread. */
+    private val isErrorPage: (String, String) -> Boolean = { _, _ -> false },
+) : HistoryTrackingDelegate {
     private class Held(val url: String, val at: Long, @Volatile var title: String) {
         var job: Job? = null
     }
@@ -30,14 +35,20 @@ class HistoryRecorder(private val dao: KoanDao, private val scope: CoroutineScop
     fun pageShown(tabId: String, url: String, title: String) {
         if (!shouldStoreUri(url)) return
         val previous = held[tabId]
-        if (previous?.url == url) {
+        when {
+            // A page that failed to load isn't a place visited.
+            isErrorPage(tabId, url) -> if (previous?.url == url) previous.job?.cancel()
             // Same page, a new title.
-            if (title.isNotEmpty() && title != previous.title) {
+            previous?.url == url -> if (title.isNotEmpty() && title != previous.title) {
                 previous.title = title
                 if (previous.job?.isCompleted == true) scope.launch { onTitleChanged(url, title) }
             }
-            return
+            else -> hold(tabId, previous, url, title)
         }
+    }
+
+    /** A new page in tab [tabId]: its visit is written once it has stayed a moment. */
+    private fun hold(tabId: String, previous: Held?, url: String, title: String) {
         val now = System.currentTimeMillis()
         // Left for another site within moments, untouched: that page was a hop, not a place.
         if (previous != null && now - previous.at < HOLD_MS && displayHost(previous.url) != displayHost(url)) previous.job?.cancel()
@@ -46,6 +57,7 @@ class HistoryRecorder(private val dao: KoanDao, private val scope: CoroutineScop
         next.job = scope.launch {
             delay(HOLD_MS)
             if (HistoryFilter.isRedirect(next.url, next.title)) return@launch
+            if (kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { isErrorPage(tabId, next.url) }) return@launch
             val title = next.title
             dao.recordVisit(next.url, title, next.at)
             // The title arrived while the visit was being written.

@@ -12,11 +12,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
@@ -56,6 +54,8 @@ import dev.nerzouille.koan.ui.theme.BrandTokens
 import dev.nerzouille.koan.ui.theme.DrawerTokens
 import dev.nerzouille.koan.ui.theme.KoanPalette
 import dev.nerzouille.koan.ui.theme.KoanTheme
+import dev.nerzouille.koan.ui.search.FieldLayout
+import dev.nerzouille.koan.ui.search.PickerMorph
 import dev.nerzouille.koan.ui.theme.SheetTokens
 import dev.nerzouille.koan.ui.topSafe
 import kotlin.math.max
@@ -63,6 +63,14 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 private const val OFFSCREEN_PX = 100_000
+
+/**
+ * The drawer's full height (px, above the bar's rows): the whole dock stays under
+ * DrawerTokens.FULL_MAX_FRACTION of the window (#11, owner 2026-11-26), and below the status bar
+ * ([topPx]). [dockPx]: the rows and what is under them. A taller space scrolls inside.
+ */
+internal fun drawerFullCap(windowPx: Float, topPx: Float, dockPx: Float): Float =
+    minOf(windowPx - topPx, windowPx * DrawerTokens.FULL_MAX_FRACTION) - dockPx
 
 /** Space the bar takes at the bottom (above the navigation bar), so screens can end above it. */
 fun barZone(overview: Boolean): Dp =
@@ -98,14 +106,24 @@ fun KoanBar(
     modifier: Modifier = Modifier,
     /** Private ↔ normal: 0 normal … 1 private, the dock's colour crossfading with the flip (draw only). */
     privateMix: () -> Float = { -1f },
+    /**
+     * Page view, the New search sheet open: 0 … 1, the dock becomes a tray resting on the keyboard
+     * (top corners concentric with the field pill, the cards' surface, edge and shadow). Read in draw only.
+     */
+    tray: () -> Float = { 0f },
+    /** "@": the engine picker's card joining the tray ([PickerMorph]); read in draw only. */
+    picker: PickerMorph? = null,
 ) {
     val view = LocalView.current
     val drawer = bar.drawer
     val palette = KoanTheme.colors
     val line = rememberLoadLine(loading, loadProgress)
+    // The dock rises with the keyboard as a layer, in step with its slide (no relayout per frame).
+    val keyboard = rememberKeyboardSlide()
+    val navigationBars = WindowInsets.navigationBars
 
     // The drawer's caps from the window: compact keeps the whole dock under ~55% of the screen,
-    // full stops just below the status bar.
+    // full under ~75% (#11), and never above the status bar.
     val density = LocalDensity.current
     val windowPx = LocalWindowInfo.current.containerSize.height.toFloat()
     with(density) {
@@ -113,7 +131,7 @@ fun KoanBar(
         val below = WindowInsets.navigationBars.getBottom(density) + BarTokens.BottomMargin.toPx()
         val top = WindowInsets.topSafe.getTop(density) + SheetTokens.FullTopGap.toPx()
         drawer.compactCapPx = windowPx * SheetTokens.COMPACT_MAX_FRACTION - rows - below
-        drawer.fullCapPx = windowPx - top - rows - below
+        drawer.fullCapPx = drawerFullCap(windowPx, top, rows + below)
         drawer.minStepPx = SheetTokens.MinDetentStep.toPx()
         bar.scrub.minStepPx = BarTokens.ScrubStepMin.toPx()
         bar.scrub.maxStepPx = BarTokens.ScrubStepMax.toPx()
@@ -130,7 +148,7 @@ fun KoanBar(
         modifier
             .fillMaxWidth()
             .graphicsLayer {
-                translationY = if (overviewOpen) 0f else dockHide()
+                translationY = (if (overviewOpen) 0f else dockHide()) - keyboard.rise(navigationBars.getBottom(density))
                 // Its shadow would show above the keyboard.
                 alpha = if (!overviewOpen && dockAway()) 0f else 1f
             },
@@ -144,18 +162,26 @@ fun KoanBar(
                     val shadowPx = BarTokens.DockShadowHeight.toPx()
                     val noBlurShadowPx = DrawerTokens.NoBlurShadowHeight.toPx()
                     val path = Path()
+                    val trayPaths = TrayPaths()
+                    val cards = palette.SearchCards
                     onDrawBehind {
                         val d = drawer.progress
                         val row = row()
                         val top = dockTop(row)
+                        // The search tray, never in the overview.
+                        val t = (tray() * (1f - row)).coerceIn(0f, 1f)
+                        // The tray's top corners go square as the "@" picker merges onto it.
+                        val merged = if (picker != null && t > 0f && picker.drawn()) picker.joined() else 0f
                         // Square under a page, rounded in the overview, a little more as the drawer.
-                        val r = BarTokens.DockRadius.toPx() * row * (1f - d) + DrawerTokens.TopRadius.toPx() * d
+                        val r = BarTokens.DockRadius.toPx() * row * (1f - d) + DrawerTokens.TopRadius.toPx() * d +
+                            FieldLayout.TrayRadius.toPx() * t * (1f - merged)
                         // Soft shadow cast upward over the content (page or cards), attached to the
                         // surface's edge: no hairline between them. It wraps the rounded corners.
-                        drawRect(
+                        if (t < 1f) drawRect(
                             Brush.verticalGradient(0f to Color.Transparent, 1f to palette.DockShadow, startY = top - shadowPx, endY = top + r),
                             topLeft = Offset(0f, top - shadowPx),
                             size = Size(size.width, shadowPx + r),
+                            alpha = 1f - t,
                         )
                         // No blur behind the drawer (Android 11): a taller, softer shadow sets it apart instead.
                         if (!DeviceProfile.liveBlur && d > 0.01f) {
@@ -166,10 +192,18 @@ fun KoanBar(
                             )
                         }
                         val mix = privateMix()
-                        drawPath(dockPath(path, top, r), if (mix in 0f..1f) lerp(normalDock, privateDock, mix) else palette.Dock)
+                        val dock = if (mix in 0f..1f) lerp(normalDock, privateDock, mix) else palette.Dock
+                        // The tray's top edge comes down to FieldGap above the field.
+                        val trayTop = top + FieldLayout.TrayInset.toPx() * t
+                        dockPath(path, trayTop, r)
+                        if (t > 0f) {
+                            drawSearchTray(trayPaths, path, trayTop, r, lerp(dock, cards.card, t), cards, t, picker)
+                        } else {
+                            drawPath(path, dock)
+                        }
                     }
                 }
-                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(bottom = BarTokens.BottomMargin),
         ) {
             if (overviewOpen) {

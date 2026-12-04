@@ -98,6 +98,13 @@ data class Results(
     val top: Hit? = null,
     val tabs: List<Hit> = emptyList(),
     val pages: List<Hit> = emptyList(),
+    /**
+     * The card stack's groups (SearchStack): open tabs, history and bookmarks apart, each with one
+     * spare row (the page on the field leaves its group).
+     */
+    val openTabs: List<Hit> = emptyList(),
+    val history: List<Hit> = emptyList(),
+    val bookmarks: List<Hit> = emptyList(),
 ) {
     val isEmpty: Boolean get() = tabs.isEmpty() && pages.isEmpty()
 }
@@ -190,7 +197,15 @@ fun rank(
         (inTabs + inPages).filter { it.prefixMatches(q) && it.completable(now) }
             .maxByOrNull { frecency(it, now) + if (it.source == Source.Tab) 0.5 else 0.0 }
     }
-    return Results(top = top, tabs = tabGroup, pages = pageGroup)
+    val split = (if (many) SCOPE_LIMIT else PAGE_LIMIT) + 1
+    return Results(
+        top = top,
+        tabs = tabGroup,
+        pages = pageGroup,
+        openTabs = inTabs.take(split),
+        history = inPages.filter { it.source == Source.History }.take(split),
+        bookmarks = inPages.filter { it.source == Source.Bookmark }.take(split),
+    )
 }
 
 /**
@@ -207,7 +222,7 @@ private const val MIN_COMPLETE_FRECENCY = 1.0
 private const val MIN_WORD_QUERY = 3
 private const val TAB_LIMIT = 2
 private const val PAGE_LIMIT = 2
-private const val SCOPE_LIMIT = 8
+internal const val SCOPE_LIMIT = 8
 
 /**
  * Inline completion of [typed] from [top]: its host while the host is being typed ("git" →

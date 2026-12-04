@@ -85,6 +85,12 @@ class PlayerHost {
     /** Auto-rotate off: the rotate pill turned the web fullscreen to the other orientation (until it ends). */
     var fullscreenRotated by mutableStateOf(false)
 
+    /**
+     * The captions language last picked in the ⋯ menu, for the next videos until Koan restarts:
+     * null never picked, "" Off.
+     */
+    var captionLanguage by mutableStateOf<String?>(null)
+
     /** The standalone player's video size and play state, for picture-in-picture. */
     var standaloneShape by mutableStateOf<Pair<Int, Int>?>(null)
     var standalonePlaying by mutableStateOf(false)
@@ -201,3 +207,6 @@ fun videoOfLink(url: String, label: String = "", pageUrl: String? = null): Stand
 /** A video another app opened with Koan (content:// or file), by its name if it says one. */
 fun videoOfFile(uri: String, name: String?): StandaloneVideo =
     StandaloneVideo(uri, name ?: android.net.Uri.parse(uri).lastPathSegment.orEmpty().ifEmpty { "Video" }, "From another app", PlayerMode.File)
+
+/** A subtitle, caption or audio track as the ⋯ menu names it (PlayerTracks). */
+data class TrackInfo(val label: String, val language: String)

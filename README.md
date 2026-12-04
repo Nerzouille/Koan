@@ -54,23 +54,17 @@ Everything, screen by screen: [`docs/FEATURES.md`](docs/FEATURES.md).
 
 ## Screenshots
 
-<!-- Taken on a phone; pages from Wikipedia, Wikimedia Commons and this repository. -->
+<!-- Taken on a phone; public pages from Wikipedia, Wikimedia Commons, Google, YouTube, NOAA and Oceana. -->
 
-| Tab stack | A page | Search |
+| Tab stack | Pull to refresh | Search |
 |:---:|:---:|:---:|
-| <img src="docs/media/overview.png" width="240" alt="The tab stack of a space"> | <img src="docs/media/page.png" width="240" alt="A page with the dock"> | <img src="docs/media/search.png" width="240" alt="The search sheet with history, open tabs and suggestions"> |
-| **Private browsing** | **Translation** | **⋯ menu** |
-| <img src="docs/media/private.png" width="240" alt="The private overview, dark"> | <img src="docs/media/translate.png" width="240" alt="A Chinese page with the translate icon in the address bar"> | <img src="docs/media/menu.png" width="240" alt="The ⋯ menu sheet"> |
+| <img src="docs/media/overview.png" width="240" alt="The tab stack of a space, with cast shadows"> | <img src="docs/media/pull.png" width="240" alt="A page pulled down, the colour field and the K above it"> | <img src="docs/media/search.png" width="240" alt="The search sheet with open tabs, suggestions and the search card"> |
+| **Private browsing** | **Search shortcuts** | **⋯ menu** |
+| <img src="docs/media/private.png" width="240" alt="The private overview, dark"> | <img src="docs/media/shortcut.png" width="240" alt="The search field with a YouTube chip from @yt, dark"> | <img src="docs/media/menu.png" width="240" alt="The ⋯ menu sheet"> |
 
 ### Koan's own video player
 
 <p align="center"><img src="docs/media/player.png" width="780" alt="Koan's video player in landscape on Big Buck Bunny"></p>
-
-### Koan's colours
-
-| About | Settings | What's new |
-|:---:|:---:|:---:|
-| <img src="docs/media/about.png" width="240" alt="The About page"> | <img src="docs/media/settings.png" width="240" alt="Settings, not signed in"> | <img src="docs/media/whatsnew.png" width="240" alt="The What's new sheet for 1.0"> |
 
 ## Status
 
@@ -176,7 +170,7 @@ Please leave private things out of issues: account emails, real tabs, passwords.
   <tr>
     <td align="center" valign="top" width="180">
       <a href="https://github.com/zy6p"><img src="https://github.com/zy6p.png?size=100" width="80" alt="zy6p"><br><b>zy6p</b></a><br>
-      <sub>Website passkeys through Android's Credential Manager (<a href="https://github.com/Nerzouille/Koan/pull/16">#16</a>)</sub>
+      <sub>Website passkeys through Android's Credential Manager (<a href="https://github.com/Nerzouille/Koan/pull/16">#16</a>), Android autofill in normal tabs (<a href="https://github.com/Nerzouille/Koan/pull/17">#17</a>)</sub>
     </td>
   </tr>
 </table>

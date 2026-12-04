@@ -1,6 +1,8 @@
 package dev.nerzouille.koan.engine
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.store.BrowserStore
@@ -42,24 +44,45 @@ class PageTools(context: Context, engine: Engine, private val store: BrowserStor
 
     // ---- find in page ------------------------------------------------------------------------
 
-    /** Highlights every match of [text] in the tab (empty = clear). Results land in the tab's content.findResults. */
+    /** Gecko's latest answer to find in page (the find bar's counter: [findCount]). */
+    val findHit = kotlinx.coroutines.flow.MutableStateFlow<FindHit?>(null)
+
+    private val queries = FindQueries()
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Highlights every match of [text] in the tab (empty = clear). The answer lands in [findHit]. */
     fun find(tabId: String, text: String) {
         val session = store.state.findTab(tabId)?.engineState?.engineSession ?: return
-        if (text.isEmpty()) {
+        findHit.value = null
+        val ticket = queries.typed(tabId, text)
+        if (ticket != null) {
             session.clearFindMatches()
             store.dispatch(ContentAction.ClearFindResultsAction(tabId))
-        } else {
-            store.dispatch(ContentAction.ClearFindResultsAction(tabId))
-            GeckoFinder.highlightAll(session)
+            // A highlight still on its way from the last letters typed: clear once more.
+            main.postDelayed({
+                if (queries.stillEmpty(ticket)) store.state.findTab(tabId)?.engineState?.engineSession?.clearFindMatches()
+            }, RECLEAR_MS)
+        } else if (!GeckoFinder.find(session, text, false, answer(tabId, text))) {
             session.findAll(text)
         }
     }
 
-    fun findNext(tabId: String, forward: Boolean) {
-        store.state.findTab(tabId)?.engineState?.engineSession?.findNext(forward)
+    /** The next or previous match of [text], the current search. */
+    fun findNext(tabId: String, text: String, forward: Boolean) {
+        val session = store.state.findTab(tabId)?.engineState?.engineSession ?: return
+        if (!GeckoFinder.find(session, null, !forward, answer(tabId, text))) session.findNext(forward)
+    }
+
+    // Gecko answers with the search it ran: an answer for an older query is kept but not shown.
+    private fun answer(tabId: String, text: String) = GeckoFinder.Result { searched, found, current, total ->
+        findHit.value = FindHit(tabId, searched ?: text, found, current, total)
     }
 
     fun stopFind(tabId: String) = find(tabId, "")
+
+    private companion object {
+        const val RECLEAR_MS = 350L
+    }
 
     // ---- long press --------------------------------------------------------------------------
 

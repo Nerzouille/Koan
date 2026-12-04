@@ -1,9 +1,46 @@
 # Handoff
 
-State of Koan for a session that starts with no context. Last updated **2026-11-16**.
+State of Koan for a session that starts with no context. Last updated **2026-11-27**.
 Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status of every item).
 
 ## Where things stand
+
+- **Current work (2026-12-03, end of day): branch `beta2-bugs`**, pushed to `origin/beta2-bugs`,
+  not merged into `dev` (`dev` was merged into it on 2026-12-03, with #17). Start with
+  `docs/plans/BETA2_BUGS.md` › **Status (2026-12-03, end of day)**: what's left before beta.2.
+  - **Done and validated on the phone:** depth cue Cast (0.45, thickness 1.00, surface light
+    0.67), pull to refresh Arc (irregular spin, blobs synced to it, double-pull fix), the start
+    page (New page, Open link you copied, no Recent, typing and status bar fixes), search morph,
+    drawer #11 A, Find, translation, Private after a kill, downloads.
+  - **Error pages: done and committed 2026-11-27** (BETA2_BUGS item 18: as built, findings,
+    what's untested). Spec in DESIGN_SYSTEM › Error pages; preview any kind in dev, debug and
+    staging builds with a failed address + `koan_error_preview=<kind>`. After a GeckoView bump,
+    run `tools/check-stand-in.sh` (offline stand-in still refused).
+  - **Search widget (#5): built 2026-12-03** on `beta2-bugs` (`widget/`, RemoteViews; spec in
+    DESIGN_SYSTEM › Search widget, tests `WidgetRouteTest` / `WidgetLayoutTest`). Checked on the
+    POCO with `am start`: bar tap warm and cold (start page, keyboard up), search-only query, R8
+    release launch. The owner checked it on the Xiaomi's home screen (2026-12-03): works. Still
+    open: the screenshots (light/dark × bright/dark wallpaper, POCO and Xiaomi). A tab the widget
+    opens (QR link, Open, voice) is Koan's own: Back closes it like any tab (owner-checked).
+    Regenerate the pill with `python3 tools/widget-background.py` after a value change.
+  - **2026-12-03:** detekt and lint clean with no baseline additions (`ErrorPages` split into
+    `ErrorTabs` + `ErrorWatch`, no behaviour change); `dev` merged in (system autofill, #17, zy6p,
+    credited in CHANGELOG and README); Koan's own fields never reach Android's autofill while
+    Private shows (`NoPersonalizedLearning` + `Modifier.noAutofill`, `ui/privacy/PrivateUnlock.kt`).
+  - **Phone tests now go to the real Koan (dev build), not Koan Test** (owner, 2026-11-27).
+  - **Left before beta.2** (owner's list, 2026-12-03): the downloads player test (`test5.mkv` with
+    a side `.srt`), error pages' Timeout and HTTPS-only in Private, Arc pull frame measurements on
+    R8, Lock private tabs back on on the POCO, the widget and README screenshots. Then merge into
+    `dev` and the release checklist. Items 7 (dock dead zone, 28 dp) and 11 (player checks) are
+    done (owner, 2026-12-03).
+  - **If a page goes all grey again** (2026-11-26 incident, cause unknown): ask the owner for the
+    time, whether Koan had just been updated or reopened, the tab in front; read `KoanPull` and
+    Gecko errors in logcat before restarting Koan.
+  - Dev, debug and staging builds have Settings › Debug (Stack style, Pull to refresh) and log
+    pulls as `KoanPull`; `adb shell am start -n <app id>/dev.nerzouille.koan.MainActivity --es
+    debug_pull Arc` (or `Current`) switches the pull style.
+  - Research: `docs/plans/PAYMENTS_RESEARCH.md` (Google Pay / Revolut Pay), nothing built.
+  - Local branch `depth-cue-proto`: an old prototype, can be deleted (owner).
 
 - **Tooling: merged into `dev` 2026-11-16 (PR #15).** See CLAUDE.md
   "Claude Code tooling":
@@ -23,7 +60,7 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
   limitations of beta.1). Then Spaces write-back (behind `writeBackEnabled`, off).
 
 - **Release prep for v1.0.0-beta.1 (2026-11-12):** branch **`release-prep`** (from `dev`, pushed),
-  plan and night report in `docs/plans/NIGHT_PLAN.md`. Batch 5 tests (411 JVM tests, Robolectric
+  plan and night report in `docs/plans/NIGHT_PLAN_2026-11-12.md`. Batch 5 tests (411 JVM tests, Robolectric
   added), CI workflow (not run yet: open a draft PR to `dev`), semver update check, What's new
   "1.0", the baseline profile (generated 2026-11-12, small gain: see the plan's "Morning
   session"), README and release docs. Fixed in the morning: stuck start page after What's new,
@@ -233,6 +270,7 @@ each group (launch + kill + restore checked).
 |---|---|---|---|
 | `release-prep` | dev | v1.0.0-beta.1 prep: batch 5 tests, CI, baseline profile module, update check, README, release docs, the 2026-11-12 fixes. | Pushed up to 8b29879 (draft PR #3); later commits local only; not merged |
 | `depth-cue-proto` | release-prep | Depth-cue prototype A/B/C (31e6f5d), switched by `debug.koan.depthcue`. | Local only, **not for release** |
+| `beta2-bugs` | dev (60a2199) | beta.2: bugs, player tracks, Cast stack, Arc pull to refresh, start page, search morph (docs/plans/BETA2_BUGS.md). | Error pages pushed (f040d13), not merged |
 | `dev` | — | Working branch: night batch, video player, private mode, audit batches 1–3, batch 4 and the fixes list merged. | Active |
 | `main` | — | Released code, tags `vX.Y.Z`. Never commit here directly. | Release only |
 | `private` | dev | Private mode, already merged into `dev` (`06e13d6`). | **Kept on purpose** by the owner; don't delete |

@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.overlays
 
+import mozilla.components.browser.state.action.ContentAction
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
@@ -47,6 +48,8 @@ internal fun LibraryOverlays(
     share: (url: String, subject: String) -> Unit,
 ) {
     val session = components.sessionUseCases
+    // A download opened (from Downloads, a toast or the notification) whose file is gone.
+    LaunchedEffect(Unit) { components.downloadMissingFile.collect { name -> onToast(Toast("File moved or missing", detail = name)) } }
     // A delete that left the file on the phone: its row is back, and Koan says so.
     LaunchedEffect(Unit) { components.downloads.deleteFailed.collect { name -> onToast(Toast("Couldn't delete $name", detail = "It's still in the list")) } }
     // ---- Downloads, full screen, over Settings too ----
@@ -66,6 +69,23 @@ internal fun LibraryOverlays(
             onToast = onToast,
             onCopyLink = { url -> clipboard.setText(AnnotatedString(url)); copiedToast("Link")?.let(onToast) },
             onConfirm = { title, text, confirm, action -> overlays.ask(title, text, confirm, action = action) },
+            onMissing = { d, again, remove ->
+                overlays.ask(
+                    "File moved or deleted", "${d.fileName ?: "This file"} is no longer in its folder.", "Download again",
+                    destructive = false, other = "Remove from list" to remove, action = again,
+                )
+            },
+            onDownloadAgain = { d ->
+                // Like a page's download: on the current tab, which the downloads feature watches.
+                val tab = activeTabId ?: components.store.state.selectedTabId
+                if (tab != null) {
+                    val again = dev.nerzouille.koan.engine.downloads.downloadAgainOf(d)
+                    components.store.dispatch(ContentAction.UpdateDownloadAction(tab, again))
+                    true
+                } else {
+                    false
+                }
+            },
             modifier = Modifier.slideUpPage { downloadsSlide.progress },
             onPlayVideo = { d ->
                 val video = dev.nerzouille.koan.ui.player.videoOfDownload(d, components.downloads)
@@ -151,7 +171,11 @@ internal fun LibraryOverlays(
                 askCard.animateTo(Detent.Closed)
                 ask.action()
             },
-            onCancel = { askCard.animateTo(Detent.Closed) },
+            onCancel = {
+                askCard.animateTo(Detent.Closed)
+                ask.other?.second?.invoke()
+            },
+            cancel = ask.other?.first ?: "Cancel",
         )
     }
 }

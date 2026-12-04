@@ -9,7 +9,11 @@
  *   the site's player but the video is hidden (its buttons, its end screen), the video's native
  *   controls are off, and the page can no longer leave fullscreen on its own (some players do at
  *   the end of the video): only Koan leaves it. The video's state goes to Koan a few times a
- *   second, and Koan's buttons come back as commands (play, pause, seek, speed, mute).
+ *   second, and Koan's buttons come back as commands (play, pause, seek, speed, mute, captions,
+ *   quality).
+ * - Captions: the video's subtitle / caption tracks (video.textTracks). The chosen one is set to
+ *   "hidden" (Gecko loads its cues but draws nothing) and its current text goes to Koan, which
+ *   draws it above its own controls. The page's own track modes come back on release.
  *
  * Bump the manifest version whenever this file changes, or Gecko keeps the old one.
  */
@@ -143,6 +147,7 @@ function take(el) {
   video.removeAttribute("controls");
   blockExits(true);
   for (const e of EVENTS) video.addEventListener(e, report, true);
+  takeCaptions(video);
   clearInterval(timer);
   timer = setInterval(report, 250);
   report();
@@ -152,6 +157,7 @@ function take(el) {
 function release() {
   clearInterval(timer);
   timer = 0;
+  releaseCaptions();
   blockExits(false);
   if (host) host.classList.remove(HIDE_CLASS);
   if (video) {
@@ -208,7 +214,93 @@ function report() {
     live: d === Infinity,
     // A streamed video's page often lists plain files too (<source>): the largest one, to download.
     file: fileSource(v),
+    // Captions: the list only when it changed (it can grow while the video plays).
+    tracks: tracksChanged(v),
+    track: chosen,
+    files: filesChanged(v),
   });
+}
+
+// ---- captions ----
+
+let chosen = -1; // index in captionTracks(video), -1: off
+let chosenTrack = null;
+let savedModes = null; // the page's own modes, put back on release
+let lastTracks = null;
+let lastCue = null;
+
+function captionTracks(v) {
+  try {
+    return Array.from(v.textTracks || []).filter(t => t.kind === "subtitles" || t.kind === "captions");
+  } catch (e) { return []; }
+}
+
+/** The track list, when it differs from the last one sent; undefined otherwise (not sent). */
+function tracksChanged(v) {
+  const list = captionTracks(v).map(t => ({ kind: t.kind, label: t.label || "", lang: t.language || "" }));
+  const key = JSON.stringify(list);
+  if (key === lastTracks) return undefined;
+  lastTracks = key;
+  return list;
+}
+
+function cueText(t) {
+  const out = [];
+  const cues = t && t.activeCues;
+  if (!cues) return "";
+  for (let i = 0; i < cues.length; i++) {
+    const c = cues[i];
+    let text = "";
+    try { text = c.getCueAsHTML ? c.getCueAsHTML().textContent : c.text; } catch (e) { text = c.text || ""; }
+    if (text) out.push(text.trim());
+  }
+  return out.join("\n");
+}
+
+function sendCue() {
+  const text = chosenTrack ? cueText(chosenTrack) : "";
+  if (text === lastCue) return;
+  lastCue = text;
+  send({ type: "cue", text });
+}
+
+/** Shows track [i] of the caption list through Koan (-1: none); the others stop loading. */
+function chooseCaption(i) {
+  const list = captionTracks(video);
+  if (chosenTrack) chosenTrack.removeEventListener("cuechange", sendCue);
+  chosenTrack = i >= 0 && i < list.length ? list[i] : null;
+  chosen = chosenTrack ? i : -1;
+  list.forEach((t, j) => {
+    try { t.mode = j === chosen ? "hidden" : "disabled"; } catch (e) {}
+  });
+  if (chosenTrack) chosenTrack.addEventListener("cuechange", sendCue);
+  sendCue();
+}
+
+function takeCaptions(v) {
+  lastTracks = null;
+  lastFiles = null;
+  lastCue = null;
+  const list = captionTracks(v);
+  savedModes = list.map(t => t.mode);
+  // The track the page had on stays on, drawn by Koan.
+  const on = list.findIndex(t => t.mode === "showing");
+  chosen = -1;
+  chosenTrack = null;
+  if (on >= 0) chooseCaption(on);
+}
+
+function releaseCaptions() {
+  if (chosenTrack) chosenTrack.removeEventListener("cuechange", sendCue);
+  if (video && savedModes) {
+    const list = captionTracks(video);
+    if (list.length === savedModes.length) list.forEach((t, j) => { try { t.mode = savedModes[j]; } catch (e) {} });
+  }
+  savedModes = null;
+  chosenTrack = null;
+  chosen = -1;
+  lastTracks = null;
+  lastCue = null;
 }
 
 // A video file the page links (a "Download" or "Original file" link) whose name the video itself
@@ -231,37 +323,95 @@ function linkedFile(v) {
   return "";
 }
 
-function fileSource(v) {
-  const plain = (s) => {
-    const u = s.src || "";
-    const t = (s.type || "").toLowerCase();
-    if (!/^https?:/.test(u)) return false;
-    if (/dash|mpegurl|m3u8/.test(t) || /\.(m3u8|mpd)([?#]|$)/i.test(u)) return false;
-    return !t || t.startsWith("video/");
-  };
-  let list = [...v.querySelectorAll("source")].filter(plain);
+function plainSource(s) {
+  const u = s.src || "";
+  const t = (s.type || "").toLowerCase();
+  if (!/^https?:/.test(u)) return false;
+  if (/dash|mpegurl|m3u8/.test(t) || /\.(m3u8|mpd)([?#]|$)/i.test(u)) return false;
+  return !t || t.startsWith("video/");
+}
+
+function sourceHeight(s) {
+  return parseInt(s.getAttribute("data-height") || s.getAttribute("height") || "0", 10) || 0;
+}
+
+/** The video's plain <source>s, else the page's copies of the same video (one folder). */
+function plainSources(v) {
+  let list = [...v.querySelectorAll("source")].filter(plainSource);
   if (!list.length) {
     // A streaming player that took its <source>s away: the page's other copies of the same video,
     // only when they are all renditions of one video (one folder).
-    const all = [...document.querySelectorAll("video source")].filter(plain);
+    const all = [...document.querySelectorAll("video source")].filter(plainSource);
     const dirs = new Set(all.map((s) => s.src.substring(0, s.src.lastIndexOf("/"))));
     list = dirs.size === 1 ? all : [];
   }
+  return list;
+}
+
+// MediaWiki (Commons, Wikipedia): renditions sit in ".../transcoded/<x>/<xy>/<File>/"; the
+// original file, when the page links it.
+function linkedOriginal(rendition) {
+  const original = rendition.replace(/\/transcoded\/(.+)\/([^/]+)\/[^/]+$/, "/$1/$2");
+  if (original === rendition) return "";
+  const linked = [...document.querySelectorAll("a[href]")].some((a) => a.href.split(/[?#]/)[0] === original);
+  return linked ? original : "";
+}
+
+function fileSource(v) {
   let best = "";
   let bestH = -1;
-  for (const s of list) {
-    const h = parseInt(s.getAttribute("data-height") || s.getAttribute("height") || "0", 10) || 0;
+  for (const s of plainSources(v)) {
+    const h = sourceHeight(s);
     if (h > bestH) { best = s.src; bestH = h; }
   }
   if (!best) return linkedFile(v);
-  // MediaWiki (Commons, Wikipedia): renditions sit in ".../transcoded/<x>/<xy>/<File>/"; the
-  // original file, when the page links it, is the one to save.
-  const original = best.replace(/\/transcoded\/(.+)\/([^/]+)\/[^/]+$/, "/$1/$2");
-  if (original !== best) {
-    const linked = [...document.querySelectorAll("a[href]")].some((a) => a.href.split(/[?#]/)[0] === original);
-    if (linked) return original;
+  // The original file, when the page links it, is the one to save.
+  return linkedOriginal(best) || best;
+}
+
+/**
+ * Every plain file of this video (its renditions and the original): Download video's choice and,
+ * when the video plays a plain file, ⋯ › Quality. One list for both.
+ */
+function videoFiles(v) {
+  const out = [];
+  const seen = new Set();
+  for (const s of plainSources(v)) {
+    if (seen.has(s.src)) continue;
+    seen.add(s.src);
+    out.push({ src: s.src, height: sourceHeight(s), type: (s.type || "").toLowerCase(), original: false });
   }
-  return best;
+  const original = out.length ? linkedOriginal(out[0].src) : "";
+  if (original && !seen.has(original)) out.push({ src: original, height: 0, type: "", original: true });
+  return out;
+}
+
+let lastFiles = null;
+
+/** The file list, when it differs from the last one sent; undefined otherwise (not sent). */
+function filesChanged(v) {
+  const list = videoFiles(v);
+  const key = JSON.stringify(list);
+  if (key === lastFiles) return undefined;
+  lastFiles = key;
+  return list;
+}
+
+/** ⋯ › Quality: plays [src] (one of the video's files) from the same time, speed and play state. */
+function setSource(src) {
+  const v = video;
+  if (!v || !videoFiles(v).some((f) => f.src === src)) return;
+  const t = v.currentTime;
+  const rate = v.playbackRate;
+  const playing = !v.paused && !v.ended;
+  const restore = () => {
+    v.removeEventListener("loadedmetadata", restore);
+    try { v.currentTime = t; } catch (e) {}
+    v.playbackRate = rate;
+    if (playing) v.play().catch(() => {});
+  };
+  v.addEventListener("loadedmetadata", restore);
+  v.src = src;
 }
 
 function titleOf(v) {
@@ -278,6 +428,8 @@ function onCommand(m) {
     case "seek": if (v && isFinite(m.time)) v.currentTime = Math.max(0, m.time); break;
     case "rate": if (v && m.rate > 0) v.playbackRate = m.rate; break;
     case "mute": if (v) { v.muted = !!m.muted; if (!m.muted && v.volume === 0) v.volume = 1; } break;
+    case "caption": if (v) chooseCaption(m.index); break;
+    case "source": if (v && typeof m.src === "string") setSource(m.src); break;
     case "release": release(); break;
   }
   report();

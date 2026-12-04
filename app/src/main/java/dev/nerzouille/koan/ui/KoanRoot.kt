@@ -21,8 +21,10 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +53,7 @@ import dev.nerzouille.koan.data.TabEntity
 import dev.nerzouille.koan.data.TabOrigin
 import dev.nerzouille.koan.engine.ClosedTab
 import dev.nerzouille.koan.engine.Components
+import dev.nerzouille.koan.engine.ErrorPageUrl
 import dev.nerzouille.koan.engine.Opener
 import dev.nerzouille.koan.engine.returnToApp
 import dev.nerzouille.koan.privacy.PrivateTabs
@@ -83,6 +86,8 @@ import dev.nerzouille.koan.ui.browser.TranslateOfferHost
 import dev.nerzouille.koan.ui.browser.observeSlice
 import dev.nerzouille.koan.ui.browser.rememberFullscreen
 import dev.nerzouille.koan.ui.downloads.visibleIn
+import dev.nerzouille.koan.ui.downloads.DownloadRingState
+import dev.nerzouille.koan.ui.downloads.nextRingState
 import dev.nerzouille.koan.ui.downloads.host
 import dev.nerzouille.koan.ui.downloads.sizeText
 import dev.nerzouille.koan.ui.kit.KoanToastHost
@@ -121,6 +126,8 @@ import dev.nerzouille.koan.ui.signin.FxAWeb
 import dev.nerzouille.koan.ui.signin.SignInScreen
 import dev.nerzouille.koan.ui.start.ContinueTab
 import dev.nerzouille.koan.ui.start.StartPage
+import dev.nerzouille.koan.ui.search.rememberCopiedLink
+import dev.nerzouille.koan.ui.theme.SearchCardTokens
 import dev.nerzouille.koan.ui.theme.DownloadTokens
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.DrawerTokens
@@ -132,6 +139,9 @@ import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.PageTokens
 import dev.nerzouille.koan.ui.theme.PagerTokens
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import mozilla.components.lib.state.ext.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.browser.state.selector.findTab
@@ -162,7 +172,8 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
     val privateMode = components.privateMode
     val privateTabs = components.privateTabs
     // The navigation state (ui/root/RootState.kt), read below through its properties.
-    val root = rememberRootState()
+    val startsPrivate = remember { privateMode.on.value }
+    val root = rememberRootState(startsPrivate)
     // Set together with privateMode.on (showPrivate), so code right after a switch sees the new mode.
     val privateOnState = remember { mutableStateOf(privateMode.on.value) }
     val privateOn by privateOnState
@@ -235,7 +246,7 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
     pager.pageWidthPx = LocalWindowInfo.current.containerSize.width + with(density) { PagerTokens.PageGap.toPx() }
     // Cold start (e.g. after swiping Koan away): reopen on the space saved on disk (TabManager
     // reopens the tab). After a configuration change or a background kill, the saved instance state
-    // already has it.
+    // already has it (and rememberRootState has left Private's place, before the pager was made).
     var placeRestored by root::placeRestored
     LaunchedEffect(Unit) {
         if (placeRestored) return@LaunchedEffect
@@ -265,7 +276,7 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
         spaceIds.getOrNull(target)?.let { currentSpaceUuid = it }
     }
     motion.distancePx = with(density) { BarTokens.OverviewDrag.toPx() }
-    val drawer = remember(density) { SheetState(scope, splineBasedDecay(density)) }
+    val drawer = remember(density) { SheetState(scope, splineBasedDecay(density)).apply { pageHeight = DrawerTokens.PAGE_HEIGHT } }
     LaunchedEffect(overviewOpen) { if (!overviewOpen) drawer.snapClosed() }
 
     // The ⋯ menu, the long-press menu, find, Settings (see KoanOverlays).
@@ -275,6 +286,8 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
     val suggestions by components.settings.searchSuggestions.collectAsStateWithLifecycle(true)
     val privateSuggestions by components.settings.privateSuggestions.collectAsStateWithLifecycle(false)
     val searchPrivateMarks by components.privateBookmarks.list.collectAsStateWithLifecycle()
+    // The shortcuts "@yt " can turn into the field's chip.
+    searchField.shortcuts = shortcuts
     val search = rememberSearch(
         searchField, components.database.dao(), spaces, models, activeTabId, searchEngine, shortcuts,
         suggest = if (privateOn) privateSuggestions else suggestions,
@@ -443,9 +456,11 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
         val parsed = parseQuery(input, shortcuts)
         val top = search.results.top
         when {
+            // "@yt " with nothing after it yet: Go waits for something to search.
+            parsed.shortcut != null && parsed.rest.isEmpty() -> Unit
             parsed.shortcut != null -> {
                 editing = false
-                loadHere(if (parsed.rest.isEmpty()) parsed.shortcut.home else parsed.shortcut.searchUrl(parsed.rest))
+                loadHere(parsed.shortcut.searchUrl(parsed.rest))
             }
             parsed.scope != null -> search.results.let { r -> (r.tabs + r.pages).firstOrNull() }?.let(::openHit)
             top != null && input.equals(completion(searchField.typed, top) ?: "\u0000", ignoreCase = true) -> openHit(top)
@@ -546,6 +561,31 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
     val startRequested by components.startPage.collectAsStateWithLifecycle()
     LaunchedEffect(startRequested, tabsStarted, spaces.isEmpty(), placeRestored) {
         if (!startRequested || !tabsStarted || spaces.isEmpty() || !placeRestored) return@LaunchedEffect
+        components.startPage.value = false
+        if (components.incoming.value != null || signingIn) return@LaunchedEffect
+        tabSwipe.cancel()
+        tabs.cancelBlank()
+        overlays.dismissAll()
+        overlays.menu.snapClosed()
+        overlays.settingsOpen = false
+        overlays.historyOpen = false
+        overlays.downloadsOpen = false
+        openStartPage(currentSpace)
+    }
+
+    // The home-screen widget's bar: the start page in the current normal space, keyboard up. Never
+    // in Private: it leaves it first, and comes back here once the normal spaces show.
+    val widgetRequested by components.widgetSearch.collectAsStateWithLifecycle()
+    LaunchedEffect(widgetRequested, tabsStarted, spaces.isEmpty(), placeRestored, privateOn) {
+        val ready = tabsStarted && spaces.isNotEmpty() && placeRestored
+        if (!widgetRequested || !ready) return@LaunchedEffect
+        if (privateOnState.value) {
+            leavePrivate()
+            return@LaunchedEffect
+        }
+        // The space index follows the normal place a frame later.
+        withFrameNanos { }
+        components.widgetSearch.value = false
         components.startPage.value = false
         if (components.incoming.value != null || signingIn) return@LaunchedEffect
         tabSwipe.cancel()
@@ -758,6 +798,10 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
             toasts.show(Toast("Tab closed", "Undo") { undoClose(closed) })
         }
     }
+    // An error page's Close tab button: like Back on the tab's first page.
+    LaunchedEffect(Unit) {
+        components.errorPages.closeRequests.collect { id -> if (id == activeTabId && !overviewOpen) backFromFirstPage(id) }
+    }
     // Page view: Back goes through the page's history, then closes the tab (see backFromFirstPage).
     BackHandler(enabled = !overviewOpen && !editing) {
         val id = activeTabId
@@ -904,7 +948,8 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
                 // Reader view shows its own extension page: the address stays the article's.
                 val reader = tab?.readerState?.takeIf { it.active }?.activeUrl
                 PageInfo(
-                    url = reader ?: c?.url.orEmpty(),
+                    // Koan's own offline page: the address stays the one that failed (ErrorPages).
+                    url = reader ?: ErrorPageUrl.shown(tab?.id, c?.url.orEmpty()),
                     loading = c?.loading == true,
                     canGoBack = c?.canGoBack == true,
                     canGoForward = c?.canGoForward == true,
@@ -913,31 +958,28 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
             }
         }
         val currentPage = page
+        // An error page waiting out a network switch: the load line keeps going (ErrorPages).
+        val errorWaiting by components.errorPages.waiting.collectAsStateWithLifecycle()
+        val waitingHere = activeTabId != null && activeTabId in errorWaiting
         // The load's progress on its own: read only by the load line's animation, never here.
         val pageProgress = store.observeSlice(activeTabId) { state ->
             activeTabId?.let { state.findTab(it) }?.content?.progress?.let { it / 100f } ?: 0f
         }
         val findUi = rememberFindUi(components, overlays, activeTabId)
-        // Downloads running: their combined progress for the ring in the pill (NaN = size unknown).
-        val downloadProgress by store.observeSlice(privateOn) { s ->
-            val running = s.downloads.values.filter { it.status == DownloadState.Status.DOWNLOADING && visibleIn(it, privateOn) }
-            if (running.isEmpty()) {
-                null
-            } else {
-                val total = running.sumOf { it.contentLength ?: 0L }
-                if (running.any { it.contentLength == null } || total <= 0L) Float.NaN else running.sumOf { it.currentBytesCopied }.toFloat() / total
-            }
+        // Downloads running: their combined progress for the ring in the pill (NaN = size unknown),
+        // and each one that just completed: the ring's check for DONE_MS (restarted by the next
+        // one), unless another download still runs (the ring then keeps showing progress).
+        var ring by remember(privateOn) { mutableStateOf(nextRingState(DownloadRingState(), store.state.downloads.values, privateOn)) }
+        LaunchedEffect(privateOn) {
+            store.flow().map { it.downloads }.distinctUntilChanged().collect { ring = nextRingState(ring, it.values, privateOn) }
         }
-        // A download finished: the ring's check for DONE_MS (restarted by the next one), unless
-        // another download still runs (the ring then keeps showing progress).
-        var ringDoneTick by remember { mutableIntStateOf(0) }
-        var ringDone by remember { mutableStateOf(false) }
-        LaunchedEffect(ringDoneTick) {
-            if (ringDoneTick == 0) return@LaunchedEffect
-            ringDone = true
+        val downloadProgress = ring.progress
+        var ringExpired by remember(privateOn) { mutableIntStateOf(ring.doneTick) }
+        LaunchedEffect(ring.doneTick) {
             kotlinx.coroutines.delay(DownloadTokens.DONE_MS.toLong())
-            ringDone = false
+            ringExpired = ring.doneTick
         }
+        val ringDone = ring.doneTick != ringExpired
         // A download finished (or failed): say so, with Open (or Retry).
         LaunchedEffect(Unit) {
             components.downloadDone.collect { (download, status) ->
@@ -946,7 +988,6 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
                 val name = download.fileName ?: "File"
                 when (status) {
                     DownloadState.Status.COMPLETED -> {
-                        ringDoneTick++
                         toasts.show(
                             Toast(
                                 "$name downloaded", "Open",
@@ -969,6 +1010,29 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
         // Typing in the address field: results above the dock. The keyboard's inset is added in
         // layout by the sheet and the start page, never read here (it moves every frame).
         val searchBottom = barZone(overview = false)
+        // On the start page the essentials stay usable until something is typed.
+        val searchOpen = editing && !(startPage && searchField.typed.isEmpty())
+        // New sheet: the dock becomes a tray on the keyboard, fading with the sheet.
+        val newSheet = dev.nerzouille.koan.ui.search.SearchLab.style == dev.nerzouille.koan.ui.search.SearchSheetStyle.New
+        val tray = dev.nerzouille.koan.ui.kit.rememberPresence(searchOpen && newSheet, Motion.SearchScrim)
+        // "@" typed (or the field's chip tapped): the tray grows into the engine picker.
+        val latestShortcuts by rememberUpdatedState(shortcuts)
+        // 0 the cards, 1 the picker on the tray, 2 an engine chosen (the picker became its top hit).
+        val pickTarget by remember {
+            derivedStateOf {
+                when {
+                    dev.nerzouille.koan.ui.search.pickerTyped(searchField, latestShortcuts) != null -> 1
+                    // The picker becomes the engine's "Search …" prompt only with nothing typed after it.
+                    dev.nerzouille.koan.search.parseQuery(searchField.typed, latestShortcuts)
+                        .let { it.shortcut != null && it.rest.isEmpty() } -> 2
+                    else -> 0
+                }
+            }
+        }
+        val pickMorph = dev.nerzouille.koan.ui.search.rememberPickerMorph(if (searchOpen && newSheet) pickTarget else 0)
+        // "Open link you copied": checked each time the field opens, gone once something is typed.
+        val copied = rememberCopiedLink(editing, currentPage.url.takeIf { !startPage })?.takeIf { !searchField.edited }
+        val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         StartPage(
             open = startPage,
             space = models.getOrNull(currentSpace),
@@ -980,10 +1044,34 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
                 spaces.getOrNull(currentSpace)?.findTab(id)?.let { openTab(currentSpace, it) }
             },
             onDismiss = { editing = false },
+            copied = copied,
+            onOpenUrl = { url -> editing = false; loadHere(url) },
+            keyboardAway = searchField.keyboardAway,
+            onKeyboardAway = {
+                searchField.keyboardAway = true
+                keyboard?.hide()
+            },
+        )
+        val searchActions = SearchActions(
+            open = ::openHit,
+            search = { url ->
+                editing = false
+                loadHere(url)
+            },
+            pick = searchField::set,
+            fill = searchField::set,
+            cancel = {
+                // The start page stays: a tap beside the results only clears the field.
+                if (startPage) {
+                    searchField.set("")
+                } else {
+                    editing = false
+                    tabs.cancelBlank()
+                }
+            },
         )
         SearchSheet(
-            // On the start page the essentials stay usable until something is typed.
-            open = editing && !(startPage && searchField.typed.isEmpty()),
+            open = searchOpen,
             field = searchField,
             search = search,
             engine = searchEngine,
@@ -991,31 +1079,21 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
             bottom = searchBottom,
             currentSpace = currentSpace,
             private = privateOn,
-            actions = SearchActions(
-                open = ::openHit,
-                search = { url ->
-                    editing = false
-                    loadHere(url)
-                },
-                pick = searchField::set,
-                cancel = {
-                    // The start page stays: a tap beside the results only clears the field.
-                    if (startPage) {
-                        searchField.set("")
-                    } else {
-                        editing = false
-                        tabs.cancelBlank()
-                    }
-                },
-            ),
+            copied = copied,
+            style = dev.nerzouille.koan.ui.search.SearchLab.style,
+            // The page behind, blurred (not the start page: nothing of Gecko's shows there).
+            grab = if (startPage) null else activeTabId?.let { id -> { tabs.grabScreen(id, SearchCardTokens.GRAB_TIMEOUT_MS) } },
+            toTop = hideStatus,
+            pick = { 1f - pickMorph.cardsAlpha() },
+            actions = searchActions,
         )
         // Fullscreen: the page alone.
         if (!fullScreen) KoanBar(
             overviewOpen = overviewOpen,
             overview = { motion.progress },
             bar = bar,
-            loading = currentPage.loading && !startPage,
-            loadProgress = { pageProgress.value },
+            loading = (currentPage.loading || waitingHere) && !startPage,
+            loadProgress = { if (waitingHere) pageProgress.value.coerceAtMost(WAIT_PROGRESS) else pageProgress.value },
             dockHide = { dock.offset },
             dockAway = { dock.keyboard },
             drawerContent = { modifier ->
@@ -1087,14 +1165,23 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
                     downloadDone = ringDone && downloadProgress == null,
                     onDownloads = { overlays.downloadsOpen = true },
                     translate = components.translateCue.icon && !fullScreen,
-                    onTranslate = { components.translateCue.openRequests++ },
+                    translateActive = components.translateCue.active,
+                    onTranslate = {
+                        // Translated: ⋯ › Translate page (Show original, the languages); else the card.
+                        val cue = components.translateCue
+                        if (cue.active) cue.pageRequests++ else cue.openRequests++
+                    },
                     private = flip.labels,
                     flip = flip,
                 )
             },
             modifier = Modifier.align(Alignment.BottomCenter),
             privateMix = { if (flip.running) flip.colour() else -1f },
+            tray = { tray.progress },
+            picker = pickMorph,
         )
+        // New sheet, "@": the engine picker's content on the grown tray, above the bar.
+        if (newSheet) dev.nerzouille.koan.ui.search.SearchPicker(searchOpen, pickMorph, searchField, searchEngine, shortcuts, searchActions)
 
         // Settings, History, Downloads and the ⋯ sheet keep the normal palette in Private.
         KoanNormalTheme { KoanOverlays(
@@ -1107,6 +1194,7 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
             drawerStatus = drawerStatus,
             onEditAddress = { editing = true },
             onNewTab = { newTab(currentSpace) },
+            onNewPage = { openStartPage(currentSpace) },
             onCloseTab = ::closeCurrentTab,
             onOpenNew = ::openNewTab,
             onSignIn = { signingIn = true },
@@ -1118,6 +1206,7 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
         TranslateOfferHost(
             components, activeTabId,
             allowed = !overviewVisible && !editing && !covered && !fullScreen,
+            findOpen = overlays.finding,
             onToast = toasts::show,
         )
         // ---- Koan's own video player (Downloads, "Play video", files from other apps) ----
@@ -1252,3 +1341,5 @@ internal const val NO_CARD = ""
 /** After sign-in, how long the overview waits for the first sync before giving up on showing Zen's top tab. */
 private const val ZEN_TOP_WAIT_MS = 120_000L
 
+/** The load line during an error page's grace: part way, shimmering. */
+private const val WAIT_PROGRESS = 0.6f

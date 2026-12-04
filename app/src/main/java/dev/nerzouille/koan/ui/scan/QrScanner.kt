@@ -1,4 +1,4 @@
-package dev.nerzouille.koan.ui.signin
+package dev.nerzouille.koan.ui.scan
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -16,15 +16,14 @@ import android.os.Looper
 import android.util.Size
 import android.view.Surface
 import android.view.TextureView
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -51,9 +50,13 @@ fun QrScanner(accept: (String) -> Boolean, onCode: (String) -> Unit, onError: ()
     val currentOnCode by rememberUpdatedState(onCode)
     val currentOnError by rememberUpdatedState(onError)
     val camera = remember { QrCamera(context) }
-    var aspect by remember { mutableStateOf(3f / 4f) }
+    var aspect by remember { mutableFloatStateOf(3f / 4f) }
     DisposableEffect(camera) { onDispose { camera.close() } }
-    Box(modifier, contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier.clipToBounds(), contentAlignment = Alignment.Center) {
+        // Covers the box (cropped on the sides or above and below), never stretched.
+        val wide = maxWidth / maxHeight > aspect
+        val w = if (wide) maxWidth else maxHeight * aspect
+        val h = if (wide) maxWidth / aspect else maxHeight
         AndroidView(
             factory = { ctx ->
                 TextureView(ctx).apply {
@@ -79,8 +82,7 @@ fun QrScanner(accept: (String) -> Boolean, onCode: (String) -> Unit, onError: ()
                     }
                 }
             },
-            // Fills [modifier]'s width, cropped above and below when that box is shorter.
-            modifier = Modifier.fillMaxWidth().wrapContentHeight(unbounded = true).aspectRatio(aspect),
+            modifier = Modifier.requiredSize(w, h),
         )
     }
 }

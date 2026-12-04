@@ -1,4 +1,4 @@
-# Koan — user guide (v1.0.0-beta.1)
+# Koan — user guide (v1.0.0-beta.2)
 
 Everything that works in this build, how to use it, and what isn't there yet. Koan is a browser
 built on GeckoView (Firefox's engine). Its workspaces are your Zen Browser Spaces, read from your
@@ -21,7 +21,7 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
   installing apps from that source (your browser or file manager) the first time.
 - **Updates:** install with [Obtainium](https://github.com/ImranR98/Obtainium) from the GitHub
   releases (add `https://github.com/Nerzouille/Koan`) and it fetches new versions for you; turn
-  on its **Include prereleases** option to get betas such as 1.0.0-beta.1.
+  on its **Include prereleases** option to get betas such as 1.0.0-beta.2.
   Otherwise Settings › About checks once when you open it.
 - Installing over a previous Koan version keeps your tabs, spaces, logins and settings.
 - The APK is about 223 MB. See [Known limitations](#13-known-limitations).
@@ -35,13 +35,17 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
   shows once (also after updating from 0.2.x), and not when a link from another app opens Koan.
   Replay it from **Settings › About Koan › Take the tour**.
 - **What's new:** after an update that brings new features, a short sheet of the same kind shows
-  the highlights once: it opens on the tour's welcome look ("What's new in 1.0"), then one card
-  per highlight (a clip, a screenshot or a small drawn animation), ending with
-  **See the full changelog** (this version's GitHub release page). **Settings › About Koan ›
-  What's new in 1.0** shows it again.
+  the highlights once: it opens on the tour's welcome look ("What's new in 1.0 beta 2"), then one
+  card per highlight (a clip, a screenshot or a small drawn animation). The last card links to
+  this version's GitHub release page (**See the full changelog**, or **Full changelog** on 1.0
+  beta 2's thank-you card); 1.0 beta 2's widget card has **Add to home screen** (Android's own
+  dialog, hidden when the launcher can't add widgets). Each beta can have its own sheet: updating
+  from 1.0.0-beta.1 shows 1.0 beta 2's once. **Settings › About Koan › What's new in 1.0** shows
+  the current one again.
 - Without an account, Koan is a plain browser with one space called **Phone** (📱). The overview
   opens on a **Connect your Zen Spaces** card; you can ignore it and just browse.
-- Tap the address pill, type an address or a search, and go.
+- Tap the address pill, type an address or a search, and go. The pill grows into the search field
+  as the keyboard comes up, and shrinks back into it as the keyboard goes.
 
 ### Signing in with a Mozilla account
 
@@ -55,7 +59,8 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
   - **Sign in from your computer:** on the computer, open Zen › Settings › Sync › **Connect
     another device**; on the phone, tap **From your computer** (Koan asks for the camera only
     then; if it was refused for good, "Allow the camera" opens Koan's app settings) and point it
-    at the code, then confirm on the computer. **Paste the link instead**
+    at the code, then confirm on the computer. The camera fills the screen, with the aim frame
+    in the middle, the three steps under it, and Paste the link instead at the bottom. **Paste the link instead**
     works too if you copied the code's link (Google Lens…), and when Koan is the default
     browser, scanning the code with the phone's own camera opens it in Koan directly. When a
     sign-in link comes from another app, Koan asks first (**Sign in from another app?**, or
@@ -143,7 +148,8 @@ the last run shows under each switch.
 - Open the overview, then swipe up on the dock (or tap the small handle at its top).
 - The drawer has two heights: **compact** (about half the screen) and **full** (when there's more
   to show). Swipe up for full, down for compact, down again to close. A tap above it or Back closes
-  it too.
+  it too. Every space opens at the same height, the tallest space's, and the whole dock stays under
+  three quarters of the screen; a longer space scrolls inside (#11).
 - Top: the essentials grid (4 per row, all of them). Below: pinned tabs and Zen folders. Tap a
   folder to fold or unfold it (remembered on the phone only). Tap a tab to open it.
 - At the bottom: the sync status row (tap it to sync now, or to connect / sign in again).
@@ -156,7 +162,9 @@ the last run shows under each switch.
 
 - Open it: swipe up on the dock in a page, or tap the tab count.
 - **The depth stack:** your tabs as cards, newest at the bottom (closest to your thumb), older ones
-  shrinking into a pile above. The overview opens centred on your current tab.
+  shrinking into a pile above. Lit from above, each card casts a soft shadow on the one behind it
+  and around the pile, with a thin edge and a header a little lighter at the top. The overview
+  opens centred on your current tab.
 - **Scroll:** drag up and down in the card area; flings coast.
 - **Open a tab:** tap the card in front. Tap a card in the pile or the one peeking below to bring it
   to the front.
@@ -186,12 +194,23 @@ the last run shows under each switch.
 ### The start page
 
 When you come back to Koan after not using it for a while (1 hour by default; Settings › **Start
-page**: 30 min, 1 h, 4 h or Never), it opens on a start page instead of your last tab:
+page**: 30 min, 1 h, 4 h or Never), it opens on a start page instead of your last tab. You can also
+open it yourself: long-press the tab counter › **New page**. It shows:
 
 - the current space's **essentials** (tap one to open it);
 - a **Continue** card with the tab you left (its icon, title and site): tap it to go back to it.
   It isn't there if that tab was closed meanwhile (in Zen, for example);
-- the dock's search field, ready to type, keyboard up.
+- **Open link you copied**, with the link's site, when you copied a link in the last 3 minutes
+  (see below);
+- the dock's search field, ready to type, keyboard up. A tap or a drag anywhere on the page puts
+  the keyboard away; the field stays open, a tap on it brings the keyboard back. With the keyboard
+  away, a swipe down leaves. The page never goes under the status bar.
+
+**Open link you copied** also comes first in the search results when you open the search field,
+until you type. Koan only offers a link copied in the last 3 minutes that Android already
+recognises as a link: it looks at the clipboard's type and time first, and reads the text only
+then, so Android's "pasted from your clipboard" notice only shows when there is a link to offer.
+The same link is offered once, and never when it's the page already open.
 
 The start page isn't a tab: a tab only exists once you search or open something from it. Back, a
 swipe down or the field's ✕ take you back to your tab, leaving nothing behind. Koan never shows it
@@ -219,7 +238,7 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
     Only the pill does this;
   - **back:** a small list of the pages before this one in the tab (icon and title, most recent
     first); tap one to go straight back to it;
-  - **the tab count:** a small menu with **New tab**, **Close tab** (the next tab shows, with a
+  - **the tab count:** a small menu with **New page** (the start page), **Close tab** (the next tab shows, with a
     **Tab closed · Undo** toast; a pinned tab or an essential goes back to its row) and **Reopen
     closed tab** (the last tab closed in this space, in its place and with its history; greyed out
     when there is none);
@@ -232,10 +251,13 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
   solid strip where Android's navigation bar is.
 - **Typing in a page:** when you tap a field in the page, the dock steps aside and the page ends at
   the keyboard, so the field shows right above it. The dock comes back when the keyboard goes.
-- **Pull to refresh:** at the top of a page, pull down: a small circle follows your finger; let go
-  past the tick to reload, and it turns with Koan's gradient until the page has loaded. Pages that
-  handle the touch themselves (maps, drawing apps, sites with their own pull) keep their own
-  gesture.
+- **Pull to refresh:** at the top of a page, pull down: the page becomes a card with rounded
+  corners and a soft shadow and uncovers a pink-to-blue gradient, with the K fading in; it locks
+  with a small pop and a tick past the refresh point. Let go to reload: the K spins and always comes
+  to rest upright. The page goes back up as soon as the reload shows (new content, an error page,
+  another address), after half a second at least; if nothing shows within 1.5 s it goes back up
+  anyway and the address bar's load line carries on. A pull can start again at once. Pages that handle the touch
+  themselves (maps, drawing apps, sites with their own pull) keep their own gesture.
 - **Toasts** (the small bar at the bottom: "Tab closed · Undo", "Opened in background · Switch",
   a finished download): swipe one sideways or down to dismiss it early, without its action. A toast
   steps aside when a sheet, a card or a full page (History, Settings, Downloads) opens.
@@ -266,13 +288,32 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
 - Tap the address pill: the address is selected, ready to type over. The page behind dims at once.
 - A long address scrolls to keep the cursor in view, also while you drag the cursor handle to an
   edge; you can drag the text itself to scroll it.
-- As you type, results appear above the field. From the field upward:
-  1. **Suggestions** from your search engine (one row of chips, from the first letter, with the
-     engine's icon next to its name).
-  2. **Switch to tab:** up to 2 open tabs, in any space. A tab in another space shows that space's
-     name.
-  3. **History & bookmarks:** up to 2 pages, ranked by how often and how recently you visited them.
-     A page that's already open shows only as its tab.
+- Results stack up from the field as cards. The card on the field is always the best result:
+  what **Go** on the keyboard would do (it shows an **Enter** hint). Above it, less and less
+  relevant cards; empty ones are hidden. Past the top of the screen the stack scrolls.
+  - **Nothing typed yet:** a link you just copied (**Open**), then your 2 most recent tabs.
+  - **A word:** the completed site if there is one, else "Search <engine> for …"; then 3
+    suggestions from your engine (the part you haven't typed in bold; the arrow puts one in the
+    field to keep typing); then **Open tabs** (2, in any space: a tab in another space shows that
+    space), **History** (2) and **Bookmarks** (2), ranked by how often and how recently you
+    visited them. A page that's already open shows only as its tab.
+  - **An address** (no space, with a `.`, `/` or `:`): the completed page or the address itself,
+    then open tabs, history and bookmarks. No search suggestions.
+  - **`@yt cats`:** "Search YouTube for …", then 3 of YouTube's suggestions. Before anything is
+    typed after it, the card reads "Search YouTube · Type to search YouTube" (Go waits for text).
+- **Shortcut chip:** `@yt` followed by a space (or YouTube picked under "Search with") turns into a
+  small chip at the start of the field (the engine's icon and name), the search typed after it.
+  Backspace with nothing after the chip removes it (back to a normal search). Tap the chip to pick
+  another engine: what you typed stays. Typing instead closes "Search with" and searches with
+  the chip's engine. The field keeps its gradient ring while the chip is there.
+- The ✕ in the field empties it (the chip too) and keeps the search open; on an empty field it
+  closes the search.
+- Pasted text goes on one line (line breaks and tabs become spaces), and a link broken over
+  several lines is joined back.
+- On Android 12 and up the page behind is blurred under a light veil; on Android 11 it is a
+  stronger veil without blur.
+- Test builds (never the release): a small **Old / New** chip at the top right switches back to
+  beta.1's sheet to compare (also in Settings › Debug › Search sheet).
 - What matches: under 3 characters, only the start of a site's address (`sa` → samsung.com). From 3
   characters, also the start of a word in the page's title.
 - **Inline completion:** the field completes the best matching site as you type (`git` →
@@ -280,7 +321,7 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
   to open tabs, bookmarks and sites you visit often or recently, never to sign-in or redirect pages.
 - **Go** on the keyboard: opens the completed page (switching to its tab if it's open). Otherwise
   it opens what you typed as an address, or searches it.
-- Tap a result to open it; tap a suggestion to search it. Tap the dimmed page to close.
+- Tap a result to open it; tap a suggestion to search it. Tap beside the cards to close.
 
 ### Search engines
 
@@ -302,11 +343,30 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
 
 ### @ shortcuts
 
-- Type **@** in the field: a picker shows **Search with** (DuckDuckGo `@ddg`, Google `@g`,
+- Type **@** in the field: a picker rises on the keyboard's tray and shows **Search with** (DuckDuckGo `@ddg`, Google `@g`,
   Wikipedia `@wiki`, YouTube `@yt`, Baidu `@bd`) and **Search in** (Tabs, History, Bookmarks).
-- Tap one, or type it: `@wiki koan` searches Wikipedia, with that engine's own suggestions.
+- Tap one, or type it: `@wiki koan` searches Wikipedia, with that engine's own suggestions. A
+  picked engine turns into the top card ("Search Wikipedia") in one motion, and into the field's
+  chip.
   `@history docs` searches only your history (up to 8 results).
 - Wikipedia searches in your phone's language.
+
+### Home-screen widget
+
+- Long-press the home screen › Widgets › **Koan search**. It's 4 × 1 and resizes sideways from 2 to
+  5 cells. At 4 and 5 cells it shows the mic and the QR icon, at 3 cells only the mic, at 2 cells
+  just "Search".
+- **Tap the bar:** Koan opens on the start page with the search field focused and the keyboard
+  up ("Open link you copied" shows as usual).
+- **Mic:** Android's speech recogniser listens, then Koan searches what you said (a spoken site
+  name like "example.com" opens the site). Phones without a recogniser show no mic.
+- **QR icon:** the camera scanner, full screen with an aim frame in the middle (Koan asks for the
+  camera the first time). A web link (http or
+  https) opens in a new tab at once. Anything else (Wi-Fi codes, text, other apps' links) is
+  shown first with **Copy** and **Open**, and Open searches it or opens it as a web address,
+  never in another app.
+- The widget always opens normal tabs, in the current space, even if Private was on. It does
+  nothing in the background and never uses the network.
 
 ---
 
@@ -408,6 +468,20 @@ address):
   that one ("Waiting for the full image…").
 - When one card leads to another (Save image on a file you already have, a download confirmation
   then the duplicate card), the same card changes into the next one.
+
+### When a page can't load
+
+Koan shows its own calm page: an icon, one sentence, the site's name and a hint, and one button.
+- **Offline, site not found, too slow, connection refused or cut, couldn't load:** Try again (or
+  pull down). When the network comes back, the page in front reloads by itself; a tab with the
+  offline page reloads when you switch to it.
+- Offline, a page that is still loading shows the offline page after about 4 seconds, even when
+  a VPN app stays on and would make the engine wait much longer.
+- **Certificate problems, Private's "no secure version", blocked pages:** Go back (or Close tab
+  when there is nothing to go back to). There is no "continue anyway".
+- A page that has already loaded is never replaced by an error: pulling down while offline keeps
+  the page ("You're offline. The page stays as it is."), and a failed reload keeps it too.
+- A site's own "not found" (404) page stays the site's page.
 
 ### Desktop site
 
@@ -583,7 +657,8 @@ Playback keeps going with Koan in the background or the screen off.
   tabs: their pages are never shown to it. Saving stays Koan's: only Koan's card asks, Android's
   own "save password?" doesn't show.
 - **Passkeys:** website buttons to create or use a passkey can open Android's credential flow.
-  The selected password manager may require Koan to be on its trusted-browser list.
+  The selected password manager may require Koan to be on its trusted-browser list. See
+  [Known limitations](#13-known-limitations).
 - **Settings › Passwords:** screenshots, screen recordings and the recent-apps preview are blocked
   on these pages.
   - One row per site, with a search field and the site's icon when Koan already has it (never
@@ -718,6 +793,15 @@ offered the next beta and the final release; on a final release, only final rele
 - **APK size (~223 MB):** almost all of it is GeckoView, the same engine as Firefox. Its native
   libraries are stored uncompressed so Android can load them straight from the APK instead of
   keeping a second, unpacked copy.
+- **Passkeys that fail say nothing:** when your password manager refuses Koan (Google Password
+  Manager does today: Koan isn't on its trusted-browser list), the site only sees its passkey
+  request fail or get cancelled, and Koan shows no message. The engine sends the error straight
+  to the page; Koan never sees it, and it can't tell it apart from you cancelling. Use another
+  sign-in method on that site, or a password manager that lets Koan in.
+- **Blocked-port pages:** the engine replaces the previous page in the tab's history, so that
+  page offers Close tab instead of Go back.
+- **Pull to refresh on Google results:** after a reload the page may come back a few pixels
+  scrolled, so the next pull first scrolls it to the top.
 - **Pull to refresh in some chats:** a site whose message list scrolls inside the page (instead of
   the page itself) may reload when you pull down at the top of the list.
 - **Not there yet:** web notifications, a bookmarks screen, other add-ons than uBlock Origin,

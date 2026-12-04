@@ -3,6 +3,7 @@ package dev.nerzouille.koan.engine
 import dev.nerzouille.koan.data.SyncWrite
 import dev.nerzouille.koan.data.HistoryDeletions
 import mozilla.components.browser.state.selector.selectedTab
+import dev.nerzouille.koan.engine.downloads.CheckedDownloadFiles
 import dev.nerzouille.koan.engine.downloads.DuplicateMiddleware
 import mozilla.components.browser.state.engine.middleware.TranslationsMiddleware
 import mozilla.components.browser.state.action.TranslationsAction
@@ -50,6 +51,7 @@ import mozilla.components.browser.session.storage.SessionStorage
 import mozilla.components.browser.state.engine.EngineMiddleware
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.DefaultSettings
+import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy
 import mozilla.components.concept.engine.mediaquery.PreferredColorScheme
 import mozilla.components.feature.session.SessionUseCases
@@ -72,7 +74,36 @@ class Components(context: Context) {
 
     /** tel:, intent://, apps' own schemes; the "Open in YouTube?" card and the menu's "Open in …". */
     val externalLinks: ExternalLinks by lazy {
-        ExternalLinks(appContext, pageUrl = { store.state.selectedTab?.content?.url }, rewrite = ::rewriteLoad)
+        ExternalLinks(appContext, pageUrl = { store.state.selectedTab?.content?.url }, rewrite = ::rewriteLoad, errors = { errorPages })
+    }
+
+    /** Koan's own error pages, the grace during a network switch, the auto-reload (ErrorPages). */
+    val errorPages: ErrorPages by lazy {
+        ErrorPages(
+            store, NetworkWatch(appContext), KoanScopes.guarded("errors", Dispatchers.Main.immediate),
+            reload = { sessionUseCases.reload(it) },
+            load = { id, url, replace ->
+                val flags = if (replace) {
+                    EngineSession.LoadUrlFlags.select(EngineSession.LoadUrlFlags.LOAD_FLAGS_REPLACE_HISTORY)
+                } else {
+                    EngineSession.LoadUrlFlags.none()
+                }
+                sessionUseCases.loadUrl(url, id, flags)
+            },
+            stop = { sessionUseCases.stopLoading(it) },
+            goBack = { sessionUseCases.goBack(it) },
+            prefs = appContext.getSharedPreferences("error_stand_ins", android.content.Context.MODE_PRIVATE),
+        )
+    }
+
+    /**
+     * Every reload Koan starts (pull, ⋯ Reload, after a site setting): never one that would swap a
+     * loaded page for an error page while offline. False = not reloaded (the page stays).
+     */
+    fun reloadTab(id: String): Boolean {
+        if (!errorPages.beforeReload(id)) return false
+        if (!errorPages.retryOwnPage(id)) sessionUseCases.reload(id)
+        return true
     }
 
     /** Google AMP links open the article: always in private tabs, in normal tabs if the setting says so. */
@@ -118,6 +149,8 @@ class Components(context: Context) {
         BrowserStore(
             middleware = EngineMiddleware.create(engine) + ReaderViewMiddleware() +
                 DuplicateMiddleware({ downloadFiles }, duplicateAsk) +
+                // A new page starts with no translation state (not the previous page's).
+                TranslationResetMiddleware() +
                 DownloadMiddleware(
                     appContext, KoanDownloadService::class.java,
                     // Removing a download from the list never deletes the file (Delete does that explicitly).
@@ -143,8 +176,27 @@ class Components(context: Context) {
 
     // A download from a private tab always goes to the phone's Download folder.
     val downloadFiles by lazy {
-        DefaultDownloadFileUtils(appContext) {
-            if (store.state.selectedTab?.content?.private == true) defaultDownloadFolder else pickedDownloadFolder ?: defaultDownloadFolder
+        CheckedDownloadFiles(
+            DefaultDownloadFileUtils(appContext) {
+                val private = store.state.selectedTab?.content?.private == true
+                if (private) defaultDownloadFolder else pickedDownloadFolder ?: defaultDownloadFolder
+            },
+            onMissing = ::downloadMissing,
+        )
+    }
+
+    /** A download opened while its file was moved or deleted: its name, for Koan's toast. */
+    val downloadMissingFile = MutableSharedFlow<String>(extraBufferCapacity = 4)
+
+    // On screen, Koan's toast says it; from the notification with Koan in the background, the
+    // system's toast (Koan's wouldn't be seen).
+    private fun downloadMissing(fileName: String?) {
+        val info = android.app.ActivityManager.RunningAppProcessInfo()
+        android.app.ActivityManager.getMyMemoryState(info)
+        if (info.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) {
+            downloadMissingFile.tryEmit(fileName ?: "This file")
+        } else {
+            android.widget.Toast.makeText(appContext, "File moved or missing", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
     val downloadStorage by lazy { DownloadStorage(appContext) }
@@ -280,6 +332,9 @@ class Components(context: Context) {
     /** Koan came back after being unused a while: the UI shows the start page (then clears it). */
     val startPage = MutableStateFlow(false)
 
+    /** The home-screen widget's bar: the start page with its search field, out of Private (then cleared). */
+    val widgetSearch = MutableStateFlow(false)
+
     /** A normal launch found the tour or a "What's new" due: the UI shows it (then clears it). */
     val tour = MutableStateFlow<TourSheet?>(null)
 
@@ -322,7 +377,7 @@ class Components(context: Context) {
     val autoSave by lazy { sessionStorage.autoSave(store).whenSessionsChange(appScope) }
 
     /** History: the pages tabs settle on, redirects left out. */
-    val history by lazy { HistoryRecorder(database.dao(), appScope) }
+    val history by lazy { HistoryRecorder(database.dao(), appScope, isErrorPage = { id, url -> errorPages.isShowingUrl(id, url) }) }
 
     val tabs by lazy {
         TabManager(store, tabsUseCases, sessionUseCases, database.dao(), spaces.spaces, lastPlace, history, appScope, readState = { json ->
@@ -344,6 +399,8 @@ data class Incoming(
     /** The sending app's package, when Android says (Back returns there). */
     val referrer: String? = null,
     val at: Long = System.currentTimeMillis(),
+    /** From Koan's own home-screen widget: Back on its first page closes it like any tab, no return to an app. */
+    val fromWidget: Boolean = false,
 ) {
     enum class Kind {
         /** A link (default browser, Custom Tabs): opened as is. */
@@ -352,6 +409,8 @@ data class Incoming(
         Shared,
         /** Text selected in another app ("Search in Koan"): opened if it is a url, else searched. */
         Selected,
+        /** Text from the home-screen widget that is searched as is, never opened as an address. */
+        Search,
     }
 }
 

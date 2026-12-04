@@ -1,5 +1,7 @@
 package dev.nerzouille.koan.ui.menu
 
+import dev.nerzouille.koan.ui.privacy.LocalPrivateInput
+import dev.nerzouille.koan.ui.privacy.noAutofill
 import android.content.Intent
 import android.os.SystemClock
 import android.text.format.DateFormat
@@ -311,7 +313,7 @@ private fun PromptField(value: String, onChange: (String) -> Unit, hint: String,
             cursorBrush = SolidColor(palette.TextPrimary),
             visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
             keyboardOptions = if (password) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default,
-            modifier = Modifier.fillMaxWidth().focusRequester(focuser),
+            modifier = Modifier.noAutofill(LocalPrivateInput.current).fillMaxWidth().focusRequester(focuser),
         )
     }
 }

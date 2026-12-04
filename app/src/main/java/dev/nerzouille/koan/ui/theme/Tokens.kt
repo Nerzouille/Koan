@@ -21,6 +21,23 @@ import androidx.compose.ui.unit.sp
  * neutral) and [Dark]. Screens read the current one through `KoanTheme.colors`. The space's own
  * colour only marks tiny space indicators ([SpaceColors]); "Koan is working" uses [Brand].
  */
+/**
+ * The search sheet's cards (Claude Design "refined cards"): [card] surface with a 1 dp [edge], the
+ * page behind blurred under [blurScrim] (Android 12+) or [flatScrim] alone, section [label]s, the
+ * field's neutral [ring], the shadows of the card on the field ([topShadow]) and the others.
+ */
+@Immutable
+class SearchCardColors(
+    val card: Color,
+    val edge: Color,
+    val blurScrim: Color,
+    val flatScrim: Color,
+    val label: Color,
+    val ring: Color,
+    val topShadow: Color,
+    val shadow: Color,
+)
+
 @Immutable
 class KoanPalette(
     val isDark: Boolean,
@@ -83,17 +100,12 @@ class KoanPalette(
     /** Every other match and its text. */
     val FindMatch: Color,
     val FindMatchText: Color,
-    // Depth stack.
-    /** Back cards fade towards Base (light: a haze) instead of black (dark: brightness). */
-    val DimToBase: Boolean,
+    // Depth stack: beta.1's dim on the cards; the shadows are Cast's (ui/overview/StackLab.kt).
     /** Multiplies StackTokens.Dim, capped at DimMax (light haze is stronger than a dim). */
     val DimGain: Float,
     val DimMax: Float,
     val CardElevation: Dp,
     val CardShadowColor: Color,
-    /** Short, soft shadow a card casts on the card behind it, just above its top edge. */
-    val ContactShadow: Color,
-    val ContactShadowLength: Dp,
     /** 1dp line all around a stack card, drawn over its depth dim so back cards keep their edge. */
     val CardHairline: Color,
     /** Dark only: 1dp light line along a stack card's top edge, inside (separates dark header strips). */
@@ -111,6 +123,8 @@ class KoanPalette(
     val InkLightness: Float,
     /** Alpha of the active space pill's tint. */
     val PillAlpha: Float,
+    /** The search sheet's card stack (SearchSheetStyle.New). */
+    val SearchCards: SearchCardColors,
 ) {
     companion object {
         val Light = KoanPalette(
@@ -152,13 +166,10 @@ class KoanPalette(
             FindCurrentText = Color.White,
             FindMatch = Color(0xFFD0DDF5),
             FindMatchText = Color.Black,
-            DimToBase = true,
             DimGain = 1.25f,
             DimMax = 0.85f,
             CardElevation = 12.dp,
             CardShadowColor = Color(0x241C1C30),
-            ContactShadow = Color(0x2E1C1C30),
-            ContactShadowLength = 16.dp,
             CardHairline = Color(0x1A1C1C30),
             CardRim = Color.Transparent,
             SyncDot = Color(0xFFC0841A),
@@ -166,6 +177,16 @@ class KoanPalette(
             AccentLightness = 0.45f..0.62f,
             InkLightness = 0.38f,
             PillAlpha = 0.14f,
+            SearchCards = SearchCardColors(
+                card = Color(0xFFFFFFFF),
+                edge = Color(0xFFE4E4EA),
+                blurScrim = Color(0xFFF5F5F7).copy(alpha = 0.62f),
+                flatScrim = Color(0xF0F5F5F7),
+                label = Color(0xFF66666B),
+                ring = Color(0xFFB4B4BA),
+                topShadow = Color.Black.copy(alpha = 0.08f),
+                shadow = Color.Transparent,
+            ),
         )
 
         val Dark = KoanPalette(
@@ -206,13 +227,10 @@ class KoanPalette(
             FindCurrentText = Color.White,
             FindMatch = Color(0xFF1C396E),
             FindMatchText = Color.White,
-            DimToBase = false,
             DimGain = 1f,
             DimMax = 1f,
             CardElevation = 20.dp,
             CardShadowColor = Color(0x99000000),
-            ContactShadow = Color(0xA6000000),
-            ContactShadowLength = 18.dp,
             CardHairline = Color(0x1FFFFFFF),
             CardRim = Color(0x1AFFFFFF),
             SyncDot = Color(0xFFE8B45A),
@@ -220,6 +238,16 @@ class KoanPalette(
             AccentLightness = 0.62f..0.74f,
             InkLightness = 0.80f,
             PillAlpha = 0.18f,
+            SearchCards = SearchCardColors(
+                card = Color(0xFF38383B),
+                edge = Color(0x1AFFFFFF),
+                blurScrim = Color(0xFF0B0B0D).copy(alpha = 0.68f),
+                flatScrim = Color(0xE0121214),
+                label = Color(0x9EFFFFFF),
+                ring = Color(0x47FFFFFF),
+                topShadow = Color.Black.copy(alpha = 0.40f),
+                shadow = Color.Black.copy(alpha = 0.30f),
+            ),
         )
 
         /** Private mode in the light theme (OVERVIEW_PRIVATE.md §5.1). Cards stay white on the lavender base. */
@@ -261,13 +289,10 @@ class KoanPalette(
             FindCurrentText = Light.FindCurrentText,
             FindMatch = Light.FindMatch,
             FindMatchText = Light.FindMatchText,
-            DimToBase = true,
-            DimGain = 1.25f,
-            DimMax = 0.85f,
+            DimGain = Light.DimGain,
+            DimMax = Light.DimMax,
             CardElevation = Light.CardElevation,
             CardShadowColor = Light.CardShadowColor,
-            ContactShadow = Light.ContactShadow,
-            ContactShadowLength = Light.ContactShadowLength,
             CardHairline = Color(0x1A17142E),
             CardRim = Color.Transparent,
             SyncDot = Light.SyncDot,
@@ -275,6 +300,17 @@ class KoanPalette(
             AccentLightness = Light.AccentLightness,
             InkLightness = Light.InkLightness,
             PillAlpha = Light.PillAlpha,
+            // Derived from Light's on Dusk's lavender base (not in the design hand-over).
+            SearchCards = SearchCardColors(
+                card = Color(0xFFFFFFFF),
+                edge = Color(0xFFCFCAE8),
+                blurScrim = Color(0xFFDEDAF0).copy(alpha = 0.62f),
+                flatScrim = Color(0xF0DEDAF0),
+                label = Color(0xFF524D70),
+                ring = Color(0xFF4B3FD6),
+                topShadow = Color(0xFF17142E).copy(alpha = 0.10f),
+                shadow = Color.Transparent,
+            ),
             PrivateAccent = Color(0xFF4B3FD6),
             PrivatePill = Color(0x294B3FD6),
             PrivateInk = Color(0xFF2E2399),
@@ -319,13 +355,10 @@ class KoanPalette(
             FindCurrentText = Dark.FindCurrentText,
             FindMatch = Dark.FindMatch,
             FindMatchText = Dark.FindMatchText,
-            DimToBase = false,
-            DimGain = 1f,
-            DimMax = 1f,
+            DimGain = Dark.DimGain,
+            DimMax = Dark.DimMax,
             CardElevation = Dark.CardElevation,
             CardShadowColor = Dark.CardShadowColor,
-            ContactShadow = Dark.ContactShadow,
-            ContactShadowLength = Dark.ContactShadowLength,
             CardHairline = Color(0x29B9B4FF),
             CardRim = Color(0x1AFFFFFF),
             SyncDot = Dark.SyncDot,
@@ -333,6 +366,17 @@ class KoanPalette(
             AccentLightness = Dark.AccentLightness,
             InkLightness = Dark.InkLightness,
             PillAlpha = Dark.PillAlpha,
+            // Derived from Dark's on Night's ink base (not in the design hand-over).
+            SearchCards = SearchCardColors(
+                card = Color(0xFF2B2848),
+                edge = Color(0x1AFFFFFF),
+                blurScrim = Color(0xFF110F24).copy(alpha = 0.68f),
+                flatScrim = Color(0xE0110F24),
+                label = Color(0x9EFFFFFF),
+                ring = Color(0xFF9C8CFF),
+                topShadow = Color.Black.copy(alpha = 0.40f),
+                shadow = Color.Black.copy(alpha = 0.30f),
+            ),
             PrivateAccent = Color(0xFF9C8CFF),
             PrivatePill = Color(0x339C8CFF),
             PrivateInk = Color(0xFFCFC6FF),
@@ -464,6 +508,14 @@ object SearchFieldTokens {
     val Glyph = 18.dp
     val GlyphGap = 10.dp
     val Flow: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 140f)
+
+    // A search shortcut as a chip at the start of the field ("YouTube").
+    val ChipHeight = 28.dp
+    val ChipBorder = 1.dp
+    val ChipPadding = 8.dp
+    val ChipIcon = 16.dp
+    val ChipGap = 6.dp
+    val ChipText = 14.sp
 }
 
 /** The upright one-point-perspective card stack (docs/UI_SPEC.md "Depth stack"). Tuned by hand on the phone. */
@@ -511,8 +563,6 @@ object StackTokens {
      */
     val BlurDp = floatArrayOf(0f, 0f, 0f, 0.9f, 1.9f, 2.9f, 4f)
     val Alpha = floatArrayOf(1f, 1f, 1f, 1f, 1f, 0.85f, 0.6f, 0.3f, 0f)
-
-    // Every visible card keeps the same shadow (it layers the pile): KoanPalette.CardElevation.
 
     /** Header strip is dimmed at most this much, so titles stay legible deep in the pile. */
     const val HEADER_DIM_MAX = 0.2f
@@ -595,9 +645,6 @@ object CardTokens {
     val TitleLine = 18.sp
     val HostSize = 11.5.sp
     val HostLine = 14.sp
-    /** A back card's key shadow loses this share per depth step, down to [KEY_SHADOW_MIN]. */
-    const val KEY_SHADOW_STEP = 0.1f
-    const val KEY_SHADOW_MIN = 0.6f
     val CloseTouch = 44.dp
     val CloseButton = 30.dp
     val CloseIcon = 14.dp
@@ -609,9 +656,6 @@ object CardTokens {
     val PlaceholderTop = 44.dp // below the header
     val PlaceholderGap = 14.dp
     val PlaceholderDomainSize = 14.sp
-
-    /** The contact shadow never covers more than this share of a card's visible sliver (deep pile). */
-    const val CONTACT_SHADOW_MAX_FRACTION = 0.35f
 
     /**
      * Only this top slice of the thumbnail is blurred: more than any blurred pile card ever shows
@@ -663,6 +707,14 @@ object TourTokens {
     val IconTile = 96.dp
     val IconTileRadius = 28.dp
     val IconGlyph = 44.dp
+
+    /** A highlight's small animated picture (HeroPicture), in place of the icon tile: all one height. */
+    val Hero = 168.dp
+    val HeroTile = 144.dp
+    val HeroTileRadius = 36.dp
+    val HeroAvatar = 116.dp
+    val HeroRing = 4.dp
+    const val HERO_WIDGET_WIDTH = 0.82f
 
     /** The GitHub mark on the last highlight's "See the full changelog". */
     val ChangelogIcon = 20.dp
@@ -864,9 +916,22 @@ object SignInTokens {
 object BarTokens {
     /** The translate icon in the address pill (TranslateCue): its glyph, in (a soft pop) and out. */
     val TranslateIcon = 18.dp
+    /** The translated page's icon sits in this filled disc. */
+    val TranslateActiveDisc = 28.dp
     val TranslateIn: androidx.compose.animation.core.SpringSpec<Float> =
         androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 500f)
     const val TRANSLATE_OUT_MS = 140
+
+    /**
+     * The search morph follows the keyboard's slide (AddressRow); without a keyboard within
+     * [SEARCH_KEYBOARD_WAIT_MS] (a hardware keyboard), this spring opens and closes it instead.
+     */
+    const val SEARCH_KEYBOARD_WAIT_MS = 600L
+    val SearchMorph: androidx.compose.animation.core.SpringSpec<Float> =
+        androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 420f)
+
+    /** How far the buttons beside the pill step aside while it opens (and the ✕ comes in). */
+    val SearchMorphStep = 24.dp
 
     val BottomMargin = 6.dp
     val AddressRowHeight = 68.dp
@@ -956,6 +1021,11 @@ object BarTokens {
 
 /** Essentials + pinned drawer that grows out of the overview's bar. */
 object DrawerTokens {
+    /** GitHub #11 (owner, 2026-11-26: option A): every space at the tallest space's height. */
+    val PAGE_HEIGHT = dev.nerzouille.koan.ui.sheet.PageHeight.Tallest
+
+    /** …capped: the whole dock, drawer open, stays under this share of the screen (#11). */
+    const val FULL_MAX_FRACTION = 0.75f
     val TopRadius = 28.dp
     val Padding = 14.dp
     val Gap = 10.dp
@@ -1241,6 +1311,8 @@ object TranslateTokens {
 
 /** The Downloads page (design 7i) and the in-progress ring in the address pill (7g). */
 object DownloadTokens {
+    /** A finished download whose file was moved or deleted: its row, greyed. */
+    const val MissingAlpha = 0.45f
     /** A private download's mask before its name. */
     val PrivateGlyph = 14.dp
     val PrivateGap = 6.dp
@@ -1315,6 +1387,10 @@ object StartPageTokens {
 }
 
 object SearchTokens {
+    /** "Open link you copied": a link copied this recently (owner, 2026-11-26), Android sure enough it's a link. */
+    const val COPIED_LINK_MAX_AGE_MS = 3 * 60 * 1000L
+    const val COPIED_LINK_MIN_CONFIDENCE = 0.5f
+    const val COPIED_LINK_MAX_LENGTH = 2048
     val Margin = 10.dp
     val GroupGap = 8.dp
     val GroupRadius = SharedTokens.GroupRadius
@@ -1339,6 +1415,79 @@ object SearchTokens {
 
 }
 
+/** The search sheet's card stack (SearchSheetStyle.New, Claude Design "refined cards", 412 × 892 dp). */
+object SearchCardTokens {
+    /** The page behind, blurred (CSS sigma; owner's pick "B", 2026-12-04). */
+    val BlurRadius = 32.dp
+
+    val Radius = 20.dp
+    val Gap = 8.dp
+    val Side = 8.dp
+
+    /**
+     * New sheet: the field is this far above the keyboard, below the tray's top edge and from its
+     * sides; also the "@" picker's inner gaps ([dev.nerzouille.koan.ui.search.FieldLayout]).
+     */
+    val FieldGap = 8.dp
+
+    /** Between the stack and the field row. */
+    val AboveField = 8.dp
+    /** The stack never goes higher than the status bar plus this; beyond, it scrolls inside. */
+    val StatusGap = 12.dp
+    val Edge = 1.dp
+    /** The page grab for the blurred backdrop: given up after this. */
+    const val GRAB_TIMEOUT_MS = 300L
+    // Shadows (y, blur): the card on the field, the others.
+    val TopShadowY = 4.dp
+    val TopShadowBlur = 14.dp
+    val ShadowY = 2.dp
+    val ShadowBlur = 8.dp
+
+    // Top hit.
+    val TopRow = 68.dp
+    val TopIcon = 36.dp
+    val TopTitle = 17.sp
+    val TopTitleLine = 22.sp
+    val TopSub = 13.sp
+    val TopSubLine = 17.sp
+    val EnterHint = 28.dp
+    val EnterText = 12.sp
+    val OpenPill = 32.dp
+    val Padding = 16.dp
+    val IconGap = 12.dp
+
+    // Page rows.
+    val ItemRow = 56.dp
+    val Favicon = 24.dp
+    val FaviconSlot = 28.dp
+    val ItemTitle = 16.sp
+    val ItemTitleLine = 21.sp
+    val ItemSub = 13.sp
+    val ItemSubLine = 17.sp
+    val SpaceChip = 26.dp
+    val DividerInset = 56.dp
+
+    // Suggestions.
+    val SuggestionRow = 48.dp
+    val SuggestionGlyph = 18.dp
+    val SuggestionText = 16.sp
+    val SuggestionLine = 22.sp
+    val FillButton = 44.dp
+    val FillGlyph = 18.dp
+
+    // Section headers.
+    val Header = 32.dp
+    val HeaderGlyph = 14.dp
+    val HeaderGap = 6.dp
+    val HeaderText = 12.sp
+    val HeaderLine = 16.sp
+    val HeaderTracking = 0.4.sp
+    val CardEnd = 4.dp
+
+    // The Old / New chip (dev builds).
+    val LabChip = 26.dp
+}
+
 object PullTokens {
     val Size = 40.dp
     val Arc = 20.dp
@@ -1349,14 +1498,108 @@ object PullTokens {
     val Trigger = 72.dp
     val Max = 120.dp
 
+    // The prototypes (PullLab): the page itself slides down with the finger.
+    /**
+     * How far the page can come down: this share of the window's height, the same as Arc's backdrop
+     * below the status bar ([ARC_HEIGHT_FRACTION]), so the page never uncovers past it.
+     */
+    const val SLIDE_MAX_FRACTION = 0.35f
+    /** 1 : 1 with the finger up to this share of the max, then a rubber band towards the max. */
+    const val SLIDE_KNEE = 0.7f
+    /** Pulled this far, a release reloads; the page then rests there while it reloads. */
+    val SlideTrigger = 100.dp
+    val SlideRest = SlideTrigger
+    /** The page's way back up (no bounce). */
+    val SlideBack: androidx.compose.animation.core.SpringSpec<Float> =
+        androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 260f)
+
+    /**
+     * The K: [KSize] square, white, centred across, fixed to the screen: its bottom [KGap] above the
+     * trigger line, so the page covers it at first and uncovers all of it right at the trigger.
+     */
+    val KSize = 40.dp
+    val KGap = 10.dp
+    /** Pulled past the trigger, the K "locks": it pops to this scale and back. */
+    const val K_LOCK_POP = 1.16f
+    const val K_LOCK_UP_MS = 90
+    val KLockBack: androidx.compose.animation.core.SpringSpec<Float> =
+        androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 700f)
+    /**
+     * The K's turn (PullSpin), one signal with the blobs' drift: let go, a flick of this speed that
+     * slows down like a wheel (time constant K_DECAY_MS); while the page still loads, small pushes
+     * every K_PUSH_MIN_MS…K_PUSH_MAX_MS (uneven, around the load line's shimmer, BarTokens.SHIMMER_MS),
+     * each adding K_PUSH_MIN…K_PUSH_MAX °/s, never past K_PUSH_CAP.
+     */
+    const val K_FLICK_DEG_PER_S = 1800f
+    const val K_DECAY_MS = 420f
+    const val K_FIRST_PUSH_DELAY_MS = 500f
+    const val K_PUSH_MIN_MS = 700f
+    const val K_PUSH_MAX_MS = 1700f
+    const val K_PUSH_MIN = 160f
+    const val K_PUSH_MAX = 320f
+    const val K_PUSH_CAP = 420f
+    /**
+     * Then upright: it coasts on to a full turn (PullSpin.upright), never longer than
+     * K_UPRIGHT_MAX_MS; slower than K_UPRIGHT_SLOW °/s (or still, when a new pull takes it), it
+     * goes to the nearest full turn in K_UPRIGHT_MS.
+     */
+    const val K_UPRIGHT_MAX_MS = 1600f
+    const val K_UPRIGHT_SLOW = 120f
+    const val K_UPRIGHT_MS = 260f
+
+    /**
+     * Arc's backdrop (Claude Design's "calm Arc fields", option C): opaque, fixed to the screen, from
+     * its top (behind the status bar) to the status bar's height + [ARC_HEIGHT_FRACTION] of the
+     * window. A linear gradient at [ARC_ANGLE_DEG]° (CSS angle: almost left → right, so pink, violet and blue all
+     * show across the band at the refresh point), stops at
+     * [ARC_STOPS], dithered. [ArcDarkBright]: the bright set for dark mode, if [ARC_DARK_BRIGHT].
+     */
+    const val ARC_HEIGHT_FRACTION = 0.35f
+    const val ARC_ANGLE_DEG = 105f
+    val ARC_STOPS = floatArrayOf(0f, 0.24f, 0.5f, 0.76f, 1f)
+    // Claude Design's values, 10% less saturated (same hue and lightness, HSL).
+    val ArcLight = listOf(Color(0xFFF25D9B), Color(0xFFD263C6), Color(0xFFB56DF4), Color(0xFF867CF4), Color(0xFF5487F1))
+    val ArcDark = listOf(Color(0xFF8A3659), Color(0xFF783973), Color(0xFF6A3F90), Color(0xFF4E478D), Color(0xFF304E8A))
+    val ArcDarkBright = ArcLight
+    const val ARC_DARK_BRIGHT = false
+
+    /**
+     * The page as a card while pulled: top corners [CardRadius], and its shadows on that rounded
+     * shape, light from above (y offset, blur as in CSS, colour), stronger than Claude Design's
+     * neutral-background values so they read on the saturated backdrop. Dark adds a [CardHighlight] line
+     * along its top edge, inside the corners. All of it grows over the first [CARD_IN] of the rest
+     * height, nothing at rest.
+     */
+    val CardRadius = 28.dp
+    const val CARD_IN = 0.5f
+    class CardShadow(val y: androidx.compose.ui.unit.Dp, val blur: androidx.compose.ui.unit.Dp, val color: Color)
+    // A contact line darkest right at the rounded edge, and a large, soft, light one around it.
+    val CardShadowsLight = listOf(CardShadow((-1).dp, 4.dp, Color(0x40141428)), CardShadow((-10).dp, 44.dp, Color(0x4D141428)))
+    val CardShadowsDark = listOf(CardShadow((-1).dp, 4.dp, Color(0x80000000)), CardShadow((-10).dp, 44.dp, Color(0x8C000000)))
+    /** The depth cue: the page scales down to this from its top centre at the trigger (1 at rest). */
+    const val CARD_SCALE = 0.98f
+    /**
+     * The backdrop behind the status bar fades in over the first [StatusFade] of the pull and out
+     * over its last on the way back up (in step with the page, ~250ms of its slide), never a snap.
+     */
+    val StatusFade = 60.dp
+    val CardHighlight = Color(0x14FFFFFF)
+    val CardHighlightWidth = 1.dp
+
     /** The indicator moves this much of the finger's travel. */
     const val RESISTANCE = 0.5f
 
-    /** A reload that never starts loading lets the indicator go after this. */
-    const val START_TIMEOUT_MS = 3000L
+    /**
+     * After the release (PullTiming): the band and the K stay at least [MIN_SPIN_MS] (the circle's
+     * spinner too), then the page goes back up as soon as the page paints new content, shows an error
+     * page, navigates or finishes loading; after [HAND_OFF_MS] it goes back up anyway and the address
+     * bar's load line takes over.
+     */
+    const val MIN_SPIN_MS = 500L
+    const val HAND_OFF_MS = 1500L
 
-    /** The brand spinner turns at least this long, even for an instant reload. */
-    const val MIN_SPIN_MS = 600L
+    /** How long a pull waits for the page's engine to say whether it keeps the touch. */
+    const val PAGE_ANSWER_WAIT_MS = 120L
 }
 
 object HistoryTokens {
@@ -1432,6 +1675,12 @@ object PageTokens {
 
     /** The dock always shows when the page is scrolled less than this from the top. */
     val DockNearTop = 48.dp
+
+    /**
+     * GitHub #9: upward scroll a hidden dock swallows before it starts to follow the page. The
+     * one number to tune on the phone (release build): 0 = the old behaviour, follows at once.
+     */
+    val DockDeadZone = 28.dp
 }
 
 object Motion {
@@ -1620,4 +1869,3 @@ object PrivateTokens {
     /** A cold card (no private tab yet) fades in this long once the last one closed. */
     const val EMPTY_FADE_MS = 160
 }
-
