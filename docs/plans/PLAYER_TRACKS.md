@@ -151,5 +151,5 @@ go here, then wait for the owner's OK.
 - Do Vimeo videos carry `<track>`s? *Result: pending (not run).*
 
 Built on 2026-11-25 (night, `beta2-bugs`): web Captions, web Quality + the Download video file
-choice, standalone Audio / Subtitles with side files and Choose a file…. See BETA2_BUGS.md ›
-Night report 2026-11-25.
+choice, standalone Audio / Subtitles with side files and Choose a file…. Shipped in 1.0.0-beta.2
+(`CHANGELOG.md`).
