@@ -295,7 +295,12 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
     visited them. A page that's already open shows only as its tab.
   - **An address** (no space, with a `.`, `/` or `:`): the completed page or the address itself,
     then open tabs, history and bookmarks. No search suggestions.
-  - **`@yt cats`:** "Search YouTube for …", then 3 of YouTube's suggestions.
+  - **`@yt cats`:** "Search YouTube for …", then 3 of YouTube's suggestions. Before anything is
+    typed after it, the card reads "Search YouTube · Type to search YouTube" (Go waits for text).
+- **Shortcut chip:** `@yt` followed by a space (or YouTube picked under "Search with") turns into a
+  small chip at the start of the field (the engine's icon and name), the search typed after it.
+  Backspace with nothing after the chip removes it (back to a normal search). Tap the chip to pick
+  another engine: what you typed stays. The field keeps its gradient ring while the chip is there.
 - On Android 12 and up the page behind is blurred under a light veil; on Android 11 it is a
   stronger veil without blur.
 - Test builds (never the release): a small **Old / New** chip at the top right switches back to

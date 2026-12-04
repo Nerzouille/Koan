@@ -1576,7 +1576,17 @@ Old / New; Settings › Debug › Search sheet; adb `--es debug_search Old|New`)
   → engine suggestions (3) → Open tabs (2) → History (2) → Bookmarks (2). The top page leaves its group.
 - Address (no space; `.`, `/` or `:`): completed page else the address (`resolveInput`) →
   Open tabs → History → Bookmarks. No engine card.
-- `@shortcut text`: "Search <shortcut> for …" → its suggestions (3). `@scope`: one card of that source (8).
+- `@shortcut text`: "Search <shortcut> for …" → its suggestions (3); nothing typed yet: a Prompt card
+  "Search <shortcut>" / "Type to search <shortcut>", no Enter hint, not tappable (Go does nothing).
+  `@scope`: one card of that source (8).
+- Shortcut chip in the field (`SearchField.token`, `search/TokenInput.kt`, `ShortcutChip` in
+  AddressRow): the text stays exactly what was typed ("@yt cats", so fast typing never loses a key);
+  "@key " (a known key + a space) is hidden by a `VisualTransformation` (`HidePrefix`) and drawn as
+  a chip in place of the search glyph: 28dp pill, `Card` fill, 1dp `CardBorder`, 8dp sides, favicon
+  16 + 6dp + name 14sp Medium (`SearchFieldTokens.Chip*`). The cursor never goes inside it.
+  Backspace on an empty query (the keyboard deleting the hidden space, or a Backspace key event)
+  removes it; a tap on it sets `choosingEngine` (the sheet shows "Search with"; a pick keeps the
+  query). The gradient ring stays on while it shows.
 - "@" alone: the picker below, unchanged.
 
 **Tokens** (`SearchCardTokens`, colours `KoanPalette.SearchCards` = `SearchCardColors`):
