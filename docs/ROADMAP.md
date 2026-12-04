@@ -9,10 +9,10 @@ and M7 move forward in parallel, one item or batch at a time on its own branch f
 M7. Browser essentials come before the motion polish, so Koan can become the daily browser sooner.
 Milestone numbers are kept as they are.
 
-## Status (2026-11-12)
+## Status (2026-12-04)
 
-Latest release **v0.4.0** (pre-release, 2026-10-30). Branches and how to build/test/release:
-`docs/HANDOFF.md`.
+Latest release **v1.0.0-beta.2** (pre-release, published 2026-12-04; beta.1 on 2026-11-13).
+Branches and how to build/test/release: `docs/HANDOFF.md`.
 
 | Item | Status | Where | Next concrete step |
 |---|---|---|---|
@@ -23,14 +23,13 @@ Latest release **v0.4.0** (pre-release, 2026-10-30). Branches and how to build/t
 | v0.1.0 pre-release | Done | tag `v0.1.0` | — |
 | M5 Browser essentials | Done | tag `m5`, v0.2.0 / v0.2.1 | — |
 | Android 11+ (minSdk 30) | Done | v0.3.0 | — |
-| Releases v0.3.0, v0.4.0 | Done | tags on `main` | 0.4.0: owner decides whether to mark it a normal release (`/releases/latest` 404s, see HANDOFF) |
-| M4 Motion polish | **Partly done**, no branch | `dev` | Owner picks the next M4 item. Done: card flies page ↔ stack both ways (`ui/overview/CardHero.kt`, v0.4.0), long-press lift, swipe-to-close by distance or fling, Undo toast after a close, Back on a tab's first page shrinks the page into its card (`ui/browser/ClosingPage.kt`). Not started: stack compression / elastic trailing, new-tab grow, close collapse in the stack, baseline profile, JankStats, search backdrop retry. |
-| M6 Write-back | **In progress** | `dev` | Passwords (add; edits and deletions behind their own switch, off) and history (both ways) done and running on the owner's account since 2026-11-10 (`docs/HANDOFF.md` "Two-way sync"). Next: the Spaces write plan (`docs/plans/SPACES_WRITE_PLAN.md`, to be written; plan only). Bookmarks and Zen Spaces not written yet; Spaces writes come last, behind `writeBackEnabled` (the setting and its gate `sync/SpacesWriteGate.kt` exist since the audit fixes, off and not in the UI). |
-| M7 Delights | **Partly done** | `dev` | Done: `@engine` shortcuts, custom engines, Undo close, Recently closed (last 25, since v0.3.0) and Reopen closed tab, background audio, Koan's video player and picture-in-picture (`ui/player`, `engine/PictureInPicture.kt`). Dropped: status bar hidden while scrolling (branch `statusbar`, not merged). Set aside: the video mini-player. Not started: everything else below. |
-| Private mode + overview polish | **Done** on `dev` (tested on the phone) | `06e13d6` | Open points in `docs/HANDOFF.md` "Private mode". Card separation, two-line headers, amber sync dot, `#121214` dark base, encrypted private tabs kept across restarts, lock, FLAG_SECURE, private-only engine protections. |
-| Page translation, "Open in app" cards, library selection mode, Zia icons | Done on `dev` | night batch | Ship in 0.5 (`CHANGELOG.md` "Unreleased"). |
-| Audit 2026-11-11 | **In progress** | `dev` | Batches 1 (critical fixes), 2 (docs) and 3 (GeckoView 160) merged; the owner's batch 1 phone checks pending. Batch 4, refactoring (`docs/plans/BATCH4_BRIEF.md`), and batch 5 (tests, CI, baseline profile) come after the 0.5 release. |
-| Open items after v0.2.0 | Not started | — | GeckoView 160 is in, but HyperOS's long screenshot still doesn't work (it doesn't use Android's scroll-capture API): **Koan's own full-page screenshot or Save as PDF** is the option left. The other items wait for the owner's choice. |
+| Releases up to 1.0.0-beta.2 | Done | tags on `main` | — |
+| **1.0.0-beta.3: stack motion** | **Next** | branch from `dev` | Parallax + drag tilt on the stack, with the gesture merges E6–E8 ("For 1.0.0-beta.3" below). |
+| **M6 Write-back: Zen Spaces** | **Next, research only** | — | Step 0 of `docs/plans/SPACES_WRITE_PLAN.md`: read Zen's own sync source, no code. Passwords and history are done and running on the owner's account since 2026-11-10 (`docs/SYNC_WRITE.md`). Spaces writes stay behind `writeBackEnabled` (off, not in the UI; `sync/SpacesWriteGate.kt`). |
+| M4 Motion polish | **Partly done** | `dev` | Done: card flies page ↔ stack, long-press lift, swipe-to-close, Undo toast, Back shrinks the page into its card, the Cast stack (beta.2). Stack motion is beta.3. Not started: stack compression / elastic trailing, new-tab grow, close collapse, JankStats, search backdrop retry. |
+| M7 Delights | **Partly done** | `dev` | Done: `@engine` shortcuts and the new search (beta.2), custom engines, Undo close, Recently closed, background audio, the video player with captions / quality / tracks, picture-in-picture, error pages, the home-screen search widget (#5). Not started: everything else below. |
+| Private mode | Done | since beta.1 | Open points in `docs/HANDOFF.md` "Private mode". |
+| Batch 4 leftovers | E6–E8 in beta.3; F6, G3 not scheduled | — | "Batch 4 leftovers" below. |
 
 ## M0 — Skeleton browser (≈ 2–4 days)
 - Gradle project, package `dev.nerzouille.koan` (rename if owner prefers), Compose, single activity.
@@ -83,109 +82,38 @@ losing data, and the owner has approved and published the release.
 - Logins saved on the phone ("Save in Koan, this phone only") stay local and encrypted until M6.
 **Done when:** owner can uninstall Opera.
 
-### For 1.0.0-beta.2
+### Shipped in 1.0.0-beta.2 (2026-12-04)
 
-- **Real blur on the deeper visible cards** (HyperOS recents style), asked 2026-11-12: a
-  `RenderEffect` blur on the back cards' visible slice on Android 12+, growing with depth; Android
-  11 keeps the depth dim only (no live blur there). The v0.4.0 depth dim stays underneath (pinned by
-  `DepthDimTest`). Before keeping it: `tools/perf/frames.sh` on the stack scroll ("scroll" and
-  "open"), release build on the POCO and the Xiaomi, against the build without it; drop it if p90
-  or janky % get worse beyond noise. Keep batch 4 group B's rule: no recomposition or re-recording
-  per frame (the radius read in a layer lambda, a few cached `RenderEffect` steps like `blurFor`).
-- **A visible depth cue in light and dark** (owner, 2026-11-12, design change): white headers barely
-  dim (254 → 244 in light), so the dim alone can't show depth. Options to show the owner as
-  screenshots on the POCO, light and dark, before building one:
-  - **A, recessed tint:** headers and thumbnails tint with depth, at full strength (not halved like
-    today's header dim), towards a colour darker than the background in light (`#B9B9C2`) and
-    towards black in dark; capped around 0.6.
-  - **B, shadow and scale:** the shadow grows with depth (+7 dp per step up to depth 4, the key
-    shadow not softened) and the scale steps are smaller (0.46 + 0.54 × 0.62ᵈ instead of
-    0.58 + 0.42 × 0.52ᵈ).
-  - **C, blur (the item above):** the deeper cards' thumbnails and headers blur with depth
-    (`RenderEffect`, Android 12+; dim only on Android 11).
-  Prototype of all three on the local branch `depth-cue-proto` (31e6f5d, not for release), switched
-  with `adb shell setprop debug.koan.depthcue 0|1|2|3` and a restart of the staging copy. Light
-  screenshots were taken; the dark ones failed (MIUI stopped applying `cmd uimode night` to the
-  screen) and the front card was a test tab, so redo them with Koan's own Settings › Theme and the
-  colour demo pages in front. Pick one (or a mix: A + B) before building it for real, then measure
-  with `tools/perf` like the blur.
+The new search (cards, `@` on the keyboard's tray), the Cast stack, Arc pull to refresh, Koan's own
+error pages with auto-reload, the home-screen search widget (#5), passkeys and system autofill
+(#16, #17), the player's captions / quality / audio and subtitles / Rotate, the translate icon,
+the download ring and missing-file fixes, Find, Copy link text, the start page's New page and Open
+link you copied. Details: `CHANGELOG.md`.
 
-- **Rotate row in the player's ⋯ menu** (on top of the rotate pill): a "Rotate" row that turns
-  full screen to the other shape (portrait ↔ landscape) at any time, not only during the pill's
-  3 s after the phone turns. Same switch as the pill (`PlayerHost.fullscreenRotated`); the
-  standalone player needs the same. With auto-rotate on it isn't needed (the screen follows the
-  phone): hide it there or keep it, the owner's call.
-- **Player captions and quality** (research 2026-11-20: `docs/plans/PLAYER_TRACKS.md`, which also
-  covers audio tracks and what each site allows). First check three things on the POCO: whether
-  Commons plays its DASH stream or a WebM, whether its player keeps the `<track>`s, and whether
-  Vimeo's videos carry `<track>`s. Then:
-  - **Captions (web):** ⋯ › Captions, Off plus the video's subtitle / caption tracks
-    (`video.textTracks`, mode `hidden`); Koan draws the active cue above the bottom pill. Works on
-    plain files, hls.js and dash.js sites; Commons likely (its player hides its own captions in
-    Koan's fullscreen today); not YouTube (its own controls).
-  - **Quality choice for Download video:** when the page offers several files of the same video
-    (Wikimedia Commons: 240p … 1080p renditions and the 2.8 GB original), let the owner pick one
-    (a short list in the ⋯ menu, with sizes when the page or a HEAD request gives them) instead of
-    always taking the original or the largest rendition. Starts in the video extension's
-    `fileSource` (`assets/extensions/video/content.js`), which then reports every candidate, not
-    just the best one.
-  - **⋯ › Quality for playback,** from the same list: only when the video plays a plain file (not a
-    `blob:` stream) and there are two or more playable renditions; switch `src`, keep the time,
-    speed and play state. Streams (hls.js, dash.js, Vimeo) keep ⋯ › Use the site's controls.
-  - **Standalone player (Downloads and phone files), approved for beta.2:** ⋯ › Audio and
-    ⋯ › Subtitles for embedded tracks (`MediaPlayer.getTrackInfo` / `selectTrack`, timed text),
-    and a `.srt` / `.vtt` file next to the video with the same name. Scoped storage limits which
-    files next to the video Koan can read: owner's choice pending (PLAYER_TRACKS.md).
-  - Every row only when there's a real choice. No audio track choice on the web (Gecko's
-    `audioTracks` needs the pref `media.track.enabled`, which Firefox doesn't ship; multi-audio
-    files are rare and the switch is unverified).
-  - Coding waits for the three checks on the POCO and the owner's OK.
-- **Translate icon after translating** (owner, 2026-11-13): the icon stays in the address pill once
-  the page is translated, in an active state (filled icon, no brand gradient); a tap opens the card
-  with **Show original** and the language choice. Today `translateCue` returns `None` once
-  `translated` is true, so the icon goes away (`ui/browser/TranslateCue.kt`).
-- **Download ring and translate icon share the slot** (owner, 2026-11-13): while a download runs,
-  its ring takes the translate icon's place in the address pill; the icon comes back when the ring
-  is gone.
-- **Bug: translation state carried over to the next page** (seen 2026-11-13 on the Xiaomi): after a
-  translation in a tab, a Chinese page opened in the same tab got a translate sheet saying
-  "From English" (and no translate icon in the pill). The translation state must reset on each new
-  page (each navigation, not each tab). A fresh tab on the same page was right.
-- **Bug: Find in page counter** (seen 2026-11-13): the bar said "0/0" while it highlighted a match
-  (searching a word on a Wikipedia article). The count must follow the matches.
-- **Downloads: a file that is no longer there** (owner, 2026-11-13): opening a download whose file
-  was moved or deleted must say so ("File moved or missing"), wherever it's opened from (Downloads,
-  the ring, the toast, the notification). `DownloadsScreen.open` already has a "Couldn't open this
-  file" toast for when `actions.open` fails, so check first why it doesn't show: the open probably
-  "succeeds" with a stale URI and the other app fails instead. Check the file exists before opening;
-  maybe mark such rows in the list too.
-- **Bug: Save image waits for the full image, never works** (owner, 2026-11-13): on Google Images,
-  saving before the full picture has loaded should wait for it and save the full image (1.0.0-beta.1
-  CHANGELOG, Improved), but on the phone it never does. Starts in `engine/PageImages.kt` and the
-  `pageimage` extension (`assets/extensions/pageimage/content.js`): reproduce on the Xiaomi, log what
-  the extension reports, then fix or drop the wait.
-- **Bug: no check when a download finishes** (owner, 2026-11-13): the address bar's ring should fill
-  and draw a check before it goes (`ui/bar/AddressRow.kt`, the `done` state; `KoanRoot.kt` keeps it
-  for `DONE_MS`), but at the end of a download nothing shows. Check whether `done` is ever set (the
-  finished download may drop out of the running list before the ring sees it), and on which pages.
-- **Passkeys: get Koan on password managers' trusted-browser lists** (tested 2026-11-19 on both
-  phones): with the Credential Manager permissions, the request reaches the provider, but Google
-  Password Manager rejects Koan ("not in the list of trusted browsers") and the Mi password manager
-  fails after its Create sheet. Koan's code can't fix this. Find out whether Bitwarden accepts
-  community browsers and how (its list of privileged apps, a request process), and whether Google
-  has a process to add a browser to its allowlist. The permissions themselves come with a
-  contributor's minimal PR (the split asked for on PR #2).
-- **A message when a passkey request fails** (only once that minimal PR is merged): today the page
-  gets an abort error and Koan shows nothing. Show a short Koan message instead, e.g. "Your password
-  manager doesn't support Koan for passkeys yet".
+Still open from the beta.2 list (Known limitations of beta.2):
 
-- **From the owner's notes (2026-11-26), built on `beta2-bugs`:**
-  - Typing in the search field lost letters when typing fast (inline completion replaced the
-    text under the keyboard): the completion is now drawn after the text, not typed in
-    (`SearchField`, `SearchFieldTest`).
-  - **Copy link text** in the link long-press menu.
-  - **The search morph:** the dock's pill opens into the search field above the keyboard, and Back
-    closes it back into the pill (`AddressRow`, `BarTokens.SearchMorph`).
+- **Passkeys: get Koan on password managers' trusted-browser lists.** Google Password Manager
+  rejects Koan ("not in the list of trusted browsers"); the Mi password manager fails after its
+  Create sheet. Koan's code can't fix this: find out how Bitwarden and Google add a browser.
+- **A message when a passkey request fails:** today only the page sees the error. Show a short
+  Koan message, e.g. "Your password manager doesn't support Koan for passkeys yet".
+- **Save image on Google Images** before the full picture has loaded may still save the preview
+  (`engine/PageImages.kt`, the `pageimage` extension).
+- **Pull to refresh on Google results (watch only):** the page restores a few px of scroll after
+  a reload, so the next pull first scrolls. Fix only if it shows up on other sites too.
+
+### For 1.0.0-beta.3: stack motion
+
+- **Parallax + drag tilt, tuned so it doesn't bounce** (owner, 2026-11-26): while dragging the
+  stack, back cards move a little slower than the front and the dragged card tilts 2–4° with the
+  drag speed, flat again at rest (tried on Cast in a dev build, 2026-11-26, then taken out).
+- **With the gesture merges E6–E8** (batch 4 leftovers): one `NeighbourDrag` for the space pager
+  and the tab swipe (E6), one drag loop (`awaitSlop` / `dragUntilUp`, E7) and one
+  `Modifier.swipeToDismiss` with unified thresholds (E8), each with its JVM test. The owner checks
+  the feel on a release build after each caller, the stack last (dropped if it feels different
+  at all).
+- Measure with `tools/perf` against beta.2 on the POCO (stack scroll and open) before keeping it.
+  Hot paths read motion in layers only (CLAUDE.md rule 9).
 
 ### After the betas (GitHub issues, triaged 2026-11-20)
 
@@ -208,22 +136,12 @@ losing data, and the owner has approved and published the release.
 - **Payments, return to the same tab:** a bank or pay app (Revolut, …) sending you back to the
   checkout opens its return address in the tab that sent you to the app, not a new tab
   (`docs/plans/PAYMENTS_RESEARCH.md`, the small fix; owner, 2026-11-26).
-- **Stack motion: parallax + drag tilt, tuned so it doesn't bounce.** While dragging the stack,
-  back cards move a little slower than the front and the dragged card tilts 2–4° with the drag
-  speed, flat again at rest (tried on Cast in a dev build, 2026-11-26, then taken out).
-- **Pull to refresh, scroll restored after a reload (watch only):** on a search results page,
-  after a pull to refresh the page restores a few px of scroll, so the next pull first scrolls the
-  page instead of pulling. Fix only if it shows up on other sites too (owner, 2026-12-04).
 
-### Batch 4 leftovers (after the release)
+### Batch 4 leftovers
 
-From the batch 4 refactoring (`docs/plans/BATCH4_PLAN.md`, branch `refactor`), left for after the
-0.5 release:
+From the batch 4 refactoring (merged 2026-11-12):
 
-- **E6–E8, gesture merges:** one `NeighbourDrag` for the space pager and the tab swipe (E6), one
-  drag loop (`awaitSlop` / `dragUntilUp`, E7) and one `Modifier.swipeToDismiss` with unified
-  thresholds (E8), each with its JVM test. The plan needs the owner's feel check on a release
-  build after each caller, the stack last (dropped if it feels different at all).
+- **E6–E8, gesture merges:** planned with the stack motion in beta.3 (above).
 - **F6, favicons:** one decode path and one memory cache instead of `FaviconLoader`'s and
   `IconStore`'s; measure `dumpsys meminfo` before / after.
 - **G3, tokens (only if wanted):** a spacing scale, kit-level tokens, then `Tokens.kt` split by
@@ -264,7 +182,7 @@ From the batch 4 refactoring (`docs/plans/BATCH4_PLAN.md`, branch `refactor`), l
 - Retry search backdrop: old dim + subtle blur behind the suggestion cards only.
 **Done when:** owner signs off on the feel. Expect several rounds of tweaks.
 
-## M6 — Write-back to Zen (≈ 1 week, careful) — in progress: passwords and history on `dev`; bookmarks and Spaces next
+## M6 — Write-back to Zen (≈ 1 week, careful) — in progress: passwords and history shipped; Spaces next (research first)
 Done (details: `docs/SYNC_WRITE.md` "As built"):
 - Passwords and history, each behind its own switch in Settings › Mozilla account (off by
   default). Phone-only logins go up only when "Passwords saved on this phone" is turned on.
