@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -70,6 +71,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -725,8 +727,10 @@ private fun AddressInput(
     // The keyboard back all the way (a tap on the field): it follows the keyboard again.
     val keyboardSlide = rememberKeyboardSlide()
     LaunchedEffect(field) { snapshotFlow { keyboardSlide.fraction() >= 1f }.collect { up -> if (up) field.keyboardAway = false } }
-    // "@" = pick an engine or a scope: the brand gradient flows in around the ring.
-    val at = value.text.trimStart().startsWith("@")
+    // "@" = pick an engine or a scope: the brand gradient flows in around the ring. It stays while
+    // a shortcut is the field's chip.
+    val chip = field.tokenShortcut
+    val at = chip != null || value.text.trimStart().startsWith("@")
     val flow = remember { Animatable(0f) }
     LaunchedEffect(at) { flow.animateTo(if (at) 1f else 0f, SearchFieldTokens.Flow) }
     // While in "@" mode the gradient turns slowly; only the shader moves (drawn, never recomposed).
@@ -783,10 +787,18 @@ private fun AddressInput(
                 alpha = t
                 translationX = (1f - t) * (pillIn()?.left ?: 0f)
             }
-            Icon(KoanIcons.Search, null, tint = palette.FieldHint, modifier = contents.size(SearchFieldTokens.Glyph))
-            val textStart = contents.padding(start = SearchFieldTokens.Glyph + SearchFieldTokens.GlyphGap)
-            if (value.text.isEmpty()) {
-                Text(SEARCH_HINT, color = palette.FieldHint, fontSize = BarTokens.FieldTextSize, modifier = textStart)
+            // A shortcut as a chip ("YouTube") in place of the glyph; a tap on it switches engine.
+            var chipWidth by remember { mutableIntStateOf(0) }
+            if (chip != null) {
+                ShortcutChip(chip, contents.onSizeChanged { chipWidth = it.width }) { field.choosingEngine = !field.choosingEngine }
+            } else {
+                Icon(KoanIcons.Search, null, tint = palette.FieldHint, modifier = contents.size(SearchFieldTokens.Glyph))
+            }
+            val lead = if (chip != null) with(LocalDensity.current) { chipWidth.toDp() } else SearchFieldTokens.Glyph
+            val textStart = contents.padding(start = lead + SearchFieldTokens.GlyphGap)
+            if (field.query.isEmpty()) {
+                val hint = chip?.let { "Search ${it.label}" } ?: SEARCH_HINT
+                Text(hint, color = palette.FieldHint, fontSize = BarTokens.FieldTextSize, modifier = textStart)
             }
             // The text scrolls inside the field (its frame stays put) and keeps the cursor a
             // little inside the edges. A cursor handle held at an edge maps to the text now under
@@ -813,7 +825,9 @@ private fun AddressInput(
                 }
                 previous[0] = sel
                 following[0] = follow
-                val x = l.getHorizontalPosition(follow.coerceIn(0, l.layoutInput.text.length), usePrimaryDirection = true)
+                // The laid-out text starts after the chip's hidden "@yt ".
+                val shown = (follow - field.hidden).coerceIn(0, l.layoutInput.text.length)
+                val x = l.getHorizontalPosition(shown, usePrimaryDirection = true)
                 val margin = minOf(edgePx, viewport / 4f)
                 val target = when {
                     x < scrollX + margin -> x - margin
@@ -839,7 +853,10 @@ private fun AddressInput(
                 visualTransformation = run {
                     val title = completedTitle()?.takeIf { completion.isNotEmpty() && it.isNotBlank() }
                     val highlight = LocalTextSelectionColors.current.backgroundColor
-                    if (completion.isEmpty()) {
+                    val hidden = field.hidden
+                    if (hidden > 0) {
+                        HidePrefix(hidden)
+                    } else if (completion.isEmpty()) {
                         VisualTransformation.None
                     } else {
                         CompletionAfter(completion, title, highlight, palette.FieldHint)
@@ -871,6 +888,8 @@ private fun AddressInput(
                     .noAutofill(LocalPrivateInput.current)
                     .fillMaxWidth()
                     .focusRequester(focusRequester)
+                    // Backspace with nothing after the chip takes the chip away.
+                    .onPreviewKeyEvent { e -> e.type == KeyEventType.KeyDown && e.key == Key.Backspace && field.backspaceToken() }
                     .backBeforeKeyboard(onCancel)
                     .onFocusChanged {
                         focused = it.isFocused
@@ -889,6 +908,29 @@ private fun AddressInput(
     BackHandler(enabled = active, onBack = onCancel)
 }
 
+/** The field's search shortcut as a chip: the engine's icon and name; [onClick] switches engine. */
+@Composable
+private fun ShortcutChip(shortcut: dev.nerzouille.koan.search.Shortcut, modifier: Modifier, onClick: () -> Unit) {
+    val palette = KoanTheme.colors
+    Row(
+        modifier
+            .height(SearchFieldTokens.ChipHeight)
+            .clip(CircleShape)
+            .background(palette.Card)
+            .border(SearchFieldTokens.ChipBorder, palette.CardBorder, CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = SearchFieldTokens.ChipPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        dev.nerzouille.koan.ui.overview.Favicon(shortcut.home, SearchFieldTokens.ChipIcon)
+        Spacer(Modifier.width(SearchFieldTokens.ChipGap))
+        Text(
+            shortcut.label, color = palette.TextPrimary, fontSize = SearchFieldTokens.ChipText,
+            fontWeight = FontWeight.Medium, maxLines = 1,
+        )
+    }
+}
+
 /** The field's shape at [t]: the pill's bounds ([pill], in the field's coordinates; null: none) at 0, the field at 1. */
 internal fun morphRect(pill: androidx.compose.ui.geometry.Rect?, size: Size, t: Float): androidx.compose.ui.geometry.Rect {
     val full = androidx.compose.ui.geometry.Rect(Offset.Zero, size)
@@ -905,6 +947,20 @@ private fun morphShape(pill: androidx.compose.ui.geometry.Rect?, t: Float) = obj
         val r = morphRect(pill, size, t)
         return androidx.compose.ui.graphics.Outline.Rounded(
             androidx.compose.ui.geometry.RoundRect(r, androidx.compose.ui.geometry.CornerRadius(r.height / 2f)),
+        )
+    }
+}
+
+/** The chip's "@yt " ([length] characters) not drawn: the field shows only what follows it. */
+private data class HidePrefix(private val length: Int) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val cut = length.coerceAtMost(text.length)
+        return TransformedText(
+            text.subSequence(cut, text.length),
+            object : OffsetMapping {
+                override fun originalToTransformed(offset: Int) = (offset - cut).coerceIn(0, text.length - cut)
+                override fun transformedToOriginal(offset: Int) = offset + cut
+            },
         )
     }
 }

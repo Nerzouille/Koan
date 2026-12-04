@@ -103,4 +103,56 @@ class SearchFieldTest {
         f.start("")
         assertFalse(f.keyboardAway)
     }
+
+    @Test fun `a shortcut and a space become the chip, the text stays what was typed`() {
+        val f = fresh()
+        f.type("@yt ")
+        assertEquals("yt", f.token)
+        assertEquals("", f.query)
+        assertEquals(4, f.hidden)
+        assertEquals("@yt ", f.typed)
+        f.type("cats")
+        // Every key kept, typed fast: the text is never replaced under the keyboard.
+        assertEquals("@yt cats", f.value.text)
+        assertEquals("cats", f.query)
+        assertEquals("@yt cats", f.typed)
+        assertEquals("@yt cats", f.text)
+        assertEquals("", f.completion)
+        // Backspace with a query: the query's own (the chip stays).
+        assertFalse(f.backspaceToken())
+    }
+
+    @Test fun `backspace on an empty query removes the chip, back to a plain search`() {
+        val f = fresh()
+        f.type("@yt ")
+        assertEquals(true, f.backspaceToken())
+        assertEquals(null, f.token)
+        assertEquals("", f.typed)
+        // The keyboard's own Backspace deletes the hidden space: the chip goes the same way.
+        f.type("@yt ")
+        f.onChange(TextFieldValue("@yt", TextRange(3)), complete)
+        assertEquals(null, f.token)
+        assertEquals("", f.value.text)
+        // Plain search again: completion works.
+        f.type("local")
+        assertEquals("localhost:8765/sunset.html", f.text)
+    }
+
+    @Test fun `the cursor never goes inside the chip`() {
+        val f = fresh()
+        f.type("@yt cats")
+        f.onChange(TextFieldValue("@yt cats", TextRange(1)), complete)
+        assertEquals(TextRange(4), f.value.selection)
+    }
+
+    @Test fun `switching engine from the chip keeps the query`() {
+        val f = fresh()
+        f.type("@yt cats")
+        f.choosingEngine = true
+        f.set("@wiki ")
+        assertEquals("wiki", f.token)
+        assertEquals("cats", f.query)
+        assertEquals("@wiki cats", f.typed)
+        assertFalse(f.choosingEngine)
+    }
 }

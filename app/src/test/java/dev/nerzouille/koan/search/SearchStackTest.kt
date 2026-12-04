@@ -124,7 +124,11 @@ class SearchStackTest {
         assertEquals(listOf("Search", "Suggestions"), s.kinds())
         assertEquals(Shortcut.YouTube.searchUrl("cats"), (s[0] as TopHit).url)
         assertEquals(3, (s[1] as StackSection).suggestions.size)
-        assertTrue(stack("@yt ").isEmpty())
+        // Nothing typed after it yet: a prompt on the field, never an empty stack.
+        val prompt = stack("@yt ")
+        assertEquals(listOf("Prompt"), prompt.kinds())
+        assertEquals("Search YouTube", (prompt[0] as TopHit).title)
+        assertEquals("Type to search YouTube", (prompt[0] as TopHit).subtitle)
     }
 
     @Test fun `a scope - one group of that source`() {

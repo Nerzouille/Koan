@@ -51,7 +51,8 @@ data class TopHit(
     val icon: String,
     val hit: Hit? = null,
 ) : StackCard {
-    enum class Kind { Page, Url, Search, Copied }
+    /** [Prompt]: an engine chosen, nothing typed yet ("Type to search YouTube"); Enter does nothing. */
+    enum class Kind { Page, Url, Search, Copied, Prompt }
 
     override val key: String get() = "top"
 }
@@ -95,7 +96,7 @@ class StackInput(
  * - Word: the completed page, else a search on the engine; its suggestions; open tabs, history,
  *   bookmarks.
  * - Address: the completed page, else the address itself; open tabs, history, bookmarks.
- * - Shortcut: a search there, then its suggestions.
+ * - Shortcut: a search there, then its suggestions (nothing typed yet: "Search YouTube" alone).
  * - Scope: that source's rows. Picking: nothing (the picker shows instead).
  */
 fun buildStack(input: StackInput): List<StackCard> {
@@ -114,11 +115,14 @@ fun buildStack(input: StackInput): List<StackCard> {
     return cards
 }
 
-/** "@yt cats": a search there, then its suggestions; nothing until something follows the shortcut. */
+/** "@yt cats": a search there, then its suggestions; "@yt " alone: what to do next, never nothing. */
 private fun MutableList<StackCard>.shortcut(input: StackInput) {
-    val s = input.parsed.shortcut
+    val s = input.parsed.shortcut ?: return
     val rest = input.parsed.rest
-    if (s == null || rest.isEmpty()) return
+    if (rest.isEmpty()) {
+        add(TopHit(TopHit.Kind.Prompt, "Search ${s.label}", "Type to search ${s.label}", "", s.home))
+        return
+    }
     add(TopHit(TopHit.Kind.Search, "Search ${s.label} for “$rest”", s.label, s.searchUrl(rest), s.home))
     section(StackSection.Kind.Suggestions, suggestions = input.suggestions.take(SUGGESTION_LIMIT))
 }

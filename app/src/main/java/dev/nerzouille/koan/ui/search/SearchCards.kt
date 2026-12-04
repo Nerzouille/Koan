@@ -102,8 +102,9 @@ internal fun BoxScope.CardStack(
     val typed = field.typed
     val parsed = parseQuery(typed, shortcuts)
     val kind = queryKind(typed, field.edited, parsed)
-    if (kind == QueryKind.Picking) {
-        StackPicker(parsed.rest, engine, shortcuts, bottom, actions)
+    // "@" typed, or the field's chip tapped (every engine, to switch).
+    if (kind == QueryKind.Picking || field.choosingEngine) {
+        StackPicker(if (field.choosingEngine) "" else parsed.rest, engine, shortcuts, bottom, actions)
         return
     }
     val results = search.results

@@ -50,7 +50,15 @@ internal fun TopHitRow(top: TopHit, actions: SearchActions) {
         Modifier
             .fillMaxWidth()
             .height(T.TopRow)
-            .clickable { if (top.kind == TopHit.Kind.Page && top.hit != null) actions.open(top.hit) else actions.search(top.url) }
+            .then(
+                if (top.kind == TopHit.Kind.Prompt) {
+                    Modifier
+                } else {
+                    Modifier.clickable {
+                        if (top.kind == TopHit.Kind.Page && top.hit != null) actions.open(top.hit) else actions.search(top.url)
+                    }
+                },
+            )
             .padding(horizontal = T.Padding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -86,7 +94,7 @@ internal fun TopHitRow(top: TopHit, actions: SearchActions) {
                     .padding(horizontal = PILL_PAD),
                 contentAlignment = Alignment.Center,
             ) { Text("Open", color = palette.OnPrimary, fontSize = OPEN_TEXT, fontWeight = FontWeight.SemiBold) }
-        } else {
+        } else if (top.kind != TopHit.Kind.Prompt) {
             val shape = RoundedCornerShape(HINT_RADIUS)
             Box(
                 Modifier

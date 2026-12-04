@@ -508,6 +508,14 @@ object SearchFieldTokens {
     val Glyph = 18.dp
     val GlyphGap = 10.dp
     val Flow: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 140f)
+
+    // A search shortcut as a chip at the start of the field ("YouTube").
+    val ChipHeight = 28.dp
+    val ChipBorder = 1.dp
+    val ChipPadding = 8.dp
+    val ChipIcon = 16.dp
+    val ChipGap = 6.dp
+    val ChipText = 14.sp
 }
 
 /** The upright one-point-perspective card stack (docs/UI_SPEC.md "Depth stack"). Tuned by hand on the phone. */

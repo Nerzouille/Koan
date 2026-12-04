@@ -7,6 +7,9 @@ import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import dev.nerzouille.koan.search.Shortcut
+import dev.nerzouille.koan.search.TokenInput
+import dev.nerzouille.koan.search.splitToken
 
 /**
  * The address field's text while editing, shared by the field (typing) and the search sheet
@@ -38,6 +41,31 @@ class SearchField {
     /** What Go opens: the text and the completion shown after it. */
     val text: String get() = value.text + completion
 
+    /** The shortcuts "@yt " can be a chip for (KoanRoot keeps it up to date). */
+    var shortcuts: List<Shortcut> = Shortcut.builtIns
+
+    /**
+     * "@yt " typed (a shortcut and a space): it shows as a chip at the start of the field, the
+     * field drawing only what follows ([hidden] characters hidden). The text itself stays exactly
+     * what was typed, so no key is lost to a replaced text while typing fast.
+     */
+    private val split: Pair<String, String>? get() = splitToken(value.text, shortcuts.map { it.key })
+
+    /** The shortcut shown as the chip ("yt"), or null. */
+    val token: String? get() = split?.first
+
+    /** The chip's engine. */
+    val tokenShortcut: Shortcut? get() = token?.let { k -> shortcuts.firstOrNull { it.key == k } }
+
+    /** What is typed after the chip (all of it without one). */
+    val query: String get() = split?.second ?: value.text
+
+    /** How many characters of the text the chip stands for ("@yt " = 4). */
+    val hidden: Int get() = value.text.length - query.length
+
+    /** The chip was tapped: the sheet shows "Search with" to switch engine (the query stays). */
+    var choosingEngine by mutableStateOf(false)
+
     /**
      * Between [start] and [end]: the text is this editing's. After [end] it is the last one's,
      * still shown while the sheet fades out, never when the field opens again.
@@ -63,6 +91,7 @@ class SearchField {
         completion = ""
         current = true
         keyboardAway = false
+        choosingEngine = false
     }
 
     /** The field is gone (its closing morph done): what it held belongs to the last editing. */
@@ -70,18 +99,31 @@ class SearchField {
         current = false
     }
 
-    /** The picker put text in ("@wiki "): the cursor goes after it. */
+    /**
+     * The picker or a suggestion's arrow put text in ("@wiki ", "@yt cats "): the cursor goes after
+     * it. With a chip, picking another engine ("@wiki " alone) keeps what was typed after it.
+     */
     fun set(text: String) {
-        value = TextFieldValue(text, selection = TextRange(text.length))
-        typed = text
+        val full = TokenInput(token, query).set(text, shortcuts.map { it.key }).full
+        value = TextFieldValue(full, selection = TextRange(full.length))
+        typed = full
         growing = false
         edited = true
         completion = ""
+        choosingEngine = false
+    }
+
+    /** Backspace with nothing typed after the chip: the chip goes, back to a plain search. True if it did. */
+    fun backspaceToken(): Boolean {
+        if (token == null || query.isNotEmpty()) return false
+        set("")
+        return true
     }
 
     /** The field changed; [complete] gives the full address for what was typed, if any. */
     fun onChange(new: TextFieldValue, complete: (String) -> String?) {
         val old = value
+        if (chipChange(old, new)) return
         when {
             new.text == old.text -> cursorMoved(new)
             // Backspace (or a cut) with a completion showing: only the completion goes.
@@ -98,6 +140,23 @@ class SearchField {
                 completion = suggestion(new.text, complete)
             }
         }
+    }
+
+    /**
+     * Backspace right after the chip ("@yt " became "@yt"): the chip goes, nothing typed. A cursor
+     * placed inside the chip goes to its end. True when [new] was handled here.
+     */
+    private fun chipChange(old: TextFieldValue, new: TextFieldValue): Boolean {
+        val chip = hidden
+        if (chip == 0) return false
+        val removed = query.isEmpty() && new.text.length < old.text.length && old.text.startsWith(new.text) &&
+            splitToken(new.text, shortcuts.map { it.key }) == null
+        val inside = new.text == old.text && new.selection.min < chip
+        when {
+            removed -> set("")
+            inside -> value = new.copy(selection = TextRange(maxOf(new.selection.start, chip), maxOf(new.selection.end, chip)))
+        }
+        return removed || inside
     }
 
     private fun isBackspace(old: TextFieldValue, new: TextFieldValue) =

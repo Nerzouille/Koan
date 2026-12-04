@@ -66,12 +66,15 @@ internal fun BoxScope.OldResults(
     val results = search.results
     val suggestions = search.suggestions
     val shortcut = parsed.shortcut
-    val pickable = parsed.picking && (
-        shortcuts.any { pickMatch(parsed.rest, it.key, it.label) } || Scope.entries.any { pickMatch(parsed.rest, it.key, it.label) }
+    // The field's chip tapped: every engine, to switch.
+    val choosing = field.choosingEngine
+    val pickFor = if (choosing) "" else parsed.rest
+    val pickable = (parsed.picking || choosing) && (
+        shortcuts.any { pickMatch(pickFor, it.key, it.label) } || Scope.entries.any { pickMatch(pickFor, it.key, it.label) }
         )
     if (pickable) {
         Picker(
-            parsed.rest, engine, shortcuts, actions,
+            pickFor, engine, shortcuts, actions,
             Modifier
                 .align(Alignment.BottomCenter)
                 .keyboardRoom()

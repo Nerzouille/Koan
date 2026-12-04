@@ -285,6 +285,8 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
     val suggestions by components.settings.searchSuggestions.collectAsStateWithLifecycle(true)
     val privateSuggestions by components.settings.privateSuggestions.collectAsStateWithLifecycle(false)
     val searchPrivateMarks by components.privateBookmarks.list.collectAsStateWithLifecycle()
+    // The shortcuts "@yt " can turn into the field's chip.
+    searchField.shortcuts = shortcuts
     val search = rememberSearch(
         searchField, components.database.dao(), spaces, models, activeTabId, searchEngine, shortcuts,
         suggest = if (privateOn) privateSuggestions else suggestions,
@@ -453,9 +455,11 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
         val parsed = parseQuery(input, shortcuts)
         val top = search.results.top
         when {
+            // "@yt " with nothing after it yet: Go waits for something to search.
+            parsed.shortcut != null && parsed.rest.isEmpty() -> Unit
             parsed.shortcut != null -> {
                 editing = false
-                loadHere(if (parsed.rest.isEmpty()) parsed.shortcut.home else parsed.shortcut.searchUrl(parsed.rest))
+                loadHere(parsed.shortcut.searchUrl(parsed.rest))
             }
             parsed.scope != null -> search.results.let { r -> (r.tabs + r.pages).firstOrNull() }?.let(::openHit)
             top != null && input.equals(completion(searchField.typed, top) ?: "\u0000", ignoreCase = true) -> openHit(top)
