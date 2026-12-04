@@ -3,7 +3,7 @@ package dev.nerzouille.koan.ui.downloads
 import mozilla.components.browser.state.state.content.DownloadState
 
 /*
- * Which downloads a mode may see (docs/plans/FIXES_PLAN.md F7): normal mode never sees a private
+ * Which downloads a mode may see (fixes list F7, 2026-11-12): normal mode never sees a private
  * download (not in the list, the pill's ring, the menu badge or a "downloaded" toast); Private
  * sees everything, private rows masked, and its Private pill narrows the list to private ones.
  */

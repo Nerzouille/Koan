@@ -18,7 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 
 /*
- * The screen's orientation in fullscreen (docs/plans/FIXES_PLAN.md F2). A video opens turned to its
+ * The screen's orientation in fullscreen (fixes list F2, 2026-11-12). A video opens turned to its
  * own shape (a landscape video goes landscape). With the phone's auto-rotate on, once the phone is
  * actually held that way (the user turned it), the screen follows the phone from then on, portrait
  * included (YouTube-style). With auto-rotate off (owner, 2026-11-12), it stays on the video's

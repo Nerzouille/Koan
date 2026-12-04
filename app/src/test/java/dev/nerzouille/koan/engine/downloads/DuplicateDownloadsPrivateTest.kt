@@ -7,7 +7,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** A normal download's duplicate card never points at a private download (docs/FIXES.md 7). */
+/** A normal download's duplicate card never points at a private download (fixes list F7, 2026-11-12). */
 class DuplicateDownloadsPrivateTest {
     /** Every file in [present] ("folder/name") exists. */
     private class Files(private val present: Set<String>) : DownloadFileUtils {

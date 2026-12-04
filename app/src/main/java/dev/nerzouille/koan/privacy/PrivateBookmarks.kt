@@ -17,7 +17,7 @@ import org.json.JSONObject
 data class PrivateBookmark(val url: String, val title: String, val createdAt: Long)
 
 /**
- * Bookmarks made in private tabs (docs/plans/FIXES_PLAN.md F10): kept apart from the normal ones,
+ * Bookmarks made in private tabs (fixes list F10, 2026-11-12): kept apart from the normal ones,
  * only shown in Private, sealed on disk with the private tabs' Keystore key ([file]), never in
  * Room and never synced. They stay until unstarred or cleared (Clear browsing data, in Private),
  * through restarts and after the last private tab closes. Loaded once, off the main thread; every
