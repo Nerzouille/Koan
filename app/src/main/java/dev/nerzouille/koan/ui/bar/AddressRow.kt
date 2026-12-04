@@ -913,10 +913,11 @@ private fun AddressInput(
                         if (it.isFocused) hadFocus = true else if (hadFocus) onCancel()
                     },
             )
-            // In the tray the ✕ is the field's trailing icon (it comes in with the text).
+            // In the tray the ✕ is the field's trailing icon (it comes in with the text): it empties
+            // the field (chip included) and the search stays open; on an empty field it closes it.
             if (tray) {
                 Box(Modifier.align(Alignment.CenterEnd).graphicsLayer { alpha = morph() }) {
-                    BarIcon(KoanIcons.Close, onClick = onCancel)
+                    BarIcon(KoanIcons.Close, onClick = { if (field.value.text.isEmpty()) onCancel() else field.set("") })
                 }
             }
         }

@@ -302,6 +302,8 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
   Backspace with nothing after the chip removes it (back to a normal search). Tap the chip to pick
   another engine: what you typed stays. Typing instead closes "Search with" and searches with
   the chip's engine. The field keeps its gradient ring while the chip is there.
+- The ✕ in the field empties it (the chip too) and keeps the search open; on an empty field it
+  closes the search.
 - On Android 12 and up the page behind is blurred under a light veil; on Android 11 it is a
   stronger veil without blur.
 - Test builds (never the release): a small **Old / New** chip at the top right switches back to
