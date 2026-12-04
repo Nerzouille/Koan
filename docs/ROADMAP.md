@@ -211,6 +211,9 @@ losing data, and the owner has approved and published the release.
 - **Stack motion: parallax + drag tilt, tuned so it doesn't bounce.** While dragging the stack,
   back cards move a little slower than the front and the dragged card tilts 2–4° with the drag
   speed, flat again at rest (tried on Cast in a dev build, 2026-11-26, then taken out).
+- **Pull to refresh, scroll restored after a reload (watch only):** on a search results page,
+  after a pull to refresh the page restores a few px of scroll, so the next pull first scrolls the
+  page instead of pulling. Fix only if it shows up on other sites too (owner, 2026-12-04).
 
 ### Batch 4 leftovers (after the release)
 
