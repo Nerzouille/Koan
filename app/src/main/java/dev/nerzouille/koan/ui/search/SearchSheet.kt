@@ -95,6 +95,8 @@ fun SearchSheet(
     grab: (suspend () -> android.graphics.Bitmap?)? = null,
     /** The page runs under the status bar ("Hide status bar"). */
     toTop: Boolean = false,
+    /** New: 0 … 1, the cards fade out before the "@" picker comes in ([PickerMorph]). Read in a layer. */
+    pick: () -> Float = { 0f },
 ) {
     val fade = rememberPresence(open, Motion.SearchScrim)
     if (!fade.composed) return
@@ -118,7 +120,7 @@ fun SearchSheet(
             ) {
                 val link = copied?.takeIf { !field.edited }
                 if (cards) {
-                    CardStack(field, search, engine, shortcuts, bottom, currentSpace, actions, private, link)
+                    CardStack(field, search, engine, shortcuts, currentSpace, actions, private, link, pick)
                 } else {
                     OldResults(field, search, engine, shortcuts, bottom, currentSpace, actions, private, link)
                 }
@@ -156,24 +158,42 @@ internal fun Chip(text: String, icon: ImageVector?, onClick: () -> Unit) {
     }
 }
 
-/** "@" typed (design 7d): the engines to search once, and where to search in Koan. */
+/**
+ * "@" typed (design 7d): the engines to search once, and where to search in Koan. [surface]: its
+ * own rounded panel (Old); without, only the content, FieldGap from the edges, on the New sheet's
+ * grown tray ([SearchPicker]), the labels further in, clear of the tray's corners.
+ */
 @Composable
-internal fun Picker(typed: String, engine: SearchEngine, shortcuts: List<Shortcut>, actions: SearchActions, modifier: Modifier) {
+internal fun Picker(typed: String, engine: SearchEngine, shortcuts: List<Shortcut>, actions: SearchActions, modifier: Modifier, surface: Boolean = true) {
     val palette = KoanTheme.colors
     val engines = shortcuts.filter { pickMatch(typed, it.key, it.label) }
     val scopes = Scope.entries.filter { pickMatch(typed, it.key, it.label) }
+    val labelInset = if (surface) Modifier else Modifier.padding(horizontal = SearchTokens.PickerPadding - FieldLayout.Gap)
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = SearchTokens.PickerRadius, topEnd = SearchTokens.PickerRadius))
-            .background(palette.Dock)
+            .then(
+                if (surface) {
+                    Modifier
+                        .clip(RoundedCornerShape(topStart = SearchTokens.PickerRadius, topEnd = SearchTokens.PickerRadius))
+                        .background(palette.Dock)
+                } else {
+                    Modifier
+                },
+            )
             // Taps inside the picker never reach the dim area's "close".
             .pointerInput(Unit) { detectTapGestures { } }
-            .padding(SearchTokens.PickerPadding),
-        verticalArrangement = Arrangement.spacedBy(SearchTokens.ChipGap),
+            .then(
+                if (surface) {
+                    Modifier.padding(SearchTokens.PickerPadding)
+                } else {
+                    Modifier.padding(start = FieldLayout.Gap, end = FieldLayout.Gap, top = FieldLayout.Gap)
+                },
+            ),
+        verticalArrangement = Arrangement.spacedBy(if (surface) SearchTokens.ChipGap else FieldLayout.Gap),
     ) {
         if (engines.isNotEmpty()) {
-            Text("Search with", color = palette.TextSecondary, fontSize = SearchTokens.LabelSize, fontWeight = FontWeight.Medium)
+            Text("Search with", color = palette.TextSecondary, fontSize = SearchTokens.LabelSize, fontWeight = FontWeight.Medium, modifier = labelInset)
             engines.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(SearchTokens.ChipGap)) {
                     pair.forEach { s ->
@@ -203,7 +223,7 @@ internal fun Picker(typed: String, engine: SearchEngine, shortcuts: List<Shortcu
             }
         }
         if (scopes.isNotEmpty()) {
-            Text("Search in", color = palette.TextSecondary, fontSize = SearchTokens.LabelSize, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = SearchTokens.ChipGap))
+            Text("Search in", color = palette.TextSecondary, fontSize = SearchTokens.LabelSize, fontWeight = FontWeight.Medium, modifier = labelInset.padding(top = SearchTokens.ChipGap))
             Row(horizontalArrangement = Arrangement.spacedBy(SearchTokens.ChipGap)) {
                 scopes.forEach { scope ->
                     Chip(scope.label, when (scope) { Scope.Tabs -> KoanIcons.Essentials; Scope.History -> KoanIcons.Reload; Scope.Bookmarks -> KoanIcons.Star }) {

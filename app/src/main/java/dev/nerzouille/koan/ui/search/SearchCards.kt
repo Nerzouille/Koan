@@ -85,7 +85,8 @@ import dev.nerzouille.koan.ui.theme.SearchTokens
  * The New sheet (Claude Design "refined cards"): cards stacked upward from the field, the one on
  * the field always the best result (what Enter does), the less relevant further up ([buildStack]).
  * Bottom-anchored; past the status bar it scrolls inside. Cards come and go with a fade and the
- * others slide into place (layer only). "@" alone shows the picker, as in the Old sheet.
+ * others slide into place (layer only). "@": the cards shown fade out ([pick]) before the picker
+ * comes in and joins the field's tray ([PickerMorph]), and come back when it closes.
  */
 @Composable
 internal fun BoxScope.CardStack(
@@ -93,28 +94,29 @@ internal fun BoxScope.CardStack(
     search: SearchState,
     engine: SearchEngine,
     shortcuts: List<Shortcut>,
-    bottom: Dp,
     currentSpace: Int,
     actions: SearchActions,
     private: Boolean,
     copied: CopiedLink?,
+    /** 0 … 1: the cards fade out before the "@" picker comes in ([PickerMorph.cardsOut]). Read in a layer. */
+    pick: () -> Float,
 ) {
     val typed = field.typed
     val parsed = parseQuery(typed, shortcuts)
     val kind = queryKind(typed, field.edited, parsed)
-    // "@" typed, or the field's chip tapped (every engine, to switch).
-    if (kind == QueryKind.Picking || field.choosingEngine) {
-        StackPicker(if (field.choosingEngine) "" else parsed.rest, engine, shortcuts, bottom, actions)
-        return
-    }
+    // "@" typed, or the field's chip tapped: the picker is on the tray, the cards shown last fade out.
+    val picking = pickerTyped(field, shortcuts) != null
     val results = search.results
     val suggestions = search.suggestions
     val recent = search.recent
     // field.text = typed + the completion shown: the card on the field follows it on every key.
     val fieldText = field.text
-    val stack = remember(kind, typed, fieldText, results, suggestions, recent, copied, engine) {
+    val live = remember(kind, typed, fieldText, results, suggestions, recent, copied, engine) {
         buildStack(StackInput(kind, typed, parsed, results, suggestions, recent, copied?.url, copied?.host.orEmpty(), engine, fieldText))
     }
+    val held = remember { arrayOf<List<StackCard>>(emptyList()) }
+    if (!picking) held[0] = live
+    val stack = if (picking) held[0] else live
     if (stack.isEmpty() && !private) return
     val shortcut = parsed.shortcut
     val suggestionsLabel = if (shortcut != null) shortcut.label else search.suggestionsFrom.ifEmpty { engine.label }
@@ -124,6 +126,8 @@ internal fun BoxScope.CardStack(
     val rest = parsed.rest
     // The list reaches under the field row so the card on it keeps its whole shadow.
     val room = SHADOW_ROOM
+    // The cards end AboveField over the tray ([FieldLayout]), not over the dock's row.
+    val under = FieldLayout.StackBottom - SearchCardTokens.AboveField
     val list = rememberLazyListState()
     // The card on the field stays on the field: when cards come or go, the list stays scrolled to
     // its bottom (applied in the next measure, before that frame is drawn), so a new card shows up
@@ -140,8 +144,9 @@ internal fun BoxScope.CardStack(
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom))
             // Never under the status bar, even with "Hide status bar" on (it can be swiped in).
             .windowInsetsPadding(statusTop())
-            .padding(top = top, bottom = (bottom - room).coerceAtLeast(0.dp))
+            .padding(top = top, bottom = (under - room).coerceAtLeast(0.dp))
             .topFade(list)
+            .graphicsLayer { alpha = 1f - pick() }
             // The empty space above the cards (and between them) closes, as the dim does.
             .pointerInput(actions) { detectTapGestures { actions.cancel() } },
         state = list,
@@ -173,6 +178,8 @@ internal fun BoxScope.CardStack(
             }
         }
     }
+    // While picking, the faded cards can't be tapped: a tap there closes, as the dim does.
+    if (picking) Box(Modifier.matchParentSize().pointerInput(actions) { detectTapGestures { actions.cancel() } })
 }
 
 /**
@@ -209,20 +216,6 @@ private fun stackHeight(stack: List<StackCard>, private: Boolean): Dp {
         }
     }
     return h
-}
-
-/** "@" or "@wi": the engines and scopes that match, on the field (as in the Old sheet). */
-@Composable
-private fun BoxScope.StackPicker(typed: String, engine: SearchEngine, shortcuts: List<Shortcut>, bottom: Dp, actions: SearchActions) {
-    val pickable = shortcuts.any { pickMatch(typed, it.key, it.label) } || Scope.entries.any { pickMatch(typed, it.key, it.label) }
-    if (!pickable) return
-    Picker(
-        typed, engine, shortcuts, actions,
-        Modifier
-            .align(Alignment.BottomCenter)
-            .keyboardRoom()
-            .padding(top = SearchTokens.StatusGap + SearchTokens.GroupGap, bottom = bottom),
-    )
 }
 
 @Composable

@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -1009,6 +1010,15 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
         // Typing in the address field: results above the dock. The keyboard's inset is added in
         // layout by the sheet and the start page, never read here (it moves every frame).
         val searchBottom = barZone(overview = false)
+        // On the start page the essentials stay usable until something is typed.
+        val searchOpen = editing && !(startPage && searchField.typed.isEmpty())
+        // New sheet: the dock becomes a tray on the keyboard, fading with the sheet.
+        val newSheet = dev.nerzouille.koan.ui.search.SearchLab.style == dev.nerzouille.koan.ui.search.SearchSheetStyle.New
+        val tray = dev.nerzouille.koan.ui.kit.rememberPresence(searchOpen && newSheet, Motion.SearchScrim)
+        // "@" typed (or the field's chip tapped): the tray grows into the engine picker.
+        val latestShortcuts by rememberUpdatedState(shortcuts)
+        val picking by remember { derivedStateOf { dev.nerzouille.koan.ui.search.pickerTyped(searchField, latestShortcuts) != null } }
+        val pickMorph = dev.nerzouille.koan.ui.search.rememberPickerMorph(searchOpen && newSheet && picking)
         // "Open link you copied": checked each time the field opens, gone once something is typed.
         val copied = rememberCopiedLink(editing, currentPage.url.takeIf { !startPage })?.takeIf { !searchField.edited }
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
@@ -1031,9 +1041,26 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
                 keyboard?.hide()
             },
         )
+        val searchActions = SearchActions(
+            open = ::openHit,
+            search = { url ->
+                editing = false
+                loadHere(url)
+            },
+            pick = searchField::set,
+            fill = searchField::set,
+            cancel = {
+                // The start page stays: a tap beside the results only clears the field.
+                if (startPage) {
+                    searchField.set("")
+                } else {
+                    editing = false
+                    tabs.cancelBlank()
+                }
+            },
+        )
         SearchSheet(
-            // On the start page the essentials stay usable until something is typed.
-            open = editing && !(startPage && searchField.typed.isEmpty()),
+            open = searchOpen,
             field = searchField,
             search = search,
             engine = searchEngine,
@@ -1046,24 +1073,8 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
             // The page behind, blurred (not the start page: nothing of Gecko's shows there).
             grab = if (startPage) null else activeTabId?.let { id -> { tabs.grabScreen(id, SearchCardTokens.GRAB_TIMEOUT_MS) } },
             toTop = hideStatus,
-            actions = SearchActions(
-                open = ::openHit,
-                search = { url ->
-                    editing = false
-                    loadHere(url)
-                },
-                pick = searchField::set,
-                fill = searchField::set,
-                cancel = {
-                    // The start page stays: a tap beside the results only clears the field.
-                    if (startPage) {
-                        searchField.set("")
-                    } else {
-                        editing = false
-                        tabs.cancelBlank()
-                    }
-                },
-            ),
+            pick = { pickMorph.cardsOut() },
+            actions = searchActions,
         )
         // Fullscreen: the page alone.
         if (!fullScreen) KoanBar(
@@ -1155,7 +1166,11 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
             },
             modifier = Modifier.align(Alignment.BottomCenter),
             privateMix = { if (flip.running) flip.colour() else -1f },
+            tray = { tray.progress },
+            picker = pickMorph,
         )
+        // New sheet, "@": the engine picker's content on the grown tray, above the bar.
+        if (newSheet) dev.nerzouille.koan.ui.search.SearchPicker(searchOpen, pickMorph, searchField, searchEngine, shortcuts, searchActions)
 
         // Settings, History, Downloads and the ⋯ sheet keep the normal palette in Private.
         KoanNormalTheme { KoanOverlays(

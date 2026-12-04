@@ -54,6 +54,8 @@ import dev.nerzouille.koan.ui.theme.BrandTokens
 import dev.nerzouille.koan.ui.theme.DrawerTokens
 import dev.nerzouille.koan.ui.theme.KoanPalette
 import dev.nerzouille.koan.ui.theme.KoanTheme
+import dev.nerzouille.koan.ui.search.FieldLayout
+import dev.nerzouille.koan.ui.search.PickerMorph
 import dev.nerzouille.koan.ui.theme.SheetTokens
 import dev.nerzouille.koan.ui.topSafe
 import kotlin.math.max
@@ -104,6 +106,13 @@ fun KoanBar(
     modifier: Modifier = Modifier,
     /** Private ↔ normal: 0 normal … 1 private, the dock's colour crossfading with the flip (draw only). */
     privateMix: () -> Float = { -1f },
+    /**
+     * Page view, the New search sheet open: 0 … 1, the dock becomes a tray resting on the keyboard
+     * (top corners concentric with the field pill, the cards' surface, edge and shadow). Read in draw only.
+     */
+    tray: () -> Float = { 0f },
+    /** "@": the engine picker's card joining the tray ([PickerMorph]); read in draw only. */
+    picker: PickerMorph? = null,
 ) {
     val view = LocalView.current
     val drawer = bar.drawer
@@ -153,18 +162,26 @@ fun KoanBar(
                     val shadowPx = BarTokens.DockShadowHeight.toPx()
                     val noBlurShadowPx = DrawerTokens.NoBlurShadowHeight.toPx()
                     val path = Path()
+                    val trayPaths = TrayPaths()
+                    val cards = palette.SearchCards
                     onDrawBehind {
                         val d = drawer.progress
                         val row = row()
                         val top = dockTop(row)
+                        // The search tray, never in the overview.
+                        val t = (tray() * (1f - row)).coerceIn(0f, 1f)
+                        // The tray's top corners go square as the "@" picker merges onto it.
+                        val merged = if (picker != null && t > 0f && picker.heightPx > 0f && picker.appear() > 0f) picker.merge() else 0f
                         // Square under a page, rounded in the overview, a little more as the drawer.
-                        val r = BarTokens.DockRadius.toPx() * row * (1f - d) + DrawerTokens.TopRadius.toPx() * d
+                        val r = BarTokens.DockRadius.toPx() * row * (1f - d) + DrawerTokens.TopRadius.toPx() * d +
+                            FieldLayout.TrayRadius.toPx() * t * (1f - merged)
                         // Soft shadow cast upward over the content (page or cards), attached to the
                         // surface's edge: no hairline between them. It wraps the rounded corners.
-                        drawRect(
+                        if (t < 1f) drawRect(
                             Brush.verticalGradient(0f to Color.Transparent, 1f to palette.DockShadow, startY = top - shadowPx, endY = top + r),
                             topLeft = Offset(0f, top - shadowPx),
                             size = Size(size.width, shadowPx + r),
+                            alpha = 1f - t,
                         )
                         // No blur behind the drawer (Android 11): a taller, softer shadow sets it apart instead.
                         if (!DeviceProfile.liveBlur && d > 0.01f) {
@@ -175,7 +192,15 @@ fun KoanBar(
                             )
                         }
                         val mix = privateMix()
-                        drawPath(dockPath(path, top, r), if (mix in 0f..1f) lerp(normalDock, privateDock, mix) else palette.Dock)
+                        val dock = if (mix in 0f..1f) lerp(normalDock, privateDock, mix) else palette.Dock
+                        // The tray's top edge comes down to FieldGap above the field.
+                        val trayTop = top + FieldLayout.TrayInset.toPx() * t
+                        dockPath(path, trayTop, r)
+                        if (t > 0f) {
+                            drawSearchTray(trayPaths, path, trayTop, r, lerp(dock, cards.card, t), cards, t, picker)
+                        } else {
+                            drawPath(path, dock)
+                        }
                     }
                 }
                 .windowInsetsPadding(WindowInsets.navigationBars)

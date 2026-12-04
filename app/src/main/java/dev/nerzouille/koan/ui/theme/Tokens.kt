@@ -1415,6 +1415,13 @@ object SearchCardTokens {
     val Radius = 20.dp
     val Gap = 8.dp
     val Side = 8.dp
+
+    /**
+     * New sheet: the field is this far above the keyboard, below the tray's top edge and from its
+     * sides; also the "@" picker's inner gaps ([dev.nerzouille.koan.ui.search.FieldLayout]).
+     */
+    val FieldGap = 8.dp
+
     /** Between the stack and the field row. */
     val AboveField = 8.dp
     /** The stack never goes higher than the status bar plus this; beyond, it scrolls inside. */

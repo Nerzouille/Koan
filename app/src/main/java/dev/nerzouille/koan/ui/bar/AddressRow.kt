@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -108,6 +109,7 @@ import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.overview.Favicon
 import dev.nerzouille.koan.ui.privacy.PrivateFlip
 import dev.nerzouille.koan.ui.privacy.flipTextDip
+import dev.nerzouille.koan.ui.search.FieldLayout
 import dev.nerzouille.koan.ui.search.SearchField
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.BrandHorizontal
@@ -237,7 +239,17 @@ fun AddressRow(
             return@Box
         }
         if (searching) {
-            Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
+            // New sheet: the field comes down to FieldGap above the keyboard, FieldGap from the sides.
+            val tray = dev.nerzouille.koan.ui.search.SearchLab.style == dev.nerzouille.koan.ui.search.SearchSheetStyle.New
+            val searchRow = if (!tray) {
+                rowModifier
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .offset(y = FieldLayout.Drop)
+                    .padding(horizontal = FieldLayout.Gap)
+            }
+            Row(searchRow, verticalAlignment = Alignment.CenterVertically) {
                 AddressInput(
                     initial = page.url.takeUnless { it == "about:blank" }.orEmpty(),
                     field = search,
@@ -249,6 +261,7 @@ fun AddressRow(
                     active = editing,
                     morph = edit::value,
                     from = { pill[0]?.takeIf { it.isAttached } },
+                    tray = tray,
                 )
             }
         }
@@ -700,6 +713,8 @@ private fun AddressInput(
     morph: () -> Float = { 1f },
     /** The pill, where the field's shape grows from (null: not placed, the field's own bounds). */
     from: () -> androidx.compose.ui.layout.LayoutCoordinates? = { null },
+    /** The New sheet: the field in its tray, the ✕ inside it ([FieldLayout]). */
+    tray: Boolean = false,
 ) {
     // Editing starts on the page's address, all selected (set before the first frame).
     remember { field.start(initial); true }
@@ -757,11 +772,11 @@ private fun AddressInput(
                 // The one shape: the pill's rounded bounds at 0, the field's at 1, its ring fading
                 // in on the way (drawn, nothing laid out again).
                 .drawBehind {
-                    val r = morphRect(pillIn(), size, morph())
+                    val t = morph()
+                    val r = morphRect(pillIn(), size, t)
                     val radius = androidx.compose.ui.geometry.CornerRadius(r.height / 2f)
                     drawRoundRect(palette.BarField, r.topLeft, r.size, radius)
                     val ring = SearchFieldTokens.Ring.toPx()
-                    val t = morph()
                     if (t < 1f && focused) {
                         drawRoundRect(
                             palette.FocusRing,
@@ -773,12 +788,13 @@ private fun AddressInput(
                         )
                     }
                 }
-                .then(if (focused && settled) Modifier.searchRing(if (dev.nerzouille.koan.ui.search.SearchLab.style == dev.nerzouille.koan.ui.search.SearchSheetStyle.New) palette.SearchCards.ring else palette.FocusRing, SearchFieldTokens.Ring, flow = { flow.value }, turn = { turn.floatValue }) else Modifier)
+                .then(if (focused && settled) Modifier.searchRing(if (tray) palette.SearchCards.ring else palette.FocusRing, SearchFieldTokens.Ring, flow = { flow.value }, turn = { turn.floatValue }) else Modifier)
                 .graphicsLayer {
                     clip = true
                     shape = morphShape(pillIn(), morph())
                 }
-                .padding(start = BarTokens.FieldPadding - SearchFieldTokens.GlyphGap / 2, end = BarTokens.FieldPadding),
+                // The ✕ inside (tray) takes the end: the text stops before it.
+                .padding(start = BarTokens.FieldPadding - SearchFieldTokens.GlyphGap / 2, end = if (tray) 0.dp else BarTokens.FieldPadding),
             contentAlignment = Alignment.CenterStart,
         ) {
             // The address comes in as the host fades out, riding the shape's left edge.
@@ -795,7 +811,7 @@ private fun AddressInput(
                 Icon(KoanIcons.Search, null, tint = palette.FieldHint, modifier = contents.size(SearchFieldTokens.Glyph))
             }
             val lead = if (chip != null) with(LocalDensity.current) { chipWidth.toDp() } else SearchFieldTokens.Glyph
-            val textStart = contents.padding(start = lead + SearchFieldTokens.GlyphGap)
+            val textStart = contents.padding(start = lead + SearchFieldTokens.GlyphGap, end = if (tray) BarTokens.IconTouch else 0.dp)
             if (field.query.isEmpty()) {
                 val hint = chip?.let { "Search ${it.label}" } ?: SEARCH_HINT
                 Text(hint, color = palette.FieldHint, fontSize = BarTokens.FieldTextSize, modifier = textStart)
@@ -897,13 +913,21 @@ private fun AddressInput(
                         if (it.isFocused) hadFocus = true else if (hadFocus) onCancel()
                     },
             )
+            // In the tray the ✕ is the field's trailing icon (it comes in with the text).
+            if (tray) {
+                Box(Modifier.align(Alignment.CenterEnd).graphicsLayer { alpha = morph() }) {
+                    BarIcon(KoanIcons.Close, onClick = onCancel)
+                }
+            }
         }
-        Box(
-            Modifier.graphicsLayer {
-                alpha = morph()
-                translationX = (1f - morph()) * BarTokens.SearchMorphStep.toPx()
-            },
-        ) { BarIcon(KoanIcons.Close, onClick = onCancel) }
+        if (!tray) {
+            Box(
+                Modifier.graphicsLayer {
+                    alpha = morph()
+                    translationX = (1f - morph()) * BarTokens.SearchMorphStep.toPx()
+                },
+            ) { BarIcon(KoanIcons.Close, onClick = onCancel) }
+        }
     }
     BackHandler(enabled = active, onBack = onCancel)
 }
