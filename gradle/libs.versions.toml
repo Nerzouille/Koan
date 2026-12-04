@@ -1,6 +1,6 @@
 [versions]
 agp = "9.4.1"
-kotlin = "2.4.20"
+kotlin = "2.4.21"
 composeBom = "2026.09.00"
 coreKtx = "1.19.0"
 activityCompose = "1.13.0"
@@ -10,7 +10,7 @@ coroutines = "1.11.0"
 room = "2.8.5"
 biometric = "1.1.0"
 browser = "1.10.0"
-ksp = "2.3.12"
+ksp = "2.3.14"
 # android-components and GeckoView must move together: AC X.Y depends on one exact GeckoView build.
 mozillaComponents = "160.0"
 geckoview = "160.0.20261104181552"
