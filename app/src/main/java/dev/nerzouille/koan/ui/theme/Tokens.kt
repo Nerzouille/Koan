@@ -1349,21 +1349,31 @@ object PullTokens {
     val Max = 120.dp
 
     // The prototypes (PullLab): the page itself slides down with the finger.
-    /** How far the page can come down: this share of the window's height. */
-    const val SLIDE_MAX_FRACTION = 0.38f
+    /**
+     * How far the page can come down: this share of the window's height, the same as Arc's backdrop
+     * below the status bar ([ARC_HEIGHT_FRACTION]), so the page never uncovers past it.
+     */
+    const val SLIDE_MAX_FRACTION = 0.35f
     /** 1 : 1 with the finger up to this share of the max, then a rubber band towards the max. */
     const val SLIDE_KNEE = 0.7f
-    /** Pulled this far, a release reloads; the page then rests this far down while it loads. */
-    val SlideTrigger = 120.dp
-    val SlideRest = 72.dp
-    /** The page's way back up once loaded (no bounce). */
+    /** Pulled this far, a release reloads; the page then rests there while it reloads. */
+    val SlideTrigger = 100.dp
+    val SlideRest = SlideTrigger
+    /** The page's way back up (no bounce). */
     val SlideBack: androidx.compose.animation.core.SpringSpec<Float> =
         androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 260f)
 
-    /** The K: its size at the trigger, how small it starts, its gap above the page's edge. */
-    val KSize = 32.dp
-    const val K_MIN_SCALE = 0.6f
-    val KGap = 14.dp
+    /**
+     * The K: [KSize] square, white, centred across, fixed to the screen: its bottom [KGap] above the
+     * trigger line, so the page covers it at first and uncovers all of it right at the trigger.
+     */
+    val KSize = 40.dp
+    val KGap = 10.dp
+    /** Pulled past the trigger, the K "locks": it pops to this scale and back. */
+    const val K_LOCK_POP = 1.16f
+    const val K_LOCK_UP_MS = 90
+    val KLockBack: androidx.compose.animation.core.SpringSpec<Float> =
+        androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 700f)
     /**
      * The K's turn (PullSpin), one signal with the blobs' drift: let go, a flick of this speed that
      * slows down like a wheel (time constant K_DECAY_MS); while the page still loads, small pushes
@@ -1378,32 +1388,61 @@ object PullTokens {
     const val K_PUSH_MIN = 160f
     const val K_PUSH_MAX = 320f
     const val K_PUSH_CAP = 420f
+    /**
+     * Then upright: it coasts on to a full turn (PullSpin.upright), never longer than
+     * K_UPRIGHT_MAX_MS; slower than K_UPRIGHT_SLOW °/s (or still, when a new pull takes it), it
+     * goes to the nearest full turn in K_UPRIGHT_MS.
+     */
+    const val K_UPRIGHT_MAX_MS = 1600f
+    const val K_UPRIGHT_SLOW = 120f
+    const val K_UPRIGHT_MS = 260f
 
-    /** Arc: the ground under the blobs, the blobs' size and drift with the pull. */
-    val ArcGroundLight = Color(0xFFD9C2FF)
-    val ArcGroundDark = Color(0xFF2A1C4A)
-    const val ARC_BLOB_RADIUS = 0.7f
-    const val ARC_DRIFT = 0.08f
-    const val ARC_BLOB_ALPHA_DARK = 0.75f
-    /** The blobs circle this far (a share of the width / band) as the K turns, this many radians per degree. */
-    const val ARC_CIRCLE = 0.05f
-    const val ARC_DRIFT_PER_DEG = 0.004f
+    /**
+     * Arc's backdrop (Claude Design's "calm Arc fields", option C): opaque, fixed to the screen, from
+     * its top (behind the status bar) to the status bar's height + [ARC_HEIGHT_FRACTION] of the
+     * window. A linear gradient at [ARC_ANGLE_DEG]° (CSS angle: almost left → right, so pink, violet and blue all
+     * show across the band at the refresh point), stops at
+     * [ARC_STOPS], dithered. [ArcDarkBright]: the bright set for dark mode, if [ARC_DARK_BRIGHT].
+     */
+    const val ARC_HEIGHT_FRACTION = 0.35f
+    const val ARC_ANGLE_DEG = 100f
+    val ARC_STOPS = floatArrayOf(0f, 0.24f, 0.5f, 0.76f, 1f)
+    val ArcLight = listOf(Color(0xFFFA559A), Color(0xFFD85DCB), Color(0xFFB565FC), Color(0xFF8075FB), Color(0xFF4B84FA))
+    val ArcDark = listOf(Color(0xFF8F3158), Color(0xFF7C3676), Color(0xFF6A3B94), Color(0xFF4B4391), Color(0xFF2B4C8F))
+    val ArcDarkBright = ArcLight
+    const val ARC_DARK_BRIGHT = false
 
+    /**
+     * The page as a card while pulled: top corners [CardRadius], and its shadows on that rounded
+     * shape, light from above (y offset, blur as in CSS, colour), stronger than Claude Design's
+     * neutral-background values so they read on the saturated backdrop. Dark adds a [CardHighlight] line
+     * along its top edge, inside the corners. All of it grows over the first [CARD_IN] of the rest
+     * height, nothing at rest.
+     */
+    val CardRadius = 28.dp
+    const val CARD_IN = 0.5f
+    class CardShadow(val y: androidx.compose.ui.unit.Dp, val blur: androidx.compose.ui.unit.Dp, val color: Color)
+    // On the saturated backdrop a neutral-background shadow doesn't show: a contact line right at
+    // the edge, and a wide one darkest at the rounded edge fading out ~28dp above it.
+    val CardShadowsLight = listOf(CardShadow((-1).dp, 3.dp, Color(0x60141428)), CardShadow((-6).dp, 18.dp, Color(0x99141428)))
+    val CardShadowsDark = listOf(CardShadow((-1).dp, 3.dp, Color(0xC0000000)), CardShadow((-6).dp, 18.dp, Color(0xF9000000)))
+    val CardHighlight = Color(0x14FFFFFF)
+    val CardHighlightWidth = 1.dp
 
     /** The indicator moves this much of the finger's travel. */
     const val RESISTANCE = 0.5f
 
-    /** A reload that never starts loading lets the indicator go after this. */
-    const val START_TIMEOUT_MS = 1500L
-
-    /** A reload still loading after this lets the pull go anyway (pages that never stop loading). */
-    const val LOAD_MAX_MS = 8000L
+    /**
+     * After the release (PullTiming): the band and the K stay at least [MIN_SPIN_MS] (the circle's
+     * spinner too), then the page goes back up as soon as the page paints new content, shows an error
+     * page, navigates or finishes loading; after [HAND_OFF_MS] it goes back up anyway and the address
+     * bar's load line takes over.
+     */
+    const val MIN_SPIN_MS = 500L
+    const val HAND_OFF_MS = 1500L
 
     /** How long a pull waits for the page's engine to say whether it keeps the touch. */
     const val PAGE_ANSWER_WAIT_MS = 120L
-
-    /** The brand spinner turns at least this long, even for an instant reload. */
-    const val MIN_SPIN_MS = 600L
 }
 
 object HistoryTokens {

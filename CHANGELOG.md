@@ -40,8 +40,10 @@
 - The search field opens out of the address pill and closes back into it.
 - On the start page, a tap or a drag anywhere puts the keyboard away; tap the field to bring it
   back.
-- **Pull to refresh:** the page itself follows your finger and uncovers Koan's colours with a
-  spinning K; a second pull right after a reload always works.
+- **Pull to refresh:** the page follows your finger like a card pulled off a coloured surface, with
+  a K that spins as it reloads and always comes to rest upright. The page goes back up as soon as
+  the reload shows (or after 1.5 s, then the address bar's load line carries on); a second pull
+  right after a reload always works.
 - The tab stack looks more like real cards on a table: each card casts a soft shadow on the one
   behind it and around the pile, with a thin edge and a header lit from above.
 - The translate icon stays in the address bar once a page is translated, filled; a tap opens

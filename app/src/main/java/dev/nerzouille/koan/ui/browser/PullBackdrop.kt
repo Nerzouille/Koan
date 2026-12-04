@@ -1,46 +1,155 @@
 package dev.nerzouille.koan.ui.browser
 
+import android.graphics.BlurMaskFilter
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.PathParser
 import dev.nerzouille.koan.ui.kit.frameClock
 import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
-import dev.nerzouille.koan.ui.theme.BrandTokens
-import dev.nerzouille.koan.ui.theme.KoanPalette
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.PullTokens
 import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Arc: what the page uncovers as it slides down, a band as tall as the pull drawn under the page.
- * Soft pink, violet and blue blobs (a mesh gradient), and the K coming out from under the page's
- * edge, growing and fading in. Let go past the trigger, the K spins and the blobs drift with it,
- * one signal ([PullSpin]): a flick that slows down, small pushes while the page still loads, then
- * the page slides back over it while it still turns. "Remove animations": all still. The clock
- * writes floats read at draw time only: nothing recomposes per frame.
+ * Arc: an opaque backdrop fixed to the screen (from behind the status bar, [statusPx] above this
+ * box, down to [PullTokens.ARC_HEIGHT_FRACTION] of [windowHeightPx] below it) that the page
+ * uncovers as it slides down, like a card pulled off a surface, and a white K fixed just above the
+ * trigger line ([kCenterY]): the page covers it at first and uncovers all of it at the trigger.
+ * There the K "locks" (a pop; the haptic is the pull's tick); let go, it spins ([PullSpin]) and
+ * always comes to rest upright.
+ *
+ * Drawn over the page, clipped to what lies outside the page's card shape (the band above it and
+ * its two rounded top corners), since GeckoView's surface can't be clipped: the corners show the
+ * backdrop, and the card's shadows, drawn on its rounded shape, show only outside it. Corners and
+ * shadows grow with the pull and are gone at rest. "Remove animations": no pop, no spin.
+ * Floats read at draw time only: nothing recomposes per frame.
  */
 @Composable
-fun PullBackdrop(state: PullRefresh, modifier: Modifier = Modifier) {
-    val palette = KoanTheme.colors
+fun PullBackdrop(state: PullRefresh, statusPx: Float, windowHeightPx: Float, modifier: Modifier = Modifier) {
+    val dark = KoanTheme.colors.isDark
     val still = rememberAnimationsOff()
     val spin = remember { PullSpin() }
+    val pop = remember { Animatable(1f) }
+    SpinAndLock(state, still, spin, pop)
+    Box(
+        modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val k = koanK()
+                val outside = Path()
+                val top = -statusPx
+                val bottom = windowHeightPx * PullTokens.ARC_HEIGHT_FRACTION
+                val w = size.width
+                val ground = Paint().apply {
+                    isDither = true
+                    shader = arcGradient(w, top, bottom, if (dark) arcDarkColors() else PullTokens.ArcLight)
+                }
+                val shadows = (if (dark) PullTokens.CardShadowsDark else PullTokens.CardShadowsLight).map { sh ->
+                    ShadowPaint(sh.y.toPx(), sh.color.alpha, cssBlur(sh.blur.toPx()), sh.color)
+                }
+                val radius = PullTokens.CardRadius.toPx()
+                val side = PullTokens.KSize.toPx()
+                val gap = PullTokens.KGap.toPx()
+                val line = PullTokens.CardHighlightWidth.toPx()
+                val highlight = Path()
+                onDrawBehind {
+                    val p = state.pull.value
+                    if (p <= 0.5f) return@onDrawBehind
+                    val c = cardIn(p, state.restPx)
+                    val r = radius * c
+                    outside.outsideCard(top, w, p, r)
+                    clipPath(outside) {
+                        val canvas = drawContext.canvas.nativeCanvas
+                        canvas.drawRect(0f, top, w, bottom, ground)
+                        // The card's shadows, on its rounded shape, light from above.
+                        if (c > 0f) shadows.forEach { it.draw(canvas, w, p, r, size.height, c) }
+                        // Fixed: only the page hides it.
+                        val y = kCenterY(state.triggerPx, side, gap)
+                        drawK(k, Offset(w / 2f, y), side * pop.value, spin.angle)
+                    }
+                    // Dark: a faint light line along the card's top edge, inside the corners.
+                    if (dark && c > 0f) {
+                        highlight.topEdge(w, p, r, line / 2f)
+                        drawPath(highlight, PullTokens.CardHighlight, alpha = c, style = Stroke(line))
+                    }
+                }
+            },
+    )
+}
+
+/** Dark mode's colours: the calm set, or the bright one if [PullTokens.ARC_DARK_BRIGHT]. */
+private fun arcDarkColors(): List<Color> =
+    if (PullTokens.ARC_DARK_BRIGHT) PullTokens.ArcDarkBright else PullTokens.ArcDark
+
+/**
+ * A CSS linear gradient at [PullTokens.ARC_ANGLE_DEG] over the rect 0…[w] × [top]…[bottom]: its
+ * line goes through the centre, long enough that the corners get the first and last colours.
+ */
+private fun arcGradient(w: Float, top: Float, bottom: Float, colors: List<Color>): Shader {
+    val h = bottom - top
+    val a = Math.toRadians(PullTokens.ARC_ANGLE_DEG.toDouble())
+    val dx = sin(a).toFloat()
+    val dy = -cos(a).toFloat()
+    val half = (abs(w * dx) + abs(h * dy)) / 2f
+    val cx = w / 2f
+    val cy = top + h / 2f
+    return LinearGradient(
+        cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half,
+        colors.map { it.toArgb() }.toIntArray(), PullTokens.ARC_STOPS, Shader.TileMode.CLAMP,
+    )
+}
+
+/** A CSS blur ([blurPx], sigma = blur / 2) as a [BlurMaskFilter] radius (sigma ≈ 0.577 × radius + 0.5). */
+private fun cssBlur(blurPx: Float): Float = ((blurPx / 2f - BLUR_SIGMA_BIAS) / BLUR_SIGMA_SCALE).coerceAtLeast(MIN_BLUR)
+
+private const val BLUR_SIGMA_BIAS = 0.5f
+private const val BLUR_SIGMA_SCALE = 0.57735f
+private const val MIN_BLUR = 0.5f
+
+/** One of the card's shadows: its rounded shape moved [y] px, blurred, its colour faded in with the pull. */
+private class ShadowPaint(private val y: Float, private val alpha: Float, blur: Float, color: Color) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = color.toArgb()
+        maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
+    }
+
+    fun draw(canvas: android.graphics.Canvas, w: Float, p: Float, r: Float, height: Float, c: Float) {
+        paint.alpha = (alpha * c * MAX_ALPHA).toInt()
+        canvas.drawRoundRect(0f, p + y, w, p + y + height, r, r, paint)
+    }
+}
+
+private const val MAX_ALPHA = 255f
+
+/** The K's turn with the phases, and its pop when the pull locks. "Remove animations": neither. */
+@Composable
+private fun SpinAndLock(state: PullRefresh, still: Boolean, spin: PullSpin, pop: Animatable<Float, *>) {
     LaunchedEffect(state, still) {
         if (still) return@LaunchedEffect
         snapshotFlow { state.phase }.collectLatest { phase ->
@@ -50,84 +159,54 @@ fun PullBackdrop(state: PullRefresh, modifier: Modifier = Modifier) {
                     spin.flick()
                     frameClock { dt -> spin.step(dt, loading = true) }
                 }
-                // Loaded: it keeps slowing down while the page slides back over it.
-                PullPhase.Settling -> if (spin.speed > 0f) frameClock { dt -> spin.step(dt, loading = false) }
+                // Loaded, or handed to the load line: it coasts on to a full turn, upright.
+                PullPhase.Settling -> uprightNow(spin, quick = false)
+                // A new pull: upright again before anything else, quickly.
+                PullPhase.Pulling -> uprightNow(spin, quick = true)
                 // Covered: still, for the next pull.
-                PullPhase.Idle -> spin.stop()
-                PullPhase.Pulling -> Unit
+                PullPhase.Idle -> spin.reset()
             }
         }
     }
-    Box(
-        modifier
-            .fillMaxSize()
-            .drawWithCache {
-                val k = koanK()
-                val ink = Brush.linearGradient(listOf(Color.White, Color.White))
-                onDrawBehind {
-                    val p = state.pull.value
-                    if (p <= 0.5f) return@onDrawBehind
-                    val f = (p / state.triggerPx).coerceIn(0f, 1f)
-                    clipRect(bottom = p) {
-                        mesh(p, f, spin.drift, palette)
-                        // Out from under the page's edge: all of it once reloading (or on its way back).
-                        val e = if (state.phase == PullPhase.Pulling) easeOut(f) else 1f
-                        val grow = PullTokens.K_MIN_SCALE + (1f - PullTokens.K_MIN_SCALE) * e
-                        val side = PullTokens.KSize.toPx() * grow
-                        // Loaded: it stays where it rested and the page slides back over it, still turning.
-                        val covering = state.phase == PullPhase.Settling && spin.speed > 0f
-                        val edge = if (covering) state.restPx else p
-                        val y = edge + side / 2f - (side + PullTokens.KGap.toPx()) * e
-                        drawK(k, ink, Offset(size.width / 2f, y), side, spin.angle, alpha = e)
-                    }
-                }
-            },
-    )
-}
-
-private fun easeOut(t: Float): Float = 1f - (1f - t) * (1f - t)
-
-/** Where a blob sits: x a share of the width, y a share of the band, [r] a share of the radius. */
-private class Spot(val color: Color, val x: Float, val y: Float, val r: Float = 1f)
-
-private val MeshSpots = listOf(
-    Spot(BrandTokens.Pink, 0.12f, 0.2f),
-    Spot(BrandTokens.Blue, 0.92f, 0.55f),
-    Spot(BrandTokens.Violet, 0.5f, 1.05f, 0.8f),
-)
-
-/**
- * Soft pink, violet and blue blobs over a violet ground, like a mesh gradient: they lean in a little
- * with the pull ([f]) and circle slowly with the K's turn ([drift], each a step apart). Opaque.
- */
-private fun DrawScope.mesh(p: Float, f: Float, drift: Float, palette: KoanPalette) {
-    val dark = palette.isDark
-    drawRect(if (dark) PullTokens.ArcGroundDark else PullTokens.ArcGroundLight)
-    val w = size.width
-    val r = w * PullTokens.ARC_BLOB_RADIUS
-    val lean = PullTokens.ARC_DRIFT * f
-    val a = if (dark) PullTokens.ARC_BLOB_ALPHA_DARK else 1f
-    MeshSpots.forEachIndexed { i, s ->
-        val phase = drift + i * SPOT_PHASE_STEP
-        val x = s.x + (if (s.x < HALF) lean else if (s.x > HALF) -lean else 0f) + PullTokens.ARC_CIRCLE * cos(phase)
-        val y = (if (i == MeshSpots.lastIndex) s.y - lean * 2f else s.y) + PullTokens.ARC_CIRCLE * sin(phase)
-        blob(s.color, Offset(w * x, p * y), r * s.r, a)
+    // The lock: past the trigger under the finger, a pop (once per crossing, not when grabbed past it).
+    LaunchedEffect(state, still) {
+        if (still) return@LaunchedEffect
+        var was = Lock(pulling = false, past = false)
+        snapshotFlow { Lock(state.phase == PullPhase.Pulling, state.pull.value >= state.triggerPx) }.collectLatest { now ->
+            val crossed = now.pulling && was.pulling && now.past && !was.past
+            was = now
+            if (crossed) {
+                pop.animateTo(PullTokens.K_LOCK_POP, tween(PullTokens.K_LOCK_UP_MS))
+                pop.animateTo(1f, PullTokens.KLockBack)
+            }
+        }
     }
 }
 
-private const val HALF = 0.5f
-private const val SPOT_PHASE_STEP = 2.1f
-
-private fun DrawScope.blob(color: Color, center: Offset, radius: Float, alpha: Float) {
-    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = alpha), color.copy(alpha = 0f)), center, radius), radius, center)
+/** Turns [spin] upright (from wherever and however fast it turns), frame by frame, then returns. */
+private suspend fun uprightNow(spin: PullSpin, quick: Boolean) {
+    if (spin.atRest) return
+    spin.upright(quick)
+    var last = withFrameNanos { it }
+    while (spin.moving) {
+        withFrameNanos { now ->
+            spin.step((now - last) / NANOS_PER_MS, loading = false)
+            last = now
+        }
+    }
 }
 
-/** The K ([path], in its 108-unit icon viewport) centred on [center], [side] px across, turned [angle]°. */
-private fun DrawScope.drawK(path: Path, ink: Brush, center: Offset, side: Float, angle: Float, alpha: Float) {
+private const val NANOS_PER_MS = 1_000_000f
+
+/** Under the finger (Pulling) and past the trigger, as of the last frame. */
+private data class Lock(val pulling: Boolean, val past: Boolean)
+
+/** The white K ([path], in its 108-unit icon viewport) centred on [center], [side] px across, turned [angle]°. */
+private fun DrawScope.drawK(path: Path, center: Offset, side: Float, angle: Float) {
     val s = side / K_SPAN
     translate(center.x - K_CENTER.x * s, center.y - K_CENTER.y * s) {
         scale(s, s, pivot = Offset.Zero) {
-            rotate(angle, pivot = K_CENTER) { drawPath(path, ink, alpha = alpha.coerceIn(0f, 1f)) }
+            rotate(angle, pivot = K_CENTER) { drawPath(path, Color.White) }
         }
     }
 }

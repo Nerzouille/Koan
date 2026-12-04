@@ -247,10 +247,12 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
   solid strip where Android's navigation bar is.
 - **Typing in a page:** when you tap a field in the page, the dock steps aside and the page ends at
   the keyboard, so the field shows right above it. The dock comes back when the keyboard goes.
-- **Pull to refresh:** at the top of a page, pull down: the page follows your finger and uncovers
-  Koan's colours with the K coming out from under it; let go past the tick to reload. The K spins,
-  slows down, and gets small nudges while the page still loads; once loaded, the page slides back
-  over it. A pull can start again at once, even right after a reload. Pages that handle the touch
+- **Pull to refresh:** at the top of a page, pull down: the page becomes a card with rounded
+  corners and a soft shadow and uncovers a pink-to-blue gradient, with the K fading in; it locks
+  with a small pop and a tick past the refresh point. Let go to reload: the K spins and always comes
+  to rest upright. The page goes back up as soon as the reload shows (new content, an error page,
+  another address), after half a second at least; if nothing shows within 1.5 s it goes back up
+  anyway and the address bar's load line carries on. A pull can start again at once. Pages that handle the touch
   themselves (maps, drawing apps, sites with their own pull) keep their own gesture.
 - **Toasts** (the small bar at the bottom: "Tab closed · Undo", "Opened in background · Switch",
   a finished download): swipe one sideways or down to dismiss it early, without its action. A toast

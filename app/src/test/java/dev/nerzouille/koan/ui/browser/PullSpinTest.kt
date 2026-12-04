@@ -21,7 +21,7 @@ class PullSpinTest {
         assertTrue(PullTokens.K_PUSH_CAP < PullTokens.K_FLICK_DEG_PER_S / 3f)
     }
 
-    @Test fun `while loading it gets uneven pushes, the blobs drift with it, loaded it only slows`() {
+    @Test fun `while loading it gets uneven pushes, loaded it only slows`() {
         val spin = PullSpin(Random(7))
         spin.flick()
         val pushesAt = mutableListOf<Int>()
@@ -37,7 +37,6 @@ class PullSpinTest {
         assertTrue("too few pushes: $pushesAt", pushesAt.size >= 5)
         val gaps = pushesAt.zipWithNext { a, b -> b - a }
         assertTrue("even intervals: $gaps", gaps.toSet().size > 1)
-        assertTrue(spin.drift > 0f)
         // Loaded: no more pushes.
         last = spin.speed
         repeat(300) {

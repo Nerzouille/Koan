@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -52,6 +53,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.feature.session.SessionFeature
@@ -202,28 +204,37 @@ fun BrowserScreen(
     }
     val currentId by components.store.observeSlice(Unit) { it.selectedTabId }
     LaunchedEffect(currentId) { pull.done() }
-    // Let go past the trigger: reload, and go back up once it has loaded. It listens before it
-    // reloads (a quick reload is never missed), and never waits longer than LOAD_MAX_MS (a page
-    // that keeps loading in the background would block every later pull).
+    // Let go past the trigger: reload. It listens before it reloads (a quick reload is never
+    // missed); the page goes back up on the first sign the reload shows (PullTiming), never before
+    // MIN_SPIN_MS, never after HAND_OFF_MS (the address bar's load line then takes over).
     LaunchedEffect(pull.refreshing) {
         if (!pull.refreshing) return@LaunchedEffect
         val start = System.currentTimeMillis()
         val id = currentId
-        val loading = store.flow().map { s -> id?.let(s::findTab)?.content?.loading == true }
-        val began = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
-            withTimeoutOrNull(PullTokens.START_TIMEOUT_MS) { loading.first { it } } != null
+        val errors = components.errorPages
+        fun seen(s: mozilla.components.browser.state.state.BrowserState, waiting: Set<String>): PullSeen {
+            val c = id?.let(s::findTab)?.content
+            val error = id != null && id !in waiting && errors.isShowing(id)
+            return PullSeen(c?.url, c?.firstContentfulPaint == true, c?.loading == true, error)
+        }
+        val timing = PullTiming(seen(store.state, errors.waiting.value))
+        val sign = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            withTimeoutOrNull(PullTokens.HAND_OFF_MS) {
+                kotlinx.coroutines.flow.combine(store.flow(), errors.waiting, ::seen).mapNotNull(timing::see).first()
+            }
         }
         // Offline on a loaded page: no reload, the page stays (ErrorPages); the pull lets go at once.
         if (id == null || !components.reloadTab(id)) {
-            began.cancel()
+            sign.cancel()
             pullLog("reload: skipped, the page stays")
             pull.done()
             return@LaunchedEffect
         }
-        val loaded = began.await() && withTimeoutOrNull(PullTokens.LOAD_MAX_MS) { loading.first { !it } } != null
-        // A quick reload still shows that it happened.
-        delay(PullTokens.MIN_SPIN_MS - (System.currentTimeMillis() - start))
-        pullLog("reload: ${if (loaded) "loaded" else "no load seen in time"} after ${System.currentTimeMillis() - start}ms")
+        val why = sign.await()
+        val signAt = if (why == null) null else System.currentTimeMillis() - start
+        delay(PullTiming.backAt(signAt) - (System.currentTimeMillis() - start))
+        val at = signAt?.let { " (sign at ${it}ms)" }.orEmpty()
+        pullLog("reload: back up after ${System.currentTimeMillis() - start}ms, ${(why ?: PullBack.HandOff).why}$at")
         pull.done()
     }
     val view = LocalView.current
@@ -273,8 +284,6 @@ fun BrowserScreen(
                 }
             },
     ) {
-        // Pull to refresh, the prototypes: what the page uncovers as it slides down.
-        if (pullStyle.slides && !fullScreen) PullBackdrop(pull, Modifier.align(Alignment.TopCenter))
         // A swipe on the dock: the tabs of the stack form a strip that follows the finger. The live
         // page (and its cover) sits in its slot, the tabs around the screen show their screenshots.
         Box(
@@ -294,6 +303,13 @@ fun BrowserScreen(
             AndroidView(factory = { pageView }, modifier = Modifier.fillMaxSize())
             PageCover(cover, store)
             if (!pullStyle.slides) PullIndicator(pull, Modifier.align(Alignment.TopCenter))
+        }
+        // Pull to refresh, Arc: what the page uncovers as it slides down, fixed to the screen and
+        // drawn over the page outside its card shape (its rounded corners, its shadow).
+        if (pullStyle.slides && !fullScreen) {
+            // The status bar above this box (none when it's hidden): the backdrop starts behind it.
+            val statusPx = if (toTop) 0 else WindowInsets.statusBars.getTop(density)
+            PullBackdrop(pull, statusPx = statusPx.toFloat(), windowHeightPx = windowHeight.toFloat(), Modifier.align(Alignment.TopCenter))
         }
         if (swipe.active) {
             val strip = swipe.strip

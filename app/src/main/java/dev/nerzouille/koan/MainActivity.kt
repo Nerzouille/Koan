@@ -214,13 +214,19 @@ class MainActivity : FragmentActivity() {
 
     /**
      * Dev and debug builds only (never a release build): `--es debug_pull Arc` picks a pull-to-refresh
-     * look from adb, for recordings. True when the intent was only that.
+     * look, `--es debug_theme Light|Dark|System` the theme (Settings › Appearance), from adb, for
+     * recordings and screenshots. True when the intent was only that.
      */
     private fun debugLooks(intent: Intent?): Boolean {
-        val pull = intent?.getStringExtra("debug_pull")?.takeIf { dev.nerzouille.koan.ui.overview.StackLab.available }
+        val lab = dev.nerzouille.koan.ui.overview.StackLab.available
+        val pull = intent?.getStringExtra("debug_pull")?.takeIf { lab }
         val style = dev.nerzouille.koan.ui.browser.PullStyle.entries.firstOrNull { it.name == pull }
         style?.let(dev.nerzouille.koan.ui.browser.PullLab::select)
-        return pull != null
+        val theme = intent?.getStringExtra("debug_theme")?.takeIf { lab }
+        dev.nerzouille.koan.data.ThemeMode.entries.firstOrNull { it.name == theme }?.let { mode ->
+            lifecycleScope.launch { (application as KoanApp).components.settings.setThemeMode(mode) }
+        }
+        return pull != null || theme != null
     }
 
     /**
