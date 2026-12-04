@@ -54,13 +54,17 @@ Everything, screen by screen: [`docs/FEATURES.md`](docs/FEATURES.md).
 
 ## Screenshots
 
-<!-- Taken on a phone; pages from Wikipedia, Wikimedia Commons and this repository. -->
+<!-- Taken on a phone; public pages from Wikipedia, Wikimedia Commons, Google, YouTube, NOAA, Oceana and this repository. -->
 
 | Tab stack | A page | Search |
 |:---:|:---:|:---:|
-| <img src="docs/media/overview.png" width="240" alt="The tab stack of a space"> | <img src="docs/media/page.png" width="240" alt="A page with the dock"> | <img src="docs/media/search.png" width="240" alt="The search sheet with history, open tabs and suggestions"> |
-| **Private browsing** | **Translation** | **⋯ menu** |
-| <img src="docs/media/private.png" width="240" alt="The private overview, dark"> | <img src="docs/media/translate.png" width="240" alt="A Chinese page with the translate icon in the address bar"> | <img src="docs/media/menu.png" width="240" alt="The ⋯ menu sheet"> |
+| <img src="docs/media/overview.png" width="240" alt="The tab stack of a space, with cast shadows"> | <img src="docs/media/page.png" width="240" alt="A page with the dock"> | <img src="docs/media/search.png" width="240" alt="The search sheet with open tabs, suggestions and the search card"> |
+| **Pull to refresh** | **Search shortcuts** | **Recent tabs** |
+| <img src="docs/media/pull.png" width="240" alt="A page pulled down, the colour field and the K above it"> | <img src="docs/media/shortcut.png" width="240" alt="The search field with a YouTube chip from @yt, dark"> | <img src="docs/media/recent.png" width="240" alt="Recent tabs from another space and the link you copied"> |
+| **Offline page** | **Home-screen widget** | **Private browsing** |
+| <img src="docs/media/offline.png" width="240" alt="Koan's offline page, dark"> | <img src="docs/media/widget.png" width="240" alt="Koan's search widget on a home screen"> | <img src="docs/media/private.png" width="240" alt="The private overview, dark"> |
+| **Translation** | **⋯ menu** | |
+| <img src="docs/media/translate.png" width="240" alt="A Chinese page with the translate icon in the address bar"> | <img src="docs/media/menu.png" width="240" alt="The ⋯ menu sheet"> | |
 
 ### Koan's own video player
 
