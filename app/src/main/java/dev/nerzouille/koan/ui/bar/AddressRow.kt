@@ -769,7 +769,7 @@ private fun AddressInput(
                         )
                     }
                 }
-                .then(if (focused && settled) Modifier.searchRing(palette.FocusRing, SearchFieldTokens.Ring, flow = { flow.value }, turn = { turn.floatValue }) else Modifier)
+                .then(if (focused && settled) Modifier.searchRing(if (dev.nerzouille.koan.ui.search.SearchLab.style == dev.nerzouille.koan.ui.search.SearchSheetStyle.New) palette.SearchCards.ring else palette.FocusRing, SearchFieldTokens.Ring, flow = { flow.value }, turn = { turn.floatValue }) else Modifier)
                 .graphicsLayer {
                     clip = true
                     shape = morphShape(pillIn(), morph())

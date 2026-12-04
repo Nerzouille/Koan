@@ -40,6 +40,10 @@ class SearchState {
     var suggestionsHome by mutableStateOf("")
         internal set
 
+    /** Open tabs by most recent use (not the one on screen), for the card stack's empty field. */
+    var recent by mutableStateOf<List<Hit>>(emptyList())
+        internal set
+
     /** The completion the field shows for [typed] (from the latest results). */
     fun complete(typed: String): String? = completion(typed, results.top)
 }
@@ -71,6 +75,11 @@ fun rememberSearch(
     val latestPrivateMarks by rememberUpdatedState(privateMarks)
     LaunchedEffect(field.typed, field.edited, private) {
         val parsed = parseQuery(field.typed, latestShortcuts)
+        if (!field.edited || field.typed.isBlank()) {
+            state.recent = openTabs(latestSpaces, latestModels, current)
+                .sortedByDescending { it.lastUsed }
+                .take(dev.nerzouille.koan.search.RECENT_LIMIT)
+        }
         if (!field.edited || parsed.picking || parsed.shortcut != null) {
             state.results = Results()
             return@LaunchedEffect
@@ -79,18 +88,7 @@ fun rememberSearch(
         delay(QUERY_DELAY_MS)
         val q = parsed.rest
         val (visits, marks) = localHits(dao, q, private, latestPrivateMarks)
-        val tabs = latestSpaces.flatMapIndexed { i, s ->
-            val model = latestModels.getOrNull(i)
-            (s.stack.flatMap { it.tabs } + s.pinnedTabs + s.essentials)
-                .filter { it.url.startsWith("http") && it.koanTabId != current }
-                .distinctBy { it.koanTabId }
-                .map { t ->
-                    Hit(
-                        t.url, t.title, Source.Tab, lastUsed = t.lastAccessed,
-                        payload = TabTarget(i, t.koanTabId, model?.name ?: s.space.name, model?.icon ?: s.space.icon),
-                    )
-                }
-        }
+        val tabs = openTabs(latestSpaces, latestModels, current)
         state.results = rank(q, tabs, visits, marks, parsed.scope)
         field.refresh(state::complete)
     }
@@ -115,6 +113,21 @@ fun rememberSearch(
     }
     return state
 }
+
+/** Every open web page tab in every space as a hit, except [current] (the one on screen). */
+private fun openTabs(spaces: List<SpaceWithTabs>, models: List<SpaceModel>, current: String?): List<Hit> =
+    spaces.flatMapIndexed { i, s ->
+        val model = models.getOrNull(i)
+        (s.stack.flatMap { it.tabs } + s.pinnedTabs + s.essentials)
+            .filter { it.url.startsWith("http") && it.koanTabId != current }
+            .distinctBy { it.koanTabId }
+            .map { t ->
+                Hit(
+                    t.url, t.title, Source.Tab, lastUsed = t.lastAccessed,
+                    payload = TabTarget(i, t.koanTabId, model?.name ?: s.space.name, model?.icon ?: s.space.icon),
+                )
+            }
+    }
 
 private const val QUERY_DELAY_MS = 40L
 private const val SUGGEST_DELAY_MS = 180L

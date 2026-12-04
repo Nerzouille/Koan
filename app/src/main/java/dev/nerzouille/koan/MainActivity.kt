@@ -65,6 +65,7 @@ class MainActivity : FragmentActivity() {
         DeviceProfile.initialize(this)
         dev.nerzouille.koan.ui.overview.StackLab.load(this)
         dev.nerzouille.koan.ui.browser.PullLab.load(this)
+        dev.nerzouille.koan.ui.search.SearchLab.load(this)
         debugLooks(intent)
         val app = application as KoanApp
         val components = app.components
@@ -214,7 +215,8 @@ class MainActivity : FragmentActivity() {
 
     /**
      * Dev and debug builds only (never a release build): `--es debug_pull Arc` picks a pull-to-refresh
-     * look, `--es debug_theme Light|Dark|System` the theme (Settings › Appearance), from adb, for
+     * look, `--es debug_search Old|New` the search sheet, `--es debug_theme Light|Dark|System` the
+     * theme (Settings › Appearance), from adb, for
      * recordings and screenshots. True when the intent was only that.
      */
     private fun debugLooks(intent: Intent?): Boolean {
@@ -222,11 +224,14 @@ class MainActivity : FragmentActivity() {
         val pull = intent?.getStringExtra("debug_pull")?.takeIf { lab }
         val style = dev.nerzouille.koan.ui.browser.PullStyle.entries.firstOrNull { it.name == pull }
         style?.let(dev.nerzouille.koan.ui.browser.PullLab::select)
+        val sheet = intent?.getStringExtra("debug_search")?.takeIf { lab }
+        val sheetStyle = dev.nerzouille.koan.ui.search.SearchSheetStyle.entries.firstOrNull { it.name == sheet }
+        sheetStyle?.let(dev.nerzouille.koan.ui.search.SearchLab::select)
         val theme = intent?.getStringExtra("debug_theme")?.takeIf { lab }
         dev.nerzouille.koan.data.ThemeMode.entries.firstOrNull { it.name == theme }?.let { mode ->
             lifecycleScope.launch { (application as KoanApp).components.settings.setThemeMode(mode) }
         }
-        return pull != null || theme != null
+        return pull != null || theme != null || sheet != null
     }
 
     /**

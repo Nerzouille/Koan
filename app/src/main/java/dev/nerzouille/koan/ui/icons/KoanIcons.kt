@@ -70,6 +70,13 @@ object KoanIcons {
             lineTo(7f, 11f)
         }
     }
+    /** A search suggestion goes into the field: an arrow up and to the left. */
+    val FillIn: ImageVector by lazy {
+        stroked("fill-in") {
+            moveTo(17f, 17f); lineTo(7f, 7f)
+            moveTo(7f, 15f); lineTo(7f, 7f); lineTo(15f, 7f)
+        }
+    }
     val Star: ImageVector by lazy {
         stroked("star") {
             moveTo(12f, 4f); lineTo(14.4f, 9f); lineTo(19.8f, 9.6f); lineTo(15.8f, 13.3f); lineTo(16.9f, 18.7f)

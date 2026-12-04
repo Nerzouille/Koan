@@ -13,6 +13,8 @@ import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.browser.PullLab
 import dev.nerzouille.koan.ui.browser.PullStyle
 import dev.nerzouille.koan.ui.overview.StackLab
+import dev.nerzouille.koan.ui.search.SearchLab
+import dev.nerzouille.koan.ui.search.SearchSheetStyle
 import dev.nerzouille.koan.ui.overview.StackStyle
 import dev.nerzouille.koan.ui.theme.SettingsTokens
 
@@ -45,5 +47,22 @@ fun PullStylePage(interactive: Boolean, onBack: () -> Unit) {
                 Segmented(PullStyle.entries.map { it to it.short }, PullLab.style, interactive, PullLab::select)
             }
         }
+    }
+}
+
+/** Settings › Debug › Search sheet (dev and debug builds only): the card stack, or the old groups. */
+@Composable
+fun SearchSheetStylePage(interactive: Boolean, onBack: () -> Unit) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { SearchLab.load(context) }
+    SettingsPageFrame("Search sheet", interactive, onBack) {
+        SettingsSection("Look")
+        Box(Modifier.padding(horizontal = SettingsTokens.RowInset)) {
+            Column {
+                Spacer(Modifier.height(8.dp))
+                Segmented(SearchSheetStyle.entries.map { it to it.short }, SearchLab.style, interactive, SearchLab::select)
+            }
+        }
+
     }
 }

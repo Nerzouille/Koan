@@ -21,6 +21,23 @@ import androidx.compose.ui.unit.sp
  * neutral) and [Dark]. Screens read the current one through `KoanTheme.colors`. The space's own
  * colour only marks tiny space indicators ([SpaceColors]); "Koan is working" uses [Brand].
  */
+/**
+ * The search sheet's cards (Claude Design "refined cards"): [card] surface with a 1 dp [edge], the
+ * page behind blurred under [blurScrim] (Android 12+) or [flatScrim] alone, section [label]s, the
+ * field's neutral [ring], the shadows of the card on the field ([topShadow]) and the others.
+ */
+@Immutable
+class SearchCardColors(
+    val card: Color,
+    val edge: Color,
+    val blurScrim: Color,
+    val flatScrim: Color,
+    val label: Color,
+    val ring: Color,
+    val topShadow: Color,
+    val shadow: Color,
+)
+
 @Immutable
 class KoanPalette(
     val isDark: Boolean,
@@ -106,6 +123,8 @@ class KoanPalette(
     val InkLightness: Float,
     /** Alpha of the active space pill's tint. */
     val PillAlpha: Float,
+    /** The search sheet's card stack (SearchSheetStyle.New). */
+    val SearchCards: SearchCardColors,
 ) {
     companion object {
         val Light = KoanPalette(
@@ -158,6 +177,16 @@ class KoanPalette(
             AccentLightness = 0.45f..0.62f,
             InkLightness = 0.38f,
             PillAlpha = 0.14f,
+            SearchCards = SearchCardColors(
+                card = Color(0xFFFFFFFF),
+                edge = Color(0xFFE4E4EA),
+                blurScrim = Color(0xFFF5F5F7).copy(alpha = 0.62f),
+                flatScrim = Color(0xF0F5F5F7),
+                label = Color(0xFF66666B),
+                ring = Color(0xFFB4B4BA),
+                topShadow = Color.Black.copy(alpha = 0.08f),
+                shadow = Color.Transparent,
+            ),
         )
 
         val Dark = KoanPalette(
@@ -209,6 +238,16 @@ class KoanPalette(
             AccentLightness = 0.62f..0.74f,
             InkLightness = 0.80f,
             PillAlpha = 0.18f,
+            SearchCards = SearchCardColors(
+                card = Color(0xFF38383B),
+                edge = Color(0x1AFFFFFF),
+                blurScrim = Color(0xFF0B0B0D).copy(alpha = 0.68f),
+                flatScrim = Color(0xE0121214),
+                label = Color(0x9EFFFFFF),
+                ring = Color(0x47FFFFFF),
+                topShadow = Color.Black.copy(alpha = 0.40f),
+                shadow = Color.Black.copy(alpha = 0.30f),
+            ),
         )
 
         /** Private mode in the light theme (OVERVIEW_PRIVATE.md §5.1). Cards stay white on the lavender base. */
@@ -261,6 +300,17 @@ class KoanPalette(
             AccentLightness = Light.AccentLightness,
             InkLightness = Light.InkLightness,
             PillAlpha = Light.PillAlpha,
+            // Derived from Light's on Dusk's lavender base (not in the design hand-over).
+            SearchCards = SearchCardColors(
+                card = Color(0xFFFFFFFF),
+                edge = Color(0xFFCFCAE8),
+                blurScrim = Color(0xFFDEDAF0).copy(alpha = 0.62f),
+                flatScrim = Color(0xF0DEDAF0),
+                label = Color(0xFF524D70),
+                ring = Color(0xFF4B3FD6),
+                topShadow = Color(0xFF17142E).copy(alpha = 0.10f),
+                shadow = Color.Transparent,
+            ),
             PrivateAccent = Color(0xFF4B3FD6),
             PrivatePill = Color(0x294B3FD6),
             PrivateInk = Color(0xFF2E2399),
@@ -316,6 +366,17 @@ class KoanPalette(
             AccentLightness = Dark.AccentLightness,
             InkLightness = Dark.InkLightness,
             PillAlpha = Dark.PillAlpha,
+            // Derived from Dark's on Night's ink base (not in the design hand-over).
+            SearchCards = SearchCardColors(
+                card = Color(0xFF2B2848),
+                edge = Color(0x1AFFFFFF),
+                blurScrim = Color(0xFF110F24).copy(alpha = 0.68f),
+                flatScrim = Color(0xE0110F24),
+                label = Color(0x9EFFFFFF),
+                ring = Color(0xFF9C8CFF),
+                topShadow = Color.Black.copy(alpha = 0.40f),
+                shadow = Color.Black.copy(alpha = 0.30f),
+            ),
             PrivateAccent = Color(0xFF9C8CFF),
             PrivatePill = Color(0x339C8CFF),
             PrivateInk = Color(0xFFCFC6FF),
@@ -1336,6 +1397,72 @@ object SearchTokens {
     /** The results never go higher than the status bar plus this. */
     val StatusGap = 16.dp
 
+}
+
+/** The search sheet's card stack (SearchSheetStyle.New, Claude Design "refined cards", 412 × 892 dp). */
+object SearchCardTokens {
+    /** The page behind, blurred (CSS sigma; owner's pick "B", 2026-12-04). */
+    val BlurRadius = 32.dp
+
+    val Radius = 20.dp
+    val Gap = 8.dp
+    val Side = 8.dp
+    /** Between the stack and the field row. */
+    val AboveField = 8.dp
+    /** The stack never goes higher than the status bar plus this; beyond, it scrolls inside. */
+    val StatusGap = 12.dp
+    val Edge = 1.dp
+    /** The page grab for the blurred backdrop: given up after this. */
+    const val GRAB_TIMEOUT_MS = 300L
+    // Shadows (y, blur): the card on the field, the others.
+    val TopShadowY = 4.dp
+    val TopShadowBlur = 14.dp
+    val ShadowY = 2.dp
+    val ShadowBlur = 8.dp
+
+    // Top hit.
+    val TopRow = 68.dp
+    val TopIcon = 36.dp
+    val TopTitle = 17.sp
+    val TopTitleLine = 22.sp
+    val TopSub = 13.sp
+    val TopSubLine = 17.sp
+    val EnterHint = 28.dp
+    val EnterText = 12.sp
+    val OpenPill = 32.dp
+    val Padding = 16.dp
+    val IconGap = 12.dp
+
+    // Page rows.
+    val ItemRow = 56.dp
+    val Favicon = 24.dp
+    val FaviconSlot = 28.dp
+    val ItemTitle = 16.sp
+    val ItemTitleLine = 21.sp
+    val ItemSub = 13.sp
+    val ItemSubLine = 17.sp
+    val SpaceChip = 26.dp
+    val DividerInset = 56.dp
+
+    // Suggestions.
+    val SuggestionRow = 48.dp
+    val SuggestionGlyph = 18.dp
+    val SuggestionText = 16.sp
+    val SuggestionLine = 22.sp
+    val FillButton = 44.dp
+    val FillGlyph = 18.dp
+
+    // Section headers.
+    val Header = 32.dp
+    val HeaderGlyph = 14.dp
+    val HeaderGap = 6.dp
+    val HeaderText = 12.sp
+    val HeaderLine = 16.sp
+    val HeaderTracking = 0.4.sp
+    val CardEnd = 4.dp
+
+    // The Old / New chip (dev builds).
+    val LabChip = 26.dp
 }
 
 object PullTokens {

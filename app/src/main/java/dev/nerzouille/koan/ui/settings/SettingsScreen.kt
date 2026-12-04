@@ -65,6 +65,7 @@ sealed interface SettingsPage {
 
     /** Dev builds only: Debug › Pull to refresh. */
     data object PullStyle : SettingsPage
+    data object SearchSheet : SettingsPage
 }
 
 /** Everything Settings shows and does. [email] null = signed out. */
@@ -175,6 +176,7 @@ fun SettingsScreen(ui: SettingsUi, nav: SheetNav<SettingsPage>, onClose: () -> U
                         is SettingsPage.PasswordSite -> PasswordSitePage(ui.passwords, page.site, interactive, back)
                         SettingsPage.StackStyle -> StackStylePage(interactive, back)
                         SettingsPage.PullStyle -> PullStylePage(interactive, back)
+                        SettingsPage.SearchSheet -> SearchSheetStylePage(interactive, back)
                     }
                 }
             }
@@ -267,6 +269,9 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
             SettingsDivider()
             val pull = dev.nerzouille.koan.ui.browser.PullLab.style.short
             SettingsRow(null, "Pull to refresh", on, value = pull, chevron = true, onClick = { push(SettingsPage.PullStyle) })
+            SettingsDivider()
+            val sheet = dev.nerzouille.koan.ui.search.SearchLab.style.short
+            SettingsRow(null, "Search sheet", on, value = sheet, chevron = true, onClick = { push(SettingsPage.SearchSheet) })
         }
     }
 }

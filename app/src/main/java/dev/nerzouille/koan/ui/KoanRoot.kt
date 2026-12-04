@@ -126,6 +126,7 @@ import dev.nerzouille.koan.ui.signin.SignInScreen
 import dev.nerzouille.koan.ui.start.ContinueTab
 import dev.nerzouille.koan.ui.start.StartPage
 import dev.nerzouille.koan.ui.search.rememberCopiedLink
+import dev.nerzouille.koan.ui.theme.SearchCardTokens
 import dev.nerzouille.koan.ui.theme.DownloadTokens
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.DrawerTokens
@@ -1037,6 +1038,10 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
             currentSpace = currentSpace,
             private = privateOn,
             copied = copied,
+            style = dev.nerzouille.koan.ui.search.SearchLab.style,
+            // The page behind, blurred (not the start page: nothing of Gecko's shows there).
+            grab = if (startPage) null else activeTabId?.let { id -> { tabs.grabScreen(id, SearchCardTokens.GRAB_TIMEOUT_MS) } },
+            toTop = hideStatus,
             actions = SearchActions(
                 open = ::openHit,
                 search = { url ->
@@ -1044,6 +1049,7 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
                     loadHere(url)
                 },
                 pick = searchField::set,
+                fill = searchField::set,
                 cancel = {
                     // The start page stays: a tap beside the results only clears the field.
                     if (startPage) {

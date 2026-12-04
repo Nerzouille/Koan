@@ -32,6 +32,7 @@
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$/** 1dp line all around a stack card, drawn over its depth dim so back cards keep their edge. */ val CardHairline: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$/** 1dp outline all around a card. */ val CardBorder: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$/** Alpha of the active space pill's tint. */ val PillAlpha: Float</ID>
+    <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$/** The search sheet's card stack (SearchSheetStyle.New). */ val SearchCards: SearchCardColors</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$/** Back cards fade towards Base (light: a haze) instead of black (dark: brightness). */ val DimToBase: Boolean</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$/** Bar icons and the tab-count badge. */ val Icon: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$/** Behind favicons too dark to read on dark surfaces; Unspecified = never needed. */ val IconBacking: Color</ID>
