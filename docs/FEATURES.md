@@ -284,13 +284,22 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
 - Tap the address pill: the address is selected, ready to type over. The page behind dims at once.
 - A long address scrolls to keep the cursor in view, also while you drag the cursor handle to an
   edge; you can drag the text itself to scroll it.
-- As you type, results appear above the field. From the field upward:
-  1. **Suggestions** from your search engine (one row of chips, from the first letter, with the
-     engine's icon next to its name).
-  2. **Switch to tab:** up to 2 open tabs, in any space. A tab in another space shows that space's
-     name.
-  3. **History & bookmarks:** up to 2 pages, ranked by how often and how recently you visited them.
-     A page that's already open shows only as its tab.
+- Results stack up from the field as cards. The card on the field is always the best result:
+  what **Go** on the keyboard would do (it shows an **Enter** hint). Above it, less and less
+  relevant cards; empty ones are hidden. Past the top of the screen the stack scrolls.
+  - **Nothing typed yet:** a link you just copied (**Open**), then your 2 most recent tabs.
+  - **A word:** the completed site if there is one, else "Search <engine> for …"; then 3
+    suggestions from your engine (the part you haven't typed in bold; the arrow puts one in the
+    field to keep typing); then **Open tabs** (2, in any space: a tab in another space shows that
+    space), **History** (2) and **Bookmarks** (2), ranked by how often and how recently you
+    visited them. A page that's already open shows only as its tab.
+  - **An address** (no space, with a `.`, `/` or `:`): the completed page or the address itself,
+    then open tabs, history and bookmarks. No search suggestions.
+  - **`@yt cats`:** "Search YouTube for …", then 3 of YouTube's suggestions.
+- On Android 12 and up the page behind is blurred under a light veil; on Android 11 it is a
+  stronger veil without blur.
+- Test builds (never the release): a small **Old / New** chip at the top right switches back to
+  beta.1's sheet to compare (also in Settings › Debug › Search sheet).
 - What matches: under 3 characters, only the start of a site's address (`sa` → samsung.com). From 3
   characters, also the start of a word in the page's title.
 - **Inline completion:** the field completes the best matching site as you type (`git` →
@@ -298,7 +307,7 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
   to open tabs, bookmarks and sites you visit often or recently, never to sign-in or redirect pages.
 - **Go** on the keyboard: opens the completed page (switching to its tab if it's open). Otherwise
   it opens what you typed as an address, or searches it.
-- Tap a result to open it; tap a suggestion to search it. Tap the dimmed page to close.
+- Tap a result to open it; tap a suggestion to search it. Tap beside the cards to close.
 
 ### Search engines
 

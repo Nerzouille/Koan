@@ -17,6 +17,10 @@ the beta.2 features (items 9 to 17; ROADMAP keeps the owner's wording of each fe
   - Private: Koan's own fields (address, Find, prompts) never reach Android's autofill or its
     augmented suggestions while Private shows (owner-checked on the POCO: sessions in normal mode,
     none in Private).
+- **Search sheet redesign (2026-12-04):** Claude Design's "refined cards" built as the New sheet
+  (default), Old kept in dev / debug / staging builds behind a live "Old / New" chip and Settings ›
+  Debug › Search sheet. Ranking in `search/SearchStack.kt` (`SearchStackTest`). Spec in
+  DESIGN_SYSTEM › Search sheet, card stack. Owner to choose, then remove Old.
 - **Left before beta.2** (owner's list, 2026-12-03):
   1. Downloads player test: `test5.mkv` with a side `.srt` (item 12).
   2. Error pages in Private: Timeout and HTTPS-only (item 18).

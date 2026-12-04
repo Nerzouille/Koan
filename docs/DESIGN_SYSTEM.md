@@ -1560,7 +1560,44 @@ above the keyboard.
 
 ---
 
-### Search sheet (SearchSheet, SearchField, SearchState)
+### Search sheet, card stack (New: CardStack, SearchCardRows, SearchBackdrop, SearchStack)
+
+**Purpose:** Claude Design's "refined cards" (2026-12-04), the default look. The card touching
+the field is always the best result, the one Enter opens; cards stack upward, less relevant
+further up. Beta.1's groups below stay as "Old" in dev / debug / staging builds only
+(`SearchLab`, prefs `stack_lab` key `search`; a chip at the top right, status + 4dp, switches
+Old / New; Settings › Debug › Search sheet; adb `--es debug_search Old|New`). In those builds the stack stops below the chip
+(status + 4 + 26 + 8dp) so the chip never covers a card. Reference screen 412 × 892dp.
+
+**Order** (`search/SearchStack.kt` `buildStack`, nearest the field first; tested in `SearchStackTest`):
+- Empty (not edited or blank): copied link ("Open") → Recent tabs (2).
+- Word: completed page (`Results.top`, only while the field shows its completion: the same test
+  as Go in `submitSearch`, recomputed on every key) else "Search <engine> for …"
+  → engine suggestions (3) → Open tabs (2) → History (2) → Bookmarks (2). The top page leaves its group.
+- Address (no space; `.`, `/` or `:`): completed page else the address (`resolveInput`) →
+  Open tabs → History → Bookmarks. No engine card.
+- `@shortcut text`: "Search <shortcut> for …" → its suggestions (3). `@scope`: one card of that source (8).
+- "@" alone: the picker below, unchanged.
+
+**Tokens** (`SearchCardTokens`, colours `KoanPalette.SearchCards` = `SearchCardColors`):
+
+| Part | Value (light / dark) |
+|---|---|
+| Backdrop, Android 12+ | page grabbed once on open (`grabScreen`, 300ms), shrunk ×4, blurred 32dp once (`bakeBlur`, CSS sigma, `SearchCardTokens.BlurRadius`), under `blurScrim` #F5F5F7 62% / #0B0B0D 68% (owner's pick of three presets, 2026-12-04). Private: Dusk #DEDAF0 62% / Night #110F24 68%. Start page and Android 11: `flatScrim` #F5F5F7F0 / #121214E0 |
+| Card | `card` #FFFFFF / #38383B, 1dp `edge` #E4E4EA / #FFFFFF1A, radius 20, 8dp apart, 8dp sides, 8dp above the field row |
+| Shadow | top hit 0 4 14 black 8% / 40%; others none / 0 2 8 black 30% (`dropShadow`) |
+| Top hit | 68dp; 36dp tile (radius 10, `GroupedRow`) with a 22dp favicon / link glyph; 12dp gap; title 17/22 SemiBold; subtitle 13/17 `TextSecondary`; "Enter" hint 28dp, 1dp `edge` border, radius 8, 12sp; copied link: "Open" pill 32dp `Primary` / `OnPrimary` 14sp SemiBold |
+| Item row | 56dp, 16dp sides, favicon 24 in a 28dp slot, 12dp gap, title 16/21 Regular, host 13/17 `TextSecondary`, space chip 26dp; dividers 1dp inset 56dp |
+| Suggestion row | 48dp, search glyph 18 in the 28dp slot, text 16/22 (untyped part SemiBold), fill-in arrow (`KoanIcons.FillIn`) 18dp in a 44dp button |
+| Section header | 32dp, glyph 14 (or the engine's favicon) + 6dp + label 12/16 SemiBold tracking 0.4 `label` (#66666B / #FFFFFF9E); 16dp sides; card ends with 4dp |
+| Max height | up to the status bar's height (even while hidden, `statusBarsIgnoringVisibility` ∪ cutout) + 12dp, then the stack scrolls inside. The `LazyColumn(reverseLayout)` is a fixed viewport (fills the space from the field to the limit, sized from the insets in the same layout pass), cards stack from its bottom; when the cards change it is kept on its bottom (`requestScrollToItem(0)`, applied before that frame), so new cards show up above the others. Its top edge fades over 24dp only while more cards are above (`topFade`, drawn, offscreen only then). A tap on the empty space or between cards closes, as the dim does |
+| Field ring | 1.5dp `ring` #B4B4BA / #FFFFFF47; "@" mode 2dp brand gradient (unchanged) |
+| Motion | `animateItem`: fade in 160ms, fade out 120ms, placement spring (damping 1, stiffness 500) while the stack fits; at full height (it scrolls) no placement slide, only the fades |
+
+Private (Dusk / Night) uses derived values: Dusk card #FFFFFF edge #CFCAE8, scrims on #DEDAF0;
+Night card #2B2848 edge #FFFFFF1A, scrims on #110F24; the Private notice stays the furthest card.
+
+### Search sheet, Old (SearchSheetOld, SearchField, SearchState)
 
 **Purpose:** while the address field is being edited, show results above the field (best match
 nearest the thumb), or the "@" engine/scope picker; the page dims behind.
