@@ -63,7 +63,7 @@ class SearchField {
     /** How many characters of the text the chip stands for ("@yt " = 4). */
     val hidden: Int get() = value.text.length - query.length
 
-    /** The chip was tapped: the sheet shows "Search with" to switch engine (the query stays). */
+    /** The chip was tapped: the sheet shows "Search with" to switch engine (the query stays) until a key is typed. */
     var choosingEngine by mutableStateOf(false)
 
     /**
@@ -134,6 +134,8 @@ class SearchField {
             }
             else -> {
                 edited = true
+                // Typing with an engine chosen searches with it: the picker the chip opened goes.
+                choosingEngine = false
                 growing = new.text.length > typed.length && new.selection.collapsed && new.selection.end == new.text.length
                 typed = new.text
                 value = new

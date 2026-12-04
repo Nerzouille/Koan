@@ -300,7 +300,8 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
 - **Shortcut chip:** `@yt` followed by a space (or YouTube picked under "Search with") turns into a
   small chip at the start of the field (the engine's icon and name), the search typed after it.
   Backspace with nothing after the chip removes it (back to a normal search). Tap the chip to pick
-  another engine: what you typed stays. The field keeps its gradient ring while the chip is there.
+  another engine: what you typed stays. Typing instead closes "Search with" and searches with
+  the chip's engine. The field keeps its gradient ring while the chip is there.
 - On Android 12 and up the page behind is blurred under a light veil; on Android 11 it is a
   stronger veil without blur.
 - Test builds (never the release): a small **Old / New** chip at the top right switches back to
