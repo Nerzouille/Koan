@@ -66,10 +66,17 @@ fun PullBackdrop(state: PullRefresh, statusPx: Float, windowHeightPx: Float, mod
                 val top = -statusPx
                 val bottom = windowHeightPx * PullTokens.ARC_HEIGHT_FRACTION
                 val w = size.width
+                val gradient = arcGradient(w, top, bottom, if (dark) arcDarkColors() else PullTokens.ArcLight)
                 val ground = Paint().apply {
                     isDither = true
-                    shader = arcGradient(w, top, bottom, if (dark) arcDarkColors() else PullTokens.ArcLight)
+                    shader = gradient
                 }
+                // Behind the status bar: the same gradient, faded with the pull (no snap at the end).
+                val strip = Paint().apply {
+                    isDither = true
+                    shader = gradient
+                }
+                val statusFade = PullTokens.StatusFade.toPx()
                 val shadows = (if (dark) PullTokens.CardShadowsDark else PullTokens.CardShadowsLight).map { sh ->
                     ShadowPaint(sh.y.toPx(), sh.color.alpha, cssBlur(sh.blur.toPx()), sh.color)
                 }
@@ -83,19 +90,25 @@ fun PullBackdrop(state: PullRefresh, statusPx: Float, windowHeightPx: Float, mod
                     if (p <= 0.5f) return@onDrawBehind
                     val c = cardIn(p, state.restPx)
                     val r = radius * c
-                    outside.outsideCard(top, w, p, r)
+                    // The page scales down from its top centre: thin slivers of backdrop at its sides.
+                    val inset = w * (1f - cardScale(p, state.triggerPx)) / 2f
+                    val h = size.height
+                    outside.outsideCard(top, h, w, p, r, inset)
                     clipPath(outside) {
                         val canvas = drawContext.canvas.nativeCanvas
-                        canvas.drawRect(0f, top, w, bottom, ground)
+                        strip.alpha = (MAX_ALPHA * (p / statusFade).coerceIn(0f, 1f)).toInt()
+                        canvas.drawRect(0f, top, w, 0f, strip)
+                        // Past the backdrop's own height (the slivers), its colours carry on.
+                        canvas.drawRect(0f, 0f, w, h, ground)
                         // The card's shadows, on its rounded shape, light from above.
-                        if (c > 0f) shadows.forEach { it.draw(canvas, w, p, r, size.height, c) }
+                        if (c > 0f) shadows.forEach { it.draw(canvas, inset, w - inset, p, r, h, c) }
                         // Fixed: only the page hides it.
                         val y = kCenterY(state.triggerPx, side, gap)
                         drawK(k, Offset(w / 2f, y), side * pop.value, spin.angle)
                     }
                     // Dark: a faint light line along the card's top edge, inside the corners.
                     if (dark && c > 0f) {
-                        highlight.topEdge(w, p, r, line / 2f)
+                        highlight.topEdge(inset, w - inset, p, r, line / 2f)
                         drawPath(highlight, PullTokens.CardHighlight, alpha = c, style = Stroke(line))
                     }
                 }
@@ -139,9 +152,9 @@ private class ShadowPaint(private val y: Float, private val alpha: Float, blur: 
         maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
     }
 
-    fun draw(canvas: android.graphics.Canvas, w: Float, p: Float, r: Float, height: Float, c: Float) {
+    fun draw(canvas: android.graphics.Canvas, left: Float, right: Float, p: Float, r: Float, height: Float, c: Float) {
         paint.alpha = (alpha * c * MAX_ALPHA).toInt()
-        canvas.drawRoundRect(0f, p + y, w, p + y + height, r, r, paint)
+        canvas.drawRoundRect(left, p + y, right, p + y + height, r, r, paint)
     }
 }
 

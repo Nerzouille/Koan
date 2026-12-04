@@ -1405,10 +1405,11 @@ object PullTokens {
      * [ARC_STOPS], dithered. [ArcDarkBright]: the bright set for dark mode, if [ARC_DARK_BRIGHT].
      */
     const val ARC_HEIGHT_FRACTION = 0.35f
-    const val ARC_ANGLE_DEG = 100f
+    const val ARC_ANGLE_DEG = 105f
     val ARC_STOPS = floatArrayOf(0f, 0.24f, 0.5f, 0.76f, 1f)
-    val ArcLight = listOf(Color(0xFFFA559A), Color(0xFFD85DCB), Color(0xFFB565FC), Color(0xFF8075FB), Color(0xFF4B84FA))
-    val ArcDark = listOf(Color(0xFF8F3158), Color(0xFF7C3676), Color(0xFF6A3B94), Color(0xFF4B4391), Color(0xFF2B4C8F))
+    // Claude Design's values, 10% less saturated (same hue and lightness, HSL).
+    val ArcLight = listOf(Color(0xFFF25D9B), Color(0xFFD263C6), Color(0xFFB56DF4), Color(0xFF867CF4), Color(0xFF5487F1))
+    val ArcDark = listOf(Color(0xFF8A3659), Color(0xFF783973), Color(0xFF6A3F90), Color(0xFF4E478D), Color(0xFF304E8A))
     val ArcDarkBright = ArcLight
     const val ARC_DARK_BRIGHT = false
 
@@ -1422,10 +1423,16 @@ object PullTokens {
     val CardRadius = 28.dp
     const val CARD_IN = 0.5f
     class CardShadow(val y: androidx.compose.ui.unit.Dp, val blur: androidx.compose.ui.unit.Dp, val color: Color)
-    // On the saturated backdrop a neutral-background shadow doesn't show: a contact line right at
-    // the edge, and a wide one darkest at the rounded edge fading out ~28dp above it.
-    val CardShadowsLight = listOf(CardShadow((-1).dp, 3.dp, Color(0x60141428)), CardShadow((-6).dp, 18.dp, Color(0x99141428)))
-    val CardShadowsDark = listOf(CardShadow((-1).dp, 3.dp, Color(0xC0000000)), CardShadow((-6).dp, 18.dp, Color(0xF9000000)))
+    // A contact line darkest right at the rounded edge, and a large, soft, light one around it.
+    val CardShadowsLight = listOf(CardShadow((-1).dp, 4.dp, Color(0x40141428)), CardShadow((-10).dp, 44.dp, Color(0x4D141428)))
+    val CardShadowsDark = listOf(CardShadow((-1).dp, 4.dp, Color(0x80000000)), CardShadow((-10).dp, 44.dp, Color(0x8C000000)))
+    /** The depth cue: the page scales down to this from its top centre at the trigger (1 at rest). */
+    const val CARD_SCALE = 0.98f
+    /**
+     * The backdrop behind the status bar fades in over the first [StatusFade] of the pull and out
+     * over its last on the way back up (in step with the page, ~250ms of its slide), never a snap.
+     */
+    val StatusFade = 60.dp
     val CardHighlight = Color(0x14FFFFFF)
     val CardHighlightWidth = 1.dp
 

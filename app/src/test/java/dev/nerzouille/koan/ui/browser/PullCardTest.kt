@@ -20,6 +20,13 @@ class PullCardTest {
         assertEquals(50f, y - side / 2f, 1e-3f)
     }
 
+    @Test fun `the page card scales down to 0_98 at the trigger, 1 at rest`() {
+        assertEquals(1f, cardScale(0f, 300f))
+        assertEquals(0.99f, cardScale(150f, 300f), 1e-4f)
+        assertEquals(0.98f, cardScale(300f, 300f), 1e-4f)
+        assertEquals(0.98f, cardScale(900f, 300f), 1e-4f)
+    }
+
     @Test fun `covered again, the K is upright for the next pull`() {
         val spin = PullSpin(kotlin.random.Random(1))
         spin.flick()

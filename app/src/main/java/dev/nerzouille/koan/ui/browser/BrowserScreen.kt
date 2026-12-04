@@ -59,6 +59,9 @@ import mozilla.components.browser.state.selector.findTab
 import mozilla.components.feature.session.SessionFeature
 import mozilla.components.lib.state.ext.flow
 
+/** Arc's page card scales from its top centre. */
+private val PullCardOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+
 /** GeckoView's own keyboard listener (GeckoView.KEYBOARD_WINDOW_INSETS_LISTENER, GeckoView 157). */
 private const val GECKO_KEYBOARD_LISTENER = "KEYBOARD_WINDOW_INSETS_LISTENER"
 
@@ -289,8 +292,12 @@ fun BrowserScreen(
         Box(
             Modifier.fillMaxSize().graphicsLayer {
                 translationX = if (swipe.active) (swipe.live - swipe.pos) * swipe.pageWidthPx else 0f
-                // The prototypes: the page itself slides down with the pull.
+                // Arc: the page itself slides down with the pull, a card that scales down a little.
                 translationY = if (pullStyle.slides && !fullScreen) pull.pull.value else 0f
+                val card = if (pullStyle.slides && !fullScreen) cardScale(pull.pull.value, pull.triggerPx) else 1f
+                scaleX = card
+                scaleY = card
+                transformOrigin = if (fullScreen) androidx.compose.ui.graphics.TransformOrigin.Center else PullCardOrigin
                 // A fullscreen video follows the player's swipe down and flies to the mini-player.
                 if (fullScreen) {
                     val p = components.player

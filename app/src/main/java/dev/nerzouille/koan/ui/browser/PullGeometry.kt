@@ -15,26 +15,39 @@ internal fun cardIn(p: Float, restPx: Float): Float {
 /** Where the K's centre sits below the status bar: its bottom [gap] px above the trigger line. */
 internal fun kCenterY(triggerPx: Float, side: Float, gap: Float): Float = triggerPx - gap - side / 2f
 
-/** Everything from [top] down to the page's top edge at [p], and its two top corners rounded [r] px. */
-internal fun Path.outsideCard(top: Float, w: Float, p: Float, r: Float) {
+/** The page card's scale at [p] px down: 1 at rest, [PullTokens.CARD_SCALE] from the trigger on. */
+internal fun cardScale(p: Float, triggerPx: Float): Float =
+    1f - (1f - PullTokens.CARD_SCALE) * if (triggerPx <= 0f) 1f else (p / triggerPx).coerceIn(0f, 1f)
+
+/**
+ * Everything from [top] to [bottom] that the page card (its top edge at [p], [inset] px in from each
+ * side, its two top corners rounded [r] px) doesn't cover.
+ */
+internal fun Path.outsideCard(top: Float, bottom: Float, w: Float, p: Float, r: Float, inset: Float) {
     rewind()
     moveTo(0f, top)
     lineTo(w, top)
-    lineTo(w, p + r)
-    if (r > 0f) arcTo(Rect(w - 2f * r, p, w, p + 2f * r), RIGHT, -QUARTER, false)
-    lineTo(r, p)
-    if (r > 0f) arcTo(Rect(0f, p, 2f * r, p + 2f * r), UP, -QUARTER, false)
+    lineTo(w, bottom)
+    lineTo(w - inset, bottom)
+    lineTo(w - inset, p + r)
+    if (r > 0f) arcTo(Rect(w - inset - 2f * r, p, w - inset, p + 2f * r), RIGHT, -QUARTER, false)
+    lineTo(inset + r, p)
+    if (r > 0f) arcTo(Rect(inset, p, inset + 2f * r, p + 2f * r), UP, -QUARTER, false)
+    lineTo(inset, bottom)
+    lineTo(0f, bottom)
     close()
 }
 
-/** The card's top edge at [p], round [r] px at the corners, [inset] px inside it. */
-internal fun Path.topEdge(w: Float, p: Float, r: Float, inset: Float) {
+/** The card's top edge at [p] (from [left] to [right]), round [r] px at the corners, [inset] px inside it. */
+internal fun Path.topEdge(left: Float, right: Float, p: Float, r: Float, inset: Float) {
     rewind()
     val ri = (r - inset).coerceAtLeast(0f)
-    moveTo(inset, p + r)
-    if (ri > 0f) arcTo(Rect(inset, p + inset, inset + 2f * ri, p + inset + 2f * ri), LEFT, QUARTER, false)
-    lineTo(w - r, p + inset)
-    if (ri > 0f) arcTo(Rect(w - inset - 2f * ri, p + inset, w - inset, p + inset + 2f * ri), UP, QUARTER, false)
+    val l = left + inset
+    val rt = right - inset
+    moveTo(l, p + r)
+    if (ri > 0f) arcTo(Rect(l, p + inset, l + 2f * ri, p + inset + 2f * ri), LEFT, QUARTER, false)
+    lineTo(right - r, p + inset)
+    if (ri > 0f) arcTo(Rect(rt - 2f * ri, p + inset, rt, p + inset + 2f * ri), UP, QUARTER, false)
 }
 
 private const val RIGHT = 0f
