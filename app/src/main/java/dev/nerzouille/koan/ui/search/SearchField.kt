@@ -121,8 +121,9 @@ class SearchField {
     }
 
     /** The field changed; [complete] gives the full address for what was typed, if any. */
-    fun onChange(new: TextFieldValue, complete: (String) -> String?) {
+    fun onChange(edit: TextFieldValue, complete: (String) -> String?) {
         val old = value
+        val new = singleLine(edit)
         if (chipChange(old, new)) return
         when {
             new.text == old.text -> cursorMoved(new)
@@ -194,3 +195,37 @@ class SearchField {
         return full?.substring(text.length).orEmpty()
     }
 }
+
+/**
+ * Pasted text on one line: line breaks, tabs and other control characters can't be in a search
+ * or an address. A link broken over lines is joined back (no space in it, and "://", "www." or a
+ * "." and a "/");
+ * otherwise each run of them becomes one space, none at the start or the end. The cursor stays
+ * after the same text.
+ */
+internal fun singleLine(value: TextFieldValue): TextFieldValue {
+    val text = value.text
+    if (text.none(::breaks)) return value
+    val joined = text.filterNot(::breaks)
+    val join = joined.none { it.isWhitespace() } &&
+        ("://" in joined || joined.startsWith("www.", ignoreCase = true) || ('.' in joined && '/' in joined))
+    fun clean(part: String, isEnd: Boolean): String = buildString {
+        var i = 0
+        while (i < part.length) {
+            if (!breaks(part[i])) {
+                append(part[i++])
+                continue
+            }
+            val start = i
+            while (i < part.length && breaks(part[i])) i++
+            val edge = start == 0 || (isEnd && i == part.length)
+            if (!join && !edge) append(' ')
+        }
+    }
+    val cleaned = clean(text, isEnd = true)
+    fun at(offset: Int) = clean(text.substring(0, offset.coerceIn(0, text.length)), isEnd = false).length.coerceAtMost(cleaned.length)
+    return TextFieldValue(cleaned, TextRange(at(value.selection.start), at(value.selection.end)))
+}
+
+/** Line breaks, tabs and other control characters (Unicode line and paragraph separators too). */
+private fun breaks(c: Char) = c.isISOControl() || c == '\u2028' || c == '\u2029'
