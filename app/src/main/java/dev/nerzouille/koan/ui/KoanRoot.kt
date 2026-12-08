@@ -891,6 +891,8 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
                 normalModels = normalModels,
                 privateModels = privateModels,
                 onDismiss = ::dismissOverview,
+                // System Back on Private's overview leaves Private (the header's back still closes it).
+                onBack = { if (!privateSwitch.backOut()) dismissOverview() },
                 sync = sync,
                 open = overviewOpen,
                 settled = overviewSettled,

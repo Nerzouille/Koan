@@ -95,6 +95,16 @@ internal class PrivateSwitch(
         flip.run(on) { show(on) }
     }
 
+    /**
+     * Back on Private's overview: flips back to normal tabs, the same motion as the toggle
+     * (owner, 2026-12-09). False when Private isn't the target, so Back does its usual job.
+     */
+    fun backOut(): Boolean {
+        if (!flip.target || flip.unlocking) return false
+        toggle()
+        return true
+    }
+
     /** Back to normal tabs at once (a link from another app, "Back to normal tabs" on the lock). */
     fun leave() {
         if (!privateOnState.value) return
