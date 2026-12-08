@@ -51,4 +51,21 @@ class RootStateEditingTest {
         s.editing = false
         assertFalse(s.startPage)
     }
+
+    /** A url typed on the start page: a new tab, even though sending it closes the field. */
+    @Test fun `a url sent from the start page says so, then the start page is gone`() {
+        val s = state()
+        s.startPage = true
+        s.editing = true
+        assertTrue(s.closeFieldFor())
+        assertFalse(s.startPage)
+        assertFalse(s.editing)
+    }
+
+    @Test fun `a url sent from a page's field is not from the start page`() {
+        val s = state()
+        s.editing = true
+        assertFalse(s.closeFieldFor())
+        assertFalse(s.editing)
+    }
 }

@@ -53,6 +53,17 @@ class RootState internal constructor(
             editingState.value = value
             if (!value) startPage = false
         }
+    /**
+     * Closes the field for a url it sends somewhere, and says whether it came from the start page
+     * (then the url gets a new tab, never the tab under the start page). Read before the close,
+     * which leaves the start page too.
+     */
+    fun closeFieldFor(): Boolean {
+        val fromStart = startPage
+        editing = false
+        return fromStart
+    }
+
     var landing by landing
     var startPage by startPage
     var overviewSettled by overviewSettled

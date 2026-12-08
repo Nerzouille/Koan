@@ -272,6 +272,9 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
             SettingsDivider()
             val sheet = dev.nerzouille.koan.ui.search.SearchLab.style.short
             SettingsRow(null, "Search sheet", on, value = sheet, chevron = true, onClick = { push(SettingsPage.SearchSheet) })
+            SettingsDivider()
+            val lab = dev.nerzouille.koan.ui.overview.StackLab
+            SettingsToggleRow(null, "Start page after 15 s away", on, lab.shortStartPage, onChange = lab::shortStartPage)
         }
     }
 }
