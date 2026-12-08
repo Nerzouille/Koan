@@ -7,6 +7,8 @@ and start times. Page rendering (GeckoView) is not measured: it is the same engi
 |---|---|
 | `frames.sh <label> [rounds]` | Page ↔ overview, stack scroll + flings, space switch on the dock, drawer open/close, dock hide/show (page scrolled down and up); one gfxinfo dump per scenario and round |
 | `start.sh <label> [rounds]` | Cold start (force-stop, launch) and warm start (from Home), `am start -W` TotalTime |
+| `transitions.sh <label> [rounds]` | One gfxinfo dump per transition: page ↔ overview, overview by the tab count and back by a card tap, the ⋯ menu, the drawer, the stack. Run it on a **static** page (a page that animates keeps Gecko drawing under the menu) |
+| `phases.py <framestats.txt> [budget ms]` | From `dumpsys gfxinfo <pkg> framestats`: per-phase times (compose, layout, record, issue, GPU) of the frames over budget, to tell UI-thread jank from GPU / compositor waits |
 | `compare.py <label> ...` | Median janky %, p50/90/95/99 frame times and start times per label |
 | `shot.sh <out.png>` | Pixelated screenshot to check which screen is up, without seeing page content |
 | `env.sh` | Shared settings: coordinates, output folder, the "Koan in front" guard, `KOAN_PKG` (e.g. the `.staging` copy) |
@@ -37,6 +39,8 @@ both, the real app untouched. Start the dock scenario on a long page.
   (`speed-profile`) for both; force it with `adb shell cmd package compile -m speed-profile -f dev.nerzouille.koan` if not.
 - Thermal status 0 at the start and end of each run (`frames.sh` logs it). Long adb runs while
   charging heat the phone and invalidate the numbers.
+- scrcpy mirroring costs CPU **and GPU**: SurfaceFlinger composites a second (virtual) display every frame, and the
+  app's RenderThread then waits in `dequeueBuffer`. MIUI's paper contrast overlay also forces GPU composition.
 - scrcpy mirroring costs CPU. Prefer no mirror; if one is open, it must be open for both builds.
 - Differences under ~1 % janky or a few ms of p90 are run-to-run noise.
 
