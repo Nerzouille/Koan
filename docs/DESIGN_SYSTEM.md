@@ -2612,7 +2612,37 @@ toast is gone), a long press enters selection mode.
 - Content column scrolls, horizontal padding 20dp.
 - "In progress" section + one `DayCard` of running rows; then a section + `DayCard` per day of finished rows, newest first.
 
-**File tile** (`FileTile`): **40dp**, radius 10dp, `GroupedRow`; `KoanIcons.File` **18dp** (`DownloadTokens.FileGlyph`) `TextPrimary` over the extension (max 4 chars, uppercased) **7sp** SemiBold `TextSecondary` (`DownloadTokens.FileExtSize`).
+**File tile** (`FileTile` → `FileTypeTile`, see **File type tile** below): **40dp**, radius 10dp. A finished image or video shows its picture; everything else its type's tile.
+
+#### File type tile (`ui/kit/FileTypeTile.kt`, `ui/kit/FileKind.kt`, `FileTileTokens`)
+
+Flat and simple: no gradient, no shadow, no outline. A rounded square (the caller's size and
+radius; Downloads 40dp / 10dp) filled with the type's colour, the file's extension centred on it
+in **Bold** white (up to 4 letters, upper case: "PDF", "DOCX"). Label size = tile × **0.28** for up
+to 3 letters, × **0.23** for 4 (40dp → 11sp / 9sp). No extension, or one longer than 4 letters:
+the kind's short word ("PDF", "DOC", "XLS", "PPT", "ZIP", "AUD", "VID", "TXT", "APK").
+
+| Kind (`FileKind`) | Extensions (else MIME type) | Fill | Label | Label contrast |
+|---|---|---|---|---|
+| Pdf | pdf | `#D93025` red | white | 4.77 |
+| Document | doc, docx, odt, rtf, pages, epub | `#1A6BD8` blue | white | 5.07 |
+| Spreadsheet | xls, xlsx, ods, csv, tsv, numbers | `#188038` green | white | 5.02 |
+| Slides | ppt, pptx, odp, key | `#C5500E` orange | white | 4.64 |
+| Archive | zip, rar, 7z, tar, gz, tgz, bz2, xz, zst, iso | `#A15C00` amber | white | 5.19 |
+| Audio | mp3, m4a, aac, ogg, opus, flac, wav, mid | `#7B3FE4` purple | white | 5.72 |
+| Video | mp4, mkv, webm, mov, avi, m4v, 3gp, mpeg | `#C2185B` pink | white | 5.87 |
+| Apk | apk, apks, xapk | `#3DDC84` Android green | `#073042` (Android's ink) | 7.79 |
+| Text / code | txt, md, json, xml, html, css, js, kt, py, sh, yaml, log, srt… | `#5F6368` neutral grey | white | 6.05 |
+| Image | jpg, png, gif, webp, heic, avif, svg… | (picture; neutral while it loads) | — | — |
+| Unknown | anything else | `GroupedRow` (neutral) | `KoanIcons.File` 18dp `TextPrimary` over the extension 7sp SemiBold `TextSecondary` (the old tile) | — |
+
+Same colours in light and dark (they are the file's colour, not the theme's). **Pictures:** a
+finished image or video (`FileKind.Image` / `Video`) shows a centre-cropped picture of the file
+in the same rounded shape, over `GroupedRow` while it loads; its type tile when there is none
+(file gone, unreadable). Pictures come only from the file on the phone (MediaStore
+`loadThumbnail`, else `ThumbnailUtils`), 160px, cached in memory (64) and on disk
+(`cache/download-thumbs`, 300 newest, WebP) by file, size and date (`engine/downloads/FileThumbs.kt`).
+Never fetched from the network.
 
 **Private mark**: a download from a private tab has `KoanIcons.Private` **14dp** `TextSecondary` + 6dp before its name (`DownloadTokens.PrivateGlyph`, `PrivateGap`); it stays in the list until Koan restarts.
 
