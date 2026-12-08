@@ -378,13 +378,17 @@ Tap **⋯** in a page. It opens as a sheet at half height; swipe up for all of i
 
 - **Top row:** back, forward, the address (tap to edit it), copy link, reload / stop.
 - **New tab**, **Bookmark** (saved on the phone; the star fills), **Share**, **Find**.
-- **Site settings** (see below), **Desktop site** (toggle), **Reader view**, **Translate page**
-  (see [Translate a page](#translate-a-page)), **Protections** (private tabs only, see
-  [Private browsing](#14-private-browsing)), **Add to Essentials**, **Add this search engine**
-  (only on a page that offers one, see Search engines), **History**, **Downloads**, **Settings**,
-  and the **uBlock Origin** card.
 - **Open in [app]**, with its icon, on a site that has an app on the phone (see
-  [Links to other apps](#links-to-other-apps)).
+  [Links to other apps](#links-to-other-apps)), right under those four.
+- The page: **Translate page** (see [Translate a page](#translate-a-page)), **Desktop site**
+  (toggle), **Reader view** (only when the page has one), and **Protections** in private tabs
+  (see [Private browsing](#14-private-browsing)).
+- **History**, **Downloads**, **Add to Essentials**, **Add this search engine** (only on a page
+  that offers one, see Search engines).
+- At the bottom: **uBlock Origin** (its switch and how much it blocked here), **Site settings**
+  (see below, with "Secure" / "Not secure") and **Settings**.
+
+History shows without scrolling when the menu opens at half height.
 
 ### Find in page
 
@@ -397,8 +401,8 @@ Tap **⋯** in a page. It opens as a sheet at half height; swipe up for all of i
 
 ### Reader view
 
-- ⋯ › **Reader view** shows the article as plain text, in Koan's theme. The row says "Available"
-  when the page can be shown that way, "Not available" otherwise.
+- ⋯ › **Reader view** shows the article as plain text, in Koan's theme. The row shows only when
+  the page can be shown that way.
 - ⋯ › **Leave reader view** goes back. The address stays the article's.
 
 ### Add to Essentials

@@ -1747,16 +1747,22 @@ between blocks:
      the address.
 2. Quick tiles row, 8dp gaps (`TileGap`): New tab (Plus), Bookmark / Bookmarked (Star /
    StarFilled), Share, Find. Tiles = `SheetTile`; all but New tab disabled without a page.
-3. Group of rows: Site settings (Lock; subtitle "Secure" / "Not secure"; chevron) ·
-   Desktop site (toggle) · Reader view / Leave reader view (value "On" / "Available" /
-   "Not available") · Essentials row (Add to / Remove from Essentials; "In Essentials" + "From
-   Zen"; "Add to Essentials" + "No page") · optional "Add this search engine" (subtitle = engine
-   name, chevron) · History · Downloads (value "N active" while downloading, else chevron) ·
-   Settings.
-4. uBlock card (`UBlockCard`, app/src/main/java/dev/nerzouille/koan/ui/menu/UBlockPage.kt), its own `SheetGroup` with one row:
+3. "Open in [app]" (`OpenInAppRow`), its own group, only when an app opens the site.
+4. Page group: optional Translate page (chevron) · Desktop site (toggle) · Reader view / Leave
+   reader view (only when available or active; value "On" while active) · Protections (private
+   tabs only).
+5. Library group: History · Downloads (value "N active" while downloading, else chevron) ·
+   Essentials row (normal tabs: Add to / Remove from Essentials; "In Essentials" + "From Zen";
+   "Add to Essentials" + "No page") · optional "Add this search engine" (subtitle = engine name,
+   chevron).
+6. Bottom group: uBlock row (`UBlockRow`, app/src/main/java/dev/nerzouille/koan/ui/menu/UBlockPage.kt):
    Shield glyph, "uBlock Origin", subtitle "N requests blocked on this page" / "1 request blocked
    on this page" / "Off", trailing toggle; tap (when on) pushes the uBlock page. Not installed:
-   subtitle "Blocks ads and trackers · Install", tap installs.
+   subtitle "Blocks ads and trackers · Install", tap installs. · Site settings (Lock; subtitle
+   "Secure" / "Not secure"; chevron) · Settings.
+
+Order (owner, 2026-12-09): nothing used daily needs a scroll; History must show at the compact
+detent with every contextual row present (Open in app, Translate, Reader, search engine).
 
 **States:** no page (address "New tab" in hint colour, tiles disabled, Site settings without
 subtitle or chevron); loading (stop ✕ instead of reload); bookmarked; reader available / active;

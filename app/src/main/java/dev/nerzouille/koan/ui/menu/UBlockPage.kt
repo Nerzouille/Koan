@@ -18,7 +18,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.nerzouille.koan.ui.kit.KoanToggle
-import dev.nerzouille.koan.ui.sheet.SheetGroup
 import dev.nerzouille.koan.ui.sheet.SheetHeader
 import dev.nerzouille.koan.ui.sheet.SheetPageScope
 import dev.nerzouille.koan.ui.sheet.SheetRow
@@ -31,25 +30,20 @@ import mozilla.components.concept.engine.EngineSession
 /** uBlock Origin on the current page, for the menu's card. Null = not installed. */
 class UBlockUi(val enabled: Boolean, val blocked: Int)
 
-/**
- * The menu's uBlock card (design 7k / 7l): how many requests it blocked on this page, on/off for
- * every site; tap = its own panel, pushed in the sheet.
- */
+/** uBlock's row: its switch and what it blocked here; "Install" when it isn't there yet. */
 @Composable
-fun UBlockCard(ui: UBlockUi?, interactive: Boolean, onToggle: (Boolean) -> Unit, onOpen: () -> Unit, onInstall: () -> Unit) {
-    SheetGroup {
-        when {
-            ui == null -> SheetRow(KoanIcons.Shield, "uBlock Origin", interactive, subtitle = "Blocks ads and trackers · Install", onClick = onInstall)
-            else -> SheetRow(
-                KoanIcons.Shield, "uBlock Origin", interactive,
-                subtitle = when {
-                    !ui.enabled -> "Off"
-                    ui.blocked == 1 -> "1 request blocked on this page"
-                    else -> "${ui.blocked} requests blocked on this page"
-                },
-                onClick = if (ui.enabled) onOpen else null,
-            ) { KoanToggle(checked = ui.enabled, onCheckedChange = if (interactive) onToggle else null) }
-        }
+fun UBlockRow(ui: UBlockUi?, interactive: Boolean, onToggle: (Boolean) -> Unit, onOpen: () -> Unit, onInstall: () -> Unit) {
+    when {
+        ui == null -> SheetRow(KoanIcons.Shield, "uBlock Origin", interactive, subtitle = "Blocks ads and trackers · Install", onClick = onInstall)
+        else -> SheetRow(
+            KoanIcons.Shield, "uBlock Origin", interactive,
+            subtitle = when {
+                !ui.enabled -> "Off"
+                ui.blocked == 1 -> "1 request blocked on this page"
+                else -> "${ui.blocked} requests blocked on this page"
+            },
+            onClick = if (ui.enabled) onOpen else null,
+        ) { KoanToggle(checked = ui.enabled, onCheckedChange = if (interactive) onToggle else null) }
     }
 }
 
