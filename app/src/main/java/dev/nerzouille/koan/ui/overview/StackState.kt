@@ -66,6 +66,15 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
     var liftedId by mutableStateOf<String?>(null)
         internal set
 
+    /**
+     * The finger's vertical speed while it drags the stack (px/s, down positive), for the stack
+     * motion (StackMotion: back cards lag, the front card tilts). It eases back to 0, without
+     * overshoot, once the finger lets go. Read in layers only.
+     */
+    var dragVelocity by mutableFloatStateOf(0f)
+        private set
+    private var velocityJob: Job? = null
+
     internal val cards = HashMap<String, CardAnim>()
     private var scrollJob: Job? = null
     private var wheelJob: Job? = null
@@ -104,7 +113,22 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
     }
 
     /** The gesture that started with [startDrag] is over, whatever it turned out to be. */
+    /** The finger drags at [vyPx] px/s (stack motion). */
+    fun followFinger(vyPx: Float) {
+        velocityJob?.cancel()
+        dragVelocity = vyPx
+    }
+
+    /** Let go: the stack motion eases back to flat, critically damped (no bounce). */
+    private fun settleVelocity() {
+        if (dragVelocity == 0f || velocityJob?.isActive == true) return
+        velocityJob = scope.launch {
+            animate(dragVelocity, 0f, animationSpec = Motion.StackMotionSettle) { v, _ -> dragVelocity = v }
+        }
+    }
+
     fun endTouch() {
+        settleVelocity()
         dragging = false
         busy = scrollJob?.isActive == true
     }
@@ -136,6 +160,7 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
      * Fast: momentum scroll through as many cards as the velocity carries, landing on a card.
      */
     fun release(vyPx: Float = 0f) {
+        settleVelocity()
         dragging = false
         val v = -vyPx / slotPx
         val moved = if (abs(v) >= StackTokens.FLING_MIN_VELOCITY) v else pos - dragStart

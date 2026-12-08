@@ -37,6 +37,10 @@ object StackLab {
     var style by mutableStateOf(StackStyle.Cast)
         private set
 
+    /** Stack motion (StackMotion): parallax + tilt while dragging the stack. On unless switched off. */
+    var motion by mutableStateOf(true)
+        private set
+
     private var prefs: android.content.SharedPreferences? = null
 
     fun load(context: Context) {
@@ -44,6 +48,12 @@ object StackLab {
         val p = context.getSharedPreferences("stack_lab", Context.MODE_PRIVATE)
         prefs = p
         style = StackStyle.entries.firstOrNull { it.name == p.getString("style", null) } ?: StackStyle.Cast
+        motion = p.getBoolean("motion", true)
+    }
+
+    fun motion(on: Boolean) {
+        motion = on
+        prefs?.edit { putBoolean("motion", on) }
     }
 
     fun select(s: StackStyle) {

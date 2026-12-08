@@ -358,7 +358,11 @@ fun DepthStack(
                                     state.release()
                                     swipeCard(state, state.anim(focusedId, 0), down.id, slop.x, geo.cardWidth) { dir -> flyOff(focusedId, dir) }
                                 } else {
-                                    trackUntilUp(down.id, tracker) { state.dragBy(it.positionChange().y) }
+                                    val motion = StackMotion.on
+                                    trackUntilUp(down.id, tracker) {
+                                        state.dragBy(it.positionChange().y)
+                                        if (motion) state.followFinger(tracker.calculateVelocity().y)
+                                    }
                                     state.release(tracker.calculateVelocity().y)
                                 }
                             }
@@ -612,6 +616,8 @@ private class StackGeometry(
         ambientShadowColor = palette.CardShadowColor
         spotShadowColor = palette.CardShadowColor
         StackLab.adjust(this, d, a.lift, density, palette)
+        // Read in the layer only: a drag redraws, never recomposes.
+        StackMotion.apply(this, d, state.dragVelocity, state.slotPx, density, ::topOf)
     }
 
     /**

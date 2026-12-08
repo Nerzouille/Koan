@@ -1707,6 +1707,9 @@ object Motion {
     val Lift: SpringSpec<Float> = spring(dampingRatio = 0.7f, stiffness = 600f)
     val Drop: SpringSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 500f)
     val PagerSettle: SpringSpec<Float> = spring(dampingRatio = 0.86f, stiffness = 300f)
+
+    /** The stack motion (parallax + tilt) easing back to flat after a drag: no bounce. */
+    val StackMotionSettle: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 300f)
     val Drawer: SpringSpec<Float> = spring(dampingRatio = 0.9f, stiffness = 420f)
 
     /** Page view: the swiped page sliding out, the neighbour tab sliding in (or back). */
