@@ -7,14 +7,13 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.nerzouille.koan.ui.kit.NeighbourDrag
 import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.PagerTokens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.math.sign
 
 /**
  * Pager across spaces, driven only by the workspace switcher. [pos] is fractional while dragging;
@@ -60,15 +59,7 @@ class SpacePager(initial: Int, private val scope: CoroutineScope) {
 
     /** 1:1 with the finger; never more than one page away from the settled one. */
     fun dragBy(dxPx: Float) {
-        val lo = (settled - 1).coerceAtLeast(0).toFloat()
-        val hi = (settled + 1).coerceAtMost(count - 1).toFloat()
-        val next = pos - dxPx / pageWidthPx
-        // Rubber band at the first/last space.
-        pos = when {
-            next < lo -> lo - (lo - next) * PagerTokens.RUBBER_BAND
-            next > hi -> hi + (next - hi) * PagerTokens.RUBBER_BAND
-            else -> next
-        }
+        pos = NeighbourDrag.follow(settled, count - 1, pos - dxPx / pageWidthPx)
     }
 
     /**
@@ -83,15 +74,8 @@ class SpacePager(initial: Int, private val scope: CoroutineScope) {
 
     /** [release], returning the space it lands on (known before the motion ends). */
     fun releaseTo(vxPx: Float, flingPx: Float): Int {
-        val delta = pos - settled
         val v = -vxPx // > 0 = towards the next space
-        val dir = when {
-            abs(v) > flingPx -> if (delta == 0f || sign(v) == sign(delta)) sign(v).toInt() else 0
-            delta > PagerTokens.COMMIT_FRACTION -> 1
-            delta < -PagerTokens.COMMIT_FRACTION -> -1
-            else -> 0
-        }
-        val target = (settled + dir).coerceIn(0, count - 1)
+        val target = NeighbourDrag.land(settled, count - 1, pos, v, flingPx)
         animateTo(target, v / pageWidthPx)
         return target
     }
