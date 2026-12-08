@@ -370,6 +370,9 @@ class Components(context: Context) {
 
     val bookmarks by lazy { Bookmarks(database.dao(), appScope) }
 
+    /** Settings › Import: passwords CSV and bookmarks HTML from other browsers. */
+    val importer by lazy { dev.nerzouille.koan.data.Importer(appContext, logins, database.dao()) }
+
     /** Engine tabs (history, scroll, form data) on disk, so they survive the process dying. */
     val sessionStorage by lazy { SessionStorage(appContext, engine, applicationScope = appScope) }
 

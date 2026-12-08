@@ -122,6 +122,7 @@ internal fun SettingsOverlays(
         SettingsScreen(
             ui = SettingsUi(
                 settings = components.settings,
+                importer = components.importer,
                 theme = theme,
                 onTheme = { mode -> scope.launch { components.settings.setThemeMode(mode) } },
                 engine = engine,
