@@ -13,7 +13,19 @@ class HistoryActions(
     val share: (String) -> Unit,
     val remove: (List<VisitEntity>) -> Unit,
     val restore: (String) -> Unit,
+    /** Forget this site: asks first, then every visit and all its cookies and site data go. */
+    val forget: (site: String) -> Unit = {},
 )
+
+/** The site an entry belongs to ("example.co.uk" for "https://www.example.co.uk/a"), null for none. */
+internal fun siteOf(url: String): String? {
+    val host = runCatching { java.net.URI(url).host }.getOrNull()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+    return dev.nerzouille.koan.search.baseDomain(host)
+}
+
+/** The visits among [visits] that belong to [site] (see [siteOf]). */
+internal fun visitsOfSite(visits: List<VisitEntity>, site: String): List<VisitEntity> =
+    visits.filter { siteOf(it.url) == site }
 
 /** A row of History that selection mode can check. */
 internal sealed interface Checkable {
@@ -34,10 +46,10 @@ internal fun HistoryActions.forChecked(checked: List<Checkable>, done: () -> Uni
             SelectionAction(KoanIcons.Link, "Copy link", onClick = act { copy(one.visit.url) }),
             SelectionAction(KoanIcons.Share, "Share link", onClick = act { share(one.visit.url) }),
             SelectionAction(KoanIcons.Trash, "Remove", destructive = true, onClick = act { remove(one.all) }),
-        )
+        ) + forgetAction(one.visit.url, ::act)
         is Checkable.Group -> listOf(
             SelectionAction(KoanIcons.Trash, "Remove ${one.all.size} visits", destructive = true, onClick = act { remove(one.all) }),
-        )
+        ) + (one.all.firstOrNull()?.let { forgetAction(it.url, ::act) } ?: emptyList())
         is Checkable.Closed -> listOf(
             SelectionAction(KoanIcons.Retry, "Reopen", onClick = act { restore(one.tab.koanTabId) }),
             SelectionAction(KoanIcons.Open, "New tab", onClick = act { openNew(one.tab.tab.url) }),
@@ -60,4 +72,10 @@ internal fun HistoryActions.forChecked(checked: List<Checkable>, done: () -> Uni
             )
         }
     }
+}
+
+/** "Forget site" for the site of [url] (none for a page without a host). */
+private fun HistoryActions.forgetAction(url: String, act: (() -> Unit) -> () -> Unit): List<SelectionAction> {
+    val site = siteOf(url) ?: return emptyList()
+    return listOf(SelectionAction(KoanIcons.Globe, "Forget site", destructive = true, onClick = act { forget(site) }))
 }

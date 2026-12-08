@@ -133,6 +133,23 @@ internal fun LibraryOverlays(
                 share = { text -> share(text, "") },
                 remove = removeVisits,
                 restore = { id -> overlays.historyOpen = false; onRestoreClosed(id) },
+                forget = { site ->
+                    overlays.ask(
+                        title = "Forget $site?",
+                        text = "Removes every visit to $site from History, and its cookies and site data on this phone. " +
+                            "You'll be signed out of it.",
+                        confirm = "Forget",
+                    ) {
+                        scope.launch {
+                            val visits = dev.nerzouille.koan.ui.history.visitsOfSite(dao.searchVisits(site, Int.MAX_VALUE), site)
+                            visits.forEach { dao.removeVisit(it.url) }
+                            // Two-way history on: the account deletes them too, at the next sync.
+                            if (components.settings.syncBack.first().history) components.historyDeletions.add(visits.map { it.url })
+                            val ok = components.sitePermissions.clearSiteData("https://$site/")
+                            onToast(Toast(if (ok) "Forgot $site" else "Couldn't clear everything for $site"))
+                        }
+                    }
+                },
             ),
             allClosed = overlays.historyShowsClosed,
             modifier = Modifier.slideUpPage { historySlide.progress },
