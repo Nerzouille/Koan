@@ -1105,7 +1105,11 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
                     status = drawerStatus,
                     onOpenTab = { index, id -> spaces.getOrNull(index)?.findTab(id)?.let { openTab(index, it) } },
                     onToggleFolder = components.spaces::setFolderCollapsed,
-                    onStatus = ::onSyncAction,
+                    // "Sync now" (or sign in) closes the drawer: the result shows in the overview.
+                    onStatus = {
+                        drawer.animateTo(Detent.Closed)
+                        onSyncAction()
+                    },
                     modifier = modifier,
                 )
             },
