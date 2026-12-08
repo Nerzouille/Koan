@@ -471,7 +471,7 @@ object ToggleTokens {
 
     /** The gradient track is laid over the OFF track at this alpha ("slightly softened"). */
     const val TRACK_ALPHA = 0.9f
-    val Spring: SpringSpec<Float> = spring(dampingRatio = 0.72f, stiffness = 520f)
+    val Spring: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 520f)
 }
 
 /** Primary (black / white) and destructive (red text) buttons. */
@@ -928,7 +928,7 @@ object BarTokens {
      */
     const val SEARCH_KEYBOARD_WAIT_MS = 600L
     val SearchMorph: androidx.compose.animation.core.SpringSpec<Float> =
-        androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 420f)
+        androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 420f)
 
     /** How far the buttons beside the pill step aside while it opens (and the ✕ comes in). */
     val SearchMorphStep = 24.dp
@@ -1293,7 +1293,7 @@ object SwipeTokens {
      */
     const val FLING_DP_PER_S = 655f
     const val OUT_MS = 160
-    val Back: SpringSpec<Float> = spring(dampingRatio = 0.62f, stiffness = 520f)
+    val Back: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 520f)
 }
 
 /** Translate page (⋯ menu) and the offer above the dock. */
@@ -1683,6 +1683,12 @@ object PageTokens {
     val DockDeadZone = 28.dp
 }
 
+/**
+ * Motion pass (night 2026-12-09): every transition spring is critically damped (dampingRatio 1),
+ * so nothing overshoots its target; stiffness unchanged, so the durations stay as tuned. Only the
+ * deliberate "pops" keep a bounce: the translate icon, the K locking on pull to refresh, the
+ * player's glyphs and the tour's Welcome.
+ */
 object Motion {
     /** Fades, three speeds (a popup in: [Fade], out: [FadeQuick]). */
     const val FADE_QUICK_MS = 120
@@ -1694,30 +1700,30 @@ object Motion {
 
     /** A button pressed: it shrinks to [PRESS_SCALE] and springs back. */
     const val PRESS_SCALE = 0.92f
-    val Press: SpringSpec<Float> = spring(dampingRatio = 0.7f, stiffness = 700f)
+    val Press: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 700f)
 
     /**
      * Stack snap: exponential glide, no overshoot (prototype: 17% of the remaining distance per
      * 60 Hz frame = time constant ≈ 90 ms). Frame-rate independent here.
      */
     const val STACK_SNAP_TAU_SECONDS = 0.09f
-    val CardSlot: SpringSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 420f)
+    val CardSlot: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 420f)
     const val FLY_OFF_MS = 180
-    val SwipeReturn: SpringSpec<Float> = spring(dampingRatio = 0.75f, stiffness = 500f)
-    val Lift: SpringSpec<Float> = spring(dampingRatio = 0.7f, stiffness = 600f)
-    val Drop: SpringSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 500f)
-    val PagerSettle: SpringSpec<Float> = spring(dampingRatio = 0.86f, stiffness = 300f)
-    val Drawer: SpringSpec<Float> = spring(dampingRatio = 0.9f, stiffness = 420f)
+    val SwipeReturn: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 500f)
+    val Lift: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 600f)
+    val Drop: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 500f)
+    val PagerSettle: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 300f)
+    val Drawer: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 420f)
 
     /** Page view: the swiped page sliding out, the neighbour tab sliding in (or back). */
-    val TabSwipe: SpringSpec<Float> = spring(dampingRatio = 0.9f, stiffness = 400f)
+    val TabSwipe: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 400f)
 
     /** Page view space scrub: the highlight springing to the space under the finger. */
-    val ScrubHighlight: SpringSpec<Float> = spring(dampingRatio = 0.85f, stiffness = 900f)
+    val ScrubHighlight: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 900f)
 
     /** Page view: the address pill crossfading to the space's name in space mode. */
     const val SPACE_MODE_FADE_MS = 140
-    val FolderChevron: SpringSpec<Float> = spring(dampingRatio = 0.85f, stiffness = 600f)
+    val FolderChevron: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 600f)
 
     /** A page pushed into a sheet sliding in, or popped. */
     val SheetPush: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 520f)

@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
  */
 @Stable
 class PrivateFlip(private val scope: CoroutineScope, initial: Boolean) {
-    /** Where the screen is: 0 = normal … 1 = Private (the spring overshoots a little). */
+    /** Where the screen is: 0 = normal … 1 = Private. */
     private var pos by mutableFloatStateOf(if (initial) 1f else 0f)
     private var velocity = 0f
 
@@ -137,7 +137,7 @@ class PrivateFlip(private val scope: CoroutineScope, initial: Boolean) {
         }
     }
 
-    /** The position, clamped (the spring overshoots a little). */
+    /** The position, clamped. */
     private val p get() = pos.coerceIn(0f, 1f)
 
     /** 0 = normal … 1 = private: the overview's pages, the dock's colour, anything that crossfades. */
@@ -179,9 +179,9 @@ class PrivateFlip(private val scope: CoroutineScope, initial: Boolean) {
     }
 }
 
-/** The pager's spring (Motion.PagerSettle: damping 0.86, stiffness 300), per unit of travel. */
+/** The pager's spring (Motion.PagerSettle: damping 1, stiffness 300), per unit of travel. */
 private const val STIFFNESS = 300f
-private const val DAMPING_RATIO = 0.86f
+private const val DAMPING_RATIO = 1f
 private const val SUBSTEP_S = 0.004f
 
 /**
