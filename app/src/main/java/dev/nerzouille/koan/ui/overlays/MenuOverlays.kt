@@ -181,7 +181,11 @@ internal fun MenuOverlays(
                 actions = MenuActions(
                     back = { session.goBack(activeTabId) },
                     forward = { session.goForward(activeTabId) },
-                    reload = { activeTabId?.let(components::reloadTab) },
+                    // Closes first: the reload (and pull-to-refresh's bar) shows on the page.
+                    reload = {
+                        close()
+                        activeTabId?.let(components::reloadTab)
+                    },
                     stop = { session.stopLoading(activeTabId) },
                     editAddress = { close(); onEditAddress() },
                     copyLink = { clipboard.setText(AnnotatedString(page.url)); copiedToast("Link")?.let(onToast); close() },
