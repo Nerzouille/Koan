@@ -179,9 +179,15 @@ internal fun MenuOverlays(
                 state = state,
                 scope = pageScope,
                 actions = MenuActions(
-                    back = { session.goBack(activeTabId) },
-                    forward = { session.goForward(activeTabId) },
-                    // Closes first: the reload (and pull-to-refresh's bar) shows on the page.
+                    // Back, forward and reload close the menu first: what they do shows on the page.
+                    back = {
+                        close()
+                        session.goBack(activeTabId)
+                    },
+                    forward = {
+                        close()
+                        session.goForward(activeTabId)
+                    },
                     reload = {
                         close()
                         activeTabId?.let(components::reloadTab)

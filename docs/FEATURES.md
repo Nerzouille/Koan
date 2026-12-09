@@ -376,8 +376,8 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
 
 Tap **⋯** in a page. It opens as a sheet at half height; swipe up for all of it, down to close.
 
-- **Top row:** back, forward, the address (tap to edit it), copy link, reload / stop. Copy link and
-  reload close the menu; back, forward and stop leave it open.
+- **Top row:** back, forward, the address (tap to edit it), copy link, reload / stop. Back, forward,
+  copy link and reload close the menu; stop leaves it open.
 - **New tab**, **Bookmark** (saved on the phone; the star fills), **Share**, **Find**.
 - **Site settings** (see below), **Desktop site** (toggle), **Reader view**, **Translate page**
   (see [Translate a page](#translate-a-page)), **Protections** (private tabs only, see
