@@ -61,6 +61,70 @@ class DockState(private val scope: CoroutineScope) {
     /** Page scroll since the finger went down (> 0 = page scrolled down, dock hiding). */
     private var sinceDown = 0f
 
+    /**
+     * Status bar "Hide on scroll": hidden while the dock is away after a scroll down, back as soon
+     * as the dock comes back (a real scroll up, past its dead zone; the top of the page). With
+     * [StatusLab.followDock] off (Debug): past twice the status bar's height ([statusPx]), back only
+     * at the very top. It only changes with no finger on the page: the page view's top moves by the
+     * status bar's height, and under a finger the engine would take that for a drag. Readable in
+     * composition.
+     */
+    var statusHidden by mutableStateOf(false)
+        private set
+
+    /** The status bar's height while "Hide on scroll" applies; 0 = it doesn't (other mode, fullscreen). */
+    private var statusPx = 0f
+
+    /**
+     * As [statusHidden] changes, the page view's top moves by the status bar's height at once, but
+     * the engine draws at the new size a few frames later: until then ([statusSettled]) the page is
+     * held where it was, by this much (px). Read only in layer and draw lambdas.
+     */
+    var statusShift by mutableFloatStateOf(0f)
+        private set
+
+    private var pageY = 0f
+
+    /** Where the dock is going: slid away (or sliding away), not coming back. For [StatusLab.followDock]. */
+    private var dockAway = false
+
+    private fun dockGoing(away: Boolean) {
+        if (away == dockAway) return
+        dockAway = away
+        if (!touching) updateStatus()
+    }
+
+    /** "Hide on scroll" applies with this status bar height, or not at all (0): back to shown. */
+    fun statusScroll(px: Float) {
+        if (px == statusPx) return
+        statusPx = px
+        if (px <= 0f) {
+            statusHidden = false
+            statusShift = 0f
+        } else if (!touching) {
+            updateStatus()
+        }
+    }
+
+    /** The page is scrolled to [y] px (the engine's scroll position). */
+    fun pageAt(y: Float) {
+        pageY = y
+        if (!touching) updateStatus()
+    }
+
+    private fun updateStatus() {
+        if (statusPx <= 0f) return
+        val hide = if (StatusLab.followDock) StatusRule.followsDock(dockAway) else StatusRule.hidden(statusHidden, pageY, statusPx)
+        if (hide == statusHidden) return
+        statusHidden = hide
+        statusShift += if (hide) statusPx else -statusPx
+    }
+
+    /** The engine drew the page at its new size: it takes its new place. */
+    fun statusSettled() {
+        statusShift = 0f
+    }
+
     /** A finger is on the page: only the finger moves the dock. */
     var touching = false
         private set
@@ -73,6 +137,7 @@ class DockState(private val scope: CoroutineScope) {
         job?.cancel()
         sinceDown += dy
         offset = (offset + deadZone(dy)).coerceIn(0f, heightPx)
+        if (offset >= heightPx) dockGoing(true) else if (offset <= 0f) dockGoing(false)
     }
 
     /** The part of [dy] that moves the dock: a hidden dock first swallows [deadZonePx] of upward scroll. */
@@ -97,6 +162,11 @@ class DockState(private val scope: CoroutineScope) {
     /** Finger up: finish in the direction the page was going, or the nearest end after a nudge. */
     fun settle(slopPx: Float) {
         touching = false
+        settleDock(slopPx)
+        updateStatus()
+    }
+
+    private fun settleDock(slopPx: Float) {
         if (keyboard || offset <= 0f || offset >= heightPx) return
         val hide = if (abs(sinceDown) > slopPx) sinceDown > 0f else offset > heightPx / 2f
         animateTo(if (hide) heightPx else 0f)
@@ -118,9 +188,11 @@ class DockState(private val scope: CoroutineScope) {
         if (keyboard) return
         job?.cancel()
         offset = 0f
+        dockGoing(false)
     }
 
     private fun animateTo(target: Float) {
+        dockGoing(target >= heightPx)
         job?.cancel()
         job = scope.launch { animate(offset, target, animationSpec = Motion.DockSettle) { v, _ -> offset = v } }
     }
@@ -131,5 +203,23 @@ class DockState(private val scope: CoroutineScope) {
             if (source == NestedScrollSource.UserInput) scrollBy(-available.y)
             return Offset.Zero
         }
+    }
+}
+
+/**
+ * When "Hide on scroll" hides the status bar: with the dock ([followsDock]), or (Debug) past twice
+ * its height and back only at the very top ([hidden]).
+ */
+internal object StatusRule {
+    /**
+     * [StatusLab.followDock]: hidden while the dock is away after a scroll down, back with it. The
+     * keyboard taking the dock's place changes nothing.
+     */
+    fun followsDock(dockAway: Boolean): Boolean = dockAway
+
+    fun hidden(now: Boolean, pageY: Float, statusPx: Float): Boolean = when {
+        pageY > 2f * statusPx -> true
+        pageY < 1f -> false
+        else -> now
     }
 }

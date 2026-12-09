@@ -83,7 +83,7 @@ internal fun SettingsOverlays(
     val startPageAfter by components.settings.startPageAfter.collectAsStateWithLifecycle(StartPageAfter.Hour)
     val translateOffer by components.settings.translateOffer.collectAsStateWithLifecycle(true)
     val suggestionsOn by components.settings.searchSuggestions.collectAsStateWithLifecycle(true)
-    val hideStatusBar by components.settings.hideStatusBar.collectAsStateWithLifecycle(false)
+    val statusBar by components.settings.statusBarMode.collectAsStateWithLifecycle(dev.nerzouille.koan.data.StatusBarMode.Shown)
     val syncBack by components.settings.syncBack.collectAsStateWithLifecycle(SyncBackChoice())
     val syncBackEdits by components.settings.syncBackPasswordEdits.collectAsStateWithLifecycle(false)
     val syncWriteStatus by components.syncWrite.status.collectAsStateWithLifecycle()
@@ -154,8 +154,8 @@ internal fun SettingsOverlays(
                 syncBackPasswordEdits = syncBackEdits,
                 onSyncBackPasswordEdits = { on -> scope.launch { components.settings.setSyncBackPasswordEdits(on) } },
                 syncWriteStatus = syncWriteStatus,
-                hideStatusBar = hideStatusBar,
-                onHideStatusBar = { on -> scope.launch { components.settings.setHideStatusBar(on) } },
+                statusBar = statusBar,
+                onStatusBar = { mode -> scope.launch { components.settings.setStatusBarMode(mode) } },
                 pictureInPicture = pictureInPicture,
                 onPictureInPicture = { on -> scope.launch { components.settings.setPictureInPicture(on) } },
                 email = signedIn?.email,

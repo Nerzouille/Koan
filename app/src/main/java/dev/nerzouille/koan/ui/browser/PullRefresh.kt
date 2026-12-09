@@ -151,6 +151,8 @@ fun rubberBand(dy: Float, maxPx: Float): Float {
 fun Modifier.pullToRefresh(
     state: PullRefresh,
     atTop: () -> Boolean,
+    /** Touches starting above this y (px, in this element's coordinates) are the status bar's. */
+    statusStrip: () -> Float,
     pageTouch: () -> PageTouch,
     onRefresh: () -> Unit,
     onTick: () -> Unit,
@@ -160,6 +162,10 @@ fun Modifier.pullToRefresh(
         awaitPointerEventScope {
             while (true) {
                 val down = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed && !it.previousPressed } ?: continue
+                if (PullRules.inStatusStrip(down.position.y, statusStrip())) {
+                    pullLog("down: no pull (in the status bar's strip, left to the system)")
+                    continue
+                }
                 val top = atTop()
                 if (!PullRules.canGrab(state.phase) || !top) {
                     pullLog("down: no pull (phase ${state.phase}, at top $top)")

@@ -92,9 +92,9 @@ class SettingsUi(
     val onSyncBackPasswordEdits: (Boolean) -> Unit = {},
     /** The last two-way sync outcome per collection (no content). */
     val syncWriteStatus: Map<String, String> = emptyMap(),
-    /** The status bar stays hidden in the page and the overview. */
-    val hideStatusBar: Boolean,
-    val onHideStatusBar: (Boolean) -> Unit,
+    /** The status bar in the page view: shown, hidden while scrolled down, or hidden. */
+    val statusBar: dev.nerzouille.koan.data.StatusBarMode,
+    val onStatusBar: (dev.nerzouille.koan.data.StatusBarMode) -> Unit,
     val pictureInPicture: Boolean = true,
     val onPictureInPicture: (Boolean) -> Unit = {},
     val email: String?,
@@ -224,10 +224,16 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
         )
         Spacer(Modifier.height(SettingsTokens.Divider * 10))
         SettingsDivider()
-        SettingsToggleRow(
-            KoanIcons.StatusBar, "Hide status bar", on, checked = ui.hideStatusBar, onChange = ui.onHideStatusBar,
-            subtitle = "Swipe down from the top edge to see it",
+        SettingsRow(KoanIcons.StatusBar, "Status bar", on, subtitle = "When hidden, swipe down from the top edge to see it")
+        Segmented(
+            listOf(
+                dev.nerzouille.koan.data.StatusBarMode.Shown to "Show",
+                dev.nerzouille.koan.data.StatusBarMode.Scroll to "Hide on scroll",
+                dev.nerzouille.koan.data.StatusBarMode.Hidden to "Hide",
+            ),
+            ui.statusBar, on, ui.onStatusBar,
         )
+        Spacer(Modifier.height(SettingsTokens.Divider * 10))
         SettingsDivider()
         SettingsToggleRow(
             KoanIcons.Play, "Picture-in-picture", on, checked = ui.pictureInPicture, onChange = ui.onPictureInPicture,
@@ -269,6 +275,13 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
             SettingsDivider()
             val pull = dev.nerzouille.koan.ui.browser.PullLab.style.short
             SettingsRow(null, "Pull to refresh", on, value = pull, chevron = true, onClick = { push(SettingsPage.PullStyle) })
+            SettingsDivider()
+            SettingsToggleRow(
+                null, "Status bar follows the dock", on,
+                checked = dev.nerzouille.koan.ui.browser.StatusLab.followDock,
+                onChange = dev.nerzouille.koan.ui.browser.StatusLab::followDock,
+                subtitle = "Hide on scroll: off = back only at the top of the page",
+            )
             SettingsDivider()
             val sheet = dev.nerzouille.koan.ui.search.SearchLab.style.short
             SettingsRow(null, "Search sheet", on, value = sheet, chevron = true, onClick = { push(SettingsPage.SearchSheet) })

@@ -742,7 +742,7 @@ closes it).
 | Translation | Always / Never languages and sites, and the languages on the phone: see [Translate a page](#translate-a-page) |
 | Default browser | Opens Android's choice to make Koan the default browser |
 | Theme (Display) | Light, Dark, Follow system (pages follow it too) |
-| Hide status bar (Display) | Off by default. On: pages use the whole screen up to the camera; swipe down from the top edge to see the status bar for a moment. The search sheet, the overview, menus, Settings and the other pages still show it |
+| Status bar (Display) | Show (default), Hide on scroll, or Hide. Hide: pages use the whole screen up to the camera; swipe down from the top edge to see the status bar for a moment. Hide on scroll: the same while the dock is away, it hides as the dock slides away and comes back with it (scroll up, or the top of the page); the page may jump for a frame as it comes back. The search sheet, the overview, menus, Settings and the other pages still show it. In every mode, a pull to refresh never starts in the status bar's strip at the top of the screen |
 | Picture-in-picture (Display) | On by default: a full-screen video keeps playing in a small window when you leave Koan (see [Video player](#video-player)) |
 | Passwords | See [Passwords and autofill](#8-passwords-and-autofill) |
 | uBlock Origin | On/off, blocked this week, or Install |

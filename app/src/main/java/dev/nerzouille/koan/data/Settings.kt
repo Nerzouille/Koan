@@ -20,6 +20,13 @@ enum class ThemeMode(val label: String) {
     Dark("Dark"),
 }
 
+/**
+ * The status bar in the page view. Shown: the page starts below it. Scroll: it hides and comes
+ * back with the dock as the page scrolls (BrowserScreen, DockState). Hidden: always
+ * hidden there, the page runs up to the top edge. A swipe from the top edge shows it for a moment.
+ */
+enum class StatusBarMode { Shown, Scroll, Hidden }
+
 /** How long Koan stays unused before it comes back on the start page instead of the last tab. */
 enum class StartPageAfter(val label: String, val millis: Long?) {
     HalfHour("30 min", 30 * 60_000L),
@@ -48,12 +55,23 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
     }
 
     private val hideStatus = booleanPreferencesKey("hide_status_bar")
+    private val statusMode = stringPreferencesKey("status_bar_mode")
 
-    /** The status bar stays hidden (a swipe from the top edge shows it for a moment); off by default. */
-    val hideStatusBar: Flow<Boolean> = store.safeData.map { it[hideStatus] ?: false }
+    /**
+     * The status bar in the page view ([StatusBarMode]); Shown by default. Before the three-way
+     * choice there was only "Hide status bar" ([hideStatus]): it still decides when no mode is saved.
+     */
+    val statusBarMode: Flow<StatusBarMode> = store.safeData.map { prefs ->
+        prefs[statusMode]?.let { name -> StatusBarMode.entries.firstOrNull { it.name == name } }
+            ?: if (prefs[hideStatus] == true) StatusBarMode.Hidden else StatusBarMode.Shown
+    }
 
-    suspend fun setHideStatusBar(on: Boolean) {
-        store.edit { it[hideStatus] = on }
+    /** Also keeps the old switch in step, so an older build still finds the status bar hidden or not. */
+    suspend fun setStatusBarMode(mode: StatusBarMode) {
+        store.edit {
+            it[statusMode] = mode.name
+            it[hideStatus] = mode == StatusBarMode.Hidden
+        }
     }
 
     private val sendPasswords = booleanPreferencesKey("send_passwords")

@@ -1489,6 +1489,11 @@ object SearchCardTokens {
 }
 
 object PullTokens {
+    /**
+     * Below the status bar's row, this far is still the status bar's: a pull starting there is left
+     * to the system (a swipe down from the top edge opens the notifications).
+     */
+    val StatusStripMargin = 16.dp
     val Size = 40.dp
     val Arc = 20.dp
     val Stroke = 2.5.dp
@@ -1675,6 +1680,16 @@ object PageTokens {
 
     /** The dock always shows when the page is scrolled less than this from the top. */
     val DockNearTop = 48.dp
+
+    /**
+     * Status bar "Hide on scroll": display frames the page is held after the status bar toggles
+     * (the engine's first frame at the page view's new size takes this long to show; measured on
+     * the reference phone in 2026-10, the engine says nothing when it's drawn).
+     */
+    const val STATUS_SETTLE_FRAMES = 3
+
+    /** Longest the page is held after the status bar toggles, whatever happens. */
+    const val STATUS_SETTLE_MAX_MS = 250L
 
     /**
      * GitHub #9: upward scroll a hidden dock swallows before it starts to follow the page. The

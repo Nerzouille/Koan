@@ -65,6 +65,7 @@ class MainActivity : FragmentActivity() {
         DeviceProfile.initialize(this)
         dev.nerzouille.koan.ui.overview.StackLab.load(this)
         dev.nerzouille.koan.ui.browser.PullLab.load(this)
+        dev.nerzouille.koan.ui.browser.StatusLab.load(this)
         dev.nerzouille.koan.ui.search.SearchLab.load(this)
         debugLooks(intent)
         val app = application as KoanApp
@@ -119,11 +120,11 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             // Nothing is drawn until the setting is read (a few ms), so the wrong theme never flashes.
-            // Likewise "Hide status bar": the page never jumps up a few ms after the first frame.
+            // Likewise the status bar choice: the page never jumps up a few ms after the first frame.
             val mode by components.settings.themeMode.collectAsState(initial = null)
-            val hideStatus by components.settings.hideStatusBar.collectAsState(initial = null)
+            val statusMode by components.settings.statusBarMode.collectAsState(initial = null)
             val resolved = mode ?: return@setContent
-            val hide = hideStatus ?: return@setContent
+            val status = statusMode ?: return@setContent
             val dark = when (resolved) {
                 ThemeMode.System -> isSystemInDarkTheme()
                 ThemeMode.Light -> false
@@ -148,7 +149,7 @@ class MainActivity : FragmentActivity() {
                 }
             }
             KoanTheme(dark) {
-                KoanRoot(components, hideStatus = hide)
+                KoanRoot(components, status)
             }
         }
     }
