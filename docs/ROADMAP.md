@@ -221,6 +221,12 @@ conflict is handled without data loss.
 - **Glance a card** (maybe): long-press a card in the overview to preview it larger without switching. Same sheet as Glance. To evaluate.
 - **Auto-archive**: phone-only tabs untouched for N days (setting) move to an "Archived" list instead of piling up. Never touches tabs that come from Zen.
 
+**Pull to refresh**
+- **AGSL shader glow** (Android 13+): bloom, noise and a refraction ripple on pull to refresh, at
+  CGI quality or not at all. The night/12 prototype (`night/12-pull-glow`, not merged) is the
+  starting point; it ships only if it looks premium on the phone at 120 Hz and stays within the
+  frame budget, otherwise the current pull stays.
+
 **Display**
 - **Status bar hidden only while scrolling**: prototype on branch `statusbar`, works but a fixed
   bottom bar can still be off by one frame because Gecko's redraw timing varies; revisit if
