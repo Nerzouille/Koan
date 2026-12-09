@@ -269,8 +269,14 @@ fun KoanCard(state: SheetState, modifier: Modifier = Modifier, content: @Composa
  * BarGestures, with the same engine): up = toward full, down = toward compact then closed, a list
  * scrolls only in full. Sideways drags are left to the content. A tap above [sheetTop] (given the
  * box's height) closes the sheet.
+ *
+ * Only while the sheet is open: once dismissed, as it slides out, it takes no touch, and they go
+ * to the page under it. Caught mid-exit, a scroll of the page used to grab it and bring it back.
  */
-private fun Modifier.sheetGestures(state: SheetState, view: View, sheetTop: (Float) -> Float): Modifier = pointerInput(state) {
+private fun Modifier.sheetGestures(state: SheetState, view: View, sheetTop: (Float) -> Float): Modifier =
+    if (state.open) sheetDrags(state, view, sheetTop) else this
+
+private fun Modifier.sheetDrags(state: SheetState, view: View, sheetTop: (Float) -> Float): Modifier = pointerInput(state) {
     val fling = SheetTokens.FlingVelocity.toPx()
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
