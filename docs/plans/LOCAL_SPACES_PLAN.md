@@ -25,12 +25,16 @@ the data model is shaped so a later two-way sync can push local spaces without r
 - **Zen tabs stay Zen's.** Pin / unpin / move act on phone tabs. On a Zen tab, one action makes a
   phone copy, hides the Zen one (as closing does today) and applies the change to the copy:
   "Move to space" (copy lands in the target) and "Pin" (copy pinned in the same space) alike.
-- **Essentials per container, the Zen way:** spaces sharing a container share its Essentials;
-  spaces with no container share the default set. A space's Essentials therefore change with its
-  default container. In the v9 model now (no later migration). Zen's Essentials are read into the
-  same buckets (`ZenSpaces.containerSpecificEssentials` rule, orphan buckets shown with the
-  default set). If the owner's Zen has "shared Essentials" on, Koan still groups per container:
-  step 0 checks the pref and its buckets.
+- **Essentials the Zen way, fully:** a setting **"Separate Essentials per container"**, as in Zen.
+  - Off (the default): one shared set for every space.
+  - On: per-container buckets. Spaces sharing a container share its Essentials; spaces with no
+    container share the `default` set; a space's Essentials change with its default container.
+  - Signed in, the setting follows Zen's synced pref (shown read-only, "Set in Zen") when Zen
+    sends one; otherwise it is the phone's own (DataStore, off by default).
+  - The model stores a bucket on every Essential from v9 on (`default` or a container guid), so
+    switching the setting never needs a migration: off shows every bucket merged (Zen's
+    `sharedEssentials`), on shows the space's bucket (`ZenSpaces.containerSpecificEssentials`
+    rule, orphan buckets with the `default` set).
 - **Long-press on a card:** a hold that ends with the finger moved less than touch slop
   (`viewConfiguration.touchSlop`) opens a menu (Pin / Unpin, Add to / Remove from Essentials, Move
   to space…, Close); past touch slop, the card lifts to reorder, as now. Same in the drawer for pins
@@ -67,16 +71,19 @@ the data model is shaped so a later two-way sync can push local spaces without r
   Essential belongs to its bucket, not to a space; `spaceUuid` on it means "the space it is open
   in" (for its card). Zen Essentials: one row per tab and bucket (`zen:ess:<bucket>:<tabId>`)
   instead of one per space; `ZenRoomMapper` and `ZenDiff` follow.
-- Migration of today's phone Essentials (per space): each goes to its space's bucket (its Zen
-  container guid, else `"default"`); duplicates of the same URL in a bucket keep the first.
+- Migration of today's phone Essentials (per space): all merge into one shared set, bucket
+  `"default"` (no space has a container today, step 0), the same URL kept once (the first in
+  space order). With the setting off, that is exactly what shows.
+- Settings: `separateEssentials` (DataStore, default off); the snapshot's synced pref, when
+  present, overrides it while signed in.
 - New table `containers` (step 6 fills it; created now so v9 is the only migration):
   `guid` PK, `name`, `color`, `icon`, `contextId`, `zen: Boolean`, `order`.
 - `MIGRATION_8_9`, additive (columns with defaults, new table), test in
   `KoanDatabaseMigrationTest` (`migrate8To9…`, full chain). Schema `9.json` exported.
 - `SpacesRepository`: `createSpace`, `updateSpace`, `deleteSpace` / `restoreSpace` (Undo puts the
   same uuid back with its tabs), `reorderSpaces`, `pin`, `unpin`, `reorderPins`,
-  `reorderEssentials` (per bucket), `moveTab`, `essentialsFor(space)` (the bucket rule); unit
-  tests on an in-memory DAO.
+  `reorderEssentials` (per bucket), `moveTab`, `essentialsFor(space, separate)` (shared or the
+  bucket rule); unit tests on an in-memory DAO, both settings.
 - No UI change yet.
 - **Owner tests (Koan Test):** update from the current review build: tabs, pins, Essentials and
   spaces all kept; a sync and a sign-out / sign-in leave the "Phone" space and its tabs in place.
@@ -98,15 +105,19 @@ the data model is shaped so a later two-way sync can push local spaces without r
 - Card long-press menu (decision above): Pin / Unpin, Add to / Remove from Essentials, Move to
   space… (a sheet listing spaces), Close. Hold-and-drag still reorders.
 - Drawer: long-press a pin → Unpin, Move to space; drag to reorder pins. Essentials grid: long-press
-  → Remove; drag to reorder. The grid shows the current space's bucket; adding or reordering acts
-  on the bucket, so every space sharing that container sees it.
+  → Remove; drag to reorder. Setting off: the grid is the one shared set, the same in every
+  space. Setting on: the grid shows the current space's bucket; adding or reordering acts on the
+  bucket, so every space sharing that container sees it.
+- **Settings › Spaces › Separate Essentials per container** (switch; read-only "Set in Zen" when
+  Zen's pref applies).
 - Pin on a Zen tab: phone copy pinned, Zen one hidden, in one action and one Undo.
 - Moving a tab keeps it live (same engine session), lands it at the front of the target's stack;
   Undo toast.
 - **Owner tests:** pin/unpin from a card and from the drawer, reorder pins and Essentials, move a
   live tab (page keeps its state) and a Zen tab (copy appears, Zen one hidden, survives a sync);
-  Pin on a Zen tab; two spaces with the same container show the same Essentials, a space with
-  another container its own; a long-press with a tiny wobble still opens the menu.
+  Pin on a Zen tab; setting off: the same Essentials in every space; setting on: two spaces with
+  the same container share theirs, a space with another container has its own; switching the
+  setting back and forth loses nothing; a long-press with a tiny wobble still opens the menu.
 
 ### Step 4 — Export / Import (branch `local/4-export`)
 - **Settings › Spaces › Export / Import:** a JSON file (`koan-spaces-<date>.json`, Android's
@@ -140,8 +151,9 @@ the data model is shaped so a later two-way sync can push local spaces without r
   format) upserted with `zen = true` so Zen spaces show real names and colours.
 - `contextId` stored per container: existing jars keep their cookies on migration
   (`koan-zen-<guid>` stays; each space switched on today becomes a local container named after the
-  space with `contextId = koan-space-<uuid>`, set as its default, and that space's phone
-  Essentials move into the new container's bucket so it keeps them). The `isolated_spaces` prefs go.
+  space with `contextId = koan-space-<uuid>`, set as its default). Essentials stay in the shared
+  `default` bucket (step 1 merged them); nothing changes while the setting is off. The
+  `isolated_spaces` prefs go.
 - **Settings › Containers:** the list (dot, name), "+ New container" (name, colour from Firefox's
   palette, icon), tap to edit, delete. Deleting asks first: "Logins and site data in this container
   will be deleted"; then its jar is cleared (`StorageController.clearDataForSessionContext` on its
@@ -149,7 +161,8 @@ the data model is shaped so a later two-way sync can push local spaces without r
   load, its Essentials bucket moves to the default set. No Undo (the data is gone). Zen containers
   can't be deleted on the phone.
 - **Space › Default container:** None / Personal / Work / … / + New. Zen spaces: Zen's value,
-  read-only.
+  read-only. Only with "Separate Essentials per container" on, the picker says that the space's
+  Essentials will become the chosen container's (a line under the list, before applying).
 - A tab gets its space's default container when created (`TabManager.jar`), stored in
   `TabEntity.containerGuid`; moving a tab keeps its container.
 - **Dot:** a 6dp dot in the container's colour on the address pill (start side) and on the tab
@@ -177,7 +190,8 @@ VISION (Koan works without Zen), ROADMAP status, HANDOFF.
   SPACES_WRITE_PLAN). Builtin and Zen containers map by guid.
 - Phone Essentials: already in Zen's shape (per container bucket, `default` or a guid), so they
   map onto `layout.essentials` directly; a bucket whose container is phone-made goes to
-  `default` (same reason as above).
+  `default` (same reason as above). The setting maps to Zen's "separate Essentials" pref, which
+  Koan reads and never writes.
 
 ## Verification (whole plan)
 - Unit: ZenDiff keeps local spaces (new cases in `ZenDiffTest`), migration 8→9 (Essentials into
@@ -203,10 +217,10 @@ data can't be read from outside, and the desktop holds the same mapping.
   Zen space uses a container.
 - Essentials: neither `zen.workspaces.separate-essentials` nor a container-specific Essentials pref
   is set, so Zen uses its default: one shared set.
-- **Consequence for step 1:** with no containers in use, every space is in the `default` bucket.
-  The v9 migration therefore merges today's per-space phone Essentials into one shared set
-  (duplicates by URL dropped). Visible change; spaces get separate sets again by giving them
-  different containers (step 6).
+- **Consequence for step 1 (owner, 2026-12-09: follow Zen fully):** the v9 migration merges
+  today's per-space phone Essentials into one shared set (same URL kept once), which is what Zen
+  shows here. Per-container sets come back with the "Separate Essentials per container" setting
+  (step 3) and containers (step 6).
 
 **2. Forget site and Clear cookies across jars.** On Koan Test (review build, GeckoView 160, POCO),
 a test page set a cookie in the default jar and in a container jar (`koan-space-*`, Settings ›
