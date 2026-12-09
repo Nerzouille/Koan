@@ -2,13 +2,13 @@ package dev.nerzouille.koan.ui.overview
 
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.StackTokens
 import kotlinx.coroutines.CoroutineScope
@@ -16,9 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.exp
 import kotlin.math.max
-import kotlin.math.pow
 import kotlin.math.sign
 
 /** Per-card animated values, all read in layer/draw lambdas only. */
@@ -59,17 +57,24 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
     var last = 0
         internal set
 
-    /** Finger travel (px) that moves the stack by one slot. */
+    /**
+     * Finger travel (px) that moves the stack by one slot: the front card's own travel between the
+     * focus and the peek slot, so the stack follows the finger 1:1.
+     */
     var slotPx = 1f
+        internal set
+
+    /** Finger travel (px) that counts as one card for a fling's reach and a lifted card's reorder. */
+    var flickSlotPx = 1f
         internal set
 
     var liftedId by mutableStateOf<String?>(null)
         internal set
 
     /**
-     * The finger's vertical speed while it drags the stack (px/s, down positive), for the stack
-     * motion (StackMotion: back cards lag, the front card tilts). It eases back to 0, without
-     * overshoot, once the finger lets go. Read in layers only.
+     * The finger's vertical speed while it drags the stack (px/s, down positive), for the faint
+     * parallax (StackMotion, Debug). It eases back to 0, without overshoot, once the finger lets
+     * go. Read in layers only.
      */
     var dragVelocity by mutableFloatStateOf(0f)
         private set
@@ -112,8 +117,7 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
         return caught
     }
 
-    /** The gesture that started with [startDrag] is over, whatever it turned out to be. */
-    /** The finger drags at [vyPx] px/s (stack motion). */
+    /** The finger drags at [vyPx] px/s (parallax). */
     fun followFinger(vyPx: Float) {
         velocityJob?.cancel()
         dragVelocity = vyPx
@@ -127,6 +131,7 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
         }
     }
 
+    /** The gesture that started with [startDrag] is over, whatever it turned out to be. */
     fun endTouch() {
         settleVelocity()
         dragging = false
@@ -157,32 +162,19 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
 
     /**
      * Finger lifted with vertical velocity [vyPx] px/s. Slow: settle by the prototype's distance rule.
-     * Fast: momentum scroll through as many cards as the velocity carries, landing on a card.
+     * Fast: momentum through as many cards as the velocity carries (counted in [flickSlotPx]),
+     * landing on a card. Either way a critically damped spring that leaves at the finger's speed.
      */
     fun release(vyPx: Float = 0f) {
         settleVelocity()
         dragging = false
         val v = -vyPx / slotPx
-        val moved = if (abs(v) >= StackTokens.FLING_MIN_VELOCITY) v else pos - dragStart
+        val flick = -vyPx / flickSlotPx
+        val fling = abs(flick) >= StackTokens.FLING_MIN_VELOCITY
+        val moved = if (fling) flick else pos - dragStart
         if (abs(moved) > DIRECTION_MIN_SLOTS) lastDirection = sign(moved).toInt()
-        if (abs(v) < StackTokens.FLING_MIN_VELOCITY) return animateTo(snapTarget(pos, dragStart, last))
-        val target = flingTarget(pos, v, last)
-        val distance = target - pos
-        if (distance == 0f || sign(distance) != sign(v)) return animateTo(target)
-        // Cubic ease-out x(t) = x0 + D·(1 − (1 − t/T)³) starts at speed 3D/T: pick T to match the finger.
-        val p = StackTokens.FLING_EASE_POWER
-        val duration = (p * distance / v).coerceIn(StackTokens.FLING_MIN_SECONDS, StackTokens.FLING_MAX_SECONDS)
-        startScroll {
-            val from = pos
-            val start = withFrameNanos { it }
-            var t = 0f
-            while (t < 1f) {
-                withFrameNanos { now ->
-                    t = ((now - start) / 1_000_000_000f / duration).coerceAtMost(1f)
-                    pos = from + distance * (1f - (1f - t).pow(p))
-                }
-            }
-        }
+        val target = if (fling) flingTarget(pos, flick, last) else snapTarget(pos, dragStart, last)
+        settle(target, v, fling)
     }
 
     /**
@@ -212,17 +204,14 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
         lastDirection = 0
     }
 
-    /** Exponential glide to [target]: fast start, no overshoot, like the prototype. */
-    fun animateTo(target: Float) {
+    /** Settles on [target] from rest: the stack's spring, no overshoot. */
+    fun animateTo(target: Float) = settle(target, 0f, fling = false)
+
+    /** A critically damped spring to [target], starting at [velocity] slots/s ([settleSpring]). */
+    private fun settle(target: Float, velocity: Float, fling: Boolean) {
+        val (omega, v) = settleSpring(target - pos, velocity, fling)
         startScroll {
-            var lastFrame = withFrameNanos { it }
-            while (abs(target - pos) > 0.002f) {
-                withFrameNanos { now ->
-                    val dt = (now - lastFrame) / 1_000_000_000f
-                    lastFrame = now
-                    pos += (target - pos) * (1f - exp(-dt / Motion.STACK_SNAP_TAU_SECONDS))
-                }
-            }
+            animate(pos, target, v, spring(dampingRatio = 1f, stiffness = omega * omega)) { x, _ -> pos = x }
             pos = target
         }
     }

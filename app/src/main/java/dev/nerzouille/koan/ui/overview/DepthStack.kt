@@ -146,7 +146,7 @@ fun DepthStack(
     }
 
     state.last = (ids.size - 1).coerceAtLeast(0)
-    state.slotPx = with(density) { StackTokens.SlotDrag.toPx() }
+    state.flickSlotPx = with(density) { StackTokens.SlotDrag.toPx() }
 
     // Only cards near the focus are composed (a space can hold hundreds). Composing a card and
     // recording its first frame costs ~4–7 ms, enough to miss a 120 Hz frame, so it happens while
@@ -229,6 +229,8 @@ fun DepthStack(
         val width = constraints.maxWidth.toFloat()
         val height = constraints.maxHeight.toFloat()
         val geo = remember(width, height, density, palette) { StackGeometry(state, width, height, density.density, palette) }
+        // 1:1: one slot is the front card's own travel between the focus and the peek slot.
+        state.slotPx = geo.travel
         val cardWidthDp = with(density) { geo.cardWidth.toDp() }
         val cardHeightDp = with(density) { geo.cardHeight.toDp() }
 
@@ -520,6 +522,9 @@ internal class StackFrame(width: Float, private val viewportHeight: Float, densi
     /** Top of the focused card: the card in front overlaps its bottom part. */
     private val focusTop = peekTop + StackTokens.PeekOverlap.value * density - cardHeight
 
+    /** How far a card moves between the focus and the peek slot (px), linearly ([DepthCurve.drop]). */
+    val travel: Float get() = peekTop - focusTop
+
     /** A: the pile converges this far above the focused card, never into the header. */
     private val pileDepth = min(
         StackTokens.PILE_DEPTH_FRACTION * cardHeight,
@@ -552,6 +557,9 @@ private class StackGeometry(
     private val closePx = CardTokens.CloseTouch.value * density
 
     fun topOf(d: Float): Float = frame.topOf(d)
+
+    /** The front card's travel between the focus and the peek slot (px): one slot. */
+    val travel: Float get() = frame.travel
 
     fun depthOf(a: CardAnim): Float = if (a.flyDepth.isNaN()) state.pos - a.slot else a.flyDepth
 
@@ -617,7 +625,7 @@ private class StackGeometry(
         spotShadowColor = palette.CardShadowColor
         StackLab.adjust(this, d, a.lift, density, palette)
         // Read in the layer only: a drag redraws, never recomposes.
-        StackMotion.apply(this, d, state.dragVelocity, state.slotPx, density, ::topOf)
+        StackMotion.apply(this, d, state.dragVelocity, state.slotPx, ::topOf)
     }
 
     /**
@@ -723,7 +731,7 @@ private suspend fun AwaitPointerEventScope.reorder(
     trackUntilUp(pointer, VelocityTracker()) { change ->
         dy += change.positionChange().y
         // Down = towards the front of the stack = higher index.
-        a.slot = (start + dy / state.slotPx).coerceIn(-0.4f, state.last + 0.4f)
+        a.slot = (start + dy / state.flickSlotPx).coerceIn(-0.4f, state.last + 0.4f)
         val t = a.slot.roundToInt().coerceIn(0, state.last)
         if (t != target) {
             target = t

@@ -275,8 +275,8 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
             SettingsDivider()
             val lab = dev.nerzouille.koan.ui.overview.StackLab
             SettingsToggleRow(
-                null, "Stack motion", on, lab.motion, onChange = lab::motion,
-                subtitle = "Back cards lag and the front card tilts while you drag",
+                null, "Stack parallax", on, lab.parallax, onChange = lab::parallax,
+                subtitle = "Very faint: the cards behind lag a little while you drag",
             )
         }
     }

@@ -580,18 +580,19 @@ object StackTokens {
     const val FLING_MIN_VELOCITY = 2f
 
     /**
-     * Fling friction: a fling travels (velocity − FLING_DEADZONE) × FLING_GAIN cards (at least one),
-     * velocity capped at FLING_MAX_VELOCITY, all in slots/s. Gentle swipe ≈ 1 card, normal flick
-     * ≈ 2–4, strong fling 10+.
+     * A fling's spring (1/s): critically damped, it leaves at the finger's speed v (slots/s, a slot
+     * being the front card's travel) and travels 2v / ω slots, landing on the nearest card. With 6:
+     * a gentle flick ≈ 1 card, a fast one 2–3, a strong fling 5+; about 1.1 s to land (6.6 / ω).
+     * The one knob for how far and how long a fling goes.
      */
-    const val FLING_DEADZONE = 2.2f
-    const val FLING_GAIN = 0.55f
-    const val FLING_MAX_VELOCITY = 36f
+    const val FLING_OMEGA = 6f
 
-    /** Fling deceleration: cubic ease-out (starts at the finger's speed, stops dead on a card). */
-    const val FLING_EASE_POWER = 3f
-    const val FLING_MIN_SECONDS = 0.3f
-    const val FLING_MAX_SECONDS = 2.2f
+    /**
+     * A fling's settling spring (critically damped, see settleSpring) is never softer than this
+     * ω (1/s): every fling lands within about 1.65 s (6.6 / ω to 99 %). A weak fling that must
+     * still reach the next card pushes a little instead, like a slow release does.
+     */
+    const val FLING_MIN_OMEGA = 4f
 
     /** Overscroll resistance past both ends. */
     const val RUBBER_BAND = 0.45f
@@ -1697,10 +1698,10 @@ object Motion {
     val Press: SpringSpec<Float> = spring(dampingRatio = 0.7f, stiffness = 700f)
 
     /**
-     * Stack snap: exponential glide, no overshoot (prototype: 17% of the remaining distance per
-     * 60 Hz frame = time constant ≈ 90 ms). Frame-rate independent here.
+     * The stack settling on a card after a slow release or from rest: no overshoot, the overview's
+     * stiffness (about 0.27 s to 99 %). A fling uses the same kind of spring, softer (settleSpring).
      */
-    const val STACK_SNAP_TAU_SECONDS = 0.09f
+    val StackSettle: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 600f)
     val CardSlot: SpringSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 420f)
     const val FLY_OFF_MS = 180
     val SwipeReturn: SpringSpec<Float> = spring(dampingRatio = 0.75f, stiffness = 500f)
@@ -1708,7 +1709,7 @@ object Motion {
     val Drop: SpringSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 500f)
     val PagerSettle: SpringSpec<Float> = spring(dampingRatio = 0.86f, stiffness = 300f)
 
-    /** The stack motion (parallax + tilt) easing back to flat after a drag: no bounce. */
+    /** The stack's faint parallax easing back to flat after a drag: no bounce. */
     val StackMotionSettle: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 300f)
     val Drawer: SpringSpec<Float> = spring(dampingRatio = 0.9f, stiffness = 420f)
 
