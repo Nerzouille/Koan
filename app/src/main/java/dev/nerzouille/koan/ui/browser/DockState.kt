@@ -78,10 +78,12 @@ class DockState(private val scope: CoroutineScope) {
     /**
      * As [statusHidden] changes, the page view's top moves by the status bar's height at once, but
      * the engine draws at the new size a few frames later: until then ([statusSettled]) the page is
-     * held where it was, by this much (px). Read only in layer and draw lambdas.
+     * held where it was, by this much (px), then glides to its new place with the dock's motion.
+     * Read only in layer and draw lambdas.
      */
     var statusShift by mutableFloatStateOf(0f)
         private set
+    private var statusGlide: Job? = null
 
     private var pageY = 0f
 
@@ -100,6 +102,7 @@ class DockState(private val scope: CoroutineScope) {
         statusPx = px
         if (px <= 0f) {
             statusHidden = false
+            statusGlide?.cancel()
             statusShift = 0f
         } else if (!touching) {
             updateStatus()
@@ -117,12 +120,15 @@ class DockState(private val scope: CoroutineScope) {
         val hide = if (StatusLab.followDock) StatusRule.followsDock(dockAway) else StatusRule.hidden(statusHidden, pageY, statusPx)
         if (hide == statusHidden) return
         statusHidden = hide
+        // Changed again mid-glide: held from where it is now.
+        statusGlide?.cancel()
         statusShift += if (hide) statusPx else -statusPx
     }
 
-    /** The engine drew the page at its new size: it takes its new place. */
+    /** The engine drew the page at its new size: it glides to its new place (no jump). */
     fun statusSettled() {
-        statusShift = 0f
+        if (statusShift == 0f || statusGlide?.isActive == true) return
+        statusGlide = scope.launch { animate(statusShift, 0f, animationSpec = Motion.DockSettle) { v, _ -> statusShift = v } }
     }
 
     /** A finger is on the page: only the finger moves the dock. */

@@ -256,7 +256,7 @@ fun BrowserScreen(
     SideEffect { dock.statusScroll(if (statusScroll && !fullScreen) statusRowPx.toFloat() else 0f) }
     // "Hide on scroll" moved the page's top: the page is held where it was ([DockState.statusShift])
     // while the engine draws it at the new size (it tells no one when: a few frames,
-    // [PageTokens.STATUS_SETTLE_FRAMES]), then takes its new place in one frame.
+    // [PageTokens.STATUS_SETTLE_FRAMES]), then glides to its new place (DockState.statusSettled).
     DisposableEffect(engineView) {
         val gecko = engineView.getChildAt(0)
         val frames = Choreographer.getInstance()
