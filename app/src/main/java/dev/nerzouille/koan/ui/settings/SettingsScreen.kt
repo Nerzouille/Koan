@@ -229,7 +229,6 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
             listOf(
                 dev.nerzouille.koan.data.StatusBarMode.Shown to "Show",
                 dev.nerzouille.koan.data.StatusBarMode.Scroll to "Hide on scroll",
-                dev.nerzouille.koan.data.StatusBarMode.Hidden to "Hide",
             ),
             ui.statusBar, on, ui.onStatusBar,
         )

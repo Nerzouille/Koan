@@ -344,9 +344,9 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     var closedFrom by root::closedFrom
     LaunchedEffect(activeTabId) { if (activeTabId != null) closedFrom = null }
     val dock = remember { DockState(scope) }
-    // The page runs up to the top edge, with the status bar hidden over it (see below): always
-    // with "Hide", while the page is scrolled down with "Hide on scroll" (DockState.statusHidden).
-    val hideStatus = status == StatusBarMode.Hidden || (status == StatusBarMode.Scroll && dock.statusHidden)
+    // The page runs up to the top edge, with the status bar hidden over it (see below), while the
+    // dock is away with "Hide on scroll" (DockState.statusHidden).
+    val hideStatus = status == StatusBarMode.Scroll && dock.statusHidden
     // The shown mode's current tab, for the tab swipe (it waits for the tab it lands on).
     val shownCurrent = remember { kotlinx.coroutines.flow.MutableStateFlow<String?>(null) }
     SideEffect { shownCurrent.value = activeTabId }

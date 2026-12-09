@@ -22,10 +22,10 @@ enum class ThemeMode(val label: String) {
 
 /**
  * The status bar in the page view. Shown: the page starts below it. Scroll: it hides and comes
- * back with the dock as the page scrolls (BrowserScreen, DockState). Hidden: always
- * hidden there, the page runs up to the top edge. A swipe from the top edge shows it for a moment.
+ * back with the dock as the page scrolls (BrowserScreen, DockState); while hidden, a swipe from
+ * the top edge shows it for a moment. ("Hide", always hidden, was dropped for Scroll.)
  */
-enum class StatusBarMode { Shown, Scroll, Hidden }
+enum class StatusBarMode { Shown, Scroll }
 
 /** How long Koan stays unused before it comes back on the start page instead of the last tab. */
 enum class StartPageAfter(val label: String, val millis: Long?) {
@@ -58,19 +58,23 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
     private val statusMode = stringPreferencesKey("status_bar_mode")
 
     /**
-     * The status bar in the page view ([StatusBarMode]); Shown by default. Before the three-way
-     * choice there was only "Hide status bar" ([hideStatus]): it still decides when no mode is saved.
+     * The status bar in the page view ([StatusBarMode]); Shown by default. A hidden status bar,
+     * saved as the dropped "Hidden" mode or as the older "Hide status bar" switch ([hideStatus],
+     * read only when no mode is saved), now means Scroll.
      */
     val statusBarMode: Flow<StatusBarMode> = store.safeData.map { prefs ->
-        prefs[statusMode]?.let { name -> StatusBarMode.entries.firstOrNull { it.name == name } }
-            ?: if (prefs[hideStatus] == true) StatusBarMode.Hidden else StatusBarMode.Shown
+        when (prefs[statusMode]) {
+            StatusBarMode.Shown.name -> StatusBarMode.Shown
+            StatusBarMode.Scroll.name, "Hidden" -> StatusBarMode.Scroll
+            else -> if (prefs[hideStatus] == true) StatusBarMode.Scroll else StatusBarMode.Shown
+        }
     }
 
-    /** Also keeps the old switch in step, so an older build still finds the status bar hidden or not. */
+    /** A saved mode replaces the old switch for good. */
     suspend fun setStatusBarMode(mode: StatusBarMode) {
         store.edit {
             it[statusMode] = mode.name
-            it[hideStatus] = mode == StatusBarMode.Hidden
+            it.remove(hideStatus)
         }
     }
 
