@@ -4,7 +4,6 @@ import android.content.Context
 import android.view.View
 import android.view.ViewStructure
 import android.view.autofill.AutofillManager
-import android.widget.FrameLayout
 import java.lang.ref.WeakReference
 import mozilla.components.browser.engine.gecko.GeckoEngineView
 import mozilla.components.concept.engine.EngineSession
@@ -17,11 +16,12 @@ import org.mozilla.geckoview.GeckoView
  * The page's autofill boundary. Android's autofill service (e.g. Google Password Manager) can fill
  * forms in regular tabs, never in private ones: GeckoView may attach either kind of tab to the
  * same view. Saving stays Koan's: its own card asks, Android's "save password?" never shows.
+ * The page's nested scroll goes through it to the dock ([NestedScrollRelay]).
  */
 internal class SystemAutofillView private constructor(
     context: Context,
     val engineView: GeckoEngineView,
-) : FrameLayout(context), EngineView by engineView {
+) : NestedScrollRelay(context), EngineView by engineView {
     constructor(context: Context) : this(context, GeckoEngineView(context))
 
     private val gecko get() = engineView.getChildAt(0) as? GeckoView
