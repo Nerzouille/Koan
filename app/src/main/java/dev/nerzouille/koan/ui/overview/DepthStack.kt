@@ -360,11 +360,7 @@ fun DepthStack(
                                     state.release()
                                     swipeCard(state, state.anim(focusedId, 0), down.id, slop.x, geo.cardWidth) { dir -> flyOff(focusedId, dir) }
                                 } else {
-                                    val motion = StackMotion.on
-                                    trackUntilUp(down.id, tracker) {
-                                        state.dragBy(it.positionChange().y)
-                                        if (motion) state.followFinger(tracker.calculateVelocity().y)
-                                    }
+                                    trackUntilUp(down.id, tracker) { state.dragBy(it.positionChange().y) }
                                     state.release(tracker.calculateVelocity().y)
                                 }
                             }
@@ -624,8 +620,6 @@ private class StackGeometry(
         ambientShadowColor = palette.CardShadowColor
         spotShadowColor = palette.CardShadowColor
         StackLab.adjust(this, d, a.lift, density, palette)
-        // Read in the layer only: a drag redraws, never recomposes.
-        StackMotion.apply(this, d, state.dragVelocity, state.slotPx, ::topOf)
     }
 
     /**
@@ -731,7 +725,8 @@ private suspend fun AwaitPointerEventScope.reorder(
     trackUntilUp(pointer, VelocityTracker()) { change ->
         dy += change.positionChange().y
         // Down = towards the front of the stack = higher index.
-        a.slot = (start + dy / state.flickSlotPx).coerceIn(-0.4f, state.last + 0.4f)
+        // Past the first or last slot the lifted card rubber-bands instead of stopping dead.
+        a.slot = bandedMove(start.toFloat(), dy / state.flickSlotPx, state.last.toFloat(), StackTokens.LIFT_RUBBER_LIMIT_SLOTS)
         val t = a.slot.roundToInt().coerceIn(0, state.last)
         if (t != target) {
             target = t

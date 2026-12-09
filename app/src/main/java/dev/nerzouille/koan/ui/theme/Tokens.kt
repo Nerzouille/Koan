@@ -580,22 +580,36 @@ object StackTokens {
     const val FLING_MIN_VELOCITY = 2f
 
     /**
-     * A fling's spring (1/s): critically damped, it leaves at the finger's speed v (slots/s, a slot
-     * being the front card's travel) and travels 2v / ω slots, landing on the nearest card. With 6:
-     * a gentle flick ≈ 1 card, a fast one 2–3, a strong fling 5+; about 1.1 s to land (6.6 / ω).
-     * The one knob for how far and how long a fling goes.
+     * Fling friction: a fling travels (velocity − FLING_DEADZONE) × FLING_GAIN cards (at least one),
+     * velocity capped at FLING_MAX_VELOCITY, all in flick slots/s (SlotDrag). Gentle swipe ≈ 1
+     * card, normal flick ≈ 2–4, strong fling 10+.
      */
-    const val FLING_OMEGA = 6f
+    const val FLING_DEADZONE = 2.2f
+    const val FLING_GAIN = 0.55f
+    const val FLING_MAX_VELOCITY = 36f
+
+    /** Fling deceleration: cubic ease-out over 3·D/v (flick slots), within these bounds. */
+    const val FLING_EASE_POWER = 3f
+    const val FLING_MIN_SECONDS = 0.3f
+    const val FLING_MAX_SECONDS = 2.2f
 
     /**
-     * A fling's settling spring (critically damped, see settleSpring) is never softer than this
-     * ω (1/s): every fling lands within about 1.65 s (6.6 / ω to 99 %). A weak fling that must
-     * still reach the next card pushes a little instead, like a slow release does.
+     * The landing: a glide or a fling hands over to Motion.StackLand once it is this close to its
+     * card (slots), keeping its speed, so it settles with a barely visible give.
      */
-    const val FLING_MIN_OMEGA = 4f
+    const val LAND_HANDOFF_SLOTS = 0.25f
 
-    /** Overscroll resistance past both ends. */
-    const val RUBBER_BAND = 0.45f
+    /** The landing spring's damping ratio (Settings › Debug can try 0.7–1.0 on a dev build). */
+    const val LAND_DAMPING = 0.8f
+
+    /**
+     * Rubber band past both ends, and for a lifted card past the first and last slot: the
+     * overscroll shown is limit × (1 − 1 / (raw × RUBBER_BAND / limit + 1)): it starts at
+     * RUBBER_BAND of the finger and never passes the limit (slots).
+     */
+    const val RUBBER_BAND = 0.55f
+    const val RUBBER_LIMIT_SLOTS = 0.3f
+    const val LIFT_RUBBER_LIMIT_SLOTS = 0.4f
 
     /**
      * The stack's viewport runs this far under the dock (its rounded top corners), so cards show
@@ -1698,10 +1712,16 @@ object Motion {
     val Press: SpringSpec<Float> = spring(dampingRatio = 0.7f, stiffness = 700f)
 
     /**
-     * The stack settling on a card after a slow release or from rest: no overshoot, the overview's
-     * stiffness (about 0.27 s to 99 %). A fling uses the same kind of spring, softer (settleSpring).
+     * Stack snap: exponential glide (prototype: 17% of the remaining distance per 60 Hz frame =
+     * time constant ≈ 90 ms), frame-rate independent, until StackTokens.LAND_HANDOFF_SLOTS away.
      */
-    val StackSettle: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 600f)
+    const val STACK_SNAP_TAU_SECONDS = 0.09f
+
+    /**
+     * The stack landing on a card (the last LAND_HANDOFF_SLOTS of a glide or a fling): stiff, so
+     * it is over in about 300 ms; damping StackTokens.LAND_DAMPING (0.8: a barely visible settle).
+     */
+    const val STACK_LAND_STIFFNESS = 400f
     val CardSlot: SpringSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 420f)
     const val FLY_OFF_MS = 180
     val SwipeReturn: SpringSpec<Float> = spring(dampingRatio = 0.75f, stiffness = 500f)
@@ -1709,8 +1729,6 @@ object Motion {
     val Drop: SpringSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 500f)
     val PagerSettle: SpringSpec<Float> = spring(dampingRatio = 0.86f, stiffness = 300f)
 
-    /** The stack's faint parallax easing back to flat after a drag: no bounce. */
-    val StackMotionSettle: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 300f)
     val Drawer: SpringSpec<Float> = spring(dampingRatio = 0.9f, stiffness = 420f)
 
     /** Page view: the swiped page sliding out, the neighbour tab sliding in (or back). */

@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.StackTokens
 import kotlinx.coroutines.CoroutineScope
@@ -16,7 +17,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.max
+import kotlin.math.exp
+import kotlin.math.pow
 import kotlin.math.sign
 
 /** Per-card animated values, all read in layer/draw lambdas only. */
@@ -71,15 +73,6 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
     var liftedId by mutableStateOf<String?>(null)
         internal set
 
-    /**
-     * The finger's vertical speed while it drags the stack (px/s, down positive), for the faint
-     * parallax (StackMotion, Debug). It eases back to 0, without overshoot, once the finger lets
-     * go. Read in layers only.
-     */
-    var dragVelocity by mutableFloatStateOf(0f)
-        private set
-    private var velocityJob: Job? = null
-
     internal val cards = HashMap<String, CardAnim>()
     private var scrollJob: Job? = null
     private var wheelJob: Job? = null
@@ -117,23 +110,8 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
         return caught
     }
 
-    /** The finger drags at [vyPx] px/s (parallax). */
-    fun followFinger(vyPx: Float) {
-        velocityJob?.cancel()
-        dragVelocity = vyPx
-    }
-
-    /** Let go: the stack motion eases back to flat, critically damped (no bounce). */
-    private fun settleVelocity() {
-        if (dragVelocity == 0f || velocityJob?.isActive == true) return
-        velocityJob = scope.launch {
-            animate(dragVelocity, 0f, animationSpec = Motion.StackMotionSettle) { v, _ -> dragVelocity = v }
-        }
-    }
-
     /** The gesture that started with [startDrag] is over, whatever it turned out to be. */
     fun endTouch() {
-        settleVelocity()
         dragging = false
         busy = scrollJob?.isActive == true
     }
@@ -152,29 +130,51 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
         }
     }
 
-    /** Finger moved by [dyPx] (positive = down = earlier cards come forward). Rubber-bands past both ends. */
+    /**
+     * Finger moved by [dyPx] (positive = down = earlier cards come forward), 1:1. Past either end
+     * it rubber-bands ([bandedMove]): natural at first, never further than RUBBER_LIMIT_SLOTS.
+     */
     fun dragBy(dyPx: Float) {
-        val delta = -dyPx / slotPx
-        val over = max(-pos, pos - last)
-        val goingFurtherOut = (pos < 0f && delta < 0) || (pos > last && delta > 0)
-        pos += if (over > 0f && goingFurtherOut) delta * StackTokens.RUBBER_BAND / (1f + over * 2f) else delta
+        pos = bandedMove(pos, -dyPx / slotPx, last.toFloat(), StackTokens.RUBBER_LIMIT_SLOTS)
     }
 
     /**
-     * Finger lifted with vertical velocity [vyPx] px/s. Slow: settle by the prototype's distance rule.
-     * Fast: momentum through as many cards as the velocity carries (counted in [flickSlotPx]),
-     * landing on a card. Either way a critically damped spring that leaves at the finger's speed.
+     * Finger lifted with vertical velocity [vyPx] px/s. Slow: glide to the card the prototype's
+     * distance rule picks. Fast: momentum through as many cards as the velocity carries, cubic
+     * ease-out. Both counted in flick slots ([flickSlotPx]), as before the 1:1 drag, and both land
+     * on the card with the landing spring ([land]).
      */
     fun release(vyPx: Float = 0f) {
-        settleVelocity()
         dragging = false
-        val v = -vyPx / slotPx
-        val flick = -vyPx / flickSlotPx
-        val fling = abs(flick) >= StackTokens.FLING_MIN_VELOCITY
-        val moved = if (fling) flick else pos - dragStart
+        val v = -vyPx / flickSlotPx
+        val moved = if (abs(v) >= StackTokens.FLING_MIN_VELOCITY) v else pos - dragStart
         if (abs(moved) > DIRECTION_MIN_SLOTS) lastDirection = sign(moved).toInt()
-        val target = if (fling) flingTarget(pos, flick, last) else snapTarget(pos, dragStart, last)
-        settle(target, v, fling)
+        if (abs(v) < StackTokens.FLING_MIN_VELOCITY) return animateTo(snapTarget(pos, dragStart, last))
+        val target = flingTarget(pos, v, last)
+        val distance = target - pos
+        if (distance == 0f || sign(distance) != sign(v)) return animateTo(target)
+        // Cubic ease-out x(t) = x0 + D·(1 − (1 − t/T)³) starts at speed 3D/T: T picked from the flick.
+        val p = StackTokens.FLING_EASE_POWER
+        val duration = (p * distance / v).coerceIn(StackTokens.FLING_MIN_SECONDS, StackTokens.FLING_MAX_SECONDS)
+        startScroll {
+            val from = pos
+            val start = withFrameNanos { it }
+            var lastFrame = start
+            var prev = pos
+            var speed = 0f
+            var t = 0f
+            while (t < 1f && abs(target - pos) > StackTokens.LAND_HANDOFF_SLOTS) {
+                withFrameNanos { now ->
+                    t = ((now - start) / 1_000_000_000f / duration).coerceAtMost(1f)
+                    prev = pos
+                    pos = from + distance * (1f - (1f - t).pow(p))
+                    val dt = (now - lastFrame) / 1_000_000_000f
+                    if (dt > 0f) speed = (pos - prev) / dt
+                    lastFrame = now
+                }
+            }
+            land(target, speed)
+        }
     }
 
     /**
@@ -204,16 +204,35 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
         lastDirection = 0
     }
 
-    /** Settles on [target] from rest: the stack's spring, no overshoot. */
-    fun animateTo(target: Float) = settle(target, 0f, fling = false)
-
-    /** A critically damped spring to [target], starting at [velocity] slots/s ([settleSpring]). */
-    private fun settle(target: Float, velocity: Float, fling: Boolean) {
-        val (omega, v) = settleSpring(target - pos, velocity, fling)
+    /**
+     * Exponential glide to [target] (fast start, like the prototype) until LAND_HANDOFF_SLOTS away,
+     * then the landing spring.
+     */
+    fun animateTo(target: Float) {
         startScroll {
-            animate(pos, target, v, spring(dampingRatio = 1f, stiffness = omega * omega)) { x, _ -> pos = x }
-            pos = target
+            var lastFrame = withFrameNanos { it }
+            var speed = 0f
+            while (abs(target - pos) > StackTokens.LAND_HANDOFF_SLOTS) {
+                withFrameNanos { now ->
+                    val dt = (now - lastFrame) / 1_000_000_000f
+                    lastFrame = now
+                    val step = (target - pos) * (1f - exp(-dt / Motion.STACK_SNAP_TAU_SECONDS))
+                    pos += step
+                    if (dt > 0f) speed = step / dt
+                }
+            }
+            land(target, speed)
         }
+    }
+
+    /**
+     * The last stretch onto a card: a stiff spring that keeps the incoming [speed] (slots/s), with
+     * a damping ratio of LAND_DAMPING (0.8: a barely visible settle, over in about 300 ms).
+     */
+    private suspend fun land(target: Float, speed: Float) {
+        val spec = spring(dampingRatio = StackLab.landDamping, stiffness = Motion.STACK_LAND_STIFFNESS, visibilityThreshold = 0.001f)
+        animate(pos, target, speed, spec) { x, _ -> pos = x }
+        pos = target
     }
 
     private fun startScroll(block: suspend CoroutineScope.() -> Unit) {

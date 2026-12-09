@@ -273,11 +273,7 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
             val sheet = dev.nerzouille.koan.ui.search.SearchLab.style.short
             SettingsRow(null, "Search sheet", on, value = sheet, chevron = true, onClick = { push(SettingsPage.SearchSheet) })
             SettingsDivider()
-            val lab = dev.nerzouille.koan.ui.overview.StackLab
-            SettingsToggleRow(
-                null, "Stack parallax", on, lab.parallax, onChange = lab::parallax,
-                subtitle = "Very faint: the cards behind lag a little while you drag",
-            )
+            StackLandingSlider(on)
         }
     }
 }

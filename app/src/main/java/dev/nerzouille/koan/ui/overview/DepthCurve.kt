@@ -88,12 +88,12 @@ fun snapTarget(pos: Float, start: Float, last: Int): Float {
 }
 
 /**
- * Where a fling lands: as far as a critically damped spring leaving at [velocitySlotsPerSec]
- * with no push of its own carries the stack (2v / [StackTokens.FLING_OMEGA] slots), on the
+ * Where a fling lands: (|velocity| − dead zone) × gain cards further (velocity capped), on the
  * nearest card, and at least the next card in the fling direction. Always a card in [0, last].
  */
 fun flingTarget(pos: Float, velocitySlotsPerSec: Float, last: Int): Float {
-    val cards = 2f * abs(velocitySlotsPerSec) / StackTokens.FLING_OMEGA
+    val speed = abs(velocitySlotsPerSec).coerceAtMost(StackTokens.FLING_MAX_VELOCITY)
+    val cards = ((speed - StackTokens.FLING_DEADZONE) * StackTokens.FLING_GAIN).coerceAtLeast(1f)
     var target = (pos + sign(velocitySlotsPerSec) * cards).roundToInt().toFloat()
     if (velocitySlotsPerSec > 0f && target <= pos) target = floor(pos) + 1f
     if (velocitySlotsPerSec < 0f && target >= pos) target = ceil(pos) - 1f
@@ -111,22 +111,4 @@ fun closeBringsBehind(closed: Int, focus: Int, last: Int, direction: Int): Boole
     closed != focus -> closed < focus
     direction > 0 -> closed == last && closed > 0
     else -> closed > 0
-}
-
-/**
- * The critically damped spring that settles the stack [distance] slots away, the finger leaving at
- * [velocity] slots/s: (ω in 1/s, starting velocity). A snap uses the stack's spring
- * (Motion.StackSettle). A fling picks ω = 2v/D: the spring leaves at the finger's speed and only
- * slows down from there, within [StackTokens.FLING_MIN_OMEGA] and the snap's ω (bounded, a weak
- * fling pushes a little to reach its card, like a slow release). The starting
- * velocity towards the target is capped at ω·D: faster, a critically damped spring crosses its
- * target once (overshoot). Away from the target it never crosses.
- */
-internal fun settleSpring(distance: Float, velocity: Float, fling: Boolean): Pair<Float, Float> {
-    // The landing card is rounded from 2v/FLING_OMEGA: ω stays near FLING_OMEGA.
-    val snap = kotlin.math.sqrt(dev.nerzouille.koan.ui.theme.Motion.StackSettle.stiffness)
-    val toward = velocity * distance > 0f
-    val omega = if (fling && toward) (2f * abs(velocity) / abs(distance)).coerceIn(StackTokens.FLING_MIN_OMEGA, snap) else snap
-    val v = if (toward) sign(velocity) * kotlin.math.min(abs(velocity), omega * abs(distance)) else velocity
-    return omega to v
 }

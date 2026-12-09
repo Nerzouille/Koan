@@ -2,6 +2,7 @@ package dev.nerzouille.koan.ui.overview
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -37,8 +38,11 @@ object StackLab {
     var style by mutableStateOf(StackStyle.Cast)
         private set
 
-    /** The stack's very faint parallax while dragging (StackMotion). Off unless switched on. */
-    var parallax by mutableStateOf(false)
+    /**
+     * Debug: the landing spring's damping ratio (0.7–1.0), to tune by finger. A release build
+     * always uses StackTokens.LAND_DAMPING.
+     */
+    var landDamping by mutableFloatStateOf(StackTokens.LAND_DAMPING)
         private set
 
     private var prefs: android.content.SharedPreferences? = null
@@ -48,13 +52,15 @@ object StackLab {
         val p = context.getSharedPreferences("stack_lab", Context.MODE_PRIVATE)
         prefs = p
         style = StackStyle.entries.firstOrNull { it.name == p.getString("style", null) } ?: StackStyle.Cast
-        parallax = p.getBoolean("parallax", false)
+        landDamping = p.getFloat("land_damping", StackTokens.LAND_DAMPING).coerceIn(LAND_DAMPING_MIN, 1f)
     }
 
-    fun parallax(on: Boolean) {
-        parallax = on
-        prefs?.edit { putBoolean("parallax", on) }
+    fun landDamping(ratio: Float) {
+        landDamping = ratio.coerceIn(LAND_DAMPING_MIN, 1f)
+        prefs?.edit { putFloat("land_damping", landDamping) }
     }
+
+    const val LAND_DAMPING_MIN = 0.7f
 
     fun select(s: StackStyle) {
         style = s

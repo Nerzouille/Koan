@@ -288,7 +288,7 @@ that can't be made light stays a quick fade.
 | `Motion.SearchScrim` | 1 | 700 | The page dimming behind the search sheet. |
 | `Motion.Overview` | 1 | 600 | Overview open/close; also drives the bar morph. |
 | `Motion.DockSettle` | 1 | 800 | The dock settling shown/hidden after a page scroll lets go. |
-| `Motion.StackSettle` | 1 | 600 | The stack settling on a card after a slow release or from rest. A fling uses the same critically damped spring, ω = 2v/D within 4 (`FLING_MIN_OMEGA`) and this one's. |
+| (landing) | 0.8 (`StackTokens.LAND_DAMPING`; Debug slider 0.7–1.0) | 400 (`Motion.STACK_LAND_STIFFNESS`) | The stack's last 0.25 slot onto a card, after a glide or a fling, keeping their speed: a barely visible settle, about 300 ms. |
 
 Durations (ms):
 
@@ -353,7 +353,7 @@ Gesture thresholds:
 
 | Gesture | Threshold |
 |---|---|
-| Stack scroll | 1:1: one slot = the front card's travel between focus and peek; release past 0.15 slot commits; ≥ 2 flick slots/s (170dp each) is a fling: travels 2v / 6 slots (≥ 1 card); every release settles on a critically damped spring (no overshoot); rubber band 0.45 at both ends |
+| Stack scroll | 1:1: one slot = the front card's travel between focus and peek; release past 0.15 slot commits; ≥ 2 flick slots/s (170dp each) is a fling: travels (v − 2.2) × 0.55 cards (≥ 1), v capped at 36, cubic ease-out over 0.3–2.2 s; snap: exponential glide (τ 90 ms); both land with a spring (0.8 / 400); rubber band 0.55 of the finger, at most 0.3 slot, at both ends |
 | Swipe a card to close | axis picked after 6dp; closes past 35% of the card width or a sideways fling ≥ 800dp/s; tilt 0.03°/dp around the bottom centre; alpha −1 per 420dp (min 0.3); flies 480dp, tilt 8°, in 180 ms |
 | Page ↔ overview on the dock | 220dp of vertical travel = whole morph; fling ≥ 600dp/s decides |
 | Space pager (overview) | commit past 25% of the width or a fling ≥ 500dp/s; pages 40dp apart; incoming stack at 0.8× speed growing from 0.94; rubber band 0.3 |
@@ -945,12 +945,11 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 **Scroll gesture** (`StackState`, `OV/StackState.kt`; gesture code `DepthStack.kt`)
 - Axis decision: the first 6dp of travel (`GestureSlop`) picks the axis: more sideways than vertical = swipe-to-close of the focused card (wherever the finger is); else scroll. No movement until Android's long-press timeout = long press if on a card (`viewConfiguration.longPressTimeoutMillis`, system value, `DepthStack.kt`).
 - Drag, 1:1: one slot is the front card's own travel between the focus and the peek slot (`StackFrame.travel` = peek top − focus top, about the card's height; `DepthStack.kt`), so the card in front follows the finger exactly. Finger down moves earlier cards forward. `SlotDrag` (170dp) is kept as the "flick slot": the fling threshold and a lifted card's reorder are counted in it.
-- Rubber band past both ends: delta × 0.45 / (1 + 2·overshoot) (`StackTokens.RUBBER_BAND`, `StackState.kt`).
-- Release (`StackState.kt`), v = the finger's speed:
+- Rubber band past both ends: shown = 0.3 × (1 − 1 / (raw × 0.55 / 0.3 + 1)) slots: 0.55 of the finger at first, never past 0.3 slot (`StackTokens.RUBBER_BAND`, `RUBBER_LIMIT_SLOTS`, `bandedMove` in `StackBand.kt`).
+- Release (`StackState.kt`), v = the finger's speed in flick slots/s (170dp, `SlotDrag`, as before the 1:1 drag):
   - Below 2 flick slots/s (`FLING_MIN_VELOCITY`): snap. Moved more than 0.15 slot since the drag started (`SNAP_COMMIT`) → next whole card in that direction, else back to the start card (`DepthCurve.kt`).
-  - Fling: travels 2v / 6 slots (v in slots/s, `StackTokens.FLING_OMEGA` = 6), rounded to a card, at least the next card (`flingTarget`, `DepthCurve.kt`).
-  - Either way one critically damped spring, starting at the finger's speed (`settleSpring`, `DepthCurve.kt`): a snap or `animateTo` with `Motion.StackSettle` (1 / 600, ω ≈ 24.5); a fling with ω = 2v/D, the spring that leaves at the finger's speed without pushing, kept within `FLING_MIN_OMEGA` 4 and the snap's ω (a weak fling that must reach the next card pushes a little). The starting speed is capped at ω·D, past which a critically damped spring would cross its target: no overshoot, no bounce.
-- Parallax (Debug, off by default, `StackMotion.kt`): while dragging, cards behind lag by up to 0.06 slot (0.02 s of the finger's speed) and catch up on `Motion.StackMotionSettle` (1 / 300). No tilt.
+  - Fling: travels max(1, (min(abs(v), 36) − 2.2) × 0.55) cards, rounded to a card, at least the next card (`StackTokens.FLING_DEADZONE`, `FLING_GAIN`, `FLING_MAX_VELOCITY`, `DepthCurve.kt`). Motion: cubic ease-out x(t) = x0 + D·(1 − (1 − t/T)³), T = 3·D/v clamped to 0.3–2.2 s (`FLING_EASE_POWER`, `FLING_MIN_SECONDS`, `FLING_MAX_SECONDS`).
+  - Snap glide (`animateTo`): exponential, pos += (target − pos)·(1 − e^(−dt/0.09 s)) (`Motion.STACK_SNAP_TAU_SECONDS`). Both hand over 0.25 slot before the card (`LAND_HANDOFF_SLOTS`) to the landing spring, at their current speed: damping 0.8 (`LAND_DAMPING`), stiffness 400 (`STACK_LAND_STIFFNESS`), about 300 ms, a give of about 0.005 slot from a glide. No tilt, no parallax.
 - A touch during a fling only stops it; that touch never opens or focuses a card (`DepthStack.kt`).
 - Mouse wheel / trackpad: same as a drag (× system scaled vertical scroll factor), settles like a slow release 120ms after the last event (`WHEEL_SETTLE_MS`; `StackState.kt`).
 - Taps: tap the focused card = open the tab; tap the ✕ zone = close (fly off to the right); tap any other visible card = glide it into focus (`DepthStack.kt`). ✕ zone = the card's top `HeaderHeight` (44dp) × the rightmost `CloseTouch` (44dp), both × scale (`DepthStack.kt`).
@@ -995,7 +994,7 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 
 **Long-press lift and reorder** (`DepthStack.kt`)
 - After the system long-press timeout with no movement on a card: haptic `LONG_PRESS`, lift springs to 1 with `Motion.Lift` dampingRatio 0.7, stiffness 600.
-- The lifted card follows the finger: slot = start + dy / 170dp (`flickSlotPx`), clamped to [−0.4, last + 0.4]; when its rounded slot changes, a tick haptic (`SEGMENT_TICK` on Android 14+, else `CLOCK_TICK`) and the other cards spring out of the way (`CardSlot` 0.8 / 420).
+- The lifted card follows the finger: slot = start + dy / 170dp (`flickSlotPx`), rubber-banded past the first and last slot (at most 0.4 slot, `LIFT_RUBBER_LIMIT_SLOTS`); when its rounded slot changes, a tick haptic (`SEGMENT_TICK` on Android 14+, else `CLOCK_TICK`) and the other cards spring out of the way (`CardSlot` 0.8 / 420).
 - Drop: slot springs to its target (CardSlot), lift back to 0 with `Motion.Drop` dampingRatio 0.8, stiffness 500.
 
 **Swipe-to-close** (`DepthStack.kt`)
