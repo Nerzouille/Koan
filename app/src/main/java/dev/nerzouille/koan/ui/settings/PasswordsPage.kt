@@ -73,16 +73,14 @@ import dev.nerzouille.koan.ui.topSafePadding
 import kotlinx.coroutines.launch
 
 /**
- * What the Passwords pages need. [unlocked]: the logins opened so far after the fingerprint or PIN
- * (they fill in progressively), null while locked. [onUnlock]: asks for the fingerprint, then
- * opens [site]'s page if given (its logins [first] are opened before the others).
+ * What the Passwords pages need. [onOpen]: asks for the fingerprint or PIN, then runs `go` (opens
+ * the pages); cancelled, nothing happens. The pages only show unlocked: [unlocked] holds the logins
+ * opened so far (they fill in progressively).
  */
 class PasswordsUi(
     val summaries: List<LoginSummary>,
-    val unlocked: Map<String, Login>?,
-    val onUnlock: (site: String?, first: List<String>) -> Unit,
-    /** Asks for the fingerprint or PIN, then runs [then] (selection mode on a locked list). */
-    val onUnlockThen: (then: () -> Unit) -> Unit = {},
+    val unlocked: Map<String, Login>,
+    val onOpen: (go: () -> Unit) -> Unit,
     /** Something was copied ("Password"): confirms it where Android doesn't. */
     val onCopied: (what: String) -> Unit,
     /** Deleted (after its confirmation card): the phone's logins deleted, the account's hidden (Undo in the toast). */
@@ -100,10 +98,9 @@ class PasswordsUi(
 /**
  * Settings › Passwords: one row per site on the page itself (hairlines, "N accounts" and a chevron
  * at the end), the site's favicon in grey (else the key), searchable, with the library rules
- * (ui/kit/LibraryRow): a tap opens the site's accounts (after the fingerprint or the device PIN,
- * once per visit), a swipe right to left deletes, a long press enters selection mode (Visit,
- * Delete). A delete always asks first; then Undo. Locked, a swipe or a long press asks for the
- * fingerprint or PIN first. The floating + adds one by hand.
+ * (ui/kit/LibraryRow): a tap opens the site's accounts, a swipe right to left deletes, a long press
+ * enters selection mode (Visit, Delete). A delete always asks first; then Undo. The floating + adds
+ * one by hand. Shown only unlocked (the fingerprint or PIN comes before, [PasswordsUi.onOpen]).
  */
 @Composable
 internal fun PasswordsPage(ui: PasswordsUi, on: Boolean, onBack: () -> Unit, onOpenSite: (String) -> Unit, onAdd: () -> Unit) {
@@ -116,7 +113,7 @@ internal fun PasswordsPage(ui: PasswordsUi, on: Boolean, onBack: () -> Unit, onO
     val q = query.trim()
     val shown = ui.summaries.filter { s ->
         q.isEmpty() || s.origin.contains(q, ignoreCase = true) ||
-            unlocked?.get(s.guid)?.username?.contains(q, ignoreCase = true) == true
+            unlocked[s.guid]?.username?.contains(q, ignoreCase = true) == true
     }
     val sites = shown.groupBy(::siteOf)
     SideEffect { selection.keepOnly(sites.keys) }
@@ -144,16 +141,6 @@ internal fun PasswordsPage(ui: PasswordsUi, on: Boolean, onBack: () -> Unit, onO
             }
             KoanField(query, { query = it }, "Search passwords", Modifier.fillMaxWidth(), search = true)
             Spacer(Modifier.height(SettingsTokens.RowInset))
-            if (unlocked == null) {
-                Text(
-                    "${ui.summaries.size} saved. Unlock to see usernames and passwords.",
-                    color = palette.TextSecondary,
-                    fontSize = SettingsTokens.RowValueSize,
-                )
-                Spacer(Modifier.height(SettingsTokens.RowInset))
-                PrimaryButton("Unlock", onClick = { if (on) ui.onUnlock(null, emptyList()) }, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(SettingsTokens.RowInset))
-            }
             if (shown.isEmpty()) {
                 Text("No password matches “$q”.", color = palette.TextSecondary, fontSize = SettingsTokens.RowValueSize)
             }
@@ -161,33 +148,21 @@ internal fun PasswordsPage(ui: PasswordsUi, on: Boolean, onBack: () -> Unit, onO
                 key(site) {
                     if (i > 0) SettingsDivider()
                     val single = logins.singleOrNull()
-                    // Locked: the fingerprint first, then straight to the site's accounts.
-                    val open = { if (unlocked == null) ui.onUnlock(site, logins.map { it.guid }) else onOpenSite(site) }
-                    // Locked: nothing is deleted or selected before the fingerprint or PIN; then the
-                    // swipe's delete card, or selection mode for a long press.
                     SwipeRow(
-                        onDelete = {
-                            if (unlocked != null) askDelete(listOf(site to logins)) else ui.onUnlockThen { askDelete(listOf(site to logins)) }
-                        },
+                        onDelete = { askDelete(listOf(site to logins)) },
                         enabled = on && !selecting,
                         springBack = true,
                     ) {
                         SiteRow(
                             origin = logins.first().origin,
                             site = site,
-                            // One account: its username once unlocked; several: how many, at the end.
-                            subtitle = single?.let { s -> unlocked?.let { it[s.guid]?.username?.ifEmpty { "No username" } ?: "…" } },
+                            // One account: its username ("…" while it opens); several: how many, at the end.
+                            subtitle = single?.let { s -> unlocked[s.guid]?.username?.ifEmpty { "No username" } ?: "…" },
                             value = if (single == null) "${logins.size} accounts" else if (single.local) "This phone" else null,
                             checked = if (selecting) site in selection else null,
                             on = on,
-                            onTap = { if (selecting) selection.toggle(site) else open() },
-                            onLong = {
-                                when {
-                                    unlocked == null -> ui.onUnlockThen { selection.start(site) }
-                                    selecting -> selection.toggle(site)
-                                    else -> selection.start(site)
-                                }
-                            },
+                            onTap = { if (selecting) selection.toggle(site) else onOpenSite(site) },
+                            onLong = { if (selecting) selection.toggle(site) else selection.start(site) },
                         )
                     }
                 }
@@ -258,7 +233,7 @@ internal fun confirmDelete(ui: PasswordsUi, picked: List<Pair<String, List<Login
     val one = logins.singleOrNull()
     val title = if (one != null) "Delete this password?" else "Delete ${logins.size} passwords?"
     val who = when {
-        one != null -> listOfNotNull(siteOf(one), unlocked?.get(one.guid)?.username?.ifEmpty { null }).joinToString(" · ")
+        one != null -> listOfNotNull(siteOf(one), unlocked[one.guid]?.username?.ifEmpty { null }).joinToString(" · ")
         picked.size == 1 -> "${picked[0].first} · ${logins.size} accounts"
         else -> picked.map { it.first }.let { names ->
             if (names.size <= 3) names.joinToString(", ") else names.take(3).joinToString(", ") + " and ${names.size - 3} more"
@@ -364,8 +339,7 @@ internal fun AddPasswordPage(ui: PasswordsUi, on: Boolean, onBack: () -> Unit) {
 /**
  * Settings › Passwords › a site: each account with where it comes from, its username and its
  * password, hidden until Reveal. Tapping either copies it (a password is marked sensitive); a site
- * with one account also has the big Copy password button. Locked, only where each account comes
- * from shows, its favicon in grey; unlocked, the favicon turns to colour.
+ * with one account also has the big Copy password button.
  */
 @Composable
 internal fun PasswordSitePage(ui: PasswordsUi, site: String, on: Boolean, onBack: () -> Unit) {
@@ -379,36 +353,31 @@ internal fun PasswordSitePage(ui: PasswordsUi, site: String, on: Boolean, onBack
             key(s.guid) {
                 if (i > 0) Spacer(Modifier.height(SettingsTokens.SectionTop))
                 Account(
-                    s, unlocked?.get(s.guid), open = unlocked != null, on, ui.onCopied,
+                    s, unlocked[s.guid], on, ui.onCopied,
                     // The site's last account: back to the list once it's gone.
                     onDelete = { confirmDelete(ui, listOf(site to listOf(s))) { if (accounts.size == 1) onBack() } },
                 )
             }
         }
         Spacer(Modifier.height(SettingsTokens.SectionTop))
-        if (unlocked == null) {
-            PrimaryButton("Unlock", onClick = { if (on) ui.onUnlock(site, accounts.map { it.guid }) }, modifier = Modifier.fillMaxWidth())
-        } else {
-            // One account: its password one big tap away.
-            val single = accounts.singleOrNull()?.let { unlocked[it.guid] }
-            if (single != null) {
-                val context = LocalContext.current
-                PrimaryButton("Copy password", onClick = { if (on) copy(context, "Password", single.password, sensitive = true, ui.onCopied) }, modifier = Modifier.fillMaxWidth())
-            }
+        // One account: its password one big tap away.
+        val single = accounts.singleOrNull()?.let { unlocked[it.guid] }
+        if (single != null) {
+            val context = LocalContext.current
+            PrimaryButton("Copy password", onClick = { if (on) copy(context, "Password", single.password, sensitive = true, ui.onCopied) }, modifier = Modifier.fillMaxWidth())
         }
     }
 }
 
-/** One account of a site: where it comes from, then (once [open]) its username, its password and Delete ([login] null = still opening). */
+/** One account of a site: where it comes from, its username, its password and Delete ([login] null = still opening). */
 @Composable
-private fun Account(s: LoginSummary, login: Login?, open: Boolean, on: Boolean, onCopied: (String) -> Unit, onDelete: () -> Unit) {
+private fun Account(s: LoginSummary, login: Login?, on: Boolean, onCopied: (String) -> Unit, onDelete: () -> Unit) {
     val context = LocalContext.current
     var shown by remember { mutableStateOf(false) }
     SettingsRow(
         null, s.origin, on, subtitle = if (s.local) "Saved on this phone" else "From your Mozilla account",
-        leading = { SiteIcon(s.origin, PasswordTokens.Favicon, fallback = KoanIcons.Globe, colour = open) },
+        leading = { SiteIcon(s.origin, PasswordTokens.Favicon, fallback = KoanIcons.Globe, colour = true) },
     )
-    if (!open) return
     SettingsDivider()
     if (login == null) {
         SettingsRow(null, "…", on, subtitle = "Username")

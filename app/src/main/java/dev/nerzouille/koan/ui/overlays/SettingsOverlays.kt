@@ -16,6 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nerzouille.koan.BuildConfig
@@ -105,12 +107,17 @@ internal fun SettingsOverlays(
     val askDefault = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         isDefault = roles.isRoleHeld(RoleManager.ROLE_BROWSER)
     }
-    // Passwords: the sites are listed freely; usernames and passwords only once unlocked, and only
-    // while the Passwords pages are open.
+    // Passwords: the fingerprint or PIN before the pages open (PasswordsUi.onOpen), and they are
+    // never shown locked. Locked again on leaving them or when Koan goes to the background; then
+    // the pages go at once, so coming back shows Settings and Passwords asks again.
     val loginSummaries by components.logins.summaries.collectAsStateWithLifecycle(emptyList())
     var unlockedLogins by remember { mutableStateOf<Map<String, Login>?>(null) }
     val inPasswords = overlays.settingsOpen && overlays.settingsNav.pages.any { it == SettingsPage.Passwords }
     LaunchedEffect(inPasswords) { if (!inPasswords) unlockedLogins = null }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { unlockedLogins = null }
+    LaunchedEffect(inPasswords, unlockedLogins == null) {
+        if (inPasswords && unlockedLogins == null) overlays.settingsNav.dropFrom(SettingsPage.Passwords)
+    }
     val slide = remember { Animatable(0f) }
     LaunchedEffect(overlays.settingsOpen) {
         slide.animateTo(if (overlays.settingsOpen) 1f else 0f, Motion.Sheet)
@@ -211,30 +218,13 @@ internal fun SettingsOverlays(
                 ),
                 passwords = PasswordsUi(
                     summaries = loginSummaries,
-                    unlocked = unlockedLogins,
-                    onUnlock = { site, first ->
+                    unlocked = unlockedLogins.orEmpty(),
+                    onOpen = { go ->
                         (context as? FragmentActivity)?.let { activity ->
                             authenticate(activity, "Unlock your passwords") {
-                                // Unlocked at once; the logins fill in as they're opened (the tapped site's first).
+                                // Unlocked before the page slides in; the logins fill in as they're opened.
                                 unlockedLogins = emptyMap()
-                                val onSite = overlays.settingsNav.pages.lastOrNull() == SettingsPage.PasswordSite(site ?: "")
-                                if (site != null && !onSite) overlays.settingsNav.push(SettingsPage.PasswordSite(site))
-                                scope.launch {
-                                    fun add(logins: List<Login>) {
-                                        val current = unlockedLogins ?: return
-                                        unlockedLogins = current + logins.associateBy { it.guid }
-                                    }
-                                    add(first.mapNotNull { components.logins.openOne(it) })
-                                    components.logins.openAll(::add)
-                                }
-                            }
-                        }
-                    },
-                    onUnlockThen = { then ->
-                        (context as? FragmentActivity)?.let { activity ->
-                            authenticate(activity, "Unlock your passwords") {
-                                unlockedLogins = emptyMap()
-                                then()
+                                go()
                                 scope.launch {
                                     components.logins.openAll { logins ->
                                         val current = unlockedLogins ?: return@openAll
