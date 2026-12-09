@@ -187,3 +187,33 @@ VISION (Koan works without Zen), ROADMAP status, HANDOFF.
 - Phone: each step's owner tests on Koan Test (review build), process death on each new page,
   then one R8 release build at the end.
 - Rule 4: no request other than GET to `spaces` (`SpacesWriteGateTest` unchanged).
+
+## Step 0 results (2026-12-09)
+
+**1. Zen's containers.** Read from the owner's Zen desktop profile (`containers.json`,
+`zen-spaces-sync.json`, read-only, nothing copied): the real Koan isn't debuggable, so its sync
+data can't be read from outside, and the desktop holds the same mapping.
+- The four Firefox built-ins, `userContextId` 1–4: fingerprint / blue, briefcase / orange,
+  dollar / green, cart / pink (Personal, Work, Banking, Shopping; the names come from Firefox's
+  localisation, not the file). Two hidden internal identities besides.
+- `zen-spaces-sync.json` has `containers: {}` and `synthesizedContainers: {}`: no container has
+  ever been given a sync guid, so no synced space or tab carries a `containerGuid`. The guid
+  format of the built-ins (`builtin-1..4`, SYNC_TWO_WAY_RESEARCH) can't be confirmed from this
+  profile; Koan seeds Personal = `builtin-1`, Work = `builtin-2` as planned. Matters only once a
+  Zen space uses a container.
+- Essentials: neither `zen.workspaces.separate-essentials` nor a container-specific Essentials pref
+  is set, so Zen uses its default: one shared set.
+- **Consequence for step 1:** with no containers in use, every space is in the `default` bucket.
+  The v9 migration therefore merges today's per-space phone Essentials into one shared set
+  (duplicates by URL dropped). Visible change; spaces get separate sets again by giving them
+  different containers (step 6).
+
+**2. Forget site and Clear cookies across jars.** On Koan Test (review build, GeckoView 160, POCO),
+a test page set a cookie in the default jar and in a container jar (`koan-space-*`, Settings ›
+Containers switch); a second page echoed it.
+- ⋯ › Site settings › Clear site data (`clearDataFromBaseDomain`), run from a tab in the default
+  jar: the container jar's cookie was gone too.
+- History › Clear browsing data with only "Cookies and site data" (`clearData`): both jars empty.
+- So both calls already reach every context. Step 7 shrinks to a doc line and a note in
+  FEATURES; no code. `koan-zen-*` jars are the same mechanism (a contextId string), not tested
+  separately.
