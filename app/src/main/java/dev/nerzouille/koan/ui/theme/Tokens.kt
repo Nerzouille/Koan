@@ -1310,6 +1310,45 @@ object TranslateTokens {
 }
 
 /** The Downloads page (design 7i) and the in-progress ring in the address pill (7g). */
+/**
+ * Downloads' file type tiles (DESIGN_SYSTEM "File type tile"): flat, one colour per type, the
+ * extension in bold. Same colours in both themes; every label is >= 4.5:1 on its fill.
+ */
+object FileTileTokens {
+    val Pdf = Color(0xFFD93025)
+    val Document = Color(0xFF1A6BD8)
+    val Spreadsheet = Color(0xFF188038)
+    val Slides = Color(0xFFC5500E)
+    val Archive = Color(0xFFA15C00)
+    val Audio = Color(0xFF7B3FE4)
+    val Video = Color(0xFFC2185B)
+    /** Android's own green, with its dark ink (white on it would be 1.8:1). */
+    val Apk = Color(0xFF3DDC84)
+    val ApkInk = Color(0xFF073042)
+    val Text = Color(0xFF5F6368)
+    val Label = Color.White
+
+    /** Label size × the tile's side: up to 3 letters, and 4. */
+    const val LABEL_3 = 0.28f
+    const val LABEL_4 = 0.23f
+    /** The document glyph of an unknown type × the tile's side. */
+    const val GLYPH_FRACTION = 0.45f
+
+    /** (fill, label) for [kind]; null = neutral (unknown, or a picture still loading). */
+    fun colors(kind: dev.nerzouille.koan.ui.kit.FileKind): Pair<Color, Color>? = when (kind) {
+        dev.nerzouille.koan.ui.kit.FileKind.Pdf -> Pdf to Label
+        dev.nerzouille.koan.ui.kit.FileKind.Document -> Document to Label
+        dev.nerzouille.koan.ui.kit.FileKind.Spreadsheet -> Spreadsheet to Label
+        dev.nerzouille.koan.ui.kit.FileKind.Slides -> Slides to Label
+        dev.nerzouille.koan.ui.kit.FileKind.Archive -> Archive to Label
+        dev.nerzouille.koan.ui.kit.FileKind.Audio -> Audio to Label
+        dev.nerzouille.koan.ui.kit.FileKind.Video -> Video to Label
+        dev.nerzouille.koan.ui.kit.FileKind.Apk -> Apk to ApkInk
+        dev.nerzouille.koan.ui.kit.FileKind.Text -> Text to Label
+        dev.nerzouille.koan.ui.kit.FileKind.Image, dev.nerzouille.koan.ui.kit.FileKind.Unknown -> null
+    }
+}
+
 object DownloadTokens {
     /** A finished download whose file was moved or deleted: its row, greyed. */
     const val MissingAlpha = 0.45f

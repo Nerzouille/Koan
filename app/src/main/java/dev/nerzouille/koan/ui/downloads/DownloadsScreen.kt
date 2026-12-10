@@ -48,7 +48,12 @@ import dev.nerzouille.koan.search.displayHost
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.DayCard
 import dev.nerzouille.koan.ui.kit.EmptyLine
-import dev.nerzouille.koan.ui.kit.FileGlyph
+import dev.nerzouille.koan.ui.kit.FileKind
+import dev.nerzouille.koan.ui.kit.FileTypeTile
+import dev.nerzouille.koan.ui.kit.fileKind
+import dev.nerzouille.koan.ui.kit.hasThumbnail
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import dev.nerzouille.koan.ui.kit.LibraryRowFrame
 import dev.nerzouille.koan.ui.kit.LibraryRowSubtitle
 import dev.nerzouille.koan.ui.kit.LibraryRowTitle
@@ -242,6 +247,7 @@ fun DownloadsScreen(
                             val isMissing = d.id in missing
                             DoneRow(
                                 d, first = i == 0,
+                                thumbnails = actions,
                                 missing = isMissing,
                                 checked = if (selecting) d.id in selection else null,
                                 onTap = { if (selecting) selection.toggle(d.id) else if (isMissing) gone(d) else open(d) },
@@ -362,14 +368,22 @@ private fun PrivateMark() {
 }
 
 @Composable
-private fun DoneRow(d: DownloadState, first: Boolean, missing: Boolean, checked: Boolean?, onTap: () -> Unit, onLong: () -> Unit) {
+private fun DoneRow(
+    d: DownloadState,
+    first: Boolean,
+    missing: Boolean,
+    checked: Boolean?,
+    onTap: () -> Unit,
+    onLong: () -> Unit,
+    thumbnails: Downloads? = null,
+) {
     LibraryRowFrame(first, onClick = onTap, onLongClick = onLong, checked = checked) {
         // A file moved or deleted outside Koan: the row greyed, "Moved or deleted" for its size.
         Row(
             Modifier.weight(1f).graphicsLayer { alpha = if (missing) DownloadTokens.MissingAlpha else 1f },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FileTile(d)
+            FileTile(d, thumbnails = thumbnails.takeIf { !missing })
             Spacer(Modifier.width(DownloadTokens.RowGap))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -398,17 +412,16 @@ private fun RoundButton(icon: ImageVector, onClick: () -> Unit) {
 
 /** A file's type at a glance: a document glyph over its extension. */
 @Composable
-fun FileTile(d: DownloadState, background: Color = KoanTheme.colors.GroupedRow) {
-    Column(
-        Modifier
-            .size(DownloadTokens.FileTile)
-            .clip(RoundedCornerShape(DownloadTokens.FileTileRadius))
-            .background(background),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        FileGlyph(d.fileName.orEmpty(), DownloadTokens.FileGlyph, DownloadTokens.FileExtSize)
+fun FileTile(d: DownloadState, background: Color = KoanTheme.colors.GroupedRow, thumbnails: Downloads? = null) {
+    val name = d.fileName.orEmpty()
+    val kind = fileKind(name, d.contentType)
+    // Images and videos: a picture of the file once it is finished (cached), else the type's tile.
+    val done = d.status == DownloadState.Status.COMPLETED
+    val thumb by produceState<ImageBitmap?>(null, d.id, done, thumbnails) {
+        if (thumbnails == null || !done || !kind.hasThumbnail) return@produceState
+        value = withContext(Dispatchers.IO) { thumbnails.thumbnail(d, video = kind == FileKind.Video)?.asImageBitmap() }
     }
+    FileTypeTile(name, d.contentType, DownloadTokens.FileTile, DownloadTokens.FileTileRadius, thumb, neutral = background)
 }
 
 fun sizeText(bytes: Long): String = when {
