@@ -248,7 +248,8 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
             KoanIcons.Key, "Passwords", on,
             value = ui.passwords.summaries.size.takeIf { it > 0 }?.let { "$it saved" },
             chevron = true,
-            onClick = { push(SettingsPage.Passwords) },
+            // The fingerprint or PIN first; cancelled, Settings stays as it was.
+            onClick = { ui.passwords.onOpen { push(SettingsPage.Passwords) } },
         )
         SettingsDivider()
         if (ui.importer != null) {

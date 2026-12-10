@@ -89,6 +89,17 @@ class SheetNav<T : Any>(private val scope: CoroutineScope, private val root: T) 
         return true
     }
 
+    /** [page] and the pages above it go at once, no slide (Passwords locked in the background). */
+    fun dropFrom(page: T) {
+        val i = pages.indexOf(page)
+        if (i <= 0) return
+        job?.cancel()
+        depth = minOf(depth, i - 1)
+        while (pages.lastIndex >= i) pages.removeAt(pages.lastIndex)
+        val to = depth.toFloat()
+        job = scope.launch { slide.snapTo(to) }
+    }
+
     /** Back to the root at once (the sheet closed). */
     fun reset() {
         job?.cancel()

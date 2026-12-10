@@ -668,11 +668,13 @@ Playback keeps going with Koan in the background or the screen off.
 - **Passkeys:** website buttons to create or use a passkey can open Android's credential flow.
   The selected password manager may require Koan to be on its trusted-browser list. See
   [Known limitations](#13-known-limitations).
-- **Settings › Passwords:** screenshots, screen recordings and the recent-apps preview are blocked
-  on these pages.
+- **Settings › Passwords:** opening it asks for your fingerprint or the device PIN first; cancel
+  and you stay on Settings. Once open, everything shows, with no lock or Unlock button. It locks
+  again when you leave the Passwords pages or Koan goes to the background (coming back shows
+  Settings). Screenshots, screen recordings and the recent-apps preview are blocked on these pages.
   - One row per site, with a search field and the site's icon when Koan already has it (never
     fetched for this list; otherwise a key). A site with several accounts says how many ("3
-    accounts"); once unlocked, a site with one account shows its username.
+    accounts"); a site with one account shows its username.
   - **Add a password:** the round **+** at the bottom right: site, username, password.
 - **Settings › Import from another browser:** passwords from a CSV file (Chrome: Password Manager
   › Settings › Export passwords; Firefox and most password managers export the same kind of file)
@@ -684,14 +686,13 @@ Playback keeps going with Koan in the background or the screen off.
   instead. Delete the CSV afterwards: it holds your passwords in plain text.
   - Swipe a site right to left to delete it, or long-press for selection mode (**Visit**,
     **Delete**). A delete always asks first and says what it affects (this phone only, or your
-    Mozilla account too), then offers Undo. On a locked list, Koan asks for your fingerprint first.
-  - Tap a site: Koan asks for your fingerprint or the device PIN (once per visit), then shows all
-    the site's accounts on one page: where each comes from, its username and its password (hidden).
+    Mozilla account too), then offers Undo.
+  - Tap a site: all the site's accounts on one page: where each comes from, its username and its
+    password (hidden).
   - Tap a username or a password to copy it; **Reveal** shows the password, **Hide** hides it again.
     A site with one account also has a big **Copy password** button. A copied password is marked
     sensitive so Android hides it in clipboard previews.
-  - Each account on an unlocked site's page has **Delete password**.
-  - Leaving the Passwords pages locks them again.
+  - Each account on a site's page has **Delete password**.
 
 ---
 
