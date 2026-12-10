@@ -1862,6 +1862,21 @@ toast "Page translated" (or "Translated from {language}") with "Show original".
 | `AUTO_WAIT_MS` | 1500 |
 | `RECENT` | 3 |
 
+### Update strip, row and dot (update reminder)
+
+**Purpose:** a newer Koan found by the day's check (at once, the same session) or an earlier one (`update/UpdateReminder.kt`).
+
+**Strip** (`ui/update/UpdateStrip.kt`, `UpdateStripTokens`, KoanBar's `strip`): the dock grows by one line (**44dp**, `BarTokens.StripHeight`) at its top, on the dock's own surface: no card, no shadow of its own. Page dock: above the search row; overview dock: above the space chip. Start 18dp; app mark (`R.drawable.koan_icon`) **22dp**, 6dp corners; 10dp; "Koan X is available" **14sp** `TextPrimary`, one line; "Update" **14sp** SemiBold `TextPrimary`, a text button (10dp side padding, full height, no pill); ✕ `KoanIcons.Close` **16dp** `TextSecondary` in a 40dp round touch; 6dp end.
+- Motion: rises and leaves with the dock's spring (`Motion.DockSettle`). It is laid out at the top of the rows at its full height while it shows or leaves, and moved onto the dock's top edge as a layer (by the switcher row's height in the page dock); until it has risen, the surface's edge and the drawer are held down by what is still to come (no relayout per frame); its content fades in (alpha p²). In the page dock it slides away with the dock as the page scrolls (the dock's hide fraction × its height, on top of the dock's own offset) and comes back with it.
+- When: wherever the dock is, page or overview; never on the start page's search sheet (keyboard up), with a field in the page focused, in Private, under a sheet, card or the open drawer, or in full screen. Toasts sit above it while it shows.
+- Leaves for good (that version): ✕, Update (also opens the release page in a new tab), a swipe down past a third of its height, or, once it has shown, the first page opened or search made (the tab in front or its address changes; the tab restoring at launch doesn't count).
+
+**Settings row** (`SettingsScreen.kt`, `UpdateRow`): under the account card, section "Update available", a neutral row: app mark at `RowGlyph` size, "Koan X", value "Download" with a chevron; opens the release page in a new tab. Shown until Koan is updated to that version.
+
+**Gear dot** (`AddressRow`, `BarIcon(dot)`): **7dp** circle filled with the brand gradient (`BrandTokens.Colors`), 3dp out from the gear glyph's top-right corner, overview only, never in Private; gone once Settings has been opened for that version.
+
+Off with About › Check for updates, and when Obtainium installed Koan. Settings › Debug › "Show the update card" shows the strip, the row and the dot with the next version (dev and staging builds), saving nothing.
+
 ### Toast (KoanToast)
 
 **Purpose:** the one quiet bottom confirmation ("Tab closed · Undo", "Removed from history · Undo",
@@ -2475,7 +2490,7 @@ Full-width **1dp** hairline (`SettingsTokens.Divider`), colour `CardBorder` (lig
    - Available: `KoanIcons.Download`, "Update available: vX", tappable (opens the release).
    - Failed: `KoanIcons.Retry`, "Couldn't check for updates", tappable (retries).
 5. 66dp (`SectionTop*3`); "Built to pair with Zen" card: radius 22dp, `Card` (no outline: it is not tappable, so no gradient), padding 16dp, `KoanIcons.Essentials` 20dp, 14dp gap, title 16sp SemiBold + subtitle 12sp `TextSecondary`. Not tappable.
-6. 8dp; navigation rows (chevron): "Take the tour", "What's new in X.Y", "Privacy notice", "Open-source licences", separated and followed by dividers.
+6. 8dp; "Check for updates" toggle row (subtitle "Once a day at most, a card when a newer Koan is out": the update reminder, `update/UpdateReminder.kt`), then navigation rows (chevron): "Take the tour", "What's new in X.Y", "Privacy notice", "Open-source licences", separated and followed by dividers.
 7. 44dp; footer "Built on GeckoView · Made for one hand" **12sp** `TextSecondary`, centred (`SettingsTokens.FooterSize`).
 
 **Screenshot.** About in light and dark, chip in "Up to date" state; a second capture of the chip in "Update available".

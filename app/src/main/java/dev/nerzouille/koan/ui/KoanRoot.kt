@@ -1104,6 +1104,31 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             pick = { 1f - pickMorph.cardsAlpha() },
             actions = searchActions,
         )
+        // A newer Koan (update/UpdateReminder.kt): a strip on top of the dock, wherever the dock is
+        // (page and overview), never on the start page's search sheet, in Private, under a sheet or
+        // in full screen. Once it has shown, the first page opened or search made sends it away for
+        // good (that version): the tab in front, or its address, changes.
+        val update by components.updates.card.collectAsStateWithLifecycle()
+        val updateStrip = update
+        val stripOpen = updateStrip != null && !privateOn && !covered && !fullScreen && !editing && !startPage && !dock.keyboard
+        val here = activeTabId to currentPage.url
+        var stripAnchor by remember { mutableStateOf<Pair<String?, String>?>(null) }
+        LaunchedEffect(stripOpen) { if (stripOpen && stripAnchor == null) stripAnchor = here }
+        LaunchedEffect(here) {
+            val anchor = stripAnchor ?: return@LaunchedEffect
+            when {
+                here == anchor -> {}
+                // Still restoring the tab at launch: not a page the user opened.
+                anchor.second.isBlank() || anchor.second == "about:blank" -> stripAnchor = here
+                else -> {
+                    stripAnchor = null
+                    components.updates.dismiss()
+                }
+            }
+        }
+        val gearDot by components.updates.dot.collectAsStateWithLifecycle()
+        // Opening Settings (from the gear or ⋯'s long press) takes the gear's dot away for that version.
+        LaunchedEffect(overlays.settingsOpen) { if (overlays.settingsOpen) components.updates.settingsOpened() }
         // Fullscreen: the page alone.
         if (!fullScreen) KoanBar(
             overviewOpen = overviewOpen,
@@ -1165,6 +1190,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                     onHistory = { overlays.openHistory(fromPage = !overviewOpen && activeTabId != null) },
                     onRecentlyClosed = { overlays.openHistory(fromPage = !overviewOpen && activeTabId != null, allClosed = true) },
                     onSettings = { overlays.settingsOpen = true },
+                    settingsDot = gearDot && !privateOn,
                     onTabsMenu = { overlays.tabMenuOpen = true },
                     onBackMenu = { overlays.backMenuOpen = true },
                     pillPressed = { bar.pressOnPill = true },
@@ -1196,6 +1222,21 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             privateMix = { if (flip.running) flip.colour() else -1f },
             tray = { tray.progress },
             picker = pickMorph,
+            dockHidden = { if (dock.heightPx > 0f) dock.offset / dock.heightPx else 0f },
+            strip = updateStrip?.let { u ->
+                { modifier ->
+                    dev.nerzouille.koan.ui.update.UpdateStrip(
+                        u,
+                        onUpdate = { url ->
+                            components.updates.dismiss()
+                            openNewTab(url, select = true, nextToCurrent = false)
+                        },
+                        onDismiss = components.updates::dismiss,
+                        modifier = modifier,
+                    )
+                }
+            },
+            stripOpen = stripOpen,
         )
         // New sheet, "@": the engine picker's content on the grown tray, above the bar.
         if (newSheet) dev.nerzouille.koan.ui.search.SearchPicker(searchOpen, pickMorph, searchField, searchEngine, shortcuts, searchActions)
@@ -1246,7 +1287,10 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 },
             )
         }
-        KoanToastHost(toasts, bottom = barZone(overviewOpen), modifier = Modifier.align(Alignment.BottomCenter))
+        // Above the update strip while it's on the dock.
+        val stripZone = if (stripOpen) dev.nerzouille.koan.ui.theme.BarTokens.StripHeight else androidx.compose.ui.unit.Dp(0f)
+        val toastBottom = barZone(overviewOpen) + stripZone
+        KoanToastHost(toasts, bottom = toastBottom, modifier = Modifier.align(Alignment.BottomCenter))
 
         // Sign-in slides up over everything and back down when done.
         val signIn = remember { Animatable(0f) }

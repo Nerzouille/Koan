@@ -109,6 +109,13 @@ class SettingsUi(
     val version: String,
     /** One look at GitHub's releases (About calls it when it opens). */
     val checkUpdate: suspend () -> UpdateStatus,
+    /** The daily update check at launch and its card (About › Check for updates). */
+    val updateCheck: Boolean = true,
+    val onUpdateCheck: (Boolean) -> Unit = {},
+    /** Debug: the update strip, row and dot now, with a made-up newer version. Null in a release build. */
+    val onFakeUpdate: (() -> Unit)? = null,
+    /** A newer Koan, until it is installed: the "Update available" row under the account card. */
+    val update: UpdateStatus.Available? = null,
     /** Replays the first-run tour (About). */
     val onTour: () -> Unit,
     /** Replays this version's "What's new" (About); null = it has none (the changelog instead). */
@@ -192,6 +199,7 @@ fun SettingsScreen(ui: SettingsUi, nav: SheetNav<SettingsPage>, onClose: () -> U
 private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (SettingsPage) -> Unit) {
     SettingsPageFrame("Settings", on, onBack) {
         AccountCard(ui, on) { if (ui.email == null) ui.onSignIn() else push(SettingsPage.Account) }
+        ui.update?.let { UpdateRow(it, on, ui.onOpenUrl) }
 
         SettingsSection("General")
         SettingsRow(KoanIcons.Search, "Search engine", on, value = ui.engine.label, chevron = true, onClick = { push(SettingsPage.SearchEngines) })
@@ -301,6 +309,11 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
             SettingsToggleRow(null, "Start page after 15 s away", on, lab.shortStartPage, onChange = lab::shortStartPage)
             SettingsDivider()
             StackLandingSlider(on)
+            ui.onFakeUpdate?.let { fake ->
+                SettingsDivider()
+                val what = "A made-up newer version: the dock's strip, the row above and the gear's dot"
+                SettingsRow(null, "Show the update card", on, subtitle = what, onClick = fake)
+            }
         }
     }
 }
@@ -411,4 +424,21 @@ private fun AccountPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit) {
         )
         SettingsRow(null, "Before the first change, Koan keeps a copy of each collection on this phone.", false)
     }
+}
+
+/** A newer Koan, until it is installed (update/UpdateReminder.kt): neutral, under the account card. */
+@Composable
+private fun UpdateRow(update: UpdateStatus.Available, on: Boolean, onOpenUrl: (String) -> Unit) {
+    SettingsSection("Update available")
+    SettingsRow(
+        null, "Koan ${update.version}", on, value = "Download", chevron = true,
+        onClick = { onOpenUrl(update.url) },
+        leading = {
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(dev.nerzouille.koan.R.drawable.koan_icon),
+                null,
+                Modifier.size(SettingsTokens.RowGlyph).clip(RoundedCornerShape(dev.nerzouille.koan.ui.theme.UpdateStripTokens.MarkRadius)),
+            )
+        },
+    )
 }

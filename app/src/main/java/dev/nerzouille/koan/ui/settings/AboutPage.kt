@@ -38,8 +38,9 @@ import dev.nerzouille.koan.update.UpdateStatus
 internal const val REPO = "https://github.com/Nerzouille/Koan"
 
 /**
- * About Koan (design 7o). Opening it looks at GitHub's releases once (no background polling): the
- * chip under the version says "Up to date" or offers the newer release.
+ * About Koan (design 7o). Opening it looks at GitHub's releases once: the chip under the version
+ * says "Up to date" or offers the newer release. "Check for updates" is the daily check at launch
+ * and its card (update/UpdateReminder.kt); off, this page still checks.
  */
 @Composable
 internal fun AboutPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit) {
@@ -88,6 +89,11 @@ internal fun AboutPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit) {
             }
         }
         Spacer(Modifier.height(SettingsTokens.Divider * 8))
+        SettingsToggleRow(
+            null, "Check for updates", on, ui.updateCheck, onChange = ui.onUpdateCheck,
+            subtitle = "Once a day at most, a card when a newer Koan is out",
+        )
+        SettingsDivider()
         SettingsRow(null, "Take the tour", on, chevron = true, onClick = ui.onTour)
         SettingsDivider()
         SettingsRow(null, "What's new in ${ui.version.split('.').take(2).joinToString(".")}", on, chevron = true, onClick = ui.onWhatsNew ?: { ui.onOpenUrl("$REPO/blob/main/CHANGELOG.md") })

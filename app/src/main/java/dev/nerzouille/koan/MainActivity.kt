@@ -100,6 +100,8 @@ class MainActivity : FragmentActivity() {
         components.startMedia()
         components.errorPages.start()
         components.watchDownloadLocation()
+        // Once per process (a cold start): the card from earlier checks, then today's check if due.
+        components.updates.start()
         pip = PictureInPicture(this, components.store, components.settings, lifecycleScope, components.pageVideo.videos).also { p ->
             components.pip.value = p
             p.audioOnly = {

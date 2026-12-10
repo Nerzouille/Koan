@@ -5,12 +5,14 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import dev.nerzouille.koan.search.CustomEngines
 import dev.nerzouille.koan.search.SearchEngine
+import dev.nerzouille.koan.update.UpdateMemory
 
 private val Context.settingsStore: DataStore<Preferences> by safePreferencesDataStore(name = "settings")
 
@@ -140,6 +142,44 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
 
     suspend fun setSearchSuggestions(on: Boolean) {
         store.edit { it[suggest] = on }
+    }
+
+    private val updateCheckKey = booleanPreferencesKey("update_check")
+
+    /** The daily update check at launch (Settings › About › Check for updates); on by default. */
+    val updateCheck: Flow<Boolean> = store.safeData.map { it[updateCheckKey] ?: true }
+
+    suspend fun setUpdateCheck(on: Boolean) {
+        store.edit { it[updateCheckKey] = on }
+    }
+
+    private val updateLast = longPreferencesKey("update_last_check")
+    private val updateFound = stringPreferencesKey("update_found")
+    private val updateFoundUrl = stringPreferencesKey("update_found_url")
+    private val updateDismissed = stringPreferencesKey("update_dismissed")
+    private val updateSettingsSeen = stringPreferencesKey("update_settings_seen")
+
+    /** What the update checks found (update/UpdateReminder.kt). */
+    val updateMemory: Flow<UpdateMemory> = store.safeData.map {
+        UpdateMemory(it[updateLast] ?: 0L, it[updateFound], it[updateFoundUrl], it[updateDismissed], it[updateSettingsSeen])
+    }
+
+    suspend fun editUpdateMemory(change: (UpdateMemory) -> UpdateMemory) {
+        store.edit { prefs ->
+            val now = UpdateMemory(
+                prefs[updateLast] ?: 0L,
+                prefs[updateFound],
+                prefs[updateFoundUrl],
+                prefs[updateDismissed],
+                prefs[updateSettingsSeen],
+            )
+            val next = change(now)
+            prefs[updateLast] = next.lastCheckMs
+            next.found?.let { prefs[updateFound] = it } ?: prefs.remove(updateFound)
+            next.foundUrl?.let { prefs[updateFoundUrl] = it } ?: prefs.remove(updateFoundUrl)
+            next.dismissed?.let { prefs[updateDismissed] = it } ?: prefs.remove(updateDismissed)
+            next.settingsSeen?.let { prefs[updateSettingsSeen] = it } ?: prefs.remove(updateSettingsSeen)
+        }
     }
 
     private val ublockOffered = booleanPreferencesKey("ublock_offered")

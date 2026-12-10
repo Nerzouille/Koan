@@ -88,7 +88,7 @@ A one-person hobby project, built for my own phone and shared as-is.
 **Requirements:** Android 11 or newer (tested on Android 14 and 17), a 64-bit ARM phone
 (arm64-v8a).
 
-**Updates:** Settings › About Koan checks GitHub when you open it. To get updates automatically,
+**Updates:** Koan checks GitHub once a day at most and reminds you on the dock and in Settings when a newer version is out (Settings › About Koan › Check for updates; skipped when Obtainium installed Koan). To get updates automatically,
 add `https://github.com/Nerzouille/Koan` to [Obtainium](https://github.com/ImranR98/Obtainium);
 turn on its **Include prereleases** option while Koan's releases are betas. Installing over a
 previous version keeps your tabs, spaces, logins and settings.
