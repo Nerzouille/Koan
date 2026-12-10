@@ -45,6 +45,9 @@ private sealed interface ImportState {
  * browsers), via Android's file picker, with counts before anything is saved. Firefox and Zen
  * come through the Mozilla account instead. No screenshots while a passwords file is open.
  */
+/** What the file picker offers for a passwords CSV: apps label CSV files in many ways. */
+private val PASSWORD_FILE_TYPES = arrayOf("text/*", "application/csv", "application/vnd.ms-excel", "application/octet-stream")
+
 @Composable
 internal fun ImportPage(importer: Importer?, on: Boolean, onBack: () -> Unit) {
     val palette = KoanTheme.colors
@@ -81,7 +84,7 @@ internal fun ImportPage(importer: Importer?, on: Boolean, onBack: () -> Unit) {
             KoanIcons.Key, "Passwords from a CSV file", on && state != ImportState.Reading,
             subtitle = "Chrome: Password Manager › Settings › Export passwords",
             chevron = true,
-            onClick = { pickPasswords.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel", "application/octet-stream")) },
+            onClick = { pickPasswords.launch(PASSWORD_FILE_TYPES) },
         )
         SettingsSection("Bookmarks")
         SettingsRow(

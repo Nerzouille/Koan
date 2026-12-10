@@ -6,6 +6,9 @@ package dev.nerzouille.koan.data
  * exports). Plain Kotlin, no dependency. Nothing here logs or keeps what it reads.
  */
 object ImportParsers {
+    /** `&#x…;` entities are hexadecimal. */
+    private const val HEX = 16
+
     /** One login read from a CSV. [toString] never shows the password. */
     class CsvLogin(val origin: String, val username: String, val password: String) {
         override fun toString() = "CsvLogin(origin=$origin, <redacted>)"
@@ -29,10 +32,11 @@ object ImportParsers {
      */
     fun passwordsCsv(text: String): PasswordsFile {
         val rows = csvRows(text.removePrefix("﻿"))
-        val header = rows.firstOrNull()?.map { it.trim().lowercase() } ?: throw NotAPasswordsFile()
+        val header = rows.firstOrNull()?.map { it.trim().lowercase() }.orEmpty()
         fun col(vararg names: String) = names.firstNotNullOfOrNull { n -> header.indexOf(n).takeIf { it >= 0 } }
-        val url = col("url", "login_uri", "website", "origin", "hostname", "web site") ?: throw NotAPasswordsFile()
-        val pass = col("password", "login_password", "pass") ?: throw NotAPasswordsFile()
+        val url = col("url", "login_uri", "website", "origin", "hostname", "web site")
+        val pass = col("password", "login_password", "pass")
+        if (url == null || pass == null) throw NotAPasswordsFile()
         val user = col("username", "login_username", "login", "user", "email")
         var unusable = 0
         val logins = rows.drop(1).filter { r -> r.any { it.isNotBlank() } }.mapNotNull { r ->
@@ -76,7 +80,10 @@ object ImportParsers {
         return rows
     }
 
-    private val anchor = Regex("""<a\s[^>]*?href\s*=\s*("([^"]*)"|'([^']*)')[^>]*>(.*?)</a>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+    private val anchor = Regex(
+        """<a\s[^>]*?href\s*=\s*("([^"]*)"|'([^']*)')[^>]*>(.*?)</a>""",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+    )
     private val tag = Regex("<[^>]+>")
 
     /** Every `<A HREF>` of a bookmarks export; folders are flattened, non-web links skipped. */
@@ -102,7 +109,7 @@ object ImportParsers {
     fun unescape(s: String): String = entity.replace(s) { m ->
         val e = m.groupValues[1]
         when {
-            e.startsWith("#x") -> e.substring(2).toIntOrNull(16)?.let { String(Character.toChars(it)) } ?: m.value
+            e.startsWith("#x") -> e.substring(2).toIntOrNull(HEX)?.let { String(Character.toChars(it)) } ?: m.value
             e.startsWith("#") -> e.substring(1).toIntOrNull()?.let { String(Character.toChars(it)) } ?: m.value
             e == "amp" -> "&"
             e == "lt" -> "<"

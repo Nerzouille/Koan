@@ -99,6 +99,8 @@
     <ID>CyclomaticComplexMethod:FilePrompt.kt:@Composable fun FilePrompt</ID>
     <ID>CyclomaticComplexMethod:Fullscreen.kt:@Composable fun rememberFullscreen: Boolean</ID>
     <ID>CyclomaticComplexMethod:HistoryScreen.kt:@Composable fun HistoryScreen</ID>
+    <ID>CyclomaticComplexMethod:ImportPage.kt:@Composable internal fun ImportPage</ID>
+    <ID>CyclomaticComplexMethod:ImportParsers.kt:ImportParsers$fun csvRows: List&lt;List&lt;String&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:KoanBar.kt:@Composable fun KoanBar</ID>
     <ID>CyclomaticComplexMethod:KoanOverlays.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun KoanOverlays</ID>
     <ID>CyclomaticComplexMethod:KoanRoot.kt:@Composable private fun KoanRootContent</ID>

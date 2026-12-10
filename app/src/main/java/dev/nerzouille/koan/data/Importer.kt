@@ -68,7 +68,15 @@ class Importer(private val context: Context, private val logins: LoginStore, pri
     suspend fun import(preview: Preview): Int = withContext(Dispatchers.Default) {
         when (preview) {
             is PasswordsPreview -> preview.fresh.onEach { l ->
-                logins.saveLocal(l.origin, formActionOrigin = l.origin, httpRealm = null, usernameField = "", passwordField = "", username = l.username, password = l.password)
+                logins.saveLocal(
+                    l.origin,
+                    formActionOrigin = l.origin,
+                    httpRealm = null,
+                    usernameField = "",
+                    passwordField = "",
+                    username = l.username,
+                    password = l.password,
+                )
             }.size
             is BookmarksPreview -> {
                 val now = System.currentTimeMillis()
