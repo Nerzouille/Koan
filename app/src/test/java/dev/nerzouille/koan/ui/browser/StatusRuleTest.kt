@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.browser
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -148,7 +149,7 @@ class StatusRuleTest {
     }
 
     @Test
-    fun `a finger down cancels the pending change`() = runTest {
+    fun `a finger down holds the change until the next finger up`() = runTest {
         val dock = timed()
         dock.pageAt(1000f)
         dock.scrollDown(1000f, 1200f)
@@ -156,10 +157,66 @@ class StatusRuleTest {
         advanceTimeBy(16)
         dock.pageAt(1260f)
         advanceTimeBy(50)
-        dock.onTouchDown() // a new gesture before it was due
+        dock.onTouchDown() // a new gesture before it was due: held, not dropped
         advanceTimeBy(1000)
         runCurrent()
+        assertFalse(dock.statusHidden) // never under a finger
+        dock.settle(slopPx = 8f) // the wait is long over: at once
+        assertTrue(dock.statusHidden)
+    }
+
+    /** One flick: fast steps every 11 ms from [y], [steps] of them, [px] each. Returns the last y. */
+    private fun TestScope.fling(dock: DockState, y: Float, steps: Int, px: Float): Float {
+        var at = y
+        repeat(steps) {
+            advanceTimeBy(11)
+            at += px
+            dock.pageAt(at)
+        }
+        return at
+    }
+
+    @Test
+    fun `chained flicks hide it at most 400 ms after the first lift, then it stays hidden`() = runTest {
+        val dock = timed()
+        dock.pageAt(1000f)
+        dock.scrollDown(1000f, 1200f)
+        dock.settle(slopPx = 8f) // t = 0: the change is due
+        var y = fling(dock, 1200f, 27, 90f) // ~300 ms of a fast fling
+        advanceTimeBy(10)
+        dock.onTouchDown() // the next flick lands 10 ms after a fast step
+        y = fling(dock, y, 6, 80f)
+        dock.settle(slopPx = 8f) // t ≈ 376: not 400 yet
         assertFalse(dock.statusHidden)
+        fling(dock, y, 2, 120f) // t ≈ 398
+        assertFalse(dock.statusHidden)
+        advanceTimeBy(5)
+        runCurrent() // t ≈ 403: past 400, mid-fling
+        assertTrue(dock.statusHidden)
+        // More flicks down: it stays hidden.
+        repeat(3) {
+            advanceTimeBy(10)
+            dock.onTouchDown()
+            y = fling(dock, y, 6, 80f)
+            dock.settle(slopPx = 8f)
+            y = fling(dock, y, 20, 90f)
+            assertTrue(dock.statusHidden)
+        }
+    }
+
+    @Test
+    fun `a long fling with no finger hides it at 400 ms, still moving`() = runTest {
+        val dock = timed()
+        dock.pageAt(1000f)
+        dock.scrollDown(1000f, 1200f)
+        dock.settle(slopPx = 8f)
+        val y = fling(dock, 1200f, 35, 90f) // ~385 ms
+        assertFalse(dock.statusHidden)
+        fling(dock, y, 2, 90f) // ~407 ms
+        assertTrue(dock.statusHidden)
+        assertEquals(0L, StatusRule.waitMs(sinceMoveMs = 11, sinceDueMs = 400, pageY = 5000f, nearTopPx = 100f))
+        assertEquals(139L, StatusRule.waitMs(sinceMoveMs = 11, sinceDueMs = 0, pageY = 5000f, nearTopPx = 100f))
+        assertEquals(50L, StatusRule.waitMs(sinceMoveMs = 11, sinceDueMs = 350, pageY = 5000f, nearTopPx = 100f))
     }
 
     @Test

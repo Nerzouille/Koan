@@ -1698,6 +1698,12 @@ object PageTokens {
     const val STATUS_STILL_MS = 150L
 
     /**
+     * Hide on scroll: a status bar change waits for the page to be still at most this long after it
+     * became due (usually the finger lifting); chained flicks never let the page stop mid-page.
+     */
+    const val STATUS_MAX_WAIT_MS = 400L
+
+    /**
      * GitHub #9: upward scroll a hidden dock swallows before it starts to follow the page. The
      * one number to tune on the phone (release build): 0 = the old behaviour, follows at once.
      */

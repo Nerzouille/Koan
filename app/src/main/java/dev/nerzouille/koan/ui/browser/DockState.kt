@@ -92,8 +92,11 @@ class DockState(private val scope: CoroutineScope) {
     /** When the page last moved (ms, [clock]): a fling still going holds the status bar's change. */
     private var pageMovedAt = Long.MIN_VALUE / 2
 
-    /** The pending status bar decision: made [PageTokens.STATUS_STILL_MS] after the page last moved. */
+    /** The pending status bar decision's timer (see [statusSoon]). */
     private var statusWait: Job? = null
+
+    /** When the change now pending first became due (ms, [clock]); null = none pending. */
+    private var statusDueSince: Long? = null
 
     /** Near the top of the page (px, PageTokens.DockNearTop): the status bar changes even mid-fling. */
     var nearTopPx = 0f
@@ -132,30 +135,42 @@ class DockState(private val scope: CoroutineScope) {
     }
 
     /**
-     * A status bar decision is due (no finger down): now if the page is still or near the top,
-     * else on a timer [PageTokens.STATUS_STILL_MS] after the page last moved, restarted by every
-     * scroll event. A fling still going would make the page view glide while the engine scrolls on
-     * its own clock (a speed bump in the fling). The decision is made when the timer fires, from
-     * the state then ([decideStatus]); a new gesture cancels it ([onTouchDown]).
+     * The status bar may need to change (no finger down). From the state now ([wantsStatusHidden]):
+     * nothing to change, nothing pending. Else the change waits for the page to be still for
+     * [PageTokens.STATUS_STILL_MS] (a fling still going would make the page view glide while the
+     * engine scrolls on its own clock: a speed bump), but never longer than
+     * [PageTokens.STATUS_MAX_WAIT_MS] after it first became due, so chained flicks still get it.
+     * Near the top of the page, at once. The timer is restarted by every scroll step and decides
+     * afresh when it fires. A finger down holds it ([onTouchDown]): the wait goes on, and if it is
+     * over by then, the change happens at the next finger up.
      */
     private fun statusSoon() {
         statusWait?.cancel()
-        if (statusPx <= 0f) return
-        val sinceMove = clock() - pageMovedAt
-        if (!StatusRule.waitForStill(sinceMove, pageY, nearTopPx)) {
-            decideStatus()
+        if (statusPx <= 0f || wantsStatusHidden() == statusHidden) {
+            statusDueSince = null
             return
         }
-        statusWait = scope.launch {
-            delay(PageTokens.STATUS_STILL_MS - sinceMove)
-            if (!touching) decideStatus()
+        val now = clock()
+        val dueSince = statusDueSince ?: now.also { statusDueSince = it }
+        val wait = StatusRule.waitMs(now - pageMovedAt, now - dueSince, pageY, nearTopPx)
+        if (wait <= 0L) {
+            applyStatus()
+        } else {
+            statusWait = scope.launch {
+                delay(wait)
+                if (!touching) statusSoon()
+            }
         }
     }
 
-    /** Shows or hides the status bar from the state now: the dock away or not, the top of the page. */
-    private fun decideStatus() {
-        if (statusPx <= 0f) return
-        val hide = if (StatusLab.followDock) StatusRule.followsDock(dockAway) else StatusRule.hidden(statusHidden, pageY, statusPx)
+    /** What the status bar should be now: hidden while the dock is away (or the Debug rule). */
+    private fun wantsStatusHidden(): Boolean =
+        if (StatusLab.followDock) StatusRule.followsDock(dockAway) else StatusRule.hidden(statusHidden, pageY, statusPx)
+
+    /** Shows or hides the status bar as [wantsStatusHidden] says, now. */
+    private fun applyStatus() {
+        statusDueSince = null
+        val hide = wantsStatusHidden()
         if (hide == statusHidden) return
         statusHidden = hide
         // Changed again mid-glide: held from where it is now.
@@ -198,7 +213,7 @@ class DockState(private val scope: CoroutineScope) {
     }
 
     fun onTouchDown() {
-        // A new gesture: whatever was pending is forgotten; the next finger up decides afresh.
+        // A new gesture holds a pending change: its wait goes on, the next finger up decides.
         statusWait?.cancel()
         touching = true
         sinceDown = 0f
@@ -272,6 +287,18 @@ internal object StatusRule {
 
     fun waitForStill(sinceMoveMs: Long, pageY: Float, nearTopPx: Float): Boolean =
         sinceMoveMs < PageTokens.STATUS_STILL_MS && pageY >= nearTopPx
+
+    /**
+     * How long a due change still waits (ms, ≤ 0 = now): until the page has been still for
+     * [PageTokens.STATUS_STILL_MS] ([sinceMoveMs]), at most [PageTokens.STATUS_MAX_WAIT_MS] after it
+     * became due ([sinceDueMs]); near the top, none.
+     */
+    fun waitMs(sinceMoveMs: Long, sinceDueMs: Long, pageY: Float, nearTopPx: Float): Long =
+        if (!waitForStill(sinceMoveMs, pageY, nearTopPx)) {
+            0L
+        } else {
+            minOf(PageTokens.STATUS_STILL_MS - sinceMoveMs, PageTokens.STATUS_MAX_WAIT_MS - sinceDueMs)
+        }
 
     fun hidden(now: Boolean, pageY: Float, statusPx: Float): Boolean = when {
         pageY > 2f * statusPx -> true
