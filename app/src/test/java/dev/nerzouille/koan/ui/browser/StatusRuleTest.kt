@@ -3,6 +3,11 @@ package dev.nerzouille.koan.ui.browser
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import dev.nerzouille.koan.ui.theme.PageTokens
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.TestScope
 
 /** Status bar "Hide on scroll" (StatusRule) and the pull's status bar strip (PullRules). */
 class StatusRuleTest {
@@ -80,38 +85,92 @@ class StatusRuleTest {
         assertTrue(dock.statusShift == 0f)
     }
 
+    /** A dock with Hide on scroll on, on virtual time: the scheduler's clock and delays. */
+    private fun TestScope.timed() = DockState(backgroundScope).apply {
+        heightPx = 100f
+        deadZonePx = 30f
+        clock = { testScheduler.currentTime }
+        nearTopPx = 100f
+        statusScroll(bar)
+    }
+
+    /** The finger scrolls the page down past the dock (it slides away), from [from] to [to]. */
+    private fun DockState.scrollDown(from: Float, to: Float) {
+        onTouchDown()
+        pageAt(from)
+        scrollBy(150f)
+        pageAt(to)
+    }
+
     @Test
-    fun `a fling still going holds the change until the page stops`() {
-        var now = 0L
-        val dock = page().apply { clock = { now } }
-        dock.onTouchDown()
-        dock.scrollBy(150f) // the dock slides away under the finger
-        dock.pageAt(2000f)
-        now = 10
-        dock.settle(slopPx = 8f) // finger up, the page still flinging
+    fun `hides 150 ms after a fling stops mid-page`() = runTest {
+        val dock = timed()
+        dock.pageAt(1000f)
+        dock.scrollDown(1000f, 1200f)
+        dock.settle(slopPx = 8f) // finger up, the fling goes on
+        for (y in listOf(1300f, 1380f, 1440f, 1480f)) {
+            advanceTimeBy(16)
+            dock.pageAt(y)
+        }
+        // A fling's tail: sub-pixel steps are not movement.
+        advanceTimeBy(16)
+        dock.pageAt(1480.4f)
+        advanceTimeBy(PageTokens.STATUS_STILL_MS - 40)
+        runCurrent()
         assertFalse(dock.statusHidden)
-        now = 60
-        dock.pageAt(2100f)
-        assertFalse(dock.statusHidden)
-        now = 2000 // the page stopped long ago
-        Thread.sleep(PageTokensStill * 3)
+        advanceTimeBy(60)
+        runCurrent()
         assertTrue(dock.statusHidden)
     }
 
     @Test
-    fun `near the top it changes at once, even moving`() {
-        var now = 0L
-        val dock = page().apply { clock = { now }; nearTopPx = 100f }
+    fun `scrolling up fast never hides it`() = runTest {
+        val dock = timed()
+        dock.pageAt(1000f)
+        dock.scrollDown(1000f, 1200f)
+        dock.settle(slopPx = 8f) // a hide is pending while the page still moves
+        advanceTimeBy(16)
+        dock.pageAt(1250f)
+        // Before it is due, a fast scroll back up: the dock comes back.
+        advanceTimeBy(40)
         dock.onTouchDown()
-        dock.scrollBy(150f)
-        dock.pageAt(50f)
-        now = 5
+        dock.scrollBy(-200f)
+        dock.pageAt(900f)
+        dock.settle(slopPx = 8f)
+        for (y in listOf(700f, 560f, 480f)) {
+            advanceTimeBy(16)
+            dock.pageAt(y)
+            assertFalse(dock.statusHidden)
+        }
+        advanceTimeBy(1000)
+        runCurrent()
+        assertFalse(dock.statusHidden)
+    }
+
+    @Test
+    fun `a finger down cancels the pending change`() = runTest {
+        val dock = timed()
+        dock.pageAt(1000f)
+        dock.scrollDown(1000f, 1200f)
+        dock.settle(slopPx = 8f)
+        advanceTimeBy(16)
+        dock.pageAt(1260f)
+        advanceTimeBy(50)
+        dock.onTouchDown() // a new gesture before it was due
+        advanceTimeBy(1000)
+        runCurrent()
+        assertFalse(dock.statusHidden)
+    }
+
+    @Test
+    fun `near the top it changes at once`() = runTest {
+        val dock = timed()
+        dock.pageAt(20f)
+        dock.scrollDown(20f, 60f)
         dock.settle(slopPx = 8f)
         assertTrue(dock.statusHidden)
         assertTrue(StatusRule.waitForStill(sinceMoveMs = 20, pageY = 500f, nearTopPx = 100f))
         assertFalse(StatusRule.waitForStill(sinceMoveMs = 20, pageY = 50f, nearTopPx = 100f))
         assertFalse(StatusRule.waitForStill(sinceMoveMs = 400, pageY = 500f, nearTopPx = 100f))
     }
-
-    private val PageTokensStill = dev.nerzouille.koan.ui.theme.PageTokens.STATUS_STILL_MS
 }

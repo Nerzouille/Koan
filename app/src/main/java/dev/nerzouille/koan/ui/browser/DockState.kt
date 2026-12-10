@@ -91,6 +91,8 @@ class DockState(private val scope: CoroutineScope) {
 
     /** When the page last moved (ms, [clock]): a fling still going holds the status bar's change. */
     private var pageMovedAt = Long.MIN_VALUE / 2
+
+    /** The pending status bar decision: made [PageTokens.STATUS_STILL_MS] after the page last moved. */
     private var statusWait: Job? = null
 
     /** Near the top of the page (px, PageTokens.DockNearTop): the status bar changes even mid-fling. */
@@ -105,7 +107,7 @@ class DockState(private val scope: CoroutineScope) {
     private fun dockGoing(away: Boolean) {
         if (away == dockAway) return
         dockAway = away
-        if (!touching) updateStatus()
+        if (!touching) statusSoon()
     }
 
     /** "Hide on scroll" applies with this status bar height, or not at all (0): back to shown. */
@@ -117,32 +119,44 @@ class DockState(private val scope: CoroutineScope) {
             statusGlide?.cancel()
             statusShift = 0f
         } else if (!touching) {
-            updateStatus()
+            statusSoon()
         }
     }
 
     /** The page is scrolled to [y] px (the engine's scroll position). */
     fun pageAt(y: Float) {
-        if (y != pageY) pageMovedAt = clock()
+        // Less than a pixel is the tail of a fling settling, not movement.
+        if (abs(y - pageY) >= StatusRule.MOVE_MIN_PX) pageMovedAt = clock()
         pageY = y
-        if (!touching) updateStatus()
+        if (!touching) statusSoon()
     }
 
-    private fun updateStatus() {
+    /**
+     * A status bar decision is due (no finger down): now if the page is still or near the top,
+     * else on a timer [PageTokens.STATUS_STILL_MS] after the page last moved, restarted by every
+     * scroll event. A fling still going would make the page view glide while the engine scrolls on
+     * its own clock (a speed bump in the fling). The decision is made when the timer fires, from
+     * the state then ([decideStatus]); a new gesture cancels it ([onTouchDown]).
+     */
+    private fun statusSoon() {
+        statusWait?.cancel()
+        if (statusPx <= 0f) return
+        val sinceMove = clock() - pageMovedAt
+        if (!StatusRule.waitForStill(sinceMove, pageY, nearTopPx)) {
+            decideStatus()
+            return
+        }
+        statusWait = scope.launch {
+            delay(PageTokens.STATUS_STILL_MS - sinceMove)
+            if (!touching) decideStatus()
+        }
+    }
+
+    /** Shows or hides the status bar from the state now: the dock away or not, the top of the page. */
+    private fun decideStatus() {
         if (statusPx <= 0f) return
         val hide = if (StatusLab.followDock) StatusRule.followsDock(dockAway) else StatusRule.hidden(statusHidden, pageY, statusPx)
         if (hide == statusHidden) return
-        // A fling still going: the page view would glide while the engine scrolls on its own clock
-        // (a speed bump in the fling). Wait until the page stops, unless it is near the top.
-        if (StatusRule.waitForStill(clock() - pageMovedAt, pageY, nearTopPx)) {
-            if (statusWait?.isActive != true) {
-                statusWait = scope.launch {
-                    while (StatusRule.waitForStill(clock() - pageMovedAt, pageY, nearTopPx)) delay(PageTokens.STATUS_STILL_MS)
-                    if (!touching) updateStatus()
-                }
-            }
-            return
-        }
         statusHidden = hide
         // Changed again mid-glide: held from where it is now.
         statusGlide?.cancel()
@@ -184,6 +198,8 @@ class DockState(private val scope: CoroutineScope) {
     }
 
     fun onTouchDown() {
+        // A new gesture: whatever was pending is forgotten; the next finger up decides afresh.
+        statusWait?.cancel()
         touching = true
         sinceDown = 0f
         upHeld = 0f
@@ -193,7 +209,7 @@ class DockState(private val scope: CoroutineScope) {
     fun settle(slopPx: Float) {
         touching = false
         settleDock(slopPx)
-        updateStatus()
+        statusSoon()
     }
 
     private fun settleDock(slopPx: Float) {
@@ -251,6 +267,9 @@ internal object StatusRule {
      * The page moved less than [PageTokens.STATUS_STILL_MS] ago ([sinceMoveMs]) and isn't near the
      * top ([pageY] at or past [nearTopPx]): the status bar waits for it to stop.
      */
+    /** A scroll event moving the page less than this (px) doesn't count as movement. */
+    const val MOVE_MIN_PX = 1f
+
     fun waitForStill(sinceMoveMs: Long, pageY: Float, nearTopPx: Float): Boolean =
         sinceMoveMs < PageTokens.STATUS_STILL_MS && pageY >= nearTopPx
 
