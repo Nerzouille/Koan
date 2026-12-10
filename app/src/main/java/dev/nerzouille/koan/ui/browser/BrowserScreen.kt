@@ -191,12 +191,11 @@ fun BrowserScreen(
     // The dock follows a page's scroll only if the page (or the scroller under the finger) can scroll.
     dock.pageCanScroll = { engineView.getInputResultDetail().let { it.canScrollToTop() || it.canScrollToBottom() } }
     LaunchedEffect(engineView) {
-        // Near the top of a page the dock always shows (once the finger is off: a fling, a jump).
+        // Near the top of a page the dock always shows (DockState.pageAt and settle).
         val nearTop = with(density) { PageTokens.DockNearTop.toPx() }
         dock.nearTopPx = nearTop
         engineView.verticalScrollPosition.collect { y ->
             dock.pageAt(y)
-            if (y < nearTop && !dock.touching) dock.show()
             // Scrolling changes what the card should show: a screenshot follows once it stops.
             components.shownTabs().pageScrolled()
         }
@@ -335,7 +334,6 @@ fun BrowserScreen(
                         when {
                             event.changes.all { !it.pressed } -> {
                                 dock.settle(viewConfiguration.touchSlop)
-                                if (engineView.verticalScrollPosition.value < with(density) { PageTokens.DockNearTop.toPx() }) dock.show()
                             }
                             event.changes.count { it.pressed && !it.previousPressed } > 0 -> dock.onTouchDown()
                         }

@@ -98,7 +98,14 @@ class DockState(private val scope: CoroutineScope) {
     /** When the change now pending first became due (ms, [clock]); null = none pending. */
     private var statusDueSince: Long? = null
 
-    /** Near the top of the page (px, PageTokens.DockNearTop): the status bar changes even mid-fling. */
+    /** How many times the status bar was shown or hidden (tests: no hide-then-show flicker). */
+    internal var statusChanges = 0
+        private set
+
+    /**
+     * Near the top of the page (px, PageTokens.DockNearTop): the dock always shows once the finger
+     * is off, and the status bar changes even mid-fling.
+     */
     var nearTopPx = 0f
 
     /** Milliseconds, monotonic; tests set their own. */
@@ -131,7 +138,10 @@ class DockState(private val scope: CoroutineScope) {
         // Less than a pixel is the tail of a fling settling, not movement.
         if (abs(y - pageY) >= StatusRule.MOVE_MIN_PX) pageMovedAt = clock()
         pageY = y
-        if (!touching) statusSoon()
+        if (touching) return
+        // Near the top the dock always shows (a fling, a jump), before the status bar decides.
+        if (y < nearTopPx) show()
+        statusSoon()
     }
 
     /**
@@ -173,6 +183,7 @@ class DockState(private val scope: CoroutineScope) {
         val hide = wantsStatusHidden()
         if (hide == statusHidden) return
         statusHidden = hide
+        statusChanges++
         // Changed again mid-glide: held from where it is now.
         statusGlide?.cancel()
         statusShift += if (hide) statusPx else -statusPx
@@ -223,7 +234,9 @@ class DockState(private val scope: CoroutineScope) {
     /** Finger up: finish in the direction the page was going, or the nearest end after a nudge. */
     fun settle(slopPx: Float) {
         touching = false
-        settleDock(slopPx)
+        // Near the top the dock comes back; deciding that first keeps the status bar from hiding
+        // and coming back a moment later.
+        if (pageY < nearTopPx) show() else settleDock(slopPx)
         statusSoon()
     }
 

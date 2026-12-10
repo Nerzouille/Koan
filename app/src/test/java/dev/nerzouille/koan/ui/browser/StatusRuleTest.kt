@@ -9,6 +9,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.TestScope
+import androidx.compose.runtime.MonotonicFrameClock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 
 /** Status bar "Hide on scroll" (StatusRule) and the pull's status bar strip (PullRules). */
 class StatusRuleTest {
@@ -86,8 +89,16 @@ class StatusRuleTest {
         assertTrue(dock.statusShift == 0f)
     }
 
+    /** Animation frames every 16 ms of virtual time, so the dock's slides run in tests. */
+    private fun TestScope.frames() = object : MonotonicFrameClock {
+        override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R {
+            delay(16)
+            return onFrame(testScheduler.currentTime * 1_000_000)
+        }
+    }
+
     /** A dock with Hide on scroll on, on virtual time: the scheduler's clock and delays. */
-    private fun TestScope.timed() = DockState(backgroundScope).apply {
+    private fun TestScope.timed() = DockState(CoroutineScope(backgroundScope.coroutineContext + frames())).apply {
         heightPx = 100f
         deadZonePx = 30f
         clock = { testScheduler.currentTime }
@@ -220,12 +231,35 @@ class StatusRuleTest {
     }
 
     @Test
-    fun `near the top it changes at once`() = runTest {
+    fun `near the top the dock comes back first, so the status bar never hides then shows`() = runTest {
         val dock = timed()
         dock.pageAt(20f)
-        dock.scrollDown(20f, 60f)
+        dock.scrollDown(20f, 60f) // the dock slid away under the finger, still near the top
         dock.settle(slopPx = 8f)
+        assertFalse(dock.statusHidden)
+        advanceTimeBy(1000)
+        runCurrent()
+        assertEquals(0, dock.statusChanges)
+    }
+
+    @Test
+    fun `a fling back to the top shows both at once, mid-fling`() = runTest {
+        val dock = timed()
+        dock.pageAt(1000f)
+        dock.scrollDown(1000f, 1200f)
+        dock.settle(slopPx = 8f)
+        advanceTimeBy(1000)
+        runCurrent()
         assertTrue(dock.statusHidden)
+        dock.onTouchDown()
+        dock.pageAt(1100f)
+        dock.settle(slopPx = 8f) // inside the dead zone: the dock stays away, the page flings up
+        for (y in listOf(800f, 400f, 150f, 60f)) {
+            advanceTimeBy(11)
+            dock.pageAt(y)
+        }
+        assertFalse(dock.statusHidden) // at 60 px, still moving: no wait near the top
+        assertEquals(2, dock.statusChanges)
         assertTrue(StatusRule.waitForStill(sinceMoveMs = 20, pageY = 500f, nearTopPx = 100f))
         assertFalse(StatusRule.waitForStill(sinceMoveMs = 20, pageY = 50f, nearTopPx = 100f))
         assertFalse(StatusRule.waitForStill(sinceMoveMs = 400, pageY = 500f, nearTopPx = 100f))
