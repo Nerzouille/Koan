@@ -56,14 +56,8 @@ class DockState(private val scope: CoroutineScope) {
     var keyboard by mutableStateOf(false)
         private set
 
-    /**
-     * The page's scrollable range with the dock in place (px), or null while it isn't known (the
-     * page hasn't said yet, or isn't a web page): see [DockRules.followsPage].
-     */
-    var pageRangePx: () -> Float? = { null }
-
-    /** What else hides with the dock as the page scrolls (px), counted in [DockRules.followsPage]. */
-    var alsoHidesPx: () -> Float = { 0f }
+    /** The page is short (PageFit): its dock never moves. */
+    var pageShort: () -> Boolean = { false }
 
     /** The page's last scroll position (px); NaN before the first. */
     private var lastPageY = Float.NaN
@@ -153,30 +147,13 @@ class DockState(private val scope: CoroutineScope) {
     /**
      * The page's scroll position is now [y] px. While a finger scrolls the page, what the page
      * actually moved moves the dock, never the finger's drag: a page that can't scroll keeps it
-     * still. And only on a page that still scrolls once the dock (and [alsoHidesPx]) have gone
-     * ([DockRules.followsPage]): a page that would just fit doesn't bounce.
+     * still. Never on a short page ([pageShort], PageFit): it keeps its dock.
      */
     fun pageScrolledTo(y: Float) {
         val dy = if (lastPageY.isNaN()) 0f else y - lastPageY
         lastPageY = y
         if (dy == 0f || !touching) return
-        if (!DockRules.followsPage(pageRangePx(), heightPx, alsoHidesPx())) return
+        if (pageShort()) return
         scrollBy(dy)
     }
-}
-
-/** When the dock follows a page's scroll (DockRulesTest). */
-internal object DockRules {
-    /**
-     * The page's scrollable range with the dock in place ([rangePx], null = not known) is larger
-     * than what hides as it scrolls: the dock ([dockPx]) and [alsoPx] (Hide on scroll's status
-     * bar). A page that would fit once they're gone never moves them. Unknown: what the page
-     * scrolls is all there is to go by.
-     */
-    fun followsPage(rangePx: Float?, dockPx: Float, alsoPx: Float = 0f): Boolean =
-        rangePx == null || rangePx > dockPx + alsoPx
-
-    /** The scrollable range of a page [contentPx] tall in a view [viewPx] tall whose bottom [toolbarPx] the dock covers. */
-    fun rangePx(contentPx: Float?, viewPx: Float, toolbarPx: Float): Float? =
-        contentPx?.let { (it - (viewPx - toolbarPx)).coerceAtLeast(0f) }
 }

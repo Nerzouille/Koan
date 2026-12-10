@@ -164,7 +164,7 @@ native port per engine session. Bump the manifest version when a script changes.
 |---|---|---|
 | `opensearch` | `engine/PageEngines.kt` | Kotlin asks `find`; the page answers with its declared OpenSearch XML (only when the ⋯ menu asks) |
 | `pageimage` | `engine/PageImages.kt` | The script remembers the long-press point; when Save is tapped Kotlin asks `full` and the page answers with the largest fully loaded image there (waits up to 10 s) |
-| `pageheight` | `engine/PageHeights.kt` | The page sends its `height` in screen px on load and when it changes (at most every 250 ms); the dock only slides away on pages that still scroll once it has (`DockRules.followsPage`) |
+| `pageheight` | `engine/PageHeights.kt` | The page sends its `height` in screen px on load and when it changes (at most every 250 ms); a short page keeps its dock and ends above it (`ui/browser/PageFit.kt`) |
 | `video` | `engine/PageVideo.kt` | The page reports `state`, `media`, `gone`; Kotlin sends `play`, `pause`, `seek`, `rate`, `mute`, `release`. Not injected on YouTube |
 
 ### Tab lifecycle and memory (`engine/TabManager.kt`)

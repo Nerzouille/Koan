@@ -1677,6 +1677,18 @@ object PageTokens {
     val DockNearTop = 48.dp
 
     /**
+     * A short page (ui/browser/PageFit.kt) is judged this often (ms), once its load has settled:
+     * loaded and its height unchanged for PAGE_FIT_SETTLE_MS, and only with no finger down and the
+     * page still for PAGE_FIT_STILL_MS.
+     */
+    const val PAGE_FIT_CHECK_MS = 200L
+    const val PAGE_FIT_SETTLE_MS = 500L
+    const val PAGE_FIT_STILL_MS = 300L
+
+    /** Once short, a page turns long again only if it can scroll this much further than the threshold. */
+    val ShortPageHysteresis = 40.dp
+
+    /**
      * Scroll a dock at rest swallows before it starts to follow the page: down when shown, up when
      * hidden (GitHub #9). The
      * one number to tune on the phone (release build): 0 = the old behaviour, follows at once.
