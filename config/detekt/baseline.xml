@@ -927,6 +927,7 @@
     <ID>ReturnCount:SignInScreen.kt:private fun oldWebView: String?</ID>
     <ID>ReturnCount:SiteGlyph.kt:SiteGlyph.Companion$internal fun analyse: SiteGlyph?</ID>
     <ID>ReturnCount:SiteGlyph.kt:SiteGlyph.Companion$suspend fun load: SiteGlyph?</ID>
+    <ID>ReturnCount:Slop.kt:suspend fun AwaitPointerEventScope.awaitSlop: Slop?</ID>
     <ID>ReturnCount:SpacesSyncService.kt:SpacesSyncService$internal fun makeTab: ZenSpaces.ZenTab?</ID>
     <ID>ReturnCount:SyncBackPlan.kt:HistoryUpload$fun problem: String?</ID>
     <ID>ReturnCount:SyncBackPlan.kt:LoginUpload$fun origin: String</ID>

@@ -2,6 +2,7 @@ package dev.nerzouille.koan.ui.overview
 
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -17,7 +18,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.exp
-import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sign
 
@@ -59,8 +59,15 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
     var last = 0
         internal set
 
-    /** Finger travel (px) that moves the stack by one slot. */
+    /**
+     * Finger travel (px) that moves the stack by one slot: the front card's own travel between the
+     * focus and the peek slot, so the stack follows the finger 1:1.
+     */
     var slotPx = 1f
+        internal set
+
+    /** Finger travel (px) that counts as one card for a fling's reach and a lifted card's reorder. */
+    var flickSlotPx = 1f
         internal set
 
     var liftedId by mutableStateOf<String?>(null)
@@ -123,40 +130,50 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
         }
     }
 
-    /** Finger moved by [dyPx] (positive = down = earlier cards come forward). Rubber-bands past both ends. */
+    /**
+     * Finger moved by [dyPx] (positive = down = earlier cards come forward), 1:1. Past either end
+     * it rubber-bands ([bandedMove]): natural at first, never further than RUBBER_LIMIT_SLOTS.
+     */
     fun dragBy(dyPx: Float) {
-        val delta = -dyPx / slotPx
-        val over = max(-pos, pos - last)
-        val goingFurtherOut = (pos < 0f && delta < 0) || (pos > last && delta > 0)
-        pos += if (over > 0f && goingFurtherOut) delta * StackTokens.RUBBER_BAND / (1f + over * 2f) else delta
+        pos = bandedMove(pos, -dyPx / slotPx, last.toFloat(), StackTokens.RUBBER_LIMIT_SLOTS)
     }
 
     /**
-     * Finger lifted with vertical velocity [vyPx] px/s. Slow: settle by the prototype's distance rule.
-     * Fast: momentum scroll through as many cards as the velocity carries, landing on a card.
+     * Finger lifted with vertical velocity [vyPx] px/s. Slow: glide to the card the prototype's
+     * distance rule picks. Fast: momentum through as many cards as the velocity carries, cubic
+     * ease-out. Both counted in flick slots ([flickSlotPx]), as before the 1:1 drag, and both land
+     * on the card with the landing spring ([land]).
      */
     fun release(vyPx: Float = 0f) {
         dragging = false
-        val v = -vyPx / slotPx
+        val v = -vyPx / flickSlotPx
         val moved = if (abs(v) >= StackTokens.FLING_MIN_VELOCITY) v else pos - dragStart
         if (abs(moved) > DIRECTION_MIN_SLOTS) lastDirection = sign(moved).toInt()
         if (abs(v) < StackTokens.FLING_MIN_VELOCITY) return animateTo(snapTarget(pos, dragStart, last))
         val target = flingTarget(pos, v, last)
         val distance = target - pos
         if (distance == 0f || sign(distance) != sign(v)) return animateTo(target)
-        // Cubic ease-out x(t) = x0 + D·(1 − (1 − t/T)³) starts at speed 3D/T: pick T to match the finger.
+        // Cubic ease-out x(t) = x0 + D·(1 − (1 − t/T)³) starts at speed 3D/T: T picked from the flick.
         val p = StackTokens.FLING_EASE_POWER
         val duration = (p * distance / v).coerceIn(StackTokens.FLING_MIN_SECONDS, StackTokens.FLING_MAX_SECONDS)
         startScroll {
             val from = pos
             val start = withFrameNanos { it }
+            var lastFrame = start
+            var prev = pos
+            var speed = 0f
             var t = 0f
-            while (t < 1f) {
+            while (t < 1f && abs(target - pos) > StackTokens.LAND_HANDOFF_SLOTS) {
                 withFrameNanos { now ->
                     t = ((now - start) / 1_000_000_000f / duration).coerceAtMost(1f)
+                    prev = pos
                     pos = from + distance * (1f - (1f - t).pow(p))
+                    val dt = (now - lastFrame) / 1_000_000_000f
+                    if (dt > 0f) speed = (pos - prev) / dt
+                    lastFrame = now
                 }
             }
+            land(target, speed)
         }
     }
 
@@ -187,19 +204,35 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
         lastDirection = 0
     }
 
-    /** Exponential glide to [target]: fast start, no overshoot, like the prototype. */
+    /**
+     * Exponential glide to [target] (fast start, like the prototype) until LAND_HANDOFF_SLOTS away,
+     * then the landing spring.
+     */
     fun animateTo(target: Float) {
         startScroll {
             var lastFrame = withFrameNanos { it }
-            while (abs(target - pos) > 0.002f) {
+            var speed = 0f
+            while (abs(target - pos) > StackTokens.LAND_HANDOFF_SLOTS) {
                 withFrameNanos { now ->
                     val dt = (now - lastFrame) / 1_000_000_000f
                     lastFrame = now
-                    pos += (target - pos) * (1f - exp(-dt / Motion.STACK_SNAP_TAU_SECONDS))
+                    val step = (target - pos) * (1f - exp(-dt / Motion.STACK_SNAP_TAU_SECONDS))
+                    pos += step
+                    if (dt > 0f) speed = step / dt
                 }
             }
-            pos = target
+            land(target, speed)
         }
+    }
+
+    /**
+     * The last stretch onto a card: a stiff spring that keeps the incoming [speed] (slots/s), with
+     * a damping ratio of LAND_DAMPING (0.8: a barely visible settle, over in about 300 ms).
+     */
+    private suspend fun land(target: Float, speed: Float) {
+        val spec = spring(dampingRatio = StackLab.landDamping, stiffness = Motion.STACK_LAND_STIFFNESS, visibilityThreshold = 0.001f)
+        animate(pos, target, speed, spec) { x, _ -> pos = x }
+        pos = target
     }
 
     private fun startScroll(block: suspend CoroutineScope.() -> Unit) {

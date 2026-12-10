@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import dev.nerzouille.koan.data.TabEntity
+import dev.nerzouille.koan.ui.kit.NeighbourDrag
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.PagerTokens
@@ -21,9 +22,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.math.sign
 
 /**
  * Page view: a horizontal swipe on the dock moves along the tabs of the current tab's stack, like
@@ -93,14 +92,7 @@ class TabSwipe(private val scope: CoroutineScope, private val current: StateFlow
     fun dragBy(dxPx: Float) {
         // The page follows the finger: moving right brings the previous tab in.
         raw -= dxPx / pageWidthPx
-        val target = grabPos + raw
-        val lo = (anchor - 1).coerceAtLeast(0).toFloat()
-        val hi = (anchor + 1).coerceAtMost(strip.lastIndex).toFloat()
-        pos = when {
-            target < lo -> lo - (lo - target) * PagerTokens.RUBBER_BAND
-            target > hi -> hi + (target - hi) * PagerTokens.RUBBER_BAND
-            else -> target
-        }
+        pos = NeighbourDrag.follow(anchor, strip.lastIndex, grabPos + raw)
     }
 
     /**
@@ -112,14 +104,7 @@ class TabSwipe(private val scope: CoroutineScope, private val current: StateFlow
     fun release(vxPx: Float, flingPx: Float, onCommit: (TabEntity) -> Unit): Boolean {
         // > 0 = towards the next tab (the page moving left).
         val v = -vxPx
-        val d = pos - anchor
-        val dir = when {
-            abs(v) > flingPx -> if (d == 0f || sign(v) == sign(d)) sign(v).toInt() else 0
-            d > PagerTokens.COMMIT_FRACTION -> 1
-            d < -PagerTokens.COMMIT_FRACTION -> -1
-            else -> 0
-        }
-        val target = (anchor + dir).coerceIn(0, strip.lastIndex)
+        val target = NeighbourDrag.land(anchor, strip.lastIndex, pos, v, flingPx)
         job?.cancel()
         val chain = gen
         job = scope.launch {

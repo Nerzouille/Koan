@@ -2,6 +2,7 @@ package dev.nerzouille.koan.ui.overview
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -37,6 +38,13 @@ object StackLab {
     var style by mutableStateOf(StackStyle.Cast)
         private set
 
+    /**
+     * Debug: the landing spring's damping ratio (0.7–1.0), to tune by finger. A release build
+     * always uses StackTokens.LAND_DAMPING.
+     */
+    var landDamping by mutableFloatStateOf(StackTokens.LAND_DAMPING)
+        private set
+
     private var prefs: android.content.SharedPreferences? = null
 
     fun load(context: Context) {
@@ -45,6 +53,12 @@ object StackLab {
         prefs = p
         style = StackStyle.entries.firstOrNull { it.name == p.getString("style", null) } ?: StackStyle.Cast
         shortStartPage = p.getBoolean("short_start_page", false)
+        landDamping = p.getFloat("land_damping", StackTokens.LAND_DAMPING).coerceIn(LAND_DAMPING_MIN, 1f)
+    }
+
+    fun landDamping(ratio: Float) {
+        landDamping = ratio.coerceIn(LAND_DAMPING_MIN, 1f)
+        prefs?.edit { putFloat("land_damping", landDamping) }
     }
 
     /** Debug: the start page comes back after [SHORT_START_PAGE_MS] away instead of the setting. */
@@ -57,6 +71,8 @@ object StackLab {
     }
 
     const val SHORT_START_PAGE_MS = 15_000L
+
+    const val LAND_DAMPING_MIN = 0.7f
 
     fun select(s: StackStyle) {
         style = s

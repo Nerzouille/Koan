@@ -6,10 +6,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerId
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -18,13 +15,15 @@ import dev.nerzouille.koan.data.TabEntity
 import dev.nerzouille.koan.ui.OverviewMotion
 import dev.nerzouille.koan.ui.browser.TabSwipe
 import dev.nerzouille.koan.ui.kit.KoanHaptics
+import dev.nerzouille.koan.ui.kit.Slop
+import dev.nerzouille.koan.ui.kit.awaitSlop
+import dev.nerzouille.koan.ui.kit.dragUntilUp
 import dev.nerzouille.koan.ui.overview.SpacePager
 import dev.nerzouille.koan.ui.sheet.Detent
 import dev.nerzouille.koan.ui.sheet.SheetState
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.PagerTokens
 import dev.nerzouille.koan.ui.theme.SheetTokens
-import kotlin.math.abs
 
 /**
  * Everything a drag on the bar can move. One rule everywhere: up = one level deeper, down = one
@@ -65,11 +64,6 @@ class BarGestures(
 }
 
 private enum class Drag { Scrub, Space, Tab, OverviewOpen, OverviewClose, Drawer }
-
-/** The finger passed the touch slop: the change that did, and the total travel so far. */
-private class Slop(val change: PointerInputChange, val total: Offset) {
-    val horizontal: Boolean get() = abs(total.x) > abs(total.y)
-}
 
 /** Wraps [Slop] so a timeout (null) is told apart from a lift ([slop] null). */
 private class SlopWait(val slop: Slop?)
@@ -176,32 +170,10 @@ fun Modifier.barGestures(g: BarGestures, view: View, drawerArea: Boolean = false
                 drag(start.change.positionChange())
                 start.change.consume()
             }
-            while (true) {
-                val change = awaitPointerEvent(pass).changes.firstOrNull { it.id == down.id }
-                if (change == null || !change.pressed) {
-                    change?.consume()
-                    release(if (change == null) Velocity.Zero else tracker.calculateVelocity())
-                    break
-                }
-                tracker.addPosition(change.uptimeMillis, change.position)
-                drag(change.positionChange())
-                change.consume()
-            }
+            release(dragUntilUp(down.id, tracker, pass, ::drag))
         } finally {
             // The gesture was cancelled (the bar changed under it): never leave a state mid-drag.
             if (!released) release(Velocity.Zero)
         }
-    }
-}
-
-/** Waits for pointer [id] to pass the touch slop. Null when it lifts (or is taken) first. */
-private suspend fun AwaitPointerEventScope.awaitSlop(id: PointerId, tracker: VelocityTracker, pass: PointerEventPass): Slop? {
-    var total = Offset.Zero
-    while (true) {
-        val change = awaitPointerEvent(pass).changes.firstOrNull { it.id == id } ?: return null
-        if (!change.pressed || change.isConsumed) return null
-        tracker.addPosition(change.uptimeMillis, change.position)
-        total += change.positionChange()
-        if (total.getDistance() > viewConfiguration.touchSlop) return Slop(change, total)
     }
 }

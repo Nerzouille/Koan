@@ -35,7 +35,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -47,6 +46,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
 import dev.nerzouille.koan.ui.kit.DragHandle
 import dev.nerzouille.koan.ui.kit.KoanHaptics
+import dev.nerzouille.koan.ui.kit.awaitSlop
+import dev.nerzouille.koan.ui.kit.dragUntilUp
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.SheetTokens
@@ -283,42 +284,21 @@ private fun Modifier.sheetDrags(state: SheetState, view: View, sheetTop: (Float)
         val tracker = VelocityTracker()
         tracker.addPosition(down.uptimeMillis, down.position)
         val outside = down.position.y < sheetTop(size.height.toFloat())
-        var total = Offset.Zero
-        var start: androidx.compose.ui.input.pointer.PointerInputChange? = null
-        while (true) {
-            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-            if (!change.pressed || change.isConsumed) break
-            tracker.addPosition(change.uptimeMillis, change.position)
-            total += change.positionChange()
-            if (total.getDistance() > viewConfiguration.touchSlop) {
-                start = change
-                break
-            }
-        }
+        val start = awaitSlop(down.id, tracker)
         if (start == null) {
             if (outside) state.animateTo(Detent.Closed)
             return@awaitEachGesture
         }
-        if (abs(total.x) > abs(total.y)) return@awaitEachGesture
+        if (start.horizontal) return@awaitEachGesture
 
         state.grab()
-        state.dragBy(start.positionChange().y)
-        start.consume()
+        state.dragBy(start.change.positionChange().y)
+        start.change.consume()
         var released = false
         try {
-            while (true) {
-                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
-                if (change == null || !change.pressed) {
-                    change?.consume()
-                    released = true
-                    val v = if (change == null) 0f else tracker.calculateVelocity().y
-                    if (state.release(v, fling)) KoanHaptics.tick(view)
-                    break
-                }
-                tracker.addPosition(change.uptimeMillis, change.position)
-                state.dragBy(change.positionChange().y)
-                change.consume()
-            }
+            val v = dragUntilUp(down.id, tracker) { state.dragBy(it.y) }.y
+            released = true
+            if (state.release(v, fling)) KoanHaptics.tick(view)
         } finally {
             if (!released) state.release(0f, fling)
         }
