@@ -6,9 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import dev.nerzouille.koan.ui.theme.Motion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -18,9 +15,9 @@ import kotlin.math.sign
 
 /**
  * The page view's dock hiding while the page scrolls (GeckoView dynamic toolbar). [offset] is how
- * far it has slid down: 0 = shown, [heightPx] = hidden. Once past a dead zone it follows the page
- * 1:1 while the finger scrolls it, then finishes the way it was going: it never comes back up
- * unless the page went up. Read [offset] only in layer/draw lambdas.
+ * far it has slid down: 0 = shown, [heightPx] = hidden. Once past a dead zone it follows what the
+ * page actually scrolls while a finger is on it ([pageScrolledTo]), then finishes the way it was
+ * going: it never comes back up unless the page went up. Read [offset] only in layer/draw lambdas.
  */
 @Stable
 class DockState(private val scope: CoroutineScope) {
@@ -59,8 +56,17 @@ class DockState(private val scope: CoroutineScope) {
     var keyboard by mutableStateOf(false)
         private set
 
-    /** Whether the page under the finger can scroll at all: a page that can't keeps its dock. */
-    var pageCanScroll: () -> Boolean = { true }
+    /**
+     * The page's scrollable range with the dock in place (px), or null while it isn't known (the
+     * page hasn't said yet, or isn't a web page): see [DockRules.followsPage].
+     */
+    var pageRangePx: () -> Float? = { null }
+
+    /** What else hides with the dock as the page scrolls (px), counted in [DockRules.followsPage]. */
+    var alsoHidesPx: () -> Float = { 0f }
+
+    /** The page's last scroll position (px); NaN before the first. */
+    private var lastPageY = Float.NaN
 
     private var job: Job? = null
 
@@ -71,8 +77,6 @@ class DockState(private val scope: CoroutineScope) {
     /** Page content scrolled by [dy] px (> 0 = towards the end of the page). */
     fun scrollBy(dy: Float) {
         if (locked || keyboard || heightPx <= 0f) return
-        // Nothing to scroll (a short page): the dock stays, but it never stays half hidden.
-        if (!pageCanScroll() && offset == 0f) return
         job?.cancel()
         val before = offset
         offset = (offset + deadZone(dy)).coerceIn(0f, heightPx)
@@ -146,11 +150,33 @@ class DockState(private val scope: CoroutineScope) {
         job = scope.launch { animate(offset, target, animationSpec = Motion.DockSettle) { v, _ -> offset = v } }
     }
 
-    /** Page scrolls arrive from GeckoView's nested scrolling; the dock moves, the page keeps all of it. */
-    val nestedScroll = object : NestedScrollConnection {
-        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-            if (source == NestedScrollSource.UserInput) scrollBy(-available.y)
-            return Offset.Zero
-        }
+    /**
+     * The page's scroll position is now [y] px. While a finger scrolls the page, what the page
+     * actually moved moves the dock, never the finger's drag: a page that can't scroll keeps it
+     * still. And only on a page that still scrolls once the dock (and [alsoHidesPx]) have gone
+     * ([DockRules.followsPage]): a page that would just fit doesn't bounce.
+     */
+    fun pageScrolledTo(y: Float) {
+        val dy = if (lastPageY.isNaN()) 0f else y - lastPageY
+        lastPageY = y
+        if (dy == 0f || !touching) return
+        if (!DockRules.followsPage(pageRangePx(), heightPx, alsoHidesPx())) return
+        scrollBy(dy)
     }
+}
+
+/** When the dock follows a page's scroll (DockRulesTest). */
+internal object DockRules {
+    /**
+     * The page's scrollable range with the dock in place ([rangePx], null = not known) is larger
+     * than what hides as it scrolls: the dock ([dockPx]) and [alsoPx] (Hide on scroll's status
+     * bar). A page that would fit once they're gone never moves them. Unknown: what the page
+     * scrolls is all there is to go by.
+     */
+    fun followsPage(rangePx: Float?, dockPx: Float, alsoPx: Float = 0f): Boolean =
+        rangePx == null || rangePx > dockPx + alsoPx
+
+    /** The scrollable range of a page [contentPx] tall in a view [viewPx] tall whose bottom [toolbarPx] the dock covers. */
+    fun rangePx(contentPx: Float?, viewPx: Float, toolbarPx: Float): Float? =
+        contentPx?.let { (it - (viewPx - toolbarPx)).coerceAtLeast(0f) }
 }

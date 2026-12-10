@@ -181,12 +181,16 @@ fun BrowserScreen(
             .distinctUntilChanged()
             .collect { slid -> engineView.setVerticalClipping(-slid) }
     }
-    // The dock follows a page's scroll only if the page (or the scroller under the finger) can scroll.
-    dock.pageCanScroll = { engineView.getInputResultDetail().let { it.canScrollToTop() || it.canScrollToBottom() } }
+    // The dock follows what the page itself scrolls, and only on a page that still scrolls once the
+    // dock has gone (its height comes from the page, PageHeights).
+    dock.pageRangePx = {
+        DockRules.rangePx(components.pageHeights.heightPx(store.state.selectedTabId), engineView.height.toFloat(), toolbarPx.toFloat())
+    }
     LaunchedEffect(engineView) {
         // Near the top of a page the dock always shows (once the finger is off: a fling, a jump).
         val nearTop = with(density) { PageTokens.DockNearTop.toPx() }
         engineView.verticalScrollPosition.collect { y ->
+            dock.pageScrolledTo(y)
             if (y < nearTop && !dock.touching) dock.show()
             // Scrolling changes what the card should show: a screenshot follows once it stops.
             components.shownTabs().pageScrolled()
@@ -252,7 +256,6 @@ fun BrowserScreen(
             .then(if (findOpen && !fullScreen) Modifier.padding(bottom = barZone(overview = false)) else Modifier)
             // Where the card flying to and from the overview starts and ends.
             .onGloballyPositioned { hero.pageRect = it.boundsInRoot() }
-            .nestedScroll(dock.nestedScroll)
             .pullToRefresh(
                 pull,
                 atTop = { !fullScreen && !swipe.active && engineView.verticalScrollPosition.value < 1f },
