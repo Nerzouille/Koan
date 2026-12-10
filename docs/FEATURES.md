@@ -17,7 +17,7 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
 - Requirements: Android 11 or newer (tested on Android 14 and 17; 11–13 are supported but less tested),
   a 64-bit ARM phone (arm64-v8a). Other CPUs are not built. Below Android 12 the drawer dims
   what's behind it instead of blurring it; phones with less memory keep fewer tabs live.
-- Download `koan-vX.Y.Z.apk` (about 223 MB) from the GitHub release and open it. Android asks you to allow
+- Download `koan-vX.Y.Z.apk` (about 228 MB) from the GitHub release and open it. Android asks you to allow
   installing apps from that source (your browser or file manager) the first time.
 - **Updates:** install with [Obtainium](https://github.com/ImranR98/Obtainium) from the GitHub
   releases (add `https://github.com/Nerzouille/Koan`) and it fetches new versions for you; turn
@@ -25,7 +25,7 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
   Otherwise Koan checks once a day at launch and tells you when a newer version is out (see
   Settings › About Koan).
 - Installing over a previous Koan version keeps your tabs, spaces, logins and settings.
-- The APK is about 223 MB. See [Known limitations](#13-known-limitations).
+- The APK is about 228 MB. See [Known limitations](#13-known-limitations).
 
 ### First run
 
@@ -829,7 +829,7 @@ it). It is skipped when Obtainium installed Koan, since Obtainium checks for you
   GeckoView update should help).
 - **Old WebView warning on sign-in:** shown when Android System WebView is older than 92 (it can't
   load Mozilla's sign-in page), with a Play Store button; not yet tested on such a phone.
-- **APK size (~223 MB):** almost all of it is GeckoView, the same engine as Firefox. Its native
+- **APK size (~228 MB):** almost all of it is GeckoView, the same engine as Firefox. Its native
   libraries are stored uncompressed so Android can load them straight from the APK instead of
   keeping a second, unpacked copy.
 - **Passkeys that fail say nothing:** when your password manager refuses Koan (Google Password

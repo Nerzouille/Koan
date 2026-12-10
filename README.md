@@ -73,13 +73,13 @@ A one-person hobby project, built for my own phone and shared as-is.
 
 - Sideloaded only: no Play Store, no support. Issues and PRs may go unanswered.
 - Android 11+ (minSdk 30): tested on Android 14 and 17; 11–13 are supported but less tested.
-  64-bit ARM (arm64-v8a) only. The APK is about 223 MB.
+  64-bit ARM (arm64-v8a) only. The APK is about 228 MB.
 - See [`docs/ROADMAP.md`](docs/ROADMAP.md) for what is done and what is planned.
 
 ## Install
 
 1. Download the APK from the [Releases page](https://github.com/Nerzouille/Koan/releases)
-   (`koan-vX.Y.Z.apk`, about 223 MB) and open it. Android asks you to allow installs from your
+   (`koan-vX.Y.Z.apk`, about 228 MB) and open it. Android asks you to allow installs from your
    browser or file manager the first time.
 2. Optional: check the file against the SHA-256 in the release notes:
    `sha256sum koan-vX.Y.Z.apk`.
