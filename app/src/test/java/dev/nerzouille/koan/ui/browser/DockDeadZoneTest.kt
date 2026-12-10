@@ -49,4 +49,35 @@ class DockDeadZoneTest {
         half.scrollBy(-10f) // partly shown: follows at once
         assertEquals(80f, half.offset)
     }
+
+    private fun shownDock() = DockState(CoroutineScope(Dispatchers.Unconfined)).apply {
+        heightPx = 100f
+        deadZonePx = 30f
+        onTouchDown()
+    }
+
+    @Test fun `a small scroll down leaves a shown dock shown`() {
+        val dock = shownDock()
+        dock.scrollBy(25f)
+        assertEquals(0f, dock.offset)
+        assertEquals(null, dock.settleTarget())
+    }
+
+    @Test fun `past the dead zone a shown dock follows, and finishes hiding even near the top`() {
+        val dock = shownDock()
+        dock.scrollBy(40f) // 30 swallowed, 10 move it
+        assertEquals(10f, dock.offset)
+        assertEquals(100f, dock.settleTarget())
+    }
+
+    @Test fun `it only comes back up if the page went up`() {
+        val dock = shownDock()
+        dock.scrollBy(100f) // 70 down
+        dock.scrollBy(-5f) // then a little up
+        assertEquals(65f, dock.offset)
+        assertEquals(0f, dock.settleTarget())
+        val hiding = shownDock()
+        hiding.scrollBy(50f) // 20 down, well under half
+        assertEquals(100f, hiding.settleTarget())
+    }
 }

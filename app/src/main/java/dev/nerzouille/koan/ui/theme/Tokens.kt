@@ -1677,7 +1677,8 @@ object PageTokens {
     val DockNearTop = 48.dp
 
     /**
-     * GitHub #9: upward scroll a hidden dock swallows before it starts to follow the page. The
+     * Scroll a dock at rest swallows before it starts to follow the page: down when shown, up when
+     * hidden (GitHub #9). The
      * one number to tune on the phone (release build): 0 = the old behaviour, follows at once.
      */
     val DockDeadZone = 28.dp

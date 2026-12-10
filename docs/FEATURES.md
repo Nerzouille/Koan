@@ -245,7 +245,8 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
   - **⋯:** Settings;
   - **History** (the clock, in the overview): Recently closed.
 - **The dock hides** while you scroll a page down and comes back when you scroll up or a new page
-  loads. A page that can't scroll keeps it.
+  loads. A small scroll either way leaves it where it is, and once it starts moving it finishes
+  that way. A page that can't scroll keeps it.
 - **A page's own bottom bar** (a chat's message field, a search box, a cookie banner) sits right on
   the dock and follows it down as it hides, to the bottom of the page. Below the page there's a
   solid strip where Android's navigation bar is.
