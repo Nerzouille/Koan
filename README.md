@@ -47,6 +47,7 @@ turn it on.**
 - **Passwords and autofill** from your account and saved on the phone, behind your fingerprint.
 - **Two-way sync, if you want it:** passwords saved on the phone and history can go back to your
   Mozilla account, each behind its own switch (off by default).
+- **Import from another browser:** passwords from a CSV export and bookmarks from an HTML export.
 - uBlock Origin, downloads, find in page, reader view, site settings, and "Open in app" for links
   that have an app.
 

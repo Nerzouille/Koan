@@ -1,4 +1,4 @@
-# Koan — user guide (v1.0.0-beta.2)
+# Koan — user guide (v1.0.0-beta.3)
 
 Everything that works in this build, how to use it, and what isn't there yet. Koan is a browser
 built on GeckoView (Firefox's engine). Its workspaces are your Zen Browser Spaces, read from your
@@ -21,8 +21,9 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
   installing apps from that source (your browser or file manager) the first time.
 - **Updates:** install with [Obtainium](https://github.com/ImranR98/Obtainium) from the GitHub
   releases (add `https://github.com/Nerzouille/Koan`) and it fetches new versions for you; turn
-  on its **Include prereleases** option to get betas such as 1.0.0-beta.2.
-  Otherwise Settings › About checks once when you open it.
+  on its **Include prereleases** option to get betas such as 1.0.0-beta.3.
+  Otherwise Koan checks once a day at launch and tells you when a newer version is out (see
+  Settings › About Koan).
 - Installing over a previous Koan version keeps your tabs, spaces, logins and settings.
 - The APK is about 223 MB. See [Known limitations](#13-known-limitations).
 
@@ -633,6 +634,8 @@ Playback keeps going with Koan in the background or the screen off.
 - **Downloads page** (⋯ › Downloads, the ring, or Settings › Downloads):
   - **In progress:** progress, pause / resume, cancel (or retry when it failed).
   - Finished downloads, one card per day (Today, Yesterday, then dates). Tap one to open it.
+    Each shows a tile for its file type (PDF, DOC, ZIP… in the type's colour), or a small picture
+    of the file for images and videos.
   - Swipe left to right to hide it from the list (the file stays), right to left to delete the
     file. Both have **Undo**; the file is only deleted once the toast is gone.
   - Long-press for selection mode: check files, then **Open** (or **Install** for an app),
@@ -775,7 +778,8 @@ closes it).
 
 **As the default browser:** links you open in other apps, web searches, and text or links shared to
 Koan open as a new tab in your current space. So do links apps open "in the app" (Custom Tabs, as
-in Discord or GitHub), and Back returns to the app.
+in Discord or GitHub), and Back returns to the app. Koan is also offered in other apps' **Open
+with** lists for web links, even when it isn't the default browser.
 
 **Search in Koan:** select text in any app and pick **Search in Koan** in the selection menu (it
 may sit under ⋯, near the end). A link or an address opens as it is; anything else is searched
@@ -852,7 +856,8 @@ it). It is skipped when Obtainium installed Koan, since Obtainium checks for you
 (light theme) or deep violet (dark theme), with a few stars; the header says **Private · Not
 saved**, and the dock shows a **Private** pill instead of your spaces. Turn the switch off to go
 back to your spaces: the private tabs stay where they are. The switch answers every tap, even
-in the middle of the slide: it turns around from where it is and ends on your last tap.
+in the middle of the slide: it turns around from where it is and ends on your last tap. Back on
+Private's overview also leaves Private.
 
 **Private tabs are one set, apart from your spaces.** They stay open until you close them, also
 after Koan is closed, killed by the system or the phone restarts. **But sites sign you out when

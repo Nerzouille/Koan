@@ -1,5 +1,60 @@
 # Changelog
 
+## 1.0.0-beta.3 — 2026-12-11 (pre-release)
+
+### New
+
+- **Status bar: Hide on scroll** (Settings › Display › Status bar): the status bar leaves with the
+  dock as you scroll down and comes back with it, once your finger is up and the page has stopped
+  (at most 0.4 s later, also while you keep flicking). Near the top of a page both come back
+  together. The page glides by the status bar's height instead of jumping. It replaces the "Hide
+  status bar" switch: a phone that had it on gets Hide on scroll. Thanks zy6p for the idea.
+- **Import from another browser** (Settings): passwords from a CSV file (Chrome, Firefox and most
+  password managers export one) and bookmarks from an HTML export. Koan shows how many are new,
+  already there or unusable before you import; imported passwords are saved encrypted like the
+  others.
+- **Forget site** in History (selection mode, one page or one group): removes every visit to the
+  site and its subdomains, and clears its cookies, site data and permissions.
+- **Update reminder:** Koan checks its releases once a day at most, at launch. A newer version
+  shows as a slim strip on top of the dock (Update, or ✕), an "Update available" row in Settings
+  and a dot on the gear, once per version. Off in Settings › About Koan › Check for updates;
+  skipped when Obtainium installed Koan.
+- **Downloads:** each file shows a tile for its type (PDF, DOC, ZIP… in the type's colour), and
+  images and videos a small picture of the file.
+
+### Improved
+
+- **The tab stack** follows your finger 1:1, keeps its fling and snap, and lands on a card with a
+  light spring; the ends stretch a little.
+- **Calmer motion:** sheets, the drawer, the overview, the space and Private switches and search
+  settle without overshooting.
+- **Passwords** asks for your fingerprint or PIN before the page opens (cancel and Settings stays
+  as it was); never shown locked, and it locks again when Koan goes to the background.
+- **The ⋯ menu** puts the daily rows first, so History shows without scrolling. Reload, Back and
+  Forward in it close it first.
+- **The dock** ignores a small scroll either way, finishes the way it was going so it never pops
+  back up, and stays put on a page too short to scroll (the page then ends above the dock).
+- Firefox engine updated to 161 (android-components 161.0.1), with its security fixes.
+
+### Fixed
+
+- The dock no longer hid on scroll (since 1.0.0-beta.2). Thanks GUARINOO, #28.
+- A sheet or card closing could catch a scroll meant for the page under it.
+- A page opened from the start page could disappear right after loading.
+- Back on Private's overview now leaves Private.
+- Koan now shows up in more apps' "Open with" lists (some only listed other browsers).
+
+### Known limitations
+
+- **Passkeys that fail say nothing in Koan:** when your password manager refuses Koan, only the
+  site sees it fail.
+- **Save image on Google Images** before the full picture has loaded may still save the preview.
+- **Long screenshots** on HyperOS still don't scroll Koan's pages.
+- **Pull to refresh on Google results:** after a reload the page may come back a few pixels
+  scrolled, so the next pull first scrolls it to the top.
+- **arm64 only** (64-bit ARM phones).
+- Spaces stay read-only for now.
+
 ## 1.0.0-beta.2 — 2026-12-04 (pre-release)
 
 ### New
