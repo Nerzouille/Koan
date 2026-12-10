@@ -25,17 +25,18 @@ class Downloads(
     fun cancel(download: DownloadState) = tell(AbstractFetchDownloadService.ACTION_CANCEL, download)
     fun retry(download: DownloadState) = tell(AbstractFetchDownloadService.ACTION_TRY_AGAIN, download)
 
-    /** Opens the file in the app Android picks for it. False when nothing can (or it is gone). */
     /** Pictures of downloaded images and videos for their rows (cached; see [FileThumbs]). */
     private val thumbs by lazy { FileThumbs(context) }
 
     /** [download]'s picture if it is an image or a video still there; null otherwise. Off the main thread. */
     fun thumbnail(download: DownloadState, video: Boolean): android.graphics.Bitmap? {
-        val name = download.fileName ?: return null
-        val uri = runCatching { files.findDownloadFileUri(name, download.directoryPath) }.getOrNull() ?: return null
-        return thumbs.load(uri, video)
+        val uri = download.fileName?.let { name ->
+            runCatching { files.findDownloadFileUri(name, download.directoryPath) }.getOrNull()
+        }
+        return uri?.let { thumbs.load(it, video) }
     }
 
+    /** Opens the file in the app Android picks for it. False when nothing can (or it is gone). */
     fun open(download: DownloadState): Boolean =
         files.openFile(download.fileName, download.directoryPath, download.contentType)
 

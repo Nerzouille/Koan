@@ -368,7 +368,15 @@ private fun PrivateMark() {
 }
 
 @Composable
-private fun DoneRow(d: DownloadState, first: Boolean, missing: Boolean, checked: Boolean?, onTap: () -> Unit, onLong: () -> Unit, thumbnails: Downloads? = null) {
+private fun DoneRow(
+    d: DownloadState,
+    first: Boolean,
+    missing: Boolean,
+    checked: Boolean?,
+    onTap: () -> Unit,
+    onLong: () -> Unit,
+    thumbnails: Downloads? = null,
+) {
     LibraryRowFrame(first, onClick = onTap, onLongClick = onLong, checked = checked) {
         // A file moved or deleted outside Koan: the row greyed, "Moved or deleted" for its size.
         Row(

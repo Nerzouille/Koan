@@ -51,23 +51,28 @@ fun extensionOf(fileName: String): String {
     return if (dot <= 0 || dot == name.length - 1) "" else name.substring(dot + 1).lowercase()
 }
 
-/** What the tile says: the extension (at most 4 letters, upper case), else a short word for the kind. */
+/** The most letters of an extension a tile shows. */
+const val TILE_LABEL_MAX = 4
+
+/** What a tile says when the extension can't be shown: a short word for the kind. */
+private val KIND_LABELS = mapOf(
+    FileKind.Pdf to "PDF",
+    FileKind.Document to "DOC",
+    FileKind.Spreadsheet to "XLS",
+    FileKind.Slides to "PPT",
+    FileKind.Archive to "ZIP",
+    FileKind.Audio to "AUD",
+    FileKind.Video to "VID",
+    FileKind.Image to "IMG",
+    FileKind.Apk to "APK",
+    FileKind.Text to "TXT",
+)
+
+/** What the tile says: the extension (at most [TILE_LABEL_MAX] letters, upper case), else a short word for the kind. */
 fun fileTileLabel(fileName: String, kind: FileKind): String {
     val ext = extensionOf(fileName)
-    if (ext.isNotEmpty() && ext.length <= 4 && ext.all { it.isLetterOrDigit() }) return ext.uppercase()
-    return when (kind) {
-        FileKind.Pdf -> "PDF"
-        FileKind.Document -> "DOC"
-        FileKind.Spreadsheet -> "XLS"
-        FileKind.Slides -> "PPT"
-        FileKind.Archive -> "ZIP"
-        FileKind.Audio -> "AUD"
-        FileKind.Video -> "VID"
-        FileKind.Image -> "IMG"
-        FileKind.Apk -> "APK"
-        FileKind.Text -> "TXT"
-        FileKind.Unknown -> ""
-    }
+    val shown = ext.isNotEmpty() && ext.length <= TILE_LABEL_MAX && ext.all { it.isLetterOrDigit() }
+    return if (shown) ext.uppercase() else KIND_LABELS[kind].orEmpty()
 }
 
 /** Images and videos show a picture of the file instead of their tile. */

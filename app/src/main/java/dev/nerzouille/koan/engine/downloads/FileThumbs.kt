@@ -39,9 +39,16 @@ class FileThumbs(private val context: Context) {
 
     private fun make(uri: Uri, video: Boolean): Bitmap? {
         val size = Size(SIZE_PX, SIZE_PX)
-        if (uri.scheme == "content") {
-            runCatching { return context.contentResolver.loadThumbnail(uri, size, null) }
+        val fromProvider = if (uri.scheme == "content") {
+            runCatching { context.contentResolver.loadThumbnail(uri, size, null) }.getOrNull()
+        } else {
+            null
         }
+        return fromProvider ?: fromFile(uri, size, video)
+    }
+
+    /** A picture made from the file itself (a file:// address, or a provider that gave none). */
+    private fun fromFile(uri: Uri, size: Size, video: Boolean): Bitmap? {
         val file = fileOf(uri) ?: return if (video) null else decodeImage(uri)
         return if (video) {
             runCatching { android.media.ThumbnailUtils.createVideoThumbnail(file, size, null) }.getOrNull()

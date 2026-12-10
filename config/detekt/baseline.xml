@@ -96,6 +96,7 @@
     <ID>CyclomaticComplexMethod:FaviconDiscovery.kt:FaviconDiscovery$fun documentURL: URI?</ID>
     <ID>CyclomaticComplexMethod:FaviconLoader.kt:FaviconLoader$private fun fetchDocument: Document?</ID>
     <ID>CyclomaticComplexMethod:FaviconLoader.kt:FaviconLoader$private fun isPrivateHost: Boolean</ID>
+    <ID>CyclomaticComplexMethod:FileKind.kt:fun fileKind: FileKind</ID>
     <ID>CyclomaticComplexMethod:FilePrompt.kt:@Composable fun FilePrompt</ID>
     <ID>CyclomaticComplexMethod:Fullscreen.kt:@Composable fun rememberFullscreen: Boolean</ID>
     <ID>CyclomaticComplexMethod:HistoryScreen.kt:@Composable fun HistoryScreen</ID>

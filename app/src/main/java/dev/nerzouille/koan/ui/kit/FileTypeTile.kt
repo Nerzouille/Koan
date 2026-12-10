@@ -69,5 +69,7 @@ fun FileTypeTile(
 }
 
 /** The label's size: 0.28 × the tile for up to 3 letters, 0.23 × for 4 (40dp → 11sp / 9sp). */
-private fun labelSize(size: Dp, letters: Int): TextUnit =
-    androidx.compose.ui.unit.TextUnit(size.value * if (letters <= 3) FileTileTokens.LABEL_3 else FileTileTokens.LABEL_4, androidx.compose.ui.unit.TextUnitType.Sp)
+private fun labelSize(size: Dp, letters: Int): TextUnit {
+    val scale = if (letters < TILE_LABEL_MAX) FileTileTokens.LABEL_3 else FileTileTokens.LABEL_4
+    return androidx.compose.ui.unit.TextUnit(size.value * scale, androidx.compose.ui.unit.TextUnitType.Sp)
+}
