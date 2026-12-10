@@ -100,8 +100,10 @@ fun OverviewScreen(
     /** Both modes' spaces ([models] is the one shown): Private's page sits beside the normal one. */
     normalModels: List<SpaceModel>? = null,
     privateModels: List<SpaceModel>? = null,
+    /** System Back (the header's back arrow is [onDismiss]). */
+    onBack: () -> Unit = onDismiss,
 ) {
-    BackHandler(onBack = onDismiss)
+    BackHandler(onBack = onBack)
     if (spaces.isEmpty() || models.size != spaces.size) return
 
     // Composing a space's page costs ~40 ms (measured on the POCO). Doing it when a switch lands
