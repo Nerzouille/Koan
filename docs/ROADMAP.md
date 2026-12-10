@@ -137,6 +137,18 @@ Still open from the beta.2 list (Known limitations of beta.2):
   checkout opens its return address in the tab that sent you to the app, not a new tab
   (`docs/plans/PAYMENTS_RESEARCH.md`, the small fix; owner, 2026-11-26).
 
+### After beta.3 (research)
+
+- **Hide on scroll on the compositor's clock:** drive the status bar's hide the way the dock's is
+  driven, through GeckoView's dynamic toolbar / compositor (vertical clipping, the engine's own
+  offset) instead of resizing the page view and gliding it in Koan's window. The page and the
+  status bar would then move on one clock, with no speed bump at all, and the "wait for the page
+  to be still, at most 0.4 s" rule (`DockState.statusSoon`, 1.0.0-beta.3) could go. Research
+  first: whether GeckoView lets a second inset (the status bar's) collapse with the scroll, and
+  how the page's top edge behaves (owner, 2026-12-11).
+- **Status bar logic out of `DockState`:** its own small class (`DockState` is in the detekt
+  baseline for its function count until then).
+
 ### Batch 4 leftovers
 
 From the batch 4 refactoring (merged 2026-11-12):
@@ -220,6 +232,12 @@ conflict is handled without data loss.
 - **Previous tab**: double-tap the tab button → switch back to the previous tab (Alt-Tab style).
 - **Glance a card** (maybe): long-press a card in the overview to preview it larger without switching. Same sheet as Glance. To evaluate.
 - **Auto-archive**: phone-only tabs untouched for N days (setting) move to an "Archived" list instead of piling up. Never touches tabs that come from Zen.
+
+**Pull to refresh**
+- **AGSL shader glow** (Android 13+): bloom, noise and a refraction ripple on pull to refresh, at
+  CGI quality or not at all. The night/12 prototype (`night/12-pull-glow`, not merged) is the
+  starting point; it ships only if it looks premium on the phone at 120 Hz and stays within the
+  frame budget, otherwise the current pull stays.
 
 **Display**
 - **Status bar hidden only while scrolling**: prototype on branch `statusbar`, works but a fixed
