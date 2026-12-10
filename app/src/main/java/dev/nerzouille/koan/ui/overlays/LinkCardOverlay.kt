@@ -133,7 +133,7 @@ internal fun LinkCardOverlay(
                 cardPage,
                 transitionSpec = {
                     (fadeIn(tween(SheetTokens.CARD_MORPH_MS)) togetherWith fadeOut(tween(SheetTokens.CARD_MORPH_MS / 2)))
-                        .using(SizeTransform(clip = false) { _, _ -> spring(dampingRatio = 0.85f, stiffness = 420f) })
+                        .using(SizeTransform(clip = false) { _, _ -> spring(dampingRatio = 1f, stiffness = 420f) })
                 },
                 label = "card",
             ) { shown ->
