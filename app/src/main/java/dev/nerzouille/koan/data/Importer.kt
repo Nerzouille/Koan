@@ -93,11 +93,20 @@ class Importer(private val context: Context, private val logins: LoginStore, pri
 
     private suspend fun text(uri: Uri): String = withContext(Dispatchers.IO) {
         val input = context.contentResolver.openInputStream(uri) ?: throw Unreadable("Koan can't open this file.")
-        input.use { stream ->
-            val bytes = stream.readNBytes(MAX_BYTES + 1)
-            if (bytes.size > MAX_BYTES) throw Unreadable("This file is too big to import.")
-            String(bytes, Charsets.UTF_8)
+        val bytes = input.use { readAtMost(it, MAX_BYTES) } ?: throw Unreadable("This file is too big to import.")
+        String(bytes, Charsets.UTF_8)
+    }
+
+    /** All of [stream], or null past [limit] bytes (InputStream.readNBytes needs Android 13). */
+    private fun readAtMost(stream: java.io.InputStream, limit: Int): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        var read = stream.read(buffer)
+        while (read >= 0 && out.size() <= limit) {
+            out.write(buffer, 0, read)
+            read = stream.read(buffer)
         }
+        return out.takeIf { it.size() <= limit }?.toByteArray()
     }
 
     private fun nameOf(uri: Uri): String = runCatching {

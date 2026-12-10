@@ -31,7 +31,7 @@ object ImportParsers {
      * a usable site or password counts as unusable.
      */
     fun passwordsCsv(text: String): PasswordsFile {
-        val rows = csvRows(text.removePrefix("﻿"))
+        val rows = csvRows(text.removePrefix("\uFEFF"))
         val header = rows.firstOrNull()?.map { it.trim().lowercase() }.orEmpty()
         fun col(vararg names: String) = names.firstNotNullOfOrNull { n -> header.indexOf(n).takeIf { it >= 0 } }
         val url = col("url", "login_uri", "website", "origin", "hostname", "web site")
