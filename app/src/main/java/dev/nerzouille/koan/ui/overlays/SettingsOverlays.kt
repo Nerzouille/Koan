@@ -82,6 +82,7 @@ internal fun SettingsOverlays(
     val engine by components.settings.searchEngine.collectAsStateWithLifecycle(SearchEngine.DuckDuckGo)
     val startPageAfter by components.settings.startPageAfter.collectAsStateWithLifecycle(StartPageAfter.Hour)
     val updateCheckOn by components.settings.updateCheck.collectAsStateWithLifecycle(true)
+    val updateAvailable by components.updates.available.collectAsStateWithLifecycle()
     val translateOffer by components.settings.translateOffer.collectAsStateWithLifecycle(true)
     val suggestionsOn by components.settings.searchSuggestions.collectAsStateWithLifecycle(true)
     val hideStatusBar by components.settings.hideStatusBar.collectAsStateWithLifecycle(false)
@@ -172,6 +173,7 @@ internal fun SettingsOverlays(
                 version = BuildConfig.VERSION_NAME,
                 checkUpdate = { UpdateCheck.check(BuildConfig.VERSION_NAME).also(components.updates::recordAbout) },
                 updateCheck = updateCheckOn,
+                update = updateAvailable,
                 onUpdateCheck = { on -> scope.launch { components.settings.setUpdateCheck(on) } },
                 onFakeUpdate = if (dev.nerzouille.koan.ui.overview.StackLab.available) {
                     {

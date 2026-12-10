@@ -135,20 +135,22 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
     private val updateFound = stringPreferencesKey("update_found")
     private val updateFoundUrl = stringPreferencesKey("update_found_url")
     private val updateDismissed = stringPreferencesKey("update_dismissed")
+    private val updateSettingsSeen = stringPreferencesKey("update_settings_seen")
 
     /** What the update checks found (update/UpdateReminder.kt). */
     val updateMemory: Flow<UpdateMemory> = store.safeData.map {
-        UpdateMemory(it[updateLast] ?: 0L, it[updateFound], it[updateFoundUrl], it[updateDismissed])
+        UpdateMemory(it[updateLast] ?: 0L, it[updateFound], it[updateFoundUrl], it[updateDismissed], it[updateSettingsSeen])
     }
 
     suspend fun editUpdateMemory(change: (UpdateMemory) -> UpdateMemory) {
         store.edit { prefs ->
-            val now = UpdateMemory(prefs[updateLast] ?: 0L, prefs[updateFound], prefs[updateFoundUrl], prefs[updateDismissed])
+            val now = UpdateMemory(prefs[updateLast] ?: 0L, prefs[updateFound], prefs[updateFoundUrl], prefs[updateDismissed], prefs[updateSettingsSeen])
             val next = change(now)
             prefs[updateLast] = next.lastCheckMs
             next.found?.let { prefs[updateFound] = it } ?: prefs.remove(updateFound)
             next.foundUrl?.let { prefs[updateFoundUrl] = it } ?: prefs.remove(updateFoundUrl)
             next.dismissed?.let { prefs[updateDismissed] = it } ?: prefs.remove(updateDismissed)
+            next.settingsSeen?.let { prefs[updateSettingsSeen] = it } ?: prefs.remove(updateSettingsSeen)
         }
     }
 

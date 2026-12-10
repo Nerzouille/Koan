@@ -1,5 +1,11 @@
 package dev.nerzouille.koan.ui.bar
 
+import dev.nerzouille.koan.ui.theme.BrandTokens
+
+import androidx.compose.ui.graphics.Brush
+
+import dev.nerzouille.koan.ui.theme.UpdateStripTokens
+
 import dev.nerzouille.koan.ui.privacy.LocalPrivateInput
 import dev.nerzouille.koan.ui.privacy.noAutofill
 import androidx.activity.compose.BackHandler
@@ -183,6 +189,8 @@ fun AddressRow(
     onRecentlyClosed: () -> Unit,
     /** Overview: Settings in ⋯'s place. */
     onSettings: () -> Unit,
+    /** Overview: a dot on the gear (a newer Koan, until Settings is opened for it). */
+    settingsDot: Boolean = false,
     /** Page view: a long press on the tab counter (its small menu). */
     onTabsMenu: () -> Unit,
     /** Page view: a long press on back (the pages before this one). */
@@ -308,7 +316,7 @@ fun AddressRow(
                     private = private,
                     flip = flip,
                 )
-                RowEnd(asideEnd, flip, tabCount, overviewOpen, onTabs, onTabsMenu, onMenu, onSettings, pageOnly, overviewOnly)
+                RowEnd(asideEnd, flip, tabCount, overviewOpen, onTabs, onTabsMenu, onMenu, onSettings, settingsDot, pageOnly, overviewOnly)
             }
         }
     }
@@ -380,6 +388,7 @@ private fun RowEnd(
     onTabsMenu: () -> Unit,
     onMenu: () -> Unit,
     onSettings: () -> Unit,
+    settingsDot: Boolean,
     pageOnly: Modifier,
     overviewOnly: Modifier,
 ) {
@@ -388,7 +397,7 @@ private fun RowEnd(
     }
     Box(modifier) {
         BarIcon(KoanIcons.More, interactive = !overviewOpen, onClick = onMenu, modifier = pageOnly, onHold = onSettings)
-        BarIcon(KoanIcons.Settings, interactive = overviewOpen, onClick = onSettings, modifier = overviewOnly)
+        BarIcon(KoanIcons.Settings, interactive = overviewOpen, onClick = onSettings, modifier = overviewOnly, dot = settingsDot)
     }
 }
 
@@ -1153,6 +1162,8 @@ private fun BarIcon(
     modifier: Modifier = Modifier,
     /** A long press, if the button has one. */
     onHold: (() -> Unit)? = null,
+    /** A small dot at the glyph's top-right corner (the gear: a newer Koan). */
+    dot: Boolean = false,
 ) {
     val view = LocalView.current
     Box(
@@ -1175,5 +1186,14 @@ private fun BarIcon(
             tint = if (enabled) KoanTheme.colors.Icon else KoanTheme.colors.TextDisabled,
             modifier = Modifier.size(BarTokens.Icon),
         )
+        if (dot) {
+            val half = BarTokens.Icon / 2
+            Box(
+                Modifier
+                    .offset(x = half + UpdateStripTokens.DotOffset - UpdateStripTokens.Dot / 2, y = -half - UpdateStripTokens.DotOffset + UpdateStripTokens.Dot / 2)
+                    .size(UpdateStripTokens.Dot)
+                    .background(Brush.linearGradient(BrandTokens.Colors), CircleShape),
+            )
+        }
     }
 }

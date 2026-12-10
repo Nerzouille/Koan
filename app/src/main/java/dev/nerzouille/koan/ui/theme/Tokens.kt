@@ -937,6 +937,9 @@ object BarTokens {
     val AddressRowHeight = 68.dp
     val SwitcherRowHeight = 60.dp
 
+    /** The update reminder's strip: the dock grows by this above the search field (ui/update/UpdateStrip.kt). */
+    val StripHeight = 44.dp
+
     /** Drawer handle at the top of the switcher row. */
     val HandleWidth = 36.dp
     val HandleHeight = 4.dp
@@ -1251,19 +1254,23 @@ object ToastTokens {
 }
 
 /**
- * The update reminder's card (ui/update/UpdateCard.kt): where a toast shows (ToastTokens' margin,
- * gap, radius and rise), on Koan's neutral card surface with the app mark.
+ * The update reminder's strip on the dock (ui/update/UpdateStrip.kt, BarTokens.StripHeight): its
+ * edges line up with the address row's (back icon centre, the ⋯ / gear column).
  */
-object UpdateCardTokens {
-    val Padding = 14.dp
-    val Mark = 40.dp
-    val MarkRadius = 10.dp
-    val MarkGap = 12.dp
-    val ButtonsTop = 12.dp
-    val ButtonGap = 10.dp
-    val NoPadding = 0.dp
-    val Hairline = 0.5.dp
-    val Elevation = 8.dp
+object UpdateStripTokens {
+    val PaddingStart = 18.dp
+    val PaddingEnd = 6.dp
+    val Mark = 22.dp
+    val MarkRadius = 6.dp
+    val MarkGap = 10.dp
+    val TextSize = 14.sp
+    val ButtonPadding = 10.dp
+    val CloseTouch = 40.dp
+    val Close = 16.dp
+
+    /** The gear's dot (AddressRow) and its gap from the glyph's top-right corner. */
+    val Dot = 7.dp
+    val DotOffset = 3.dp
 }
 
 /** Settings › Passwords: site icons on the list and a site's page. */

@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.Dp
 import dev.nerzouille.koan.DeviceProfile
 import dev.nerzouille.koan.ui.kit.DragHandle
 import dev.nerzouille.koan.ui.theme.BarTokens
+import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.BrandTokens
 import dev.nerzouille.koan.ui.theme.DrawerTokens
 import dev.nerzouille.koan.ui.theme.KoanPalette
@@ -58,6 +60,7 @@ import dev.nerzouille.koan.ui.search.FieldLayout
 import dev.nerzouille.koan.ui.search.PickerMorph
 import dev.nerzouille.koan.ui.theme.SheetTokens
 import dev.nerzouille.koan.ui.topSafe
+import dev.nerzouille.koan.ui.kit.rememberPresence
 import kotlin.math.max
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -113,6 +116,15 @@ fun KoanBar(
     tray: () -> Float = { 0f },
     /** "@": the engine picker's card joining the tray ([PickerMorph]); read in draw only. */
     picker: PickerMorph? = null,
+    /**
+     * A one-line strip the dock grows by at its top, on the same surface (the update reminder): above
+     * the search row in the page dock, above the space chip in the overview. It rises and leaves with
+     * the dock's own motion while [stripOpen] changes; never relaid out per frame.
+     */
+    strip: (@Composable (Modifier) -> Unit)? = null,
+    stripOpen: Boolean = false,
+    /** Page view: how far the dock has slid away, 0 … 1, so a strip on top of it hides with it (layer). */
+    dockHidden: () -> Float = { 0f },
 ) {
     val view = LocalView.current
     val drawer = bar.drawer
@@ -138,17 +150,25 @@ fun KoanBar(
         bar.scrub.edgePx = BarTokens.ScrubEdge.toPx()
     }
     val gestures = Modifier.barGestures(bar, view)
+    // The strip is laid out at its full height, at the top of the rows, while it shows or leaves; until
+    // it has risen, what is above it (the drawer, the surface's edge) is held down by what is still to
+    // come (layer only). The rows under it never move.
+    val stripPresence = rememberPresence(strip != null && stripOpen, Motion.DockSettle)
+    val stripLaidOut = strip != null && stripPresence.composed
+    fun Density.stripHold(): Float = if (stripLaidOut) BarTokens.StripHeight.toPx() * (1f - stripPresence.progress) else 0f
     // The switcher row shows in the overview, and over the page while scrubbing spaces.
     fun row() = maxOf(overview(), bar.scrub.shown)
     // The dock surface's top edge (draw only).
     fun Density.dockTop(row: Float): Float =
-        (if (overviewOpen) drawer.sheetTop() else 0f) + BarTokens.SwitcherRowHeight.toPx() * (1f - row)
+        (if (overviewOpen) drawer.sheetTop() else 0f) + BarTokens.SwitcherRowHeight.toPx() * (1f - row) + stripHold()
 
     Box(
         modifier
             .fillMaxWidth()
             .graphicsLayer {
-                translationY = (if (overviewOpen) 0f else dockHide()) - keyboard.rise(navigationBars.getBottom(density))
+                // A strip on top makes the page dock taller: it slides away by that much more as it hides.
+                val stripExtra = if (stripLaidOut) BarTokens.StripHeight.toPx() * stripPresence.progress * dockHidden() else 0f
+                translationY = (if (overviewOpen) 0f else dockHide() + stripExtra) - keyboard.rise(navigationBars.getBottom(density))
                 // Its shadow would show above the keyboard.
                 alpha = if (!overviewOpen && dockAway()) 0f else 1f
             },
@@ -208,7 +228,9 @@ fun KoanBar(
         ) {
             if (overviewOpen) {
                 drawerContent(
-                    (if (drawer.open) Modifier.barGestures(bar, view, drawerArea = true) else Modifier).layout { measurable, constraints ->
+                    (if (drawer.open) Modifier.barGestures(bar, view, drawerArea = true) else Modifier)
+                        .graphicsLayer { translationY = stripHold() }
+                        .layout { measurable, constraints ->
                         val p = measurable.measure(constraints)
                         layout(p.width, p.height) {
                             // Fully closed, the (invisible) sheet still takes its height so drags know
@@ -221,6 +243,21 @@ fun KoanBar(
                 )
             }
             Column {
+                if (stripLaidOut && strip != null) {
+                    strip(
+                        Modifier
+                            .height(BarTokens.StripHeight)
+                            // Over the (empty) switcher row it sits on in the page dock: its taps first.
+                            .zIndex(1f)
+                            .graphicsLayer {
+                                // On the dock's top edge: over the space chip in the overview, over the
+                                // search row in the page dock; it rises with that edge and fades in on it.
+                                val p = stripPresence.progress
+                                alpha = p * p
+                                translationY = BarTokens.SwitcherRowHeight.toPx() * (1f - row()) + stripHold()
+                            },
+                    )
+                }
                 Box(
                     (if (overviewOpen) gestures else Modifier)
                         .height(BarTokens.SwitcherRowHeight)

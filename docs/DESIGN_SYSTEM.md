@@ -1856,16 +1856,20 @@ toast "Page translated" (or "Translated from {language}") with "Show original".
 | `AUTO_WAIT_MS` | 1500 |
 | `RECENT` | 3 |
 
-### Update card (`UpdateCardHost`)
+### Update strip, row and dot (update reminder)
 
-**Purpose:** the update reminder: a newer Koan found by the day's check (at once, the same session) or an earlier one (`update/UpdateReminder.kt`), offered once per version.
+**Purpose:** a newer Koan found by the day's check (at once, the same session) or an earlier one (`update/UpdateReminder.kt`).
 
-**Anatomy** (`ui/update/UpdateCard.kt`, `UpdateCardTokens`)
-1. Container: where a toast sits (12dp margins, 10dp above the dock zone, `ToastTokens`), 16dp corners, fill `Card`, 0.5dp `CardBorder` hairline, shadow 8dp in `CardShadowColor`; padding 14dp. Neutral surface: no brand gradient.
-2. Top row: app mark (`R.drawable.koan_icon`) 40dp, 10dp corners; 12dp; "Koan X is available" 15sp SemiBold `TextPrimary`, "You have Y." 12sp `TextSecondary`, one line each.
-3. 12dp; two buttons side by side, 10dp apart, same width: **Later** (Secondary pill) and **Download** (Primary pill).
+**Strip** (`ui/update/UpdateStrip.kt`, `UpdateStripTokens`, KoanBar's `strip`): the dock grows by one line (**44dp**, `BarTokens.StripHeight`) at its top, on the dock's own surface: no card, no shadow of its own. Page dock: above the search row; overview dock: above the space chip. Start 18dp; app mark (`R.drawable.koan_icon`) **22dp**, 6dp corners; 10dp; "Koan X is available" **14sp** `TextPrimary`, one line; "Update" **14sp** SemiBold `TextPrimary`, a text button (10dp side padding, full height, no pill); ✕ `KoanIcons.Close` **16dp** `TextSecondary` in a 40dp round touch; 6dp end.
+- Motion: rises and leaves with the dock's spring (`Motion.DockSettle`). It is laid out at the top of the rows at its full height while it shows or leaves, and moved onto the dock's top edge as a layer (by the switcher row's height in the page dock); until it has risen, the surface's edge and the drawer are held down by what is still to come (no relayout per frame); its content fades in (alpha p²). In the page dock it slides away with the dock as the page scrolls (the dock's hide fraction × its height, on top of the dock's own offset) and comes back with it.
+- When: wherever the dock is, page or overview; never on the start page's search sheet (keyboard up), with a field in the page focused, in Private, under a sheet, card or the open drawer, or in full screen. Toasts sit above it while it shows.
+- Leaves for good (that version): ✕, Update (also opens the release page in a new tab), a swipe down past a third of its height, or, once it has shown, the first page opened or search made (the tab in front or its address changes; the tab restoring at launch doesn't count).
 
-**Behaviour:** only on the start page (field empty) or the overview; never over a page, in Private, under a sheet or card, or while a toast shows (it steps aside and comes back). Rises in and sinks away like a toast (`Motion.Toast`, 16dp rise). Later, Download or a swipe down (past 60% of its height or a fling ≥ 800dp/s) dismisses it for that version; Download also opens the release page in a new tab. Settings › Debug › "Show the update card" fakes the next version (dev and staging builds).
+**Settings row** (`SettingsScreen.kt`, `UpdateRow`): under the account card, section "Update available", a neutral row: app mark at `RowGlyph` size, "Koan X", value "Download" with a chevron; opens the release page in a new tab. Shown until Koan is updated to that version.
+
+**Gear dot** (`AddressRow`, `BarIcon(dot)`): **7dp** circle filled with the brand gradient (`BrandTokens.Colors`), 3dp out from the gear glyph's top-right corner, overview only, never in Private; gone once Settings has been opened for that version.
+
+Off with About › Check for updates, and when Obtainium installed Koan. Settings › Debug › "Show the update card" shows the strip, the row and the dot with the next version (dev and staging builds), saving nothing.
 
 ### Toast (KoanToast)
 

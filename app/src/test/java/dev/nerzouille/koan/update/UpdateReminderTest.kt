@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -67,6 +67,25 @@ class UpdateRulesTest {
         assertEquals("1.1.0-beta.1", (UpdateCheck.status("1.0.0-beta.2", feed) as UpdateStatus.Available).version)
     }
 
+    @Test fun `the Settings row stays until updated, the strip goes once dismissed`() {
+        val memory = UpdateMemory(1L, "1.0.0-beta.3", url, dismissed = "1.0.0-beta.3")
+        assertNull(UpdateRules.card("1.0.0-beta.2", memory))
+        assertEquals("1.0.0-beta.3", UpdateRules.available("1.0.0-beta.2", memory)?.version)
+        assertNull(UpdateRules.available("1.0.0-beta.3", memory)) // updated
+        // Switched off or installed by Obtainium: no row, no strip.
+        assertNull(UpdateRules.available("1.0.0-beta.2", memory, enabled = false))
+        assertNull(UpdateRules.available("1.0.0-beta.2", memory, obtainium = true))
+        assertNull(UpdateRules.card("1.0.0-beta.2", memory.copy(dismissed = null), obtainium = true))
+    }
+
+    @Test fun `the gear's dot until Settings is opened for that version`() {
+        val beta3 = UpdateStatus.Available("1.0.0-beta.3", url)
+        assertTrue(UpdateRules.dot(beta3, UpdateMemory()))
+        assertFalse(UpdateRules.dot(beta3, UpdateMemory(settingsSeen = "1.0.0-beta.3")))
+        assertTrue(UpdateRules.dot(UpdateStatus.Available("1.0.0-beta.4", url), UpdateMemory(settingsSeen = "1.0.0-beta.3")))
+        assertFalse(UpdateRules.dot(null, UpdateMemory()))
+    }
+
     @Test fun `the debug card is the version just after this one`() {
         assertEquals("1.0.0-beta.3", UpdateRules.nextAfter("1.0.0-beta.2"))
         assertEquals("1.0.1", UpdateRules.nextAfter("1.0.0"))
@@ -78,6 +97,7 @@ class UpdateReminderTest {
     private val dir: File = Files.createTempDirectory("koan-update").toFile()
     private val file = File(dir, "settings.preferences_pb")
     private var storeScope: CoroutineScope? = null
+    private var workScope: CoroutineScope? = null
     private val url = "https://github.com/Nerzouille/Koan/releases/tag/v1.0.0-beta.3"
     private var now = 100 * UpdateRules.DAY_MS
     private var checks = 0
@@ -85,20 +105,22 @@ class UpdateReminderTest {
 
     /** A cold start: a fresh store on [file] and a reminder that has run [UpdateReminder.start]. */
     private fun launch(obtainium: Boolean = false, enabled: Boolean? = null): UpdateReminder = runBlocking {
+        workScope?.cancel()
         storeScope?.cancel()
         Thread.sleep(50)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { storeScope = it }
         val store = PreferenceDataStoreFactory.create(SafeStores.resetOnCorruption("settings"), scope = scope, produceFile = { file })
         val settings = Settings(store)
         enabled?.let { settings.setUpdateCheck(it) }
-        val work = CoroutineScope(Job())
+        val work = CoroutineScope(Job() + Dispatchers.IO).also { workScope = it }
         val reminder = UpdateReminder(settings, work, "1.0.0-beta.2", { obtainium }, check = { checks++; answer }, clock = { now })
         reminder.start()
-        work.coroutineContext.job.children.forEach { it.join() }
+        reminder.ready.await()
         reminder
     }
 
     @After fun tearDown() {
+        workScope?.cancel()
         storeScope?.cancel()
         dir.deleteRecursively()
     }
@@ -121,6 +143,39 @@ class UpdateReminderTest {
         answer = UpdateStatus.Available("1.0.0-beta.4", url)
         assertEquals("1.0.0-beta.4", launch().card.value?.version) // a newer version shows at once
         assertEquals(3, checks)
+    }
+
+    @Test fun `the row outlives the strip, the dot goes once Settings is opened`() = runBlocking {
+        val first = launch()
+        assertEquals("1.0.0-beta.3", first.card.value?.version)
+        assertEquals("1.0.0-beta.3", first.available.first { it != null }?.version)
+        assertTrue(first.dot.first { it })
+        first.dismiss()
+        first.settingsOpened()
+        assertFalse(first.dot.first { !it })
+        Thread.sleep(100)
+        val second = launch()
+        assertNull(second.card.value)
+        assertEquals("1.0.0-beta.3", second.available.first { it != null }?.version) // until updated
+        Thread.sleep(100)
+        assertFalse(second.dot.value)
+    }
+
+    @Test fun `debug shows the strip, the row and the dot, and saves nothing`() = runBlocking {
+        answer = UpdateStatus.UpToDate
+        val r = launch()
+        r.fakeNewer()
+        assertEquals("1.0.0-beta.3", r.card.value?.version)
+        assertEquals("1.0.0-beta.3", r.available.first { it != null }?.version)
+        assertTrue(r.dot.first { it })
+        r.settingsOpened()
+        assertFalse(r.dot.first { !it })
+        r.dismiss()
+        Thread.sleep(100)
+        val next = launch()
+        assertNull(next.card.value)
+        Thread.sleep(100)
+        assertNull(next.available.value)
     }
 
     @Test fun `a check that finds nothing newer shows nothing`() {

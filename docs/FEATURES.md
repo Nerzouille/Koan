@@ -766,13 +766,18 @@ with your default engine, in a new tab of the current space. Back returns to the
 release; on a final release, only final releases.
 
 **Update reminder:** once a day at most, when Koan starts, it also looks at its releases in the
-background. When a newer version is out, a small card shows above the dock on the start page or
-the overview, at once if you're there, else the next time you are (never over a page, never in
-Private), and again on later launches until you answer it: "Koan X is
-available", with **Later** and **Download** (opens the release page in a new tab). Later, Download
-or a swipe down means that version's card never comes back; the next version shows it again.
-**Settings › About Koan › Check for updates** turns it off (About still checks when you open it).
-It is skipped when Obtainium installed Koan, since Obtainium checks for you.
+background. When a newer version is out:
+- the dock grows by one line at its top, wherever the dock is (over a page, and in the overview
+  above the space chip; never on the start page's search sheet, never in Private): "Koan X is
+  available", **Update** (opens the release page in a new tab) and ✕. When the dock hides as you
+  scroll, the line hides with it. ✕, Update, a swipe down, or the first page you open or search
+  you make send it away for that version;
+- **Settings** shows an "Update available" row under the account card, **Koan X · Download ›**,
+  until you've updated;
+- the overview's gear has a small dot until you've opened Settings once for that version.
+
+**Settings › About Koan › Check for updates** turns it all off (About still checks when you open
+it). It is skipped when Obtainium installed Koan, since Obtainium checks for you.
 
 **Privacy:** what Koan sends and to whom is in the [privacy notice](PRIVACY.md).
 
