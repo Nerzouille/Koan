@@ -10,8 +10,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import dev.nerzouille.koan.ui.theme.Motion
+import dev.nerzouille.koan.ui.theme.PageTokens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -87,6 +89,16 @@ class DockState(private val scope: CoroutineScope) {
 
     private var pageY = 0f
 
+    /** When the page last moved (ms, [clock]): a fling still going holds the status bar's change. */
+    private var pageMovedAt = Long.MIN_VALUE / 2
+    private var statusWait: Job? = null
+
+    /** Near the top of the page (px, PageTokens.DockNearTop): the status bar changes even mid-fling. */
+    var nearTopPx = 0f
+
+    /** Milliseconds, monotonic; tests set their own. */
+    internal var clock: () -> Long = { android.os.SystemClock.uptimeMillis() }
+
     /** Where the dock is going: slid away (or sliding away), not coming back. For [StatusLab.followDock]. */
     private var dockAway = false
 
@@ -111,6 +123,7 @@ class DockState(private val scope: CoroutineScope) {
 
     /** The page is scrolled to [y] px (the engine's scroll position). */
     fun pageAt(y: Float) {
+        if (y != pageY) pageMovedAt = clock()
         pageY = y
         if (!touching) updateStatus()
     }
@@ -119,6 +132,17 @@ class DockState(private val scope: CoroutineScope) {
         if (statusPx <= 0f) return
         val hide = if (StatusLab.followDock) StatusRule.followsDock(dockAway) else StatusRule.hidden(statusHidden, pageY, statusPx)
         if (hide == statusHidden) return
+        // A fling still going: the page view would glide while the engine scrolls on its own clock
+        // (a speed bump in the fling). Wait until the page stops, unless it is near the top.
+        if (StatusRule.waitForStill(clock() - pageMovedAt, pageY, nearTopPx)) {
+            if (statusWait?.isActive != true) {
+                statusWait = scope.launch {
+                    while (StatusRule.waitForStill(clock() - pageMovedAt, pageY, nearTopPx)) delay(PageTokens.STATUS_STILL_MS)
+                    if (!touching) updateStatus()
+                }
+            }
+            return
+        }
         statusHidden = hide
         // Changed again mid-glide: held from where it is now.
         statusGlide?.cancel()
@@ -222,6 +246,13 @@ internal object StatusRule {
      * keyboard taking the dock's place changes nothing.
      */
     fun followsDock(dockAway: Boolean): Boolean = dockAway
+
+    /**
+     * The page moved less than [PageTokens.STATUS_STILL_MS] ago ([sinceMoveMs]) and isn't near the
+     * top ([pageY] at or past [nearTopPx]): the status bar waits for it to stop.
+     */
+    fun waitForStill(sinceMoveMs: Long, pageY: Float, nearTopPx: Float): Boolean =
+        sinceMoveMs < PageTokens.STATUS_STILL_MS && pageY >= nearTopPx
 
     fun hidden(now: Boolean, pageY: Float, statusPx: Float): Boolean = when {
         pageY > 2f * statusPx -> true

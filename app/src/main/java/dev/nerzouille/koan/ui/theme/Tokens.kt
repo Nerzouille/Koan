@@ -1692,6 +1692,12 @@ object PageTokens {
     const val STATUS_SETTLE_MAX_MS = 250L
 
     /**
+     * Hide on scroll: the page counts as still once it hasn't moved for this long; until then (a
+     * fling going on after the finger lifted) the status bar doesn't change, except near the top.
+     */
+    const val STATUS_STILL_MS = 150L
+
+    /**
      * GitHub #9: upward scroll a hidden dock swallows before it starts to follow the page. The
      * one number to tune on the phone (release build): 0 = the old behaviour, follows at once.
      */

@@ -193,6 +193,7 @@ fun BrowserScreen(
     LaunchedEffect(engineView) {
         // Near the top of a page the dock always shows (once the finger is off: a fling, a jump).
         val nearTop = with(density) { PageTokens.DockNearTop.toPx() }
+        dock.nearTopPx = nearTop
         engineView.verticalScrollPosition.collect { y ->
             dock.pageAt(y)
             if (y < nearTop && !dock.touching) dock.show()

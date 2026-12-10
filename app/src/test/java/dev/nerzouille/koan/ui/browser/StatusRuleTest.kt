@@ -79,5 +79,39 @@ class StatusRuleTest {
         assertFalse(dock.statusHidden)
         assertTrue(dock.statusShift == 0f)
     }
-}
 
+    @Test
+    fun `a fling still going holds the change until the page stops`() {
+        var now = 0L
+        val dock = page().apply { clock = { now } }
+        dock.onTouchDown()
+        dock.scrollBy(150f) // the dock slides away under the finger
+        dock.pageAt(2000f)
+        now = 10
+        dock.settle(slopPx = 8f) // finger up, the page still flinging
+        assertFalse(dock.statusHidden)
+        now = 60
+        dock.pageAt(2100f)
+        assertFalse(dock.statusHidden)
+        now = 2000 // the page stopped long ago
+        Thread.sleep(PageTokensStill * 3)
+        assertTrue(dock.statusHidden)
+    }
+
+    @Test
+    fun `near the top it changes at once, even moving`() {
+        var now = 0L
+        val dock = page().apply { clock = { now }; nearTopPx = 100f }
+        dock.onTouchDown()
+        dock.scrollBy(150f)
+        dock.pageAt(50f)
+        now = 5
+        dock.settle(slopPx = 8f)
+        assertTrue(dock.statusHidden)
+        assertTrue(StatusRule.waitForStill(sinceMoveMs = 20, pageY = 500f, nearTopPx = 100f))
+        assertFalse(StatusRule.waitForStill(sinceMoveMs = 20, pageY = 50f, nearTopPx = 100f))
+        assertFalse(StatusRule.waitForStill(sinceMoveMs = 400, pageY = 500f, nearTopPx = 100f))
+    }
+
+    private val PageTokensStill = dev.nerzouille.koan.ui.theme.PageTokens.STATUS_STILL_MS
+}
