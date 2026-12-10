@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.browser
 
+import android.view.Choreographer
 import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -12,9 +13,10 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -30,6 +32,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -81,8 +86,10 @@ fun BrowserScreen(
     /** Find in page holds the dock in place: the page ends above it (its last lines reachable). */
     findOpen: Boolean,
     cover: CoverTarget?,
-    /** "Hide status bar": the page runs up to the top edge (the status bar shows over it, if at all). */
+    /** The status bar is hidden over the page: the page runs up to the top edge (it shows over it, if at all). */
     toTop: Boolean,
+    /** Status bar "Hide on scroll": [dock] hides it once the page is scrolled down ([DockState.statusHidden]). */
+    statusScroll: Boolean,
     swipe: TabSwipe,
 ) {
     val hero = LocalCardHero.current
@@ -213,10 +220,10 @@ fun BrowserScreen(
             val still = !dock.touching && now - movedAt >= PageTokens.PAGE_FIT_STILL_MS
             if (!settled || !still || !canJudge) return
             // The view as it would be with the dock gone: under the dock too (a short page's view
-            // stops above it).
-            val fullView = engineView.height + if (fit.short) shortPadPx else 0
-            val range = PageFitRules.rangeGonePx(components.pageHeights.heightPx(tab.id), fullView.toFloat())
-            fit.judge(range, dock.heightPx, hysteresis)
+            // stops above it), and with Hide on scroll, up to the top of the screen.
+            val fullView = engineView.height + (if (fit.short) shortPadPx else 0) + (dock.statusHidesPx - dock.hiddenStatusPx)
+            val range = PageFitRules.rangeGonePx(components.pageHeights.heightPx(tab.id), fullView)
+            fit.judge(range, dock.heightPx + dock.statusHidesPx, hysteresis)
         }
         while (true) {
             delay(PageTokens.PAGE_FIT_CHECK_MS)
@@ -224,11 +231,12 @@ fun BrowserScreen(
         }
     }
     LaunchedEffect(engineView) {
-        // Near the top of a page the dock always shows (once the finger is off: a fling, a jump).
+        // Near the top of a page the dock always shows (DockState.pageAt and settle).
         val nearTop = with(density) { PageTokens.DockNearTop.toPx() }
+        dock.nearTopPx = nearTop
         engineView.verticalScrollPosition.collect { y ->
+            dock.pageAt(y)
             dock.pageScrolledTo(y)
-            if (y < nearTop && !dock.touching) dock.show()
             // Scrolling changes what the card should show: a screenshot follows once it stops.
             components.shownTabs().pageScrolled()
         }
@@ -283,12 +291,57 @@ fun BrowserScreen(
     }
     val view = LocalView.current
 
+    // The status bar's row whether it shows or not: the page's top moves exactly when [toTop]
+    // changes, not again a few frames later when the system's inset follows.
+    val statusRowPx = WindowInsets.statusBarsIgnoringVisibility.getTop(density)
+    SideEffect { dock.statusScroll(if (statusScroll && !fullScreen) statusRowPx.toFloat() else 0f) }
+    // "Hide on scroll" moved the page's top: the page is held where it was ([DockState.statusShift])
+    // while the engine draws it at the new size (it tells no one when: a few frames,
+    // [PageTokens.STATUS_SETTLE_FRAMES]), then glides to its new place (DockState.statusSettled).
+    DisposableEffect(engineView) {
+        val gecko = engineView.getChildAt(0)
+        val frames = Choreographer.getInstance()
+        var left = 0
+        val tick = object : Choreographer.FrameCallback {
+            override fun doFrame(frameTimeNanos: Long) {
+                if (--left > 0) return frames.postFrameCallback(this)
+                dock.statusSettled()
+            }
+        }
+        val resized = View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top == oldBottom - oldTop || dock.statusShift == 0f) return@OnLayoutChangeListener
+            frames.removeFrameCallback(tick)
+            left = PageTokens.STATUS_SETTLE_FRAMES
+            frames.postFrameCallback(tick)
+        }
+        gecko?.addOnLayoutChangeListener(resized)
+        onDispose {
+            gecko?.removeOnLayoutChangeListener(resized)
+            frames.removeFrameCallback(tick)
+        }
+    }
+    // Never held for long, should the page view not change size after all.
+    LaunchedEffect(dock.statusHidden) {
+        delay(PageTokens.STATUS_SETTLE_MAX_MS)
+        dock.statusSettled()
+    }
+    // A pull that starts this high on the screen belongs to the status bar (its notifications).
+    val statusStripPx = statusRowPx + with(density) { PullTokens.StatusStripMargin.toPx() }
+    val base = KoanTheme.colors.Base
+
     Box(
         Modifier
             .fillMaxSize()
             // A fullscreen video: black edge to edge, never Koan's background in a band.
-            .background(if (fullScreen) androidx.compose.ui.graphics.Color.Black else KoanTheme.colors.Base)
-            .then(if (fullScreen || toTop) Modifier else Modifier.statusBarsPadding())
+            .background(if (fullScreen) androidx.compose.ui.graphics.Color.Black else base)
+            .then(if (fullScreen || toTop) Modifier else Modifier.padding(top = with(density) { statusRowPx.toDp() }))
+            // While the page is held below its new place (the status bar just hid), its bottom hangs
+            // below the page view: covered, never seen in the navigation bar's strip.
+            .drawWithContent {
+                drawContent()
+                val below = dock.statusShift
+                if (below > 0f) drawRect(base, Offset(0f, size.height), Size(size.width, below))
+            }
             .then(if (fullScreen) Modifier else Modifier.padding(bottom = with(density) { maxOf(navPx, keyboardPx).toDp() }))
             // Find, or a short page (PageFit): the page ends above the dock, no dynamic toolbar.
             .then(if ((findOpen || shortPage) && !fullScreen) Modifier.padding(bottom = barZone(overview = false)) else Modifier)
@@ -297,6 +350,8 @@ fun BrowserScreen(
             .pullToRefresh(
                 pull,
                 atTop = { !fullScreen && !swipe.active && engineView.verticalScrollPosition.value < 1f },
+                // In the page's own coordinates: the strip's bottom less where the page starts.
+                statusStrip = { statusStripPx - hero.pageRect.top },
                 // Gecko's own "can overscroll top" is never set while the dock is on the page:
                 // the page only has to keep its touches (maps, canvases, pages with their own pull).
                 pageTouch = {
@@ -320,7 +375,6 @@ fun BrowserScreen(
                         when {
                             event.changes.all { !it.pressed } -> {
                                 dock.settle()
-                                if (engineView.verticalScrollPosition.value < with(density) { PageTokens.DockNearTop.toPx() }) dock.show()
                             }
                             event.changes.count { it.pressed && !it.previousPressed } > 0 -> dock.onTouchDown()
                         }
@@ -334,7 +388,7 @@ fun BrowserScreen(
             Modifier.fillMaxSize().graphicsLayer {
                 translationX = if (swipe.active) (swipe.live - swipe.pos) * swipe.pageWidthPx else 0f
                 // Arc: the page itself slides down with the pull, a card that scales down a little.
-                translationY = if (pullStyle.slides && !fullScreen) pull.pull.value else 0f
+                translationY = (if (pullStyle.slides && !fullScreen) pull.pull.value else 0f) + dock.statusShift
                 val card = if (pullStyle.slides && !fullScreen) cardScale(pull.pull.value, pull.triggerPx) else 1f
                 scaleX = card
                 scaleY = card
@@ -356,7 +410,7 @@ fun BrowserScreen(
         // drawn over the page outside its card shape (its rounded corners, its shadow).
         if (pullStyle.slides && !fullScreen) {
             // The status bar above this box (none when it's hidden): the backdrop starts behind it.
-            val statusPx = if (toTop) 0 else WindowInsets.statusBars.getTop(density)
+            val statusPx = if (toTop) 0 else statusRowPx
             PullBackdrop(pull, statusPx = statusPx.toFloat(), windowHeightPx = windowHeight.toFloat(), Modifier.align(Alignment.TopCenter))
         }
         if (swipe.active) {

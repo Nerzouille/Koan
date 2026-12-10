@@ -53,6 +53,7 @@ import dev.nerzouille.koan.data.TabEntity
 import dev.nerzouille.koan.data.TabOrigin
 import dev.nerzouille.koan.engine.ClosedTab
 import dev.nerzouille.koan.engine.Components
+import dev.nerzouille.koan.data.StatusBarMode
 import dev.nerzouille.koan.engine.ErrorPageUrl
 import dev.nerzouille.koan.engine.Opener
 import dev.nerzouille.koan.engine.returnToApp
@@ -151,22 +152,22 @@ import mozilla.components.browser.state.state.content.DownloadState
  * Page view and Space overview, with the one bottom bar on top of both: it morphs into the
  * workspace bar as the overview opens, and into the essentials/pinned drawer from there. Every card
  * is a real engine tab, managed by [dev.nerzouille.koan.engine.TabManager].
- * [hideStatus]: the "Hide status bar" setting (see SystemBars.kt).
+ * [status]: the status bar setting (Settings › Display, see SystemBars.kt).
  */
 @Composable
-fun KoanRoot(components: Components, hideStatus: Boolean) {
+fun KoanRoot(components: Components, status: StatusBarMode) {
     val hero = remember { CardHero() }
     // Private shown: its palette (Dusk / Night), and keyboards don't learn from what is typed.
     val privateOn by components.privateMode.on.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalCardHero provides hero) {
         KoanPrivateTheme(privateOn) {
-            NoPersonalizedLearning(privateOn) { KoanRootContent(components, hideStatus, hero) }
+            NoPersonalizedLearning(privateOn) { KoanRootContent(components, status, hero) }
         }
     }
 }
 
 @Composable
-private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: CardHero) {
+private fun KoanRootContent(components: Components, status: StatusBarMode, hero: CardHero) {
     // Private shown (privacy/PrivateMode): the private tabs' one set and their own tab manager take
     // the place of the spaces. Read through states, so long-lived lambdas always see the current mode.
     val privateMode = components.privateMode
@@ -343,6 +344,9 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
     var closedFrom by root::closedFrom
     LaunchedEffect(activeTabId) { if (activeTabId != null) closedFrom = null }
     val dock = remember { DockState(scope) }
+    // The page runs up to the top edge, with the status bar hidden over it (see below), while the
+    // dock is away with "Hide on scroll" (DockState.statusHidden).
+    val hideStatus = status == StatusBarMode.Scroll && dock.statusHidden
     // The shown mode's current tab, for the tab swipe (it waits for the tab it lands on).
     val shownCurrent = remember { kotlinx.coroutines.flow.MutableStateFlow<String?>(null) }
     SideEffect { shownCurrent.value = activeTabId }
@@ -813,7 +817,7 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
         }
     }
     // A fullscreen video: no bars, the video's orientation; Back leaves fullscreen first.
-    // "Hide status bar" holds in the page view only: anything over it (the search sheet, the
+    // A hidden status bar (Hide, or Hide on scroll once scrolled down) holds in the page view only: anything over it (the search sheet, the
     // overview, the menu and other sheets, Settings, the tour…) brings the status bar back. The
     // page keeps its size meanwhile (BrowserScreen's toTop): the bar draws over its top row.
     val pageOnly = !overviewVisible && !covered && !editing
@@ -844,6 +848,7 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
             findOpen = overlays.finding,
             cover = cover,
             toTop = hideStatus,
+            statusScroll = status == StatusBarMode.Scroll,
             swipe = tabSwipe,
         )
         closingShot?.let { ClosingPage(it, closingProgress, toTop = hideStatus) }

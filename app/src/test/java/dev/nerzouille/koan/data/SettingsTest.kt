@@ -1,6 +1,9 @@
 package dev.nerzouille.koan.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,6 +47,41 @@ class SettingsTest {
         scopes.clear()
         Thread.sleep(50)
         return open()
+    }
+
+    /** Writes raw preferences, as an older build left them, then closes that store. */
+    private fun older(write: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val store = PreferenceDataStoreFactory.create(scope = scope, produceFile = { file })
+        store.edit { write(it) }
+        scope.cancel()
+        Thread.sleep(50)
+    }
+
+    @Test
+    fun statusBarShownByDefault() = runBlocking {
+        assertEquals(StatusBarMode.Shown, open().statusBarMode.first())
+    }
+
+    @Test
+    fun droppedHideModeBecomesHideOnScroll() = runBlocking {
+        older { it[stringPreferencesKey("status_bar_mode")] = "Hidden" }
+        assertEquals(StatusBarMode.Scroll, open().statusBarMode.first())
+    }
+
+    @Test
+    fun oldHideSwitchBecomesHideOnScroll() = runBlocking {
+        older { it[booleanPreferencesKey("hide_status_bar")] = true }
+        assertEquals(StatusBarMode.Scroll, open().statusBarMode.first())
+    }
+
+    @Test
+    fun savedModeWinsOverTheOldSwitch() = runBlocking {
+        older { it[booleanPreferencesKey("hide_status_bar")] = true }
+        open().setStatusBarMode(StatusBarMode.Shown)
+        assertEquals(StatusBarMode.Shown, restart().statusBarMode.first())
+        restart().setStatusBarMode(StatusBarMode.Scroll)
+        assertEquals(StatusBarMode.Scroll, restart().statusBarMode.first())
     }
 
     @After

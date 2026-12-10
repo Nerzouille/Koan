@@ -987,6 +987,7 @@
     <ID>TooGenericExceptionCaught:SyncWrite.kt:SyncWrite$e: Throwable</ID>
     <ID>TooManyFunctions:AddressRow.kt:dev.nerzouille.koan.ui.bar.AddressRow.kt</ID>
     <ID>TooManyFunctions:BakedBlur.kt:BakedBlur</ID>
+    <ID>TooManyFunctions:DockState.kt:DockState</ID>
     <ID>TooManyFunctions:Downloads.kt:Downloads</ID>
     <ID>TooManyFunctions:ExternalLinks.kt:ExternalLinks : RequestInterceptor</ID>
     <ID>TooManyFunctions:FaviconDiscovery.kt:FaviconDiscovery</ID>

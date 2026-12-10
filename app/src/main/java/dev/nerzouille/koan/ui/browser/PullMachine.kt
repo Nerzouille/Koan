@@ -25,6 +25,9 @@ sealed interface PullStart {
 }
 
 object PullRules {
+    /** A touch going down at [downY] (px from the page's top) above [stripBottom] is the status bar's. */
+    fun inStatusStrip(downY: Float, stripBottom: Float): Boolean = downY < stripBottom
+
     /** The next phase; an event that doesn't apply leaves the phase as it is. */
     fun next(phase: PullPhase, event: PullEvent): PullPhase = when (event) {
         PullEvent.Grab -> if (canGrab(phase)) PullPhase.Pulling else phase

@@ -1489,6 +1489,11 @@ object SearchCardTokens {
 }
 
 object PullTokens {
+    /**
+     * Below the status bar's row, this far is still the status bar's: a pull starting there is left
+     * to the system (a swipe down from the top edge opens the notifications).
+     */
+    val StatusStripMargin = 16.dp
     val Size = 40.dp
     val Arc = 20.dp
     val Stroke = 2.5.dp
@@ -1675,6 +1680,28 @@ object PageTokens {
 
     /** The dock always shows when the page is scrolled less than this from the top. */
     val DockNearTop = 48.dp
+
+    /**
+     * Status bar "Hide on scroll": display frames the page is held after the status bar toggles
+     * (the engine's first frame at the page view's new size takes this long to show; measured on
+     * the reference phone in 2026-10, the engine says nothing when it's drawn).
+     */
+    const val STATUS_SETTLE_FRAMES = 3
+
+    /** Longest the page is held after the status bar toggles, whatever happens. */
+    const val STATUS_SETTLE_MAX_MS = 250L
+
+    /**
+     * Hide on scroll: the page counts as still once it hasn't moved for this long; until then (a
+     * fling going on after the finger lifted) the status bar doesn't change, except near the top.
+     */
+    const val STATUS_STILL_MS = 150L
+
+    /**
+     * Hide on scroll: a status bar change waits for the page to be still at most this long after it
+     * became due (usually the finger lifting); chained flicks never let the page stop mid-page.
+     */
+    const val STATUS_MAX_WAIT_MS = 400L
 
     /**
      * A short page (ui/browser/PageFit.kt) is judged this often (ms), once its load has settled:

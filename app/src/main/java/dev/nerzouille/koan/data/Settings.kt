@@ -20,6 +20,13 @@ enum class ThemeMode(val label: String) {
     Dark("Dark"),
 }
 
+/**
+ * The status bar in the page view. Shown: the page starts below it. Scroll: it hides and comes
+ * back with the dock as the page scrolls (BrowserScreen, DockState); while hidden, a swipe from
+ * the top edge shows it for a moment. ("Hide", always hidden, was dropped for Scroll.)
+ */
+enum class StatusBarMode { Shown, Scroll }
+
 /** How long Koan stays unused before it comes back on the start page instead of the last tab. */
 enum class StartPageAfter(val label: String, val millis: Long?) {
     HalfHour("30 min", 30 * 60_000L),
@@ -48,12 +55,27 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
     }
 
     private val hideStatus = booleanPreferencesKey("hide_status_bar")
+    private val statusMode = stringPreferencesKey("status_bar_mode")
 
-    /** The status bar stays hidden (a swipe from the top edge shows it for a moment); off by default. */
-    val hideStatusBar: Flow<Boolean> = store.safeData.map { it[hideStatus] ?: false }
+    /**
+     * The status bar in the page view ([StatusBarMode]); Shown by default. A hidden status bar,
+     * saved as the dropped "Hidden" mode or as the older "Hide status bar" switch ([hideStatus],
+     * read only when no mode is saved), now means Scroll.
+     */
+    val statusBarMode: Flow<StatusBarMode> = store.safeData.map { prefs ->
+        when (prefs[statusMode]) {
+            StatusBarMode.Shown.name -> StatusBarMode.Shown
+            StatusBarMode.Scroll.name, "Hidden" -> StatusBarMode.Scroll
+            else -> if (prefs[hideStatus] == true) StatusBarMode.Scroll else StatusBarMode.Shown
+        }
+    }
 
-    suspend fun setHideStatusBar(on: Boolean) {
-        store.edit { it[hideStatus] = on }
+    /** A saved mode replaces the old switch for good. */
+    suspend fun setStatusBarMode(mode: StatusBarMode) {
+        store.edit {
+            it[statusMode] = mode.name
+            it.remove(hideStatus)
+        }
     }
 
     private val sendPasswords = booleanPreferencesKey("send_passwords")
