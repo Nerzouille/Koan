@@ -206,6 +206,7 @@ class TabManager(
     fun newTab(spaceUuid: String): String {
         val id = UUID.randomUUID().toString()
         cancelBlank(restore = false)
+        StartTrace.log("new blank ${short(id)}")
         beforeBlank = _current.value
         _blank.value = id
         _current.value = id
@@ -265,6 +266,7 @@ class TabManager(
     /** Loads [url] in the current tab; a blank new tab gets its engine tab now. */
     fun load(url: String) = main.launch {
         val id = _current.value ?: return@launch
+        StartTrace.log("load in ${short(id)} blank=${_blank.value == id}")
         if (_blank.value == id) {
             _blank.value = null
             beforeBlank = null
@@ -279,6 +281,7 @@ class TabManager(
     /** The search sheet closed without a url: a blank new tab is discarded, back to the tab before it. */
     fun cancelBlank(restore: Boolean = true) {
         val id = _blank.value ?: return
+        StartTrace.log("cancel blank ${short(id)} restore=$restore")
         _blank.value = null
         appScope.launch { dao.deleteTab(id) }
         if (restore && _current.value == id) setCurrent(beforeBlank)
@@ -397,6 +400,7 @@ class TabManager(
     }
 
     private fun setCurrent(id: String?) {
+        if (_current.value != id) StartTrace.log("current ${_current.value?.let(::short)} -> ${id?.let(::short)}")
         if (_current.value != id) switches++
         // Another tab now: Back from the app's tab no longer goes back to that app.
         if (id != fromApp) fromApp = null
@@ -422,6 +426,7 @@ class TabManager(
             val fallback = recent.firstOrNull { it !in present && isMine(it) && store.state.findTab(it)?.engineState?.engineSession != null }
             if (fallback != null) tabsUseCases.selectTab(fallback)
         }
+        StartTrace.log("engine remove ${present.map(::short)}")
         recent.removeAll(present.toSet())
         ownTabs.removeAll(present.toSet())
         tabsUseCases.removeTabs(present)
@@ -599,12 +604,18 @@ class TabManager(
             .collect { withCards ->
                 if (withCards.isEmpty()) return@collect
                 val gone = mine().map { it.id }.filter { it !in withCards && it !in ownTabs }
-                if (gone.isNotEmpty()) removeEngineTabs(gone)
+                if (gone.isNotEmpty()) {
+                    StartTrace.log("room: engine tabs without a card go: ${gone.map(::short)} current=${_current.value?.let(::short)}")
+                    removeEngineTabs(gone)
+                }
                 // Once Room has a tab the engine made, it is a normal tab like any other.
                 ownTabs.retainAll { it !in withCards }
                 // The current tab lost its card (closed in Zen): no current tab.
                 val cur = _current.value
-                if (cur != null && cur in before && cur !in withCards) setCurrent(null)
+                if (cur != null && cur in before && cur !in withCards) {
+                    StartTrace.log("room: current ${short(cur)} lost its card")
+                    setCurrent(null)
+                }
                 before = withCards
             }
     }
@@ -752,3 +763,9 @@ sealed interface Opener {
 
 /** A closed tab, kept for Undo: its Room row and its engine state (page history, scroll). */
 class ClosedTab(val row: TabEntity, val state: EngineSessionState?)
+
+/** How much of a tab id [StartTrace] shows: enough to follow it. */
+private const val SHORT_ID = 8
+
+/** The first [SHORT_ID] characters of a tab id, enough to follow it in [StartTrace]. */
+private fun short(id: String) = id.take(SHORT_ID)

@@ -44,7 +44,19 @@ object StackLab {
         val p = context.getSharedPreferences("stack_lab", Context.MODE_PRIVATE)
         prefs = p
         style = StackStyle.entries.firstOrNull { it.name == p.getString("style", null) } ?: StackStyle.Cast
+        shortStartPage = p.getBoolean("short_start_page", false)
     }
+
+    /** Debug: the start page comes back after [SHORT_START_PAGE_MS] away instead of the setting. */
+    var shortStartPage by mutableStateOf(false)
+        private set
+
+    fun shortStartPage(on: Boolean) {
+        shortStartPage = on
+        prefs?.edit { putBoolean("short_start_page", on) }
+    }
+
+    const val SHORT_START_PAGE_MS = 15_000L
 
     fun select(s: StackStyle) {
         style = s

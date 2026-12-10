@@ -438,16 +438,27 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         components, root, tabsStarted, spaces.isEmpty(), searchEngine, { activeTabId }, tabSwipe, { tabs }, overlays,
         leavePrivate = ::leavePrivate, openNewTab = ::openNewTab,
     )
-    /** A url from the field: loads in the current tab, or in a new one from the start page. */
+    /**
+     * A url from the field: loads in the current tab, or in a new one from the start page. Closes
+     * the field first; whether the start page was up is read before, since closing the field
+     * also leaves the start page (RootState.editing): read after, a url typed on the start page
+     * replaced the page of the tab under it.
+     */
     fun loadHere(url: String) {
-        if (startPage) openNewTab(url, select = true, nextToCurrent = false) else tabs.load(url)
+        val fromStart = root.closeFieldFor()
+        dev.nerzouille.koan.engine.StartTrace.log("field url: fromStart=$fromStart")
+        if (fromStart) openNewTab(url, select = true, nextToCurrent = false) else tabs.load(url)
     }
     /** A search result picked: an open tab is switched to (in its space), any other page loads here. */
     fun openHit(hit: Hit) {
-        editing = false
         val target = hit.payload as? TabTarget
         val tab = target?.let { tabById(it.tabId) }
-        if (target != null && tab != null) openTab(target.spaceIndex, tab) else loadHere(hit.url)
+        if (target != null && tab != null) {
+            editing = false
+            openTab(target.spaceIndex, tab)
+        } else {
+            loadHere(hit.url)
+        }
     }
     /** Go on the keyboard: "@wiki koan" searches there, the completed top hit opens, else url or search. */
     fun submitSearch(input: String) {
@@ -462,17 +473,15 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         when {
             // "@yt " with nothing after it yet: Go waits for something to search.
             parsed.shortcut != null && parsed.rest.isEmpty() -> Unit
-            parsed.shortcut != null -> {
-                editing = false
-                loadHere(parsed.shortcut.searchUrl(parsed.rest))
-            }
+            parsed.shortcut != null -> loadHere(parsed.shortcut.searchUrl(parsed.rest))
             parsed.scope != null -> search.results.let { r -> (r.tabs + r.pages).firstOrNull() }?.let(::openHit)
             top != null && input.equals(completion(searchField.typed, top) ?: "\u0000", ignoreCase = true) -> openHit(top)
             else -> {
-                editing = false
                 val url = resolveInput(input, searchEngine)
                 val links = components.externalLinks
-                if (links.isAppLink(url)) links.openTyped(url)?.let(::loadHere) else loadHere(url)
+                // An app link the app took: only the field closes.
+                val here = if (links.isAppLink(url)) links.openTyped(url) else url
+                if (here != null) loadHere(here) else editing = false
             }
         }
     }
@@ -564,9 +573,13 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     // from another app wins.
     val startRequested by components.startPage.collectAsStateWithLifecycle()
     LaunchedEffect(startRequested, tabsStarted, spaces.isEmpty(), placeRestored) {
+        if (startRequested) {
+            dev.nerzouille.koan.engine.StartTrace.log("start page asked: tabs=$tabsStarted spaces=${spaces.size} place=$placeRestored")
+        }
         if (!startRequested || !tabsStarted || spaces.isEmpty() || !placeRestored) return@LaunchedEffect
         components.startPage.value = false
         if (components.incoming.value != null || signingIn) return@LaunchedEffect
+        dev.nerzouille.koan.engine.StartTrace.log("start page shown over ${activeTabId?.take(8)}")
         tabSwipe.cancel()
         tabs.cancelBlank()
         overlays.dismissAll()
@@ -1052,7 +1065,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             },
             onDismiss = { editing = false },
             copied = copied,
-            onOpenUrl = { url -> editing = false; loadHere(url) },
+            onOpenUrl = ::loadHere,
             keyboardAway = searchField.keyboardAway,
             onKeyboardAway = {
                 searchField.keyboardAway = true
@@ -1061,10 +1074,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         )
         val searchActions = SearchActions(
             open = ::openHit,
-            search = { url ->
-                editing = false
-                loadHere(url)
-            },
+            search = ::loadHere,
             pick = searchField::set,
             fill = searchField::set,
             cancel = {

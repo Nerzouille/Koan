@@ -322,6 +322,8 @@ class MainActivity : FragmentActivity() {
         openedFromLink = false
         val known = hiddenAt
         hiddenAt = Long.MAX_VALUE
+        val hiddenFor = known?.let { System.currentTimeMillis() - it }
+        dev.nerzouille.koan.engine.StartTrace.log("resume: fromLink=$fromLink hiddenAt=${hiddenFor}ms ago")
         if (fromLink || known == Long.MAX_VALUE) return
         // The tour (first launch) or a version's "What's new": on a normal launch only.
         components.appScope.launch {
@@ -330,8 +332,12 @@ class MainActivity : FragmentActivity() {
         }
         components.appScope.launch {
             val at = known ?: components.lastPlace.hiddenAt() ?: return@launch
-            val after = components.settings.startPageAfter.first().millis ?: return@launch
-            if (System.currentTimeMillis() - at >= after) components.startPage.value = true
+            val lab = dev.nerzouille.koan.ui.overview.StackLab
+            val after = if (lab.available && lab.shortStartPage) lab.SHORT_START_PAGE_MS
+            else components.settings.startPageAfter.first().millis ?: return@launch
+            val away = System.currentTimeMillis() - at
+            dev.nerzouille.koan.engine.StartTrace.log("start page check: away=${away}ms after=${after}ms -> ${away >= after}")
+            if (away >= after) components.startPage.value = true
         }
     }
 
