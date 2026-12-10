@@ -102,7 +102,7 @@
     <ID>CyclomaticComplexMethod:KoanBar.kt:@Composable fun KoanBar</ID>
     <ID>CyclomaticComplexMethod:KoanOverlays.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun KoanOverlays</ID>
     <ID>CyclomaticComplexMethod:KoanRoot.kt:@Composable private fun KoanRootContent</ID>
-    <ID>CyclomaticComplexMethod:KoanSheet.kt:private fun Modifier.sheetGestures: Modifier</ID>
+    <ID>CyclomaticComplexMethod:KoanSheet.kt:private fun Modifier.sheetDrags: Modifier</ID>
     <ID>CyclomaticComplexMethod:KoanToast.kt:@Composable fun KoanToastHost</ID>
     <ID>CyclomaticComplexMethod:LayoutWatch.kt:suspend fun watchLayout</ID>
     <ID>CyclomaticComplexMethod:LibraryOverlays.kt:@Composable internal fun LibraryOverlays</ID>
@@ -994,6 +994,7 @@
     <ID>TooManyFunctions:FxAClient.kt:FxAClient</ID>
     <ID>TooManyFunctions:KoanDatabase.kt:KoanDao</ID>
     <ID>TooManyFunctions:MainActivity.kt:MainActivity : FragmentActivity</ID>
+    <ID>TooManyFunctions:NestedScrollRelay.kt:NestedScrollRelay : FrameLayoutNestedScrollingParent3NestedScrollingChild3</ID>
     <ID>TooManyFunctions:PagePrompts.kt:dev.nerzouille.koan.ui.menu.PagePrompts.kt</ID>
     <ID>TooManyFunctions:PageVideo.kt:PageVideo</ID>
     <ID>TooManyFunctions:PlayerParts.kt:dev.nerzouille.koan.ui.player.PlayerParts.kt</ID>
