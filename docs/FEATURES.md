@@ -708,6 +708,9 @@ Playback keeps going with Koan in the background or the screen off.
   - Long-press for selection mode: **New tab**, **Copy link**, **Share link**, **Remove** for one
     page, **Share** or **Remove** for several (a group: **Remove N visits**). Each day's header
     has **Select all** (then **Deselect**) for that day.
+  - **Forget site** (selection mode, one page or one group): after a confirmation, removes every
+    visit to that site (its subdomains too) and clears its cookies, site data and permissions on
+    the phone. You're signed out of it.
   - **Clear** (next to the search field) opens **Clear browsing data**: History (on), Cached images
     and files (on), Cookies and site data (off: it signs you out of most sites), and in Private,
     when you have some, Private bookmarks (off). Desktop history is only hidden on the phone.

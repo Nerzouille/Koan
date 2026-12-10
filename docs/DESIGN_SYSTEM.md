@@ -2579,8 +2579,14 @@ current tab when History was opened from a page, else a new tab), a swipe right 
 
 | Checked | Bar actions |
 |---|---|
-| one page | New tab (`Open`), Copy link (`Link`), Share link (`Share`), Remove (`Trash`, destructive) |
-| one group | "Remove N visits" (destructive) |
+| one page | New tab (`Open`), Copy link (`Link`), Share link (`Share`), Remove (`Trash`, destructive), Forget site (`Globe`, destructive) |
+| one group | "Remove N visits" (destructive), Forget site (`Globe`, destructive) |
+
+Forget site asks first on the library's confirmation card ("Forget example.com?", "Removes every
+visit to example.com from History, and its cookies and site data on this phone. You'll be signed
+out of it.", red **Forget**), then removes every visit to the site's base domain (subdomains
+included; tombstones with two-way history on) and clears its cookies, storage, caches and
+permissions (`SitePermissions.clearSiteData`). Toast "Forgot example.com".
 | one closed tab | Reopen (`Retry`), New tab, Copy link, Share link |
 | several | Share (links one per line), Remove (destructive) |
 
