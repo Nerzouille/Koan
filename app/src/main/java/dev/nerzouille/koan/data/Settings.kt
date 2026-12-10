@@ -144,7 +144,13 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
 
     suspend fun editUpdateMemory(change: (UpdateMemory) -> UpdateMemory) {
         store.edit { prefs ->
-            val now = UpdateMemory(prefs[updateLast] ?: 0L, prefs[updateFound], prefs[updateFoundUrl], prefs[updateDismissed], prefs[updateSettingsSeen])
+            val now = UpdateMemory(
+                prefs[updateLast] ?: 0L,
+                prefs[updateFound],
+                prefs[updateFoundUrl],
+                prefs[updateDismissed],
+                prefs[updateSettingsSeen],
+            )
             val next = change(now)
             prefs[updateLast] = next.lastCheckMs
             next.found?.let { prefs[updateFound] = it } ?: prefs.remove(updateFound)
