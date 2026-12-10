@@ -278,7 +278,7 @@ fun BrowserScreen(
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         when {
                             event.changes.all { !it.pressed } -> {
-                                dock.settle(viewConfiguration.touchSlop)
+                                dock.settle()
                                 if (engineView.verticalScrollPosition.value < with(density) { PageTokens.DockNearTop.toPx() }) dock.show()
                             }
                             event.changes.count { it.pressed && !it.previousPressed } > 0 -> dock.onTouchDown()

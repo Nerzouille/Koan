@@ -14,11 +14,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.sign
 
 /**
  * The page view's dock hiding while the page scrolls (GeckoView dynamic toolbar). [offset] is how
- * far it has slid down: 0 = shown, [heightPx] = hidden. It follows the page 1:1 while the finger
- * scrolls it, then settles shown or hidden. Read [offset] only in layer/draw lambdas.
+ * far it has slid down: 0 = shown, [heightPx] = hidden. Once past a dead zone it follows the page
+ * 1:1 while the finger scrolls it, then finishes the way it was going: it never comes back up
+ * unless the page went up. Read [offset] only in layer/draw lambdas.
  */
 @Stable
 class DockState(private val scope: CoroutineScope) {
@@ -29,13 +31,17 @@ class DockState(private val scope: CoroutineScope) {
     var heightPx = 0f
 
     /**
-     * GitHub #9: a hidden dock waits for this much upward scroll before it starts to follow
-     * (PageTokens.DockDeadZone), so a tiny scroll up doesn't bring it back.
+     * A dock at rest waits for this much scroll before it starts to follow (PageTokens.DockDeadZone):
+     * a shown dock for scroll down, a hidden one for scroll up (GitHub #9). A small scroll leaves it
+     * where it is.
      */
     var deadZonePx = 0f
 
-    /** Upward scroll the dead zone has swallowed since the finger went down. */
-    private var upHeld = 0f
+    /** Scroll the dead zone has swallowed since the finger went down, in the direction it holds. */
+    private var held = 0f
+
+    /** Which way the dock last moved: 1 = down (hiding), -1 = up (showing), 0 = not this touch. */
+    private var lastMove = 0
 
     /** Overview open, address being edited…: the dock stays put. Readable in composition. */
     private var lockedState by mutableStateOf(false)
@@ -58,9 +64,6 @@ class DockState(private val scope: CoroutineScope) {
 
     private var job: Job? = null
 
-    /** Page scroll since the finger went down (> 0 = page scrolled down, dock hiding). */
-    private var sinceDown = 0f
-
     /** A finger is on the page: only the finger moves the dock. */
     var touching = false
         private set
@@ -71,35 +74,53 @@ class DockState(private val scope: CoroutineScope) {
         // Nothing to scroll (a short page): the dock stays, but it never stays half hidden.
         if (!pageCanScroll() && offset == 0f) return
         job?.cancel()
-        sinceDown += dy
+        val before = offset
         offset = (offset + deadZone(dy)).coerceIn(0f, heightPx)
+        if (offset != before) lastMove = if (offset > before) 1 else -1
     }
 
-    /** The part of [dy] that moves the dock: a hidden dock first swallows [deadZonePx] of upward scroll. */
+    /**
+     * The part of [dy] that moves the dock. At rest, it first swallows [deadZonePx] of scroll in
+     * the direction that would move it (down when shown, up when hidden); scroll back the other
+     * way gives that back. Part way, everything moves it.
+     */
     private fun deadZone(dy: Float): Float {
-        var move = dy
-        if (dy > 0f) {
-            upHeld = (upHeld - dy).coerceAtLeast(0f)
-        } else if (offset >= heightPx) {
-            val take = minOf(deadZonePx - upHeld, -dy).coerceAtLeast(0f)
-            upHeld += take
-            move = dy + take
+        val away = (offset <= 0f && dy > 0f) || (offset >= heightPx && dy < 0f)
+        val towardRest = (offset <= 0f && dy < 0f) || (offset >= heightPx && dy > 0f)
+        return when {
+            away -> {
+                val take = minOf(deadZonePx - held, abs(dy)).coerceAtLeast(0f)
+                held += take
+                dy - sign(dy) * take
+            }
+            towardRest -> {
+                held = (held - abs(dy)).coerceAtLeast(0f)
+                dy
+            }
+            else -> dy
         }
-        return move
     }
 
     fun onTouchDown() {
         touching = true
-        sinceDown = 0f
-        upHeld = 0f
+        held = 0f
+        lastMove = 0
     }
 
-    /** Finger up: finish in the direction the page was going, or the nearest end after a nudge. */
-    fun settle(slopPx: Float) {
+    /**
+     * Finger up: a dock part way finishes the way it last moved, so it never pops back up after a
+     * small scroll down. (It can only be part way after moving this touch, or mid-settle.)
+     */
+    fun settle() {
         touching = false
-        if (keyboard || offset <= 0f || offset >= heightPx) return
-        val hide = if (abs(sinceDown) > slopPx) sinceDown > 0f else offset > heightPx / 2f
-        animateTo(if (hide) heightPx else 0f)
+        settleTarget()?.let(::animateTo)
+    }
+
+    /** Where [settle] sends the dock: null = it stays (at rest, or the keyboard has it). */
+    internal fun settleTarget(): Float? {
+        if (keyboard || offset <= 0f || offset >= heightPx) return null
+        val hide = if (lastMove != 0) lastMove > 0 else offset > heightPx / 2f
+        return if (hide) heightPx else 0f
     }
 
     fun show() {
