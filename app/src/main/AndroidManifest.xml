@@ -251,6 +251,24 @@
                 <data android:scheme="http" />
                 <data android:scheme="https" />
             </intent-filter>
+            <!-- The same links asked for with a type: an app that lists browsers with
+                 setDataAndType(url, "text/html") only sees filters naming that type. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="application/xhtml+xml" />
+            </intent-filter>
+            <!-- "A browser app": apps that list browsers with Intent.makeMainSelectorActivity(
+                 ACTION_MAIN, CATEGORY_APP_BROWSER). Opens Koan as the launcher icon does. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.APP_BROWSER" />
+            </intent-filter>
             <!-- Video files from other apps (a file manager, a chat): Koan's own player. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
