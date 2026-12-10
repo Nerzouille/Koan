@@ -1856,6 +1856,17 @@ toast "Page translated" (or "Translated from {language}") with "Show original".
 | `AUTO_WAIT_MS` | 1500 |
 | `RECENT` | 3 |
 
+### Update card (`UpdateCardHost`)
+
+**Purpose:** the update reminder: a newer Koan found by the day's check (at once, the same session) or an earlier one (`update/UpdateReminder.kt`), offered once per version.
+
+**Anatomy** (`ui/update/UpdateCard.kt`, `UpdateCardTokens`)
+1. Container: where a toast sits (12dp margins, 10dp above the dock zone, `ToastTokens`), 16dp corners, fill `Card`, 0.5dp `CardBorder` hairline, shadow 8dp in `CardShadowColor`; padding 14dp. Neutral surface: no brand gradient.
+2. Top row: app mark (`R.drawable.koan_icon`) 40dp, 10dp corners; 12dp; "Koan X is available" 15sp SemiBold `TextPrimary`, "You have Y." 12sp `TextSecondary`, one line each.
+3. 12dp; two buttons side by side, 10dp apart, same width: **Later** (Secondary pill) and **Download** (Primary pill).
+
+**Behaviour:** only on the start page (field empty) or the overview; never over a page, in Private, under a sheet or card, or while a toast shows (it steps aside and comes back). Rises in and sinks away like a toast (`Motion.Toast`, 16dp rise). Later, Download or a swipe down (past 60% of its height or a fling ≥ 800dp/s) dismisses it for that version; Download also opens the release page in a new tab. Settings › Debug › "Show the update card" fakes the next version (dev and staging builds).
+
 ### Toast (KoanToast)
 
 **Purpose:** the one quiet bottom confirmation ("Tab closed · Undo", "Removed from history · Undo",
@@ -2469,7 +2480,7 @@ Full-width **1dp** hairline (`SettingsTokens.Divider`), colour `CardBorder` (lig
    - Available: `KoanIcons.Download`, "Update available: vX", tappable (opens the release).
    - Failed: `KoanIcons.Retry`, "Couldn't check for updates", tappable (retries).
 5. 66dp (`SectionTop*3`); "Built to pair with Zen" card: radius 22dp, `Card` (no outline: it is not tappable, so no gradient), padding 16dp, `KoanIcons.Essentials` 20dp, 14dp gap, title 16sp SemiBold + subtitle 12sp `TextSecondary`. Not tappable.
-6. 8dp; navigation rows (chevron): "Take the tour", "What's new in X.Y", "Privacy notice", "Open-source licences", separated and followed by dividers.
+6. 8dp; "Check for updates" toggle row (subtitle "Once a day at most, a card when a newer Koan is out": the update reminder, `update/UpdateReminder.kt`), then navigation rows (chevron): "Take the tour", "What's new in X.Y", "Privacy notice", "Open-source licences", separated and followed by dividers.
 7. 44dp; footer "Built on GeckoView · Made for one hand" **12sp** `TextSecondary`, centred (`SettingsTokens.FooterSize`).
 
 **Screenshot.** About in light and dark, chip in "Up to date" state; a second capture of the chip in "Update available".

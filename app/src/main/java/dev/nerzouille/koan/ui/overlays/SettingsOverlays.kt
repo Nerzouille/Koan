@@ -81,6 +81,7 @@ internal fun SettingsOverlays(
     val theme by components.settings.themeMode.collectAsStateWithLifecycle(ThemeMode.System)
     val engine by components.settings.searchEngine.collectAsStateWithLifecycle(SearchEngine.DuckDuckGo)
     val startPageAfter by components.settings.startPageAfter.collectAsStateWithLifecycle(StartPageAfter.Hour)
+    val updateCheckOn by components.settings.updateCheck.collectAsStateWithLifecycle(true)
     val translateOffer by components.settings.translateOffer.collectAsStateWithLifecycle(true)
     val suggestionsOn by components.settings.searchSuggestions.collectAsStateWithLifecycle(true)
     val hideStatusBar by components.settings.hideStatusBar.collectAsStateWithLifecycle(false)
@@ -169,7 +170,17 @@ internal fun SettingsOverlays(
                 isDefault = isDefault,
                 onMakeDefault = { askDefault.launch(roles.createRequestRoleIntent(RoleManager.ROLE_BROWSER)) },
                 version = BuildConfig.VERSION_NAME,
-                checkUpdate = { UpdateCheck.check(BuildConfig.VERSION_NAME) },
+                checkUpdate = { UpdateCheck.check(BuildConfig.VERSION_NAME).also(components.updates::recordAbout) },
+                updateCheck = updateCheckOn,
+                onUpdateCheck = { on -> scope.launch { components.settings.setUpdateCheck(on) } },
+                onFakeUpdate = if (dev.nerzouille.koan.ui.overview.StackLab.available) {
+                    {
+                        components.updates.fakeNewer()
+                        overlays.settingsOpen = false
+                    }
+                } else {
+                    null
+                },
                 onTour = { overlays.showTour(TourSheet.Tour) },
                 onWhatsNew = featureVersion(BuildConfig.VERSION_NAME).takeIf { it in Highlights }
                     ?.let { version -> { overlays.showTour(TourSheet.WhatsNew(version)) } },

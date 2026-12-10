@@ -363,6 +363,14 @@ class Components(context: Context) {
     val lastPlace by lazy { LastPlace(appContext) }
     val settings by lazy { Settings(appContext) }
 
+    /** The daily update check and its card (update/UpdateReminder.kt); MainActivity starts it. */
+    val updates by lazy {
+        dev.nerzouille.koan.update.UpdateReminder(
+            settings, appScope, dev.nerzouille.koan.BuildConfig.VERSION_NAME,
+            obtainium = { dev.nerzouille.koan.update.installedByObtainium(appContext) },
+        )
+    }
+
     init {
         // Rule 4: the Zen spaces collection stays read-only unless writeBackEnabled is on (off).
         appScope.launch { settings.writeBackEnabled.collect { SpacesWriteGate.writeBackEnabled = it } }

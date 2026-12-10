@@ -108,6 +108,11 @@ class SettingsUi(
     val version: String,
     /** One look at GitHub's releases (About calls it when it opens). */
     val checkUpdate: suspend () -> UpdateStatus,
+    /** The daily update check at launch and its card (About › Check for updates). */
+    val updateCheck: Boolean = true,
+    val onUpdateCheck: (Boolean) -> Unit = {},
+    /** Debug: show the update card now with a made-up newer version. Null in a release build. */
+    val onFakeUpdate: (() -> Unit)? = null,
     /** Replays the first-run tour (About). */
     val onTour: () -> Unit,
     /** Replays this version's "What's new" (About); null = it has none (the changelog instead). */
@@ -272,6 +277,10 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
             SettingsDivider()
             val sheet = dev.nerzouille.koan.ui.search.SearchLab.style.short
             SettingsRow(null, "Search sheet", on, value = sheet, chevron = true, onClick = { push(SettingsPage.SearchSheet) })
+            ui.onFakeUpdate?.let { fake ->
+                SettingsDivider()
+                SettingsRow(null, "Show the update card", on, subtitle = "A made-up newer version, on the start page or the overview", onClick = fake)
+            }
         }
     }
 }

@@ -1250,6 +1250,22 @@ object ToastTokens {
     val Rise = 16.dp
 }
 
+/**
+ * The update reminder's card (ui/update/UpdateCard.kt): where a toast shows (ToastTokens' margin,
+ * gap, radius and rise), on Koan's neutral card surface with the app mark.
+ */
+object UpdateCardTokens {
+    val Padding = 14.dp
+    val Mark = 40.dp
+    val MarkRadius = 10.dp
+    val MarkGap = 12.dp
+    val ButtonsTop = 12.dp
+    val ButtonGap = 10.dp
+    val NoPadding = 0.dp
+    val Hairline = 0.5.dp
+    val Elevation = 8.dp
+}
+
 /** Settings › Passwords: site icons on the list and a site's page. */
 object PasswordTokens {
     /** The round + that adds one by hand, floating at the bottom right. */

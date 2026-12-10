@@ -1229,6 +1229,22 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
                 },
             )
         }
+        // A newer Koan, found by an earlier launch's check: on the start page or the overview only,
+        // never over a page or in Private, and out of a toast's way.
+        val update by components.updates.card.collectAsStateWithLifecycle()
+        dev.nerzouille.koan.ui.update.UpdateCardHost(
+            update = update,
+            current = dev.nerzouille.koan.BuildConfig.VERSION_NAME,
+            allowed = !privateOn && !covered && !fullScreen && !toasts.visible &&
+                (overviewOpen || (startPage && searchField.typed.isEmpty())),
+            bottom = barZone(overviewOpen),
+            onDownload = { url ->
+                components.updates.dismiss()
+                openNewTab(url, select = true, nextToCurrent = false)
+            },
+            onDismiss = components.updates::dismiss,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
         KoanToastHost(toasts, bottom = barZone(overviewOpen), modifier = Modifier.align(Alignment.BottomCenter))
 
         // Sign-in slides up over everything and back down when done.
