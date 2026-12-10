@@ -314,6 +314,9 @@ class Components(context: Context) {
     val pageEngines by lazy { PageEngines(engine, store, appScope) }
     val pageImages by lazy { PageImages(engine, store, appScope) }
 
+    /** Each page's height, for the dock: it slides away only on pages that still scroll once it has. */
+    val pageHeights by lazy { PageHeights(engine, store, appScope) }
+
     /** Koan's player over a page's fullscreen video (assets/extensions/video). */
     val pageVideo by lazy { PageVideo(engine, store, appScope) }
 

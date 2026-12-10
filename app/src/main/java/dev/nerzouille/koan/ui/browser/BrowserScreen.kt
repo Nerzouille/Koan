@@ -50,6 +50,8 @@ import dev.nerzouille.koan.ui.theme.PullTokens
 import kotlin.math.roundToInt
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberUpdatedState
+import mozilla.components.browser.state.selector.selectedTab
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -173,7 +175,11 @@ fun BrowserScreen(
     // same frame as the page's resize), and while find
     // is open (a plain bar the page ends above; as a dynamic toolbar, the page's last lines would
     // only show once it hides).
-    val toolbarPx = if (fullScreen || findOpen || (typingInPage && keyboardPx > navPx)) 0 else dockZonePx
+    // A short page keeps its dock (PageFit): no dynamic toolbar, the page view stops above the dock.
+    val fit = remember { PageFit() }
+    val shortPage = fit.short && !typingInPage
+    val plainBar = fullScreen || findOpen || shortPage
+    val toolbarPx = if (plainBar || (typingInPage && keyboardPx > navPx)) 0 else dockZonePx
     LaunchedEffect(toolbarPx) {
         engineView.setDynamicToolbarMaxHeight(toolbarPx)
         if (toolbarPx == 0) return@LaunchedEffect
@@ -181,12 +187,47 @@ fun BrowserScreen(
             .distinctUntilChanged()
             .collect { slid -> engineView.setVerticalClipping(-slid) }
     }
-    // The dock follows a page's scroll only if the page (or the scroller under the finger) can scroll.
-    dock.pageCanScroll = { engineView.getInputResultDetail().let { it.canScrollToTop() || it.canScrollToBottom() } }
+    // The dock follows what the page itself scrolls, never on a short page.
+    dock.pageShort = { fit.short }
+    // Short decided: the dock (if away) comes back, and stays.
+    LaunchedEffect(fit.short) { if (fit.short) dock.show() }
+    // Judge the page on screen: once its load has settled (loaded, height unchanged for a while),
+    // with no finger down and the page still, never mid-gesture or mid-fling.
+    val canJudge by rememberUpdatedState(!fullScreen && !findOpen && !typingInPage)
+    val shortPadPx by rememberUpdatedState(dockZonePx)
+    LaunchedEffect(engineView) {
+        var lastY = Float.NaN
+        var movedAt = 0L
+        val hysteresis = with(density) { PageTokens.ShortPageHysteresis.toPx() }
+        fun judge() {
+            val tab = store.state.selectedTab ?: return
+            fit.forPage(tab.id to tab.content.url)
+            val now = android.os.SystemClock.uptimeMillis()
+            val y = engineView.verticalScrollPosition.value
+            if (y != lastY) {
+                lastY = y
+                movedAt = now
+            }
+            val heightAt = components.pageHeights.changedAt(tab.id)
+            val settled = heightAt != null && !tab.content.loading && now - heightAt >= PageTokens.PAGE_FIT_SETTLE_MS
+            val still = !dock.touching && now - movedAt >= PageTokens.PAGE_FIT_STILL_MS
+            if (!settled || !still || !canJudge) return
+            // The view as it would be with the dock gone: under the dock too (a short page's view
+            // stops above it).
+            val fullView = engineView.height + if (fit.short) shortPadPx else 0
+            val range = PageFitRules.rangeGonePx(components.pageHeights.heightPx(tab.id), fullView.toFloat())
+            fit.judge(range, dock.heightPx, hysteresis)
+        }
+        while (true) {
+            delay(PageTokens.PAGE_FIT_CHECK_MS)
+            judge()
+        }
+    }
     LaunchedEffect(engineView) {
         // Near the top of a page the dock always shows (once the finger is off: a fling, a jump).
         val nearTop = with(density) { PageTokens.DockNearTop.toPx() }
         engineView.verticalScrollPosition.collect { y ->
+            dock.pageScrolledTo(y)
             if (y < nearTop && !dock.touching) dock.show()
             // Scrolling changes what the card should show: a screenshot follows once it stops.
             components.shownTabs().pageScrolled()
@@ -249,10 +290,10 @@ fun BrowserScreen(
             .background(if (fullScreen) androidx.compose.ui.graphics.Color.Black else KoanTheme.colors.Base)
             .then(if (fullScreen || toTop) Modifier else Modifier.statusBarsPadding())
             .then(if (fullScreen) Modifier else Modifier.padding(bottom = with(density) { maxOf(navPx, keyboardPx).toDp() }))
-            .then(if (findOpen && !fullScreen) Modifier.padding(bottom = barZone(overview = false)) else Modifier)
+            // Find, or a short page (PageFit): the page ends above the dock, no dynamic toolbar.
+            .then(if ((findOpen || shortPage) && !fullScreen) Modifier.padding(bottom = barZone(overview = false)) else Modifier)
             // Where the card flying to and from the overview starts and ends.
             .onGloballyPositioned { hero.pageRect = it.boundsInRoot() }
-            .nestedScroll(dock.nestedScroll)
             .pullToRefresh(
                 pull,
                 atTop = { !fullScreen && !swipe.active && engineView.verticalScrollPosition.value < 1f },

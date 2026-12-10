@@ -6,9 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import dev.nerzouille.koan.ui.theme.Motion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -18,9 +15,9 @@ import kotlin.math.sign
 
 /**
  * The page view's dock hiding while the page scrolls (GeckoView dynamic toolbar). [offset] is how
- * far it has slid down: 0 = shown, [heightPx] = hidden. Once past a dead zone it follows the page
- * 1:1 while the finger scrolls it, then finishes the way it was going: it never comes back up
- * unless the page went up. Read [offset] only in layer/draw lambdas.
+ * far it has slid down: 0 = shown, [heightPx] = hidden. Once past a dead zone it follows what the
+ * page actually scrolls while a finger is on it ([pageScrolledTo]), then finishes the way it was
+ * going: it never comes back up unless the page went up. Read [offset] only in layer/draw lambdas.
  */
 @Stable
 class DockState(private val scope: CoroutineScope) {
@@ -59,8 +56,11 @@ class DockState(private val scope: CoroutineScope) {
     var keyboard by mutableStateOf(false)
         private set
 
-    /** Whether the page under the finger can scroll at all: a page that can't keeps its dock. */
-    var pageCanScroll: () -> Boolean = { true }
+    /** The page is short (PageFit): its dock never moves. */
+    var pageShort: () -> Boolean = { false }
+
+    /** The page's last scroll position (px); NaN before the first. */
+    private var lastPageY = Float.NaN
 
     private var job: Job? = null
 
@@ -71,8 +71,6 @@ class DockState(private val scope: CoroutineScope) {
     /** Page content scrolled by [dy] px (> 0 = towards the end of the page). */
     fun scrollBy(dy: Float) {
         if (locked || keyboard || heightPx <= 0f) return
-        // Nothing to scroll (a short page): the dock stays, but it never stays half hidden.
-        if (!pageCanScroll() && offset == 0f) return
         job?.cancel()
         val before = offset
         offset = (offset + deadZone(dy)).coerceIn(0f, heightPx)
@@ -146,11 +144,16 @@ class DockState(private val scope: CoroutineScope) {
         job = scope.launch { animate(offset, target, animationSpec = Motion.DockSettle) { v, _ -> offset = v } }
     }
 
-    /** Page scrolls arrive from GeckoView's nested scrolling; the dock moves, the page keeps all of it. */
-    val nestedScroll = object : NestedScrollConnection {
-        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-            if (source == NestedScrollSource.UserInput) scrollBy(-available.y)
-            return Offset.Zero
-        }
+    /**
+     * The page's scroll position is now [y] px. While a finger scrolls the page, what the page
+     * actually moved moves the dock, never the finger's drag: a page that can't scroll keeps it
+     * still. Never on a short page ([pageShort], PageFit): it keeps its dock.
+     */
+    fun pageScrolledTo(y: Float) {
+        val dy = if (lastPageY.isNaN()) 0f else y - lastPageY
+        lastPageY = y
+        if (dy == 0f || !touching) return
+        if (pageShort()) return
+        scrollBy(dy)
     }
 }

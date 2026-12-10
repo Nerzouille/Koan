@@ -92,6 +92,7 @@ class MainActivity : FragmentActivity() {
         components.sync.start()
         components.pageTools.start()
         components.pageEngines.start()
+        components.pageHeights.start()
         components.pageImages.start()
         components.pageVideo.start()
         components.startExtensions()
