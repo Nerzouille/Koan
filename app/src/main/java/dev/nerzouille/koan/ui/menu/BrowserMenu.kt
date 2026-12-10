@@ -130,54 +130,74 @@ fun MenuRoot(page: PageInfo, state: MenuState, actions: MenuActions, scope: Shee
             SheetTile(KoanIcons.Search, "Find", on, enabled = hasPage, onClick = actions.find)
         }
         state.openInApp?.let { app -> OpenInAppRow(app, on, actions.openInApp) }
+        // Order (owner, 2026-12-09): what's used daily first, so History shows without a scroll.
+        // The page: Translate, Desktop site, Reader view (only when the page has one).
         SheetGroup {
+            state.translate?.let { label ->
+                SheetRow(KoanIcons.Translate, label, on, onClick = actions.translate) { RowChevron() }
+                SheetDivider()
+            }
+            SheetToggleRow(KoanIcons.Desktop, "Desktop site", on, checked = page.desktopSite, onChange = actions.desktopSite)
+            if (state.readerAvailable || state.readerActive) {
+                SheetDivider()
+                SheetRow(
+                    KoanIcons.Reader, if (state.readerActive) "Leave reader view" else "Reader view", on,
+                    onClick = actions.reader,
+                ) { if (state.readerActive) RowValue("On") }
+            }
+            if (state.private) {
+                SheetDivider()
+                ProtectionsRow(state, hasPage, on, actions)
+            }
+        }
+        // Koan's lists, then what this page can add.
+        SheetGroup {
+            SheetRow(KoanIcons.History, "History", on, onClick = actions.history) { RowChevron() }
+            SheetDivider()
+            SheetRow(KoanIcons.Download, "Downloads", on, onClick = actions.downloads) {
+                if (state.activeDownloads > 0) RowValue("${state.activeDownloads} active") else RowChevron()
+            }
+            if (!state.private) {
+                SheetDivider()
+                when (state.essentials) {
+                    EssentialsAction.Add -> SheetRow(KoanIcons.Essentials, "Add to Essentials", on, onClick = actions.essentials)
+                    EssentialsAction.Remove -> SheetRow(KoanIcons.Essentials, "Remove from Essentials", on, onClick = actions.essentials)
+                    EssentialsAction.FromZen -> SheetRow(KoanIcons.Essentials, "In Essentials", on) { RowValue("From Zen") }
+                    EssentialsAction.None -> SheetRow(KoanIcons.Essentials, "Add to Essentials", on) { RowValue("No page") }
+                }
+            }
+            if (state.searchEngine != null) {
+                SheetDivider()
+                SheetRow(KoanIcons.Search, "Add this search engine", on, subtitle = state.searchEngine.name, onClick = actions.addSearchEngine) { RowChevron() }
+            }
+        }
+        // At the bottom: the content blocker, the site's settings (with its security), Settings.
+        SheetGroup {
+            UBlockRow(state.ublock, on, actions.ublockToggle, actions.ublockOpen, actions.ublockInstall)
+            SheetDivider()
             SheetRow(
                 KoanIcons.Lock, "Site settings", on,
                 subtitle = if (!hasPage) null else if (state.secure) "Secure" else "Not secure",
                 onClick = if (hasPage) actions.siteSettings else null,
             ) { if (hasPage) RowChevron() }
             SheetDivider()
-            SheetToggleRow(KoanIcons.Desktop, "Desktop site", on, checked = page.desktopSite, onChange = actions.desktopSite)
-            SheetDivider()
-            SheetRow(
-                KoanIcons.Reader, if (state.readerActive) "Leave reader view" else "Reader view", on,
-                onClick = if (state.readerAvailable || state.readerActive) actions.reader else null,
-            ) { RowValue(if (state.readerActive) "On" else if (state.readerAvailable) "Available" else "Not available") }
-            state.translate?.let { label ->
-                SheetDivider()
-                SheetRow(KoanIcons.Translate, label, on, onClick = actions.translate) { RowChevron() }
-            }
-            SheetDivider()
-            if (state.private) {
-                // Private tabs: tracking protection (and what follows it: fingerprinting protection,
-                // link cleaning) can be turned off for a site that breaks; kept until Private ends.
-                val protected = state.protections != false
-                SheetRow(
-                    KoanIcons.Shield, "Protections", on,
-                    subtitle = if (!hasPage) null else if (protected) "Trackers blocked" else "Off for this site",
-                    onClick = if (hasPage && state.protections != null) ({ actions.protections(!protected) }) else null,
-                ) { if (hasPage) KoanToggle(checked = protected, onCheckedChange = if (on && state.protections != null) actions.protections else null) }
-            } else when (state.essentials) {
-                EssentialsAction.Add -> SheetRow(KoanIcons.Essentials, "Add to Essentials", on, onClick = actions.essentials)
-                EssentialsAction.Remove -> SheetRow(KoanIcons.Essentials, "Remove from Essentials", on, onClick = actions.essentials)
-                EssentialsAction.FromZen -> SheetRow(KoanIcons.Essentials, "In Essentials", on) { RowValue("From Zen") }
-                EssentialsAction.None -> SheetRow(KoanIcons.Essentials, "Add to Essentials", on) { RowValue("No page") }
-            }
-            if (state.searchEngine != null) {
-                SheetDivider()
-                SheetRow(KoanIcons.Search, "Add this search engine", on, subtitle = state.searchEngine.name, onClick = actions.addSearchEngine) { RowChevron() }
-            }
-            SheetDivider()
-            SheetRow(KoanIcons.History, "History", on, onClick = actions.history) { RowChevron() }
-            SheetDivider()
-            SheetRow(KoanIcons.Download, "Downloads", on, onClick = actions.downloads) {
-                if (state.activeDownloads > 0) RowValue("${state.activeDownloads} active") else RowChevron()
-            }
-            SheetDivider()
             SheetRow(KoanIcons.Settings, "Settings", on, onClick = actions.settings) { RowChevron() }
         }
-        UBlockCard(state.ublock, on, actions.ublockToggle, actions.ublockOpen, actions.ublockInstall)
     }
+}
+
+/**
+ * Private tabs: tracking protection (and what follows it: fingerprinting protection, link
+ * cleaning) can be turned off for a site that breaks; kept until Private ends.
+ */
+@Composable
+private fun ProtectionsRow(state: MenuState, hasPage: Boolean, on: Boolean, actions: MenuActions) {
+    val protected = state.protections != false
+    SheetRow(
+        KoanIcons.Shield, "Protections", on,
+        subtitle = if (!hasPage) null else if (protected) "Trackers blocked" else "Off for this site",
+        onClick = if (hasPage && state.protections != null) ({ actions.protections(!protected) }) else null,
+    ) { if (hasPage) KoanToggle(checked = protected, onCheckedChange = if (on && state.protections != null) actions.protections else null) }
 }
 
 /** back · forward · the page's address · copy link · reload/stop. Tap the address to edit it. */
