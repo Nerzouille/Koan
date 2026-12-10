@@ -320,7 +320,8 @@ class MainActivity : FragmentActivity() {
         openedFromLink = false
         val known = hiddenAt
         hiddenAt = Long.MAX_VALUE
-        dev.nerzouille.koan.engine.StartTrace.log("resume: fromLink=$fromLink hiddenAt=${known?.let { System.currentTimeMillis() - it }}ms ago")
+        val hiddenFor = known?.let { System.currentTimeMillis() - it }
+        dev.nerzouille.koan.engine.StartTrace.log("resume: fromLink=$fromLink hiddenAt=${hiddenFor}ms ago")
         if (fromLink || known == Long.MAX_VALUE) return
         // The tour (first launch) or a version's "What's new": on a normal launch only.
         components.appScope.launch {

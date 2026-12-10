@@ -569,7 +569,9 @@ private fun KoanRootContent(components: Components, hideStatus: Boolean, hero: C
     // from another app wins.
     val startRequested by components.startPage.collectAsStateWithLifecycle()
     LaunchedEffect(startRequested, tabsStarted, spaces.isEmpty(), placeRestored) {
-        if (startRequested) dev.nerzouille.koan.engine.StartTrace.log("start page asked: tabs=$tabsStarted spaces=${spaces.size} place=$placeRestored")
+        if (startRequested) {
+            dev.nerzouille.koan.engine.StartTrace.log("start page asked: tabs=$tabsStarted spaces=${spaces.size} place=$placeRestored")
+        }
         if (!startRequested || !tabsStarted || spaces.isEmpty() || !placeRestored) return@LaunchedEffect
         components.startPage.value = false
         if (components.incoming.value != null || signingIn) return@LaunchedEffect

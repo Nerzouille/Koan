@@ -604,8 +604,10 @@ class TabManager(
             .collect { withCards ->
                 if (withCards.isEmpty()) return@collect
                 val gone = mine().map { it.id }.filter { it !in withCards && it !in ownTabs }
-                if (gone.isNotEmpty()) StartTrace.log("room: engine tabs without a card go: ${gone.map(::short)} current=${_current.value?.let(::short)}")
-                if (gone.isNotEmpty()) removeEngineTabs(gone)
+                if (gone.isNotEmpty()) {
+                    StartTrace.log("room: engine tabs without a card go: ${gone.map(::short)} current=${_current.value?.let(::short)}")
+                    removeEngineTabs(gone)
+                }
                 // Once Room has a tab the engine made, it is a normal tab like any other.
                 ownTabs.retainAll { it !in withCards }
                 // The current tab lost its card (closed in Zen): no current tab.
@@ -762,5 +764,8 @@ sealed interface Opener {
 /** A closed tab, kept for Undo: its Room row and its engine state (page history, scroll). */
 class ClosedTab(val row: TabEntity, val state: EngineSessionState?)
 
-/** The first 8 characters of a tab id, enough to follow it in [StartTrace]. */
-private fun short(id: String) = id.take(8)
+/** How much of a tab id [StartTrace] shows: enough to follow it. */
+private const val SHORT_ID = 8
+
+/** The first [SHORT_ID] characters of a tab id, enough to follow it in [StartTrace]. */
+private fun short(id: String) = id.take(SHORT_ID)
