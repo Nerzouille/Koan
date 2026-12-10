@@ -59,6 +59,7 @@ sealed interface SettingsPage {
     data object Translation : SettingsPage
     data class PasswordSite(val site: String) : SettingsPage
     data object AddPassword : SettingsPage
+    data object Import : SettingsPage
 
     /** Dev builds only: Debug › Stack style. */
     data object StackStyle : SettingsPage
@@ -129,6 +130,8 @@ class SettingsUi(
     val onInstallUblock: () -> Unit,
     /** The settings themselves, for the private browsing rows (PrivacySettings reads them). */
     val settings: dev.nerzouille.koan.data.Settings? = null,
+    /** Settings › Import (null: not offered). */
+    val importer: dev.nerzouille.koan.data.Importer? = null,
 )
 
 /**
@@ -173,6 +176,7 @@ fun SettingsScreen(ui: SettingsUi, nav: SheetNav<SettingsPage>, onClose: () -> U
                             onAdd = { nav.push(SettingsPage.AddPassword) },
                         )
                         SettingsPage.AddPassword -> AddPasswordPage(ui.passwords, interactive, back)
+                        SettingsPage.Import -> ImportPage(ui.importer, interactive, back)
                         is SettingsPage.PasswordSite -> PasswordSitePage(ui.passwords, page.site, interactive, back)
                         SettingsPage.StackStyle -> StackStylePage(interactive, back)
                         SettingsPage.PullStyle -> PullStylePage(interactive, back)
@@ -247,6 +251,13 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
             onClick = { push(SettingsPage.Passwords) },
         )
         SettingsDivider()
+        if (ui.importer != null) {
+            SettingsRow(
+                KoanIcons.Download, "Import from another browser", on, subtitle = "Passwords and bookmarks",
+                chevron = true, onClick = { push(SettingsPage.Import) },
+            )
+            SettingsDivider()
+        }
         val ublock = ui.ublock
         if (ublock == null) {
             SettingsRow(KoanIcons.Shield, "uBlock Origin", on, subtitle = "Blocks ads and trackers", value = "Install", onClick = ui.onInstallUblock)

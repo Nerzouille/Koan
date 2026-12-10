@@ -674,6 +674,14 @@ Playback keeps going with Koan in the background or the screen off.
     fetched for this list; otherwise a key). A site with several accounts says how many ("3
     accounts"); once unlocked, a site with one account shows its username.
   - **Add a password:** the round **+** at the bottom right: site, username, password.
+- **Settings › Import from another browser:** passwords from a CSV file (Chrome: Password Manager
+  › Settings › Export passwords; Firefox and most password managers export the same kind of file)
+  and bookmarks from an HTML file (Chrome: Bookmark manager › ⋮ › Export bookmarks). Pick the file;
+  Koan shows how many are new, how many it already has (same site and username, or same address:
+  skipped) and how many it can't use, then **Import**. Imported passwords are saved encrypted on
+  the phone like the others (and go to your Mozilla account only if "Passwords saved on this
+  phone" is on); bookmarks become phone bookmarks. Firefox and Zen data come through sign-in
+  instead. Delete the CSV afterwards: it holds your passwords in plain text.
   - Swipe a site right to left to delete it, or long-press for selection mode (**Visit**,
     **Delete**). A delete always asks first and says what it affects (this phone only, or your
     Mozilla account too), then offers Undo. On a locked list, Koan asks for your fingerprint first.
