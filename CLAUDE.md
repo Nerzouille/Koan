@@ -43,6 +43,7 @@ This repository is **public**. Everything committed (code, docs, tests, commit m
 | `docs/DESIGN_SYSTEM.md` | Tokens, components and screens as they are in the code |
 | `docs/SYNC_WRITE.md` | Two-way sync (passwords, history): as built, record formats, risks |
 | `docs/VIDEO_PLAYER.md`, `docs/design/OVERVIEW_PRIVATE.md` | Design hand-overs for the video player and private mode, with deviations as built |
+| `docs/REGRESSION_CHECKS.md` | The fixed phone pass and the mode matrix, run before merging UI work into `dev` and at every release |
 | `docs/HANDOFF.md` | **Start here in a new session:** current release, open branches, untested parts, pending owner decisions, build / test / perf / release how-to. Keep it up to date at the end of every session. |
 
 The canonical Zen sync wire format lives in Z-Sync's repo: `reference/Z-Sync/shared/contract/SPEC.md`
@@ -89,6 +90,24 @@ The canonical Zen sync wire format lives in Z-Sync's repo: `reference/Z-Sync/sha
 10. Keep files small and feature-packaged (`ui/overview`, `ui/browser`, `sync`, `data`, `engine`…).
 11. UI strings in English. Code comments in English.
 12. Prefer simple, readable code over clever abstractions. This is a one-person app.
+13. **A failing test per bug fix.** Write the test first and see it fail on the bug, then fix.
+    If the bug can't be reached from a JVM test (a gesture, a frame, a phone-only state), say why in
+    the report and add the step that catches it to `docs/REGRESSION_CHECKS.md`.
+14. **Read the risk map** (`docs/ARCHITECTURE.md` "Risk map") before changing a file it lists,
+    and run what its row says.
+15. **Mode matrix:** a change to scrolling, the dock, insets, the status bar, the keyboard's slide
+    or the page view is checked in every mode of `docs/REGRESSION_CHECKS.md` "Mode matrix", not
+    only the default one.
+16. **Before any merge into `dev`:** the full unit suite (`./gradlew testDebugUnitTest`), `detekt`
+    and `lintDebug` pass, each as its own command; and the regression pass
+    (`docs/REGRESSION_CHECKS.md`) when the branch changes anything on screen. Say in the report
+    which ran and what they gave. New code doesn't go into the detekt or lint baselines: fix it or
+    split it.
+17. **Golden images** (`app/src/test/screenshots`, `docs/HANDOFF.md` "Golden images"): a change
+    that alters the look on purpose re-records its images on CI on its branch and shows the owner
+    the before/after of each changed image before the commit. A change that isn't meant to alter
+    the look must leave them as they are (CI compares them). The design-system rules
+    (`DesignSystemRulesTest`) only let their lists of old files shrink: never add a file to them.
 
 ## Git branches (since 2026-10-27)
 
@@ -113,7 +132,7 @@ The canonical Zen sync wire format lives in Z-Sync's repo: `reference/Z-Sync/sha
   - `git push` to `main` (so the owner pushes `main` at release time);
   - `git add .` / `-A` / `--all` (stage files by name).
 
-  Installs of any build stay allowed, and the `.staging`, `.bp` and test ids are never blocked.
+  Installs of any build stay allowed, and the `.staging`, `.bp`, `.prev` and test ids are never blocked.
   A block is final: don't work around it. If an install fails on a signature mismatch, stop and
   tell the owner; never uninstall.
 - **Commands** (`.claude/commands/`):
@@ -150,9 +169,11 @@ owner's approval before going on.
    check every frame, Show taps off afterwards.
 5. **Technical checks:** full unit test suite; full R8 release build from `main`; update path tested
    on the phone (previous release → new one: data kept, tour / What's new shown once);
-   `tools/perf` against the previous release on the phone.
+   `tools/perf` against the previous release on the phone; the regression pass
+   (`docs/REGRESSION_CHECKS.md`) on the release build.
 6. **Release:** merge `dev` into `main`, tag on `main` (`vX.Y.Z`), draft the GitHub release (a normal release, or a pre-release: see below) with the APK and its SHA-256. **→ Stop: the owner publishes.**
-7. **After the owner publishes:** draft a short Discord update post for the owner's thread.
+7. **After the owner publishes:** draft a short Discord update post for the owner's thread, and
+   rebuild Koan prev from the new tag (`tools/prev/build-prev.sh vX.Y.Z`, installed on the POCO).
 
 **Pre-release (beta / release candidate):** the same steps, with these differences.
 
@@ -186,6 +207,9 @@ owner's approval before going on.
     over the owner's data), not debuggable, but no R8 / no resource shrinking: an incremental
     change + install takes ~40 s instead of ~80 s. (A `staging` build type also exists, with its
     own app id and data: see `docs/HANDOFF.md` "Build".)
+  - **Koan prev** (`dev.nerzouille.koan.prev`, named "Koan prev"): the last published release,
+    debug-signed, its own data, built by `tools/prev/build-prev.sh <tag>` and rebuilt at every
+    release (`/release` step 7). Use it to tell a regression from old behaviour side by side.
   - A full R8 **release** build (`./gradlew assembleRelease`) only for: performance checks
     (animations, frame stats), real releases, and once at the end of each phase before merging,
     installed and launched on the phone, to catch R8-only crashes (e.g. SnakeYAML in C1).
@@ -201,6 +225,8 @@ owner's approval before going on.
   2. a fresh screenshot shows exactly the screen you expect (right tab, right space, nothing else
      going on such as a call or the owner mid-task).
   If either fails, stop and ask the owner to hand over the phone. When in doubt, ask instead of
-  tapping. Never type into a page you didn't open yourself. If a screenshot shows another app or
+  tapping. Never type into a page you didn't open yourself. **Only use and close your own tabs:**
+  open the test pages you need, work in them, and close them when done; never close, move, pin or
+  reorder a tab you didn't open. If a screenshot shows another app or
   private content, delete it and don't describe it. Read-only adb (installs when asked, logcat,
   dumpsys, screenshots) is fine.

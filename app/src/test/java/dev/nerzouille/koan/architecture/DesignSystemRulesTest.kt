@@ -1,0 +1,116 @@
+package dev.nerzouille.koan.architecture
+
+import com.lemonappdev.konsist.api.Konsist
+import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * docs/DESIGN_SYSTEM.md rules, checked on the app's source (Konsist parses the files; it sees
+ * declarations and imports, not call sites, so call rules are text matches with comments removed).
+ *
+ * The two lists below hold the files that already broke a rule when it was added (2026-12-11).
+ * They only shrink: a file leaves the list when its values move into tokens, and the test fails if
+ * a listed file no longer needs to be there. A new file never joins them.
+ */
+class DesignSystemRulesTest {
+    private val files = Konsist.scopeFromProduction().files.filter { KOAN_MAIN in it.path }
+
+    /** Sheets and dialogs go through KoanSheet / KoanCard (ui/sheet) or the dock popups. */
+    @Test
+    fun sheetsAndDialogsGoThroughKoansOwnContainers() {
+        val call = Regex("""\b(ModalBottomSheet|BottomSheetScaffold|AlertDialog|BasicAlertDialog|Dialog|Popup)\s*\(""")
+        val offenders = files
+            .filterNot { it.inPackage("ui.sheet") || it.name == "DockPopup" }
+            .filter { call.containsMatchIn(it.code()) }
+        assertNone("Use KoanSheet / KoanCard (ui/sheet) or DockPopup instead of a Material sheet or dialog", offenders)
+    }
+
+    /** No plain Material component where Koan has its own (DESIGN_SYSTEM §3). */
+    @Test
+    fun noPlainMaterialWhereKoanHasItsOwn() {
+        val ownInstead = mapOf(
+            "Button" to "ui/kit/Buttons.kt", "TextButton" to "ui/kit/Buttons.kt", "OutlinedButton" to "ui/kit/Buttons.kt",
+            "Switch" to "KoanToggle", "Checkbox" to "KoanToggle",
+            "TextField" to "KoanField", "OutlinedTextField" to "KoanField",
+            "HorizontalDivider" to "KoanDivider", "Divider" to "KoanDivider",
+            "IconButton" to "ui/kit/IconButton.kt", "Snackbar" to "KoanToast", "DropdownMenu" to "DockPopup",
+            "Card" to "KoanCard", "ModalBottomSheet" to "KoanSheet",
+        )
+        val offenders = files.flatMap { file ->
+            file.imports.mapNotNull { import ->
+                val simple = import.name.removePrefix("androidx.compose.material3.")
+                ownInstead[simple]?.takeIf { import.name.startsWith("androidx.compose.material3.") }
+                    ?.let { "${file.path.relative()}: material3.$simple (use $it)" }
+            }
+        }
+        assertTrue("Koan has its own component for these:\n" + offenders.joinToString("\n"), offenders.isEmpty())
+    }
+
+    /** Colours come from KoanPalette / tokens: no Color(0x…) outside ui/theme and *Tokens objects. */
+    @Test
+    fun noRawColoursOutsideTokens() = checkShrinkingRule(Regex("""\bColor\(0x"""), rawColourFiles, "raw Color(0x…)")
+
+    /** Sizes come from tokens: no `<n>.dp` (other than 0.dp) outside ui/theme and *Tokens objects. */
+    @Test
+    fun noRawDpOutsideTokens() = checkShrinkingRule(Regex("""(?<![\w.])(?!0+(\.0+)?\.dp)\d+(\.\d+)?f?\.dp\b"""), rawDpFiles, "raw dp")
+
+    private fun checkShrinkingRule(pattern: Regex, allowed: Set<String>, what: String) {
+        val breaking = files
+            .filterNot { it.inPackage("ui.theme") }
+            .filter { pattern.containsMatchIn(it.codeOutsideTokens()) }
+            .map { it.path.relative() }
+            .toSet()
+        val added = breaking - allowed
+        val fixed = allowed - breaking
+        assertTrue("New $what (move it into a *Tokens object or ui/theme):\n" + added.sorted().joinToString("\n"), added.isEmpty())
+        assertTrue("No $what left in these: remove them from the list in this test:\n" + fixed.sorted().joinToString("\n"), fixed.isEmpty())
+    }
+
+    private fun assertNone(message: String, offenders: List<KoFileDeclaration>) =
+        assertTrue("$message:\n" + offenders.joinToString("\n") { it.path.relative() }, offenders.isEmpty())
+
+    private fun KoFileDeclaration.inPackage(suffix: String) = packagee?.name?.endsWith(suffix) == true
+
+    /** The file's text without comments (a rule never fires on a comment). */
+    private fun KoFileDeclaration.code(): String = text.replace(blockComment, " ").replace(lineComment, "")
+
+    /** [code] without the bodies of objects named `*Tokens`, where raw values belong. */
+    private fun KoFileDeclaration.codeOutsideTokens(): String =
+        objects(includeNested = true).filter { it.name.endsWith("Tokens") }
+            .fold(text) { acc, tokens -> acc.replace(tokens.text, "") }
+            .replace(blockComment, " ").replace(lineComment, "")
+
+    private fun String.relative() = substringAfter(KOAN_MAIN)
+
+    private companion object {
+        /** Koan's own sources only (reference/ holds a read-only Z-Sync clone). */
+        const val KOAN_MAIN = "/app/src/main/java/dev/nerzouille/koan/"
+        val blockComment = Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL)
+        val lineComment = Regex("""//[^\n]*""")
+
+        /** Files with raw colours when the rule came in; each to move into tokens over time. */
+        val rawColourFiles = setOf(
+            "ui/menu/PagePrompts.kt",
+            "ui/privacy/PrivateAtmosphere.kt",
+            "ui/tour/HeroThanks.kt",
+            "ui/tour/WhatsNewScenes.kt",
+        )
+
+        /** Files with raw dp when the rule came in; they shrink with normal work, no mass refactor. */
+        val rawDpFiles = setOf(
+            "ui/icons/KoanIcons.kt",
+            "ui/kit/KoanDivider.kt",
+            "ui/player/PlayerInsets.kt",
+            "ui/player/PlayerParts.kt",
+            "ui/player/StandalonePlayer.kt",
+            "ui/player/VideoPlayer.kt",
+            "ui/privacy/PrivateParts.kt",
+            "ui/search/PickerMorph.kt",
+            "ui/search/SearchCardRows.kt",
+            "ui/search/SearchCards.kt",
+            "ui/settings/StackStylePage.kt",
+            "ui/tour/Welcome.kt",
+        )
+    }
+}

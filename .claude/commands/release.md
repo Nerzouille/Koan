@@ -60,6 +60,7 @@ changed since the last beta, and publish it as a normal release.
   new shown once. If a downgrade is in the way, use two staging copies.
 - `tools/perf` against the previous release, on the POCO (see `tools/perf/README.md`), with the
   same build type, thermal status 0, no scrcpy.
+- The regression pass (`docs/REGRESSION_CHECKS.md`) on the release build, Koan prev next to it.
 - Report each result. A failing check means stop and tell the owner.
 
 ## 6. Release → Stop
@@ -80,4 +81,7 @@ changed since the last beta, and publish it as a normal release.
 ## 7. After the owner publishes
 - Draft a short Discord update post for the owner's thread: what's new in a few lines, plus the
   link to the version's tag page.
+- Rebuild **Koan prev** from the tag just published: `tools/prev/build-prev.sh vX.Y.Z[-beta.N] <POCO serial>`
+  (own id `dev.nerzouille.koan.prev`, checked with aapt2 by the script; needs ~5 GB free). It
+  installs over the previous Koan prev and keeps its data.
 - Update `docs/HANDOFF.md` (current release, next step).

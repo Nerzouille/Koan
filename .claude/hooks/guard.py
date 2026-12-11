@@ -5,7 +5,8 @@ Blocks, with a message Claude sees:
   1. Anything that wipes the real app's data (dev.nerzouille.koan) on a phone:
      adb uninstall (with or without -k), pm / cmd package uninstall or clear, run-as rm/find -delete
      on its files, rm on /data/data/dev.nerzouille.koan. Installs are allowed (dev build included);
-     staging (.staging), baseline-profile (.bp), debug (.debug) and test ids are never blocked.
+     staging (.staging), baseline-profile (.bp), previous release (.prev), debug (.debug) and test ids
+     are never blocked.
   2. git push to main (explicit main refspec, --all / --mirror, or a bare push while on main).
   3. git add . / -A / --all (stage files by name instead).
 

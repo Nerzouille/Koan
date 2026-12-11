@@ -1,0 +1,49 @@
+# Records the golden images (app/src/test/screenshots) on CI's machine and uploads them, so the
+# committed images match what CI compares against. Two ways to start it on a branch:
+# - a push whose head commit message contains "[record screenshots]";
+# - Actions › Record screenshots › Run workflow (GitHub offers that button only once this file is
+#   on the default branch, main).
+# Download the artifact, check every image, then commit them on that branch (docs/HANDOFF.md
+# "Golden images").
+name: Record screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    name: Record golden images
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[record screenshots]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+
+      - name: Android SDK platform 37.2
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+
+      - name: Record
+        run: ./gradlew testDebugUnitTest --tests '*GoldenTest*' -Proborazzi.test.record=true --stacktrace
+
+      - name: Golden images
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: golden-images
+          path: app/src/test/screenshots/
+          retention-days: 7

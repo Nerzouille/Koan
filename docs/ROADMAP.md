@@ -155,6 +155,15 @@ Still open from the beta.2 list (Known limitations of beta.2):
 - **Status bar logic out of `DockState`:** its own small class (`DockState` is in the detekt
   baseline for its function count until then).
 
+### Testers (owner, 2026-12-11)
+
+- **"Koan Beta" test app:** a build under its own id, installable next to Koan (its own name, icon
+  badge and data), for testers on the risky releases: two-way sync, the local spaces migration,
+  1.0. Testers keep their real Koan untouched while they try it. To decide: the id
+  (`dev.nerzouille.koan.beta`), signing (the release key, so updates install over it), how it's
+  published (a separate asset on the pre-release, or its own tag), and whether it ever talks to a
+  real Mozilla account (two-way sync on a tester's real data is the risk it exists to contain).
+
 ### Batch 4 leftovers
 
 From the batch 4 refactoring (merged 2026-11-12):
