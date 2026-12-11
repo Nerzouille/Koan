@@ -99,6 +99,13 @@ data class TabEntity(
 }
 
 /**
+ * A tab whose id changed in a migration (v9: Zen essentials). The engine's saved session (back
+ * history, scroll) is still under [oldId]; TabManager.start moves it to [newId] once, then the row goes.
+ */
+@Entity(tableName = "tab_renames")
+data class TabRenameEntity(@PrimaryKey val oldId: String, val newId: String)
+
+/**
  * A container: a named cookie jar (Zen / Firefox containers). [contextId] is the GeckoView session
  * context its tabs use. [zen]: one of Zen's (read-only on the phone). Filled in step 6 of
  * docs/plans/LOCAL_SPACES_PLAN.md; created in v9 so that is the only migration.

@@ -40,7 +40,7 @@ class LocalSpacesRepositoryTest {
     @Test
     fun aNewSpaceHasZensIdFormatAndGoesLast() = runTest {
         dao.upsertSpaces(listOf(zen, phone))
-        val uuid = repo().createSpace("Reading", "📚", listOf(0xFF336699))
+        val uuid = repo().edits.create("Reading", "📚", listOf(0xFF336699))
         assertTrue(uuid.startsWith("{") && uuid.endsWith("}"))
         val space = dao.space(uuid)!!
         assertEquals(2, space.order)
@@ -51,17 +51,17 @@ class LocalSpacesRepositoryTest {
     fun onlyPhoneSpacesCanBeEditedOrDeleted() = runTest {
         dao.upsertSpaces(listOf(zen, phone))
         val repo = repo()
-        assertFalse(repo.updateSpace(zen.copy(name = "Renamed")))
+        assertFalse(repo.edits.update(zen.copy(name = "Renamed")))
         assertEquals("Zen A", dao.space(zen.uuid)!!.name)
-        assertTrue(repo.updateSpace(phone.copy(name = "Mobile", order = 9)))
+        assertTrue(repo.edits.update(phone.copy(name = "Mobile", order = 9)))
         assertEquals("Mobile" to 1, dao.space(phone.uuid)!!.let { it.name to it.order })
-        assertNull(repo.deleteSpace(zen.uuid))
+        assertNull(repo.edits.delete(zen.uuid))
     }
 
     @Test
     fun theLastSpaceCantBeDeleted() = runTest {
         dao.upsertSpaces(listOf(phone))
-        assertNull(repo().deleteSpace(phone.uuid))
+        assertNull(repo().edits.delete(phone.uuid))
     }
 
     @Test
@@ -73,14 +73,14 @@ class LocalSpacesRepositoryTest {
         dao.upsertTabs(listOf(tab("t", phone.uuid, 0), tab("p", phone.uuid, 0).copy(pinned = true, folderId = "f"), essential))
         val repo = repo()
 
-        val deleted = repo.deleteSpace(phone.uuid)!!
+        val deleted = repo.edits.delete(phone.uuid)!!
         assertNull(dao.space(phone.uuid))
         assertEquals(listOf("ess"), dao.tabs().map { it.koanTabId })
         // The essential isn't the space's: it stays, without its card, in another space.
         assertEquals(zen.uuid to null, dao.tab("ess")!!.let { it.spaceUuid to it.cardOrder })
         assertTrue(dao.folders().isEmpty())
 
-        repo.restoreSpace(deleted)
+        repo.edits.restore(deleted)
         assertEquals(phone, dao.space(phone.uuid))
         assertEquals(setOf("t", "p", "ess"), dao.tabs().map { it.koanTabId }.toSet())
         assertEquals(phone.uuid to 5, dao.tab("ess")!!.let { it.spaceUuid to it.cardOrder })
@@ -90,7 +90,7 @@ class LocalSpacesRepositoryTest {
     @Test
     fun spacesReorderAcrossZenAndPhone() = runTest {
         dao.upsertSpaces(listOf(zen, phone))
-        repo().reorderSpaces(listOf(phone.uuid, zen.uuid))
+        repo().edits.reorder(listOf(phone.uuid, zen.uuid))
         assertEquals(listOf(phone.uuid, zen.uuid), dao.spaces().sortedBy { it.order }.map { it.uuid })
     }
 
@@ -98,14 +98,14 @@ class LocalSpacesRepositoryTest {
     fun pinningAPhoneTabKeepsItsCardAndGivesItAZenId() = runTest {
         dao.upsertSpaces(listOf(phone))
         dao.upsertTabs(listOf(tab("t", phone.uuid, 16)))
-        val id = repo().pin(dao.tab("t")!!)
+        val id = repo().pins.pin(dao.tab("t")!!)
         val pinned = dao.tab(id)!!
         assertEquals("t", id)
         assertTrue(pinned.pinned)
         assertEquals(16, pinned.cardOrder)
         assertTrue(pinned.zenTabId!!.matches(Regex("\\d+-[0-9a-f-]{36}")))
 
-        val back = repo().unpin(pinned)
+        val back = repo().pins.unpin(pinned)
         assertEquals(false to 16, dao.tab(back)!!.let { it.pinned to it.order })
         assertNull(dao.tab(back)!!.cardOrder)
     }
@@ -114,7 +114,7 @@ class LocalSpacesRepositoryTest {
     fun pinningAZenTabMakesAPhoneCopyAndHidesZens() = runTest {
         dao.upsertSpaces(listOf(zen))
         dao.upsertTabs(listOf(tab("zen:t", zen.uuid, 8, zen = true)))
-        val id = repo().pin(dao.tab("zen:t")!!)
+        val id = repo().pins.pin(dao.tab("zen:t")!!)
         assertNotEquals("zen:t", id)
         val copy = dao.tab(id)!!
         assertEquals(TabOrigin.LOCAL, copy.origin)
@@ -128,10 +128,10 @@ class LocalSpacesRepositoryTest {
         dao.upsertSpaces(listOf(zen, phone))
         dao.upsertTabs(listOf(tab("here", phone.uuid, 0), tab("there", zen.uuid, 40), tab("zen:z", zen.uuid, 48, zen = true)))
         val repo = repo()
-        assertEquals("here", repo.moveTab(dao.tab("here")!!, zen.uuid))
+        assertEquals("here", repo.pins.move(dao.tab("here")!!, zen.uuid))
         assertEquals(zen.uuid to 49, dao.tab("here")!!.let { it.spaceUuid to it.order })
 
-        val copy = repo.moveTab(dao.tab("zen:z")!!, phone.uuid)
+        val copy = repo.pins.move(dao.tab("zen:z")!!, phone.uuid)
         assertEquals(phone.uuid, dao.tab(copy)!!.spaceUuid)
         assertTrue(dao.tab("zen:z")!!.closed)
     }
@@ -141,13 +141,13 @@ class LocalSpacesRepositoryTest {
         val work = phone.copy(containerGuid = "c-work")
         dao.upsertSpaces(listOf(work))
         dao.upsertTabs(listOf(tab("a", work.uuid, 0), tab("b", work.uuid, 8)))
-        repo(separate = false).addToEssentials(dao.tab("a")!!, "https://a.example/", "a").join()
+        repo(separate = false).essentials.add(dao.tab("a")!!, "https://a.example/", "a").join()
         assertEquals("default", dao.tab("a")!!.essentialBucket)
         assertNotNull(dao.tab("a")!!.zenTabId)
 
         val separate = repo(separate = true)
         testScheduler.runCurrent()
-        separate.addToEssentials(dao.tab("b")!!, "https://b.example/", "b").join()
+        separate.essentials.add(dao.tab("b")!!, "https://b.example/", "b").join()
         assertEquals("c-work", dao.tab("b")!!.essentialBucket)
     }
 

@@ -191,6 +191,12 @@ interface KoanDao {
     @Upsert
     suspend fun upsertContainers(containers: List<ContainerEntity>)
 
+    @Query("SELECT * FROM tab_renames")
+    suspend fun tabRenames(): List<TabRenameEntity>
+
+    @Query("DELETE FROM tab_renames")
+    suspend fun deleteTabRenames()
+
     /** A whole space goes in one transaction: its rows, then the space. */
     @Transaction
     suspend fun deleteSpaceRows(space: SpaceEntity, tabs: List<TabEntity>, folders: List<FolderEntity>, keep: List<TabEntity>) {
@@ -483,6 +489,7 @@ class Converters {
     entities = [
         SpaceEntity::class, TabEntity::class, FolderEntity::class, SplitEntity::class, SyncMetaEntity::class,
         BookmarkEntity::class, VisitEntity::class, LoginEntity::class, ClosedTabEntity::class, ContainerEntity::class,
+        TabRenameEntity::class,
     ],
     version = 9,
 )
@@ -594,6 +601,9 @@ abstract class KoanDatabase : RoomDatabase() {
                     "CREATE TABLE IF NOT EXISTS `containers` (`guid` TEXT NOT NULL, `name` TEXT NOT NULL, `color` TEXT NOT NULL, " +
                         "`icon` TEXT NOT NULL, `contextId` TEXT NOT NULL, `zen` INTEGER NOT NULL, `order` INTEGER NOT NULL, " +
                         "PRIMARY KEY(`guid`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `tab_renames` (`oldId` TEXT NOT NULL, `newId` TEXT NOT NULL, PRIMARY KEY(`oldId`))",
                 )
                 EssentialsMigration.run(db)
             }

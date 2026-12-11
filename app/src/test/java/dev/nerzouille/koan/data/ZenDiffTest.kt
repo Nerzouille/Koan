@@ -84,6 +84,30 @@ class ZenDiffTest {
     }
 
     @Test
+    fun anEmptyPhoneSpaceGoesOnFirstSync() {
+        val phone = LocalSpace.entity()
+        val diff = ZenDiff.between(rows(listOf(a), pulledTabs), listOf(phone), emptyList(), emptyList(), emptyList())
+        assertEquals(listOf(phone), diff.spacesToDelete)
+        assertEquals(listOf(a), diff.spacesToUpsert)
+
+        // Not once Zen's spaces are there: an emptied Phone space made later stays.
+        val later = ZenDiff.between(rows(listOf(a), pulledTabs), listOf(a, phone.copy(order = 1)), pulledTabs, emptyList(), emptyList())
+        assertTrue(later.spacesToDelete.isEmpty())
+    }
+
+    @Test
+    fun aPhoneSpaceWithOnlyAPinOrAnEssentialStaysOnFirstSync() {
+        val phone = LocalSpace.entity()
+        listOf(
+            localTab("pin", phone.uuid, 0).copy(pinned = true),
+            localTab("ess", phone.uuid, 0).copy(essential = true, essentialBucket = "default"),
+        ).forEach { row ->
+            val diff = ZenDiff.between(rows(listOf(a), pulledTabs), listOf(phone), listOf(row), emptyList(), emptyList())
+            assertTrue(row.koanTabId, diff.spacesToDelete.isEmpty())
+        }
+    }
+
+    @Test
     fun thePhoneSpaceStaysWithItsTabsOnFirstSync() {
         val phone = LocalSpace.entity()
         val local = listOf(localTab("before-sign-in", phone.uuid, 0), localTab("newest", phone.uuid, 8))

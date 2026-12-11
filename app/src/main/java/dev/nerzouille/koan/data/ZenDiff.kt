@@ -46,11 +46,13 @@ data class ZenDiff(
             live: Set<String> = emptySet(),
         ): ZenDiff {
             val pulledSpaceIds = pulled.spaces.mapTo(HashSet()) { it.uuid }
-            // Only Zen's own spaces go with Zen; the ones made on the phone stay.
-            val spaceDeletes = spaces.filter { it.zenOrigin && it.uuid !in pulledSpaceIds }
+            // Only Zen's own spaces go with Zen; the ones made on the phone stay, except the
+            // starting Phone space at first sign-in when nothing was put in it.
+            val unusedPhone = spaces.filter { s -> isUnusedPhoneSpace(s, spaces, tabs, folders) }
+            val spaceDeletes = spaces.filter { it.zenOrigin && it.uuid !in pulledSpaceIds } + unusedPhone
             val goneSpaceIds = spaceDeletes.mapTo(HashSet()) { it.uuid }
             val currentSpaces = spaces.associateBy { it.uuid }
-            val spaceOrder = spaceOrders(spaces, pulled.spaces)
+            val spaceOrder = spaceOrders(spaces - unusedPhone.toSet(), pulled.spaces)
             val pulledSpaces = pulled.spaces.map { it.copy(order = spaceOrder[it.uuid] ?: it.order) }
             val spaceUpserts = pulledSpaces.filter { currentSpaces[it.uuid] != it } +
                 spaces.filter { !it.zenOrigin }.mapNotNull { s -> spaceOrder[s.uuid]?.takeIf { it != s.order }?.let { s.copy(order = it) } }
@@ -176,6 +178,14 @@ data class ZenDiff(
             anchored.values.forEach(out::addAll)
             return out.withIndex().associate { (i, id) -> id to i }
         }
+
+        /**
+         * The Phone space Koan starts with, still empty at the first sign-in (no Zen space yet): no
+         * tab, pin, folder or essential opened in it. It goes, as before local spaces.
+         */
+        private fun isUnusedPhoneSpace(space: SpaceEntity, spaces: List<SpaceEntity>, tabs: List<TabEntity>, folders: List<FolderEntity>) =
+            space.uuid == LocalSpace.UUID && spaces.none { it.zenOrigin } &&
+                tabs.none { it.spaceUuid == space.uuid && !it.closed } && folders.none { it.spaceUuid == space.uuid }
 
         /** A normal Zen tab: Zen decides where it sits in the stack. Other cards are the phone's. */
         private fun zenPlaced(t: TabEntity) = t.origin == TabOrigin.ZEN && !t.pinned && !t.essential

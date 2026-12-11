@@ -9,7 +9,8 @@ import dev.nerzouille.koan.sync.ZenRoomMapper
  *
  * - Zen essentials were one row per space showing them (`zen:<space>:<tab>`): one row per Zen tab
  *   is kept, with the id a pull now gives it ([ZenRoomMapper.essentialId]); an open card wins, then
- *   the first space. The next pull corrects the set if Zen uses containers.
+ *   the first space. The next pull corrects the set if Zen uses containers. Each rename is
+ *   recorded (`tab_renames`) so an open card keeps its session (TabManager.start, [TabRenames]).
  * - Phone essentials: the same url is kept once, the first in space order. A duplicate open on
  *   the phone keeps its card as a normal tab; the others go.
  */
@@ -96,6 +97,8 @@ internal object EssentialsMigration {
                 change.order?.let { db.execSQL("UPDATE tabs SET `order` = ? WHERE koanTabId = ?", arrayOf<Any>(it, change.id)) }
                 if (change.newId != change.id) {
                     db.execSQL("UPDATE tabs SET koanTabId = ? WHERE koanTabId = ?", arrayOf<Any>(change.newId, change.id))
+                    // The engine keeps its session under the old id: TabManager moves it on next start.
+                    db.execSQL("INSERT OR REPLACE INTO tab_renames (oldId, newId) VALUES (?, ?)", arrayOf<Any>(change.id, change.newId))
                 }
             }
             is Change.ToCard -> db.execSQL(

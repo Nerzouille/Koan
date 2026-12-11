@@ -106,6 +106,8 @@ perf scripts (`tools/perf`).
 - `closed_tabs`: `ClosedTabEntity(koanTabId, tab (embedded TabEntity), closedAt, engineState?)`, 25 kept
 - `containers`: `ContainerEntity(guid, name, color, icon, contextId, zen, order)` (empty until local
   spaces step 6, `docs/plans/LOCAL_SPACES_PLAN.md`)
+- `tab_renames`: `TabRenameEntity(oldId, newId)`: ids a migration changed; `TabManager.start` moves
+  the engine's saved session to the new id once, then empties it
 
 `zenTabId` is set for tabs that came from Zen, and for phone tabs once they become a pin or an
 essential (`<ms>-<uuid>`, Zen's format); phone-only tabs are `LOCAL`. Ids of Zen rows are
@@ -115,7 +117,10 @@ Essentials belong to a set (`essentialBucket`: `default` or a container guid), a
 space: `SpaceLayout.essentials` picks what a space shows ("Separate Essentials per container" off:
 every set merged, the same url once; on: the space's container set, or `default` plus unused
 sets). An essential's `spaceUuid` is the space its card opens in (`KoanRoot.openTab` moves it to
-the current space). Spaces made on the phone survive pulls and sign-out (`ZenDiff`, `dropZenData`).
+the current space). Spaces made on the phone survive pulls and sign-out (`ZenDiff`, `dropZenData`);
+the starting Phone space goes at the first sign-in only when nothing is in it. Changes go through
+`SpacesRepository.edits` / `.pins` / `.essentials` (a Zen tab that is pinned or moved becomes a
+phone copy, the Zen one hidden).
 
 `order` uses a stride of 8. Migrations 2→9 are
 written by hand (v1 falls back to a destructive migration); schemas are exported to `app/schemas`.

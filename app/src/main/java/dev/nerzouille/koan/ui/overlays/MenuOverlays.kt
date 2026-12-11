@@ -219,9 +219,9 @@ internal fun MenuOverlays(
                         val tab = activeTab
                         if (tab != null) {
                             if (state.essentials == EssentialsAction.Remove) {
-                                components.spaces.removeFromEssentials(tab)
+                                components.spaces.essentials.remove(tab)
                             } else {
-                                components.spaces.addToEssentials(tab, page.url, title)
+                                components.spaces.essentials.add(tab, page.url, title)
                             }
                         }
                         close()

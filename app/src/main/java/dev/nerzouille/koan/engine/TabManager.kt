@@ -136,7 +136,9 @@ class TabManager(
     fun start(restore: suspend () -> String?) = main.launch {
         if (_started.value) return@launch
         dao.deleteBlankTabs()
-        val restored = restore()
+        val restoredId = restore()
+        val renames = adoptRenames()
+        val restored = renamed(restoredId, renames)
         val place = lastPlace?.read()
         val rooms = spaces.first { it.isNotEmpty() }
         val byId = rooms.allTabs().associateBy { it.koanTabId }
@@ -144,7 +146,7 @@ class TabManager(
         val orphans = mine().map { it.id }.filter { it !in byId || !byId.getValue(it).hasCard() }
         if (orphans.isNotEmpty()) tabsUseCases.removeTabs(orphans)
         recent.addAll(mine().sortedByDescending { it.lastAccess }.map { it.id })
-        val tab = (restored ?: place?.tabId)?.let(byId::get)?.takeIf { it.hasCard() || it.pinned || it.essential }
+        val tab = (restored ?: renamed(place?.tabId, renames))?.let(byId::get)?.takeIf { it.hasCard() || it.pinned || it.essential }
         if (isPrivate) {
             _current.value = tab?.koanTabId
         } else if (tab != null) {
@@ -163,6 +165,21 @@ class TabManager(
         watchEngine()
         watchRoom()
     }
+
+    /**
+     * Ids a migration changed: the engine's restored sessions move to the new ids, once, before
+     * anything matches them to Room. Returns old → new for the ids saved elsewhere (last place).
+     */
+    private suspend fun adoptRenames(): Map<String, String> {
+        val renames = dao.tabRenames().associate { it.oldId to it.newId }
+        if (renames.isNotEmpty()) {
+            TabRenames.apply(store, renames, isPrivate)
+            dao.deleteTabRenames()
+        }
+        return renames
+    }
+
+    private fun renamed(id: String?, renames: Map<String, String>): String? = id?.let { renames[it] ?: it }
 
     // ---- opening / closing -------------------------------------------------------------------
 

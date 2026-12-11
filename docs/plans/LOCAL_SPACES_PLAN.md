@@ -47,7 +47,7 @@ the data model is shaped so a later two-way sync can push local spaces without r
   Firefox's container palette only: blue, turquoise, green, yellow, orange, red, pink, purple,
   grey ("toolbar"); hex values taken from Firefox's source when coding, not guessed.
 
-## Steps (each on its own branch from `dev`, shown before commit, merged into `review`)
+## Steps (all on `feat/local-spaces`, shown before commit, merged into `dev` when beta.4 is ready)
 
 ### Step 0 — Two checks, no product code (branch `research/local-spaces`)
 1. **Zen's containers, read-only:** decode the owner's `spaces` collection (records of kind
@@ -61,7 +61,7 @@ the data model is shaped so a later two-way sync can push local spaces without r
    `clearDataFromBaseDomain` / `clearData` reach every context (Gecko 160).
 - **Owner tests:** none. **Owner reads:** the summary; picks guid mapping if Zen's differs.
 
-### Step 1 — Data model v9 and local spaces that survive sync (branch `local/1-model`)
+### Step 1 — Data model v9 and local spaces that survive sync
 - `SpaceEntity`: keep `zenOrigin`; `order` becomes the phone's order for all spaces. `ZenDiff`
   deletes only `zenOrigin` spaces missing from the pull; local spaces and their tabs stay where
   they are. New Zen spaces are inserted after their Zen predecessor (like `stackPositions`).
@@ -88,7 +88,7 @@ the data model is shaped so a later two-way sync can push local spaces without r
 - **Owner tests (Koan Test):** update from the current review build: tabs, pins, Essentials and
   spaces all kept; a sync and a sign-out / sign-in leave the "Phone" space and its tabs in place.
 
-### Step 2 — Manage spaces on the phone (branch `local/2-spaces`)
+### Step 2 — Manage spaces on the phone
 - **Settings › Spaces:** every space in order, drag to reorder (the stack's lift/drop motion), a
   "+ New space" row. Tap a local space: name, icon (preset glyph grid + any emoji), colour (the
   space gradient swatches from the design system), default container (step 6 fills the list),
@@ -101,7 +101,7 @@ the data model is shaped so a later two-way sync can push local spaces without r
 - **Owner tests:** create, rename, change icon and colour, reorder (switcher, pager and dock follow),
   delete with tabs and undo; process death on the edit page.
 
-### Step 3 — Pins, Essentials, move (branch `local/3-tabs`)
+### Step 3 — Pins, Essentials, move
 - Card long-press menu (decision above): Pin / Unpin, Add to / Remove from Essentials, Move to
   space… (a sheet listing spaces), Close. Hold-and-drag still reorders.
 - Drawer: long-press a pin → Unpin, Move to space; drag to reorder pins. Essentials grid: long-press
@@ -119,7 +119,7 @@ the data model is shaped so a later two-way sync can push local spaces without r
   the same container share theirs, a space with another container has its own; switching the
   setting back and forth loses nothing; a long-press with a tiny wobble still opens the menu.
 
-### Step 4 — Export / Import (branch `local/4-export`)
+### Step 4 — Export / Import
 - **Settings › Spaces › Export / Import:** a JSON file (`koan-spaces-<date>.json`, Android's
   file picker, no new permission) with a format version, spaces (uuid, name, icon, colour, default
   container, order), pins and folders (urls, titles, order), Essentials per bucket, containers
@@ -135,7 +135,7 @@ the data model is shaped so a later two-way sync can push local spaces without r
 - **Owner tests:** export, wipe Koan Test (owner's OK), import, everything back; import twice
   changes nothing.
 
-### Step 5 — Onboarding without Zen (branch `local/5-onboarding`)
+### Step 5 — Onboarding without Zen
 - First run: one local space ("Phone", 📱) ready, overview empty state "No open tabs" + New tab;
   no Connect card in the overview or the drawer's status row.
 - **Settings › Sync** (the account card at the top of Settings becomes this row): signed out, a
@@ -146,7 +146,7 @@ the data model is shaped so a later two-way sync can push local spaces without r
 - **Owner tests:** fresh install on Koan Test (its own data: needs the owner's OK to clear Koan
   Test, never the real app), first run without signing in, then Settings › Sync › connect.
 
-### Step 6 — Containers the Zen way (branch `local/6-containers`)
+### Step 6 — Containers the Zen way
 - `containers` table: seeded Personal and Work; Zen's container records (read-only, step 0
   format) upserted with `zen = true` so Zen spaces show real names and colours.
 - `contextId` stored per container: existing jars keep their cookies on migration
@@ -170,7 +170,7 @@ the data model is shaped so a later two-way sync can push local spaces without r
 - **Owner tests:** two spaces with different containers logged into the same test site as two
   accounts; the dots; migration of today's switches keeps the logins.
 
-### Step 7 — Forget site and Clear cookies across containers (branch `local/7-clear`)
+### Step 7 — Forget site and Clear cookies across containers
 - From step 0's result: if Gecko's calls already reach every jar, only a test and a doc line.
   If not, `clearSiteData` / `clearAll` also run per container `contextId`
   (`StorageController.clearDataForSessionContext` for Clear cookies; per-host clearing per
@@ -202,7 +202,7 @@ VISION (Koan works without Zen), ROADMAP status, HANDOFF.
   then one R8 release build at the end.
 - Rule 4: no request other than GET to `spaces` (`SpacesWriteGateTest` unchanged).
 
-## Step 1 as built (2026-12-11, branch `local/1-model`)
+## Step 1 as built (2026-12-11)
 
 Done as planned (v9 migration, ZenDiff, sign-out, Essentials per set, `containers` table, the
 repository operations, the setting), with these additions:
@@ -213,9 +213,15 @@ repository operations, the setting), with these additions:
   (`KoanRoot.openTab` → `TabManager.open` → `dao.placeCard`); a pull keeps that card's space.
 - Zen doesn't sync `zen.workspaces.separate-essentials`: essentials kept in a container's set count
   as "on" (Zen's own inference); otherwise the phone's setting decides.
-- The migration renames Zen essentials to the id a pull gives them (`zen:ess:default:<tabId>`); one
-  open on the phone keeps its card but restarts its page (the engine state is keyed by the old id).
-- Owner tests: on Koan Test from the beta.3 build (`review` no longer exists).
+- The migration renames Zen essentials to the id a pull gives them (`zen:ess:default:<tabId>`) and
+  records each rename (`tab_renames`); on the next start `TabManager` moves the engine's saved
+  session to the new id (`TabRenames`), so an open card keeps its page and back history.
+- At the first sign-in the starting Phone space stays only if something is in it (a tab, a pin, an
+  essential opened there); an empty one goes, as before.
+- `SpacesRepository` (what the overview reads, the stack) holds `edits` (`SpaceEdits`), `pins`
+  (`PinEdits`) and `essentials` (`EssentialEdits`).
+- Everything lands on the long-lived `feat/local-spaces` branch (steps 1–7), merged into `dev` for
+  beta.4. Owner tests: on Koan Test from the beta.3 build.
 
 ## Step 0 results (2026-12-09)
 

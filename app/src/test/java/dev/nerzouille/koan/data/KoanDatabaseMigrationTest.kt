@@ -164,6 +164,12 @@ class KoanDatabaseMigrationTest {
                 rows,
             )
             d.query("SELECT COUNT(*) FROM containers").use { c -> c.moveToNext(); assertEquals(0, c.getInt(0)) }
+            // The open card's engine session is under its old id: the rename is kept for TabManager.start.
+            d.query("SELECT oldId, newId FROM tab_renames").use { c ->
+                assertTrue(c.moveToNext())
+                assertEquals("zen:space-2:e1" to "zen:ess:default:e1", c.getString(0) to c.getString(1))
+                assertFalse(c.moveToNext())
+            }
         }
     }
 
