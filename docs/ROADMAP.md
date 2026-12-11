@@ -23,13 +23,13 @@ Branches and how to build/test/release: `docs/HANDOFF.md`.
 | v0.1.0 pre-release | Done | tag `v0.1.0` | — |
 | M5 Browser essentials | Done | tag `m5`, v0.2.0 / v0.2.1 | — |
 | Android 11+ (minSdk 30) | Done | v0.3.0 | — |
-| Releases up to 1.0.0-beta.2 | Done | tags on `main` | — |
-| **1.0.0-beta.3: stack motion** | **Next** | branch from `dev` | Parallax + drag tilt on the stack, with the gesture merges E6–E8 ("For 1.0.0-beta.3" below). |
+| Releases up to 1.0.0-beta.3 | Done | tags on `main` | — |
+| Stack motion | Done in beta.3 | tag `v1.0.0-beta.3` | The stack follows the finger 1:1 and lands with a light spring; the tilt was tried and dropped by the owner. E6 and E7 merged; E8 left ("Batch 4 leftovers"). |
 | **M6 Write-back: Zen Spaces** | **Next, research only** | — | Step 0 of `docs/plans/SPACES_WRITE_PLAN.md`: read Zen's own sync source, no code. Passwords and history are done and running on the owner's account since 2026-11-10 (`docs/SYNC_WRITE.md`). Spaces writes stay behind `writeBackEnabled` (off, not in the UI; `sync/SpacesWriteGate.kt`). |
-| M4 Motion polish | **Partly done** | `dev` | Done: card flies page ↔ stack, long-press lift, swipe-to-close, Undo toast, Back shrinks the page into its card, the Cast stack (beta.2). Stack motion is beta.3. Not started: stack compression / elastic trailing, new-tab grow, close collapse, JankStats, search backdrop retry. |
+| M4 Motion polish | **Partly done** | `dev` | Done: card flies page ↔ stack, long-press lift, swipe-to-close, Undo toast, Back shrinks the page into its card, the Cast stack (beta.2). Stack motion shipped in beta.3. Not started: stack compression / elastic trailing, new-tab grow, close collapse, JankStats, search backdrop retry. |
 | M7 Delights | **Partly done** | `dev` | Done: `@engine` shortcuts and the new search (beta.2), custom engines, Undo close, Recently closed, background audio, the video player with captions / quality / tracks, picture-in-picture, error pages, the home-screen search widget (#5). Not started: everything else below. |
 | Private mode | Done | since beta.1 | Open points in `docs/HANDOFF.md` "Private mode". |
-| Batch 4 leftovers | E6–E8 in beta.3; F6, G3 not scheduled | — | "Batch 4 leftovers" below. |
+| Batch 4 leftovers | E6, E7 done in beta.3; E8, F6, G3 not scheduled | — | "Batch 4 leftovers" below. |
 
 ## M0 — Skeleton browser (≈ 2–4 days)
 - Gradle project, package `dev.nerzouille.koan` (rename if owner prefers), Compose, single activity.
@@ -82,6 +82,12 @@ losing data, and the owner has approved and published the release.
 - Logins saved on the phone ("Save in Koan, this phone only") stay local and encrypted until M6.
 **Done when:** owner can uninstall Opera.
 
+### Shipped in 1.0.0-beta.3 (2026-12-11)
+
+Status bar Hide on scroll, Import from another browser, Forget site, the update reminder, download
+tiles, the 1:1 tab stack, calmer motion (no overshoot), Passwords asking first, the new ⋯ menu
+order, the calmer dock, Firefox engine 161, Open with in more apps. Details: `CHANGELOG.md`.
+
 ### Shipped in 1.0.0-beta.2 (2026-12-04)
 
 The new search (cards, `@` on the keyboard's tray), the Cast stack, Arc pull to refresh, Koan's own
@@ -102,7 +108,7 @@ Still open from the beta.2 list (Known limitations of beta.2):
 - **Pull to refresh on Google results (watch only):** the page restores a few px of scroll after
   a reload, so the next pull first scrolls. Fix only if it shows up on other sites too.
 
-### For 1.0.0-beta.3: stack motion
+### For 1.0.0-beta.3: stack motion (done: 1:1 follow and a light landing spring; tilt and parallax dropped; E8 left)
 
 - **Parallax + drag tilt, tuned so it doesn't bounce** (owner, 2026-11-26): while dragging the
   stack, back cards move a little slower than the front and the dragged card tilts 2–4° with the
@@ -153,7 +159,7 @@ Still open from the beta.2 list (Known limitations of beta.2):
 
 From the batch 4 refactoring (merged 2026-11-12):
 
-- **E6–E8, gesture merges:** planned with the stack motion in beta.3 (above).
+- **E8, `Modifier.swipeToDismiss`** with unified thresholds (E6 `NeighbourDrag` and E7 `awaitSlop` / `dragUntilUp` shipped in beta.3).
 - **F6, favicons:** one decode path and one memory cache instead of `FaviconLoader`'s and
   `IconStore`'s; measure `dumpsys meminfo` before / after.
 - **G3, tokens (only if wanted):** a spacing scale, kit-level tokens, then `Tokens.kt` split by

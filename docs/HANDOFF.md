@@ -1,16 +1,17 @@
 # Handoff
 
-State of Koan for a session that starts with no context. Last updated **2026-12-04**.
+State of Koan for a session that starts with no context. Last updated **2026-12-11**.
 Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status of every item).
 
 ## Where things stand
 
-- **Latest release: v1.0.0-beta.2**, published 2026-12-04 as a GitHub pre-release. Tag on `main`
-  at `12ff78d`; versionName `1.0.0-beta.2`, versionCode **11** (the next release needs ≥ 12).
-  APK 223,064,974 bytes, SHA-256 `3c680b22…94e32`, same signing cert as beta.1; the APK, its R8
-  mapping and the notes are in `reference/release-1.0.0-beta.2/` (gitignored). What's in it:
-  `CHANGELOG.md` and `docs/ROADMAP.md` › Shipped in 1.0.0-beta.2.
-- `dev` = `main` + this docs cleanup. Branches left: `dev` and `main` only (plus Dependabot's).
+- **Latest release: v1.0.0-beta.3**, published 2026-12-11 as a GitHub pre-release. Tag on `main`
+  at `1db86a6`; versionName `1.0.0-beta.3`, versionCode **12** (the next release needs ≥ 13).
+  APK 228,076,043 bytes, SHA-256 `15d074ce…eadc38`, same signing cert as beta.2; the APK and the
+  notes are in `reference/release-1.0.0-beta.3/` and `reference/release-notes-1.0.0-beta.3.md`
+  (gitignored). What's in it: `CHANGELOG.md` and `docs/ROADMAP.md` › Shipped in 1.0.0-beta.3.
+  No What's new page for beta.3 (owner's choice); the README screenshot was kept.
+- `dev` = `main` + this handoff update.
 - **What's new is keyed per beta** since beta.2 (`ui/tour/TourContent.kt`): `featureVersion`
   keeps the pre-release tag (`"1.0-beta.2"`), a seen `"1.0"` from beta.1 counts as `"1.0-beta.1"`,
   and the final 1.0 shows nothing extra after the betas unless it gets its own highlights. Each
@@ -20,8 +21,9 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
   search sheet; the `debug_*` intents) exist in debug, dev and staging builds only
   (`StackLab.available`). Release builds always use New search, the Cast stack and Arc pull, and
   ignore any saved lab choice.
-- **The owner's phones:** the Xiaomi's real Koan runs the beta.2 R8 release build (its Debug
-  section is hidden until a dev build goes back on); Koan Test (staging) is on beta.2 there.
+- **The owner's phones:** the POCO's real Koan runs the beta.3 R8 release build; its Koan Test
+  (staging) and Koan bp (`.bp`, the perf copy, 8 public test tabs) run beta.3 too. The Xiaomi's
+  real Koan: whatever the owner installed for the drawer / Private finger checks.
 - **Phone tests go to the real Koan (dev build)**, not Koan Test (owner, 2026-11-27); Koan Test
   is for update-path tests (two staging copies) and first-run checks.
 - **If a page goes all grey again** (2026-11-26 incident, cause unknown): ask the owner for the
@@ -30,15 +32,22 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
 - After a GeckoView bump, run `tools/check-stand-in.sh` (the error pages' offline stand-in must
   still be refused). Regenerate the widget's pill with `python3 tools/widget-background.py` after
   a value change.
-- Engine: android-components **160.0** / GeckoView **160.0.20261104181552**
+- Engine: android-components **161.0.1** / GeckoView **161.0.20261130185826**
   (`gradle/libs.versions.toml`, the two move together), compileSdk **37.2**. Bump notes:
   ARCHITECTURE "Bumping android-components + GeckoView".
-- Unit tests: 612 JVM tests, green; detekt and lint clean (baselines unchanged). CI
+- Unit tests: 684 JVM tests, green; detekt and lint clean (baselines unchanged). CI
   (`.github/workflows/ci.yml`) green on `dev`.
 - Milestones done and tagged: `m0`, `m1`, `m2`, `m3`, `m5`. M4 and M7 partly done, M6 passwords
   + history done (Spaces, tabs, bookmarks never written). Details per item in `docs/ROADMAP.md`.
 - Finished plans (batch 4, the fixes list, the night plans, the beta.2 list) were removed on
   2026-12-04; they're in git history before that date.
+- **beta.3 checks (2026-12-11, POCO):** CI green; update beta.2 → beta.3 on Koan Test kept tabs,
+  settings and passwords ("Hide status bar" on became Hide on scroll); regression pass in both
+  status bar modes on the R8 build; the drawer never passes its resting position (frame by
+  frame); Private enters from the right and leaves to the right (seen on Koan Test with Lock off
+  and Allow screenshots on: Private's FLAG_SECURE and the fingerprint prompt make recordings of
+  the real app black). `tools/perf` vs beta.2: equal or better everywhere (cold start 264 → 235
+  ms) except **space switch p90 13 → 19 ms** (janky % unchanged at 2.2): to watch.
 
 ## Open branches
 
@@ -47,9 +56,19 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
 | `dev` | Working branch. | Active |
 | `main` | Released code, tags `vX.Y.Z[-beta.N]`. Never commit here directly; the owner pushes it. | Release only |
 
-Every other branch is merged and deleted (2026-12-04), including the dropped prototypes
-`depth-cue-proto` (the Cast stack replaced it) and `statusbar` (status bar hidden while
-scrolling). PR #2 is closed: it was split into #16 and #17.
+Local only, **merged into `dev`** (can be deleted): `fix/*`, `feat/update-reminder`,
+`night/01`–`04`, `06`–`10`, `night/16-research`, `docs/*`, `research/local-spaces`, `deps/*`.
+
+Local only, **not merged** (kept out of beta.3, the owner decides):
+
+| Branch | What it contains |
+|---|---|
+| `night/11-private-sweep`, `fix/private-sweep` | Private sweep transition: net no change vs beta.2 once fixed; not approved by finger |
+| `night/12-pull-glow` | Pull-to-refresh glow (ROADMAP "pull glow") |
+| `night/13-containers` | Per-space containers switch (superseded by `docs/plans/LOCAL_SPACES_PLAN.md` step 6) |
+| `night/14-payments-return` | Payments: return to the same tab |
+| `night/15-immersive-prototype` | Status bar on the compositor's clock, prototype |
+| `nightly`, `review`, `trial/beta3` | Integration branches of the 2026-12-09 night; throwaway. `review` has the Drawer spring at damping 0.9 (a lost change): `dev` has 1 |
 
 ## Two-way sync (M6), as it runs
 
@@ -108,16 +127,15 @@ scrolling). PR #2 is closed: it was split into #16 and #17.
 
 ## Next concrete steps
 
-In this order (owner, 2026-12-04):
+In this order (owner, 2026-12-04; item 1 updated 2026-12-11):
 
-1. **1.0.0-beta.3: stack motion**, on its own branch from `dev`: parallax + drag tilt on the stack,
-   with the gesture merges E6–E8 (`docs/ROADMAP.md` › For 1.0.0-beta.3). The owner checks the feel
-   on a release build after each caller; `tools/perf` against beta.2 on the POCO.
+1. **The owner picks the next batch:** the unmerged night branches above, the local spaces plan
+   (`docs/plans/LOCAL_SPACES_PLAN.md`, step 0 first), E8 (`swipeToDismiss`), the space switch p90.
 2. **Two-way Spaces sync, step 0 only:** read Zen's own sync source, no code
    (`docs/plans/SPACES_WRITE_PLAN.md`, the owner's decisions in its §9). Writes stay behind
    `writeBackEnabled` (CLAUDE.md rule 4).
 
-Watch meanwhile: the rare bugs under "Untested / unverified", the space switch p90 on GeckoView 160.
+Watch meanwhile: the rare bugs under "Untested / unverified", the space switch p90 (13 → 19 ms in beta.3 on GeckoView 161).
 
 ## Build
 
@@ -216,10 +234,17 @@ notes from past releases:
   `sha256sum` it, then
   `gh release create vX.Y.Z --draft --title "Koan X.Y" --notes-file reference/release-notes-X.Y.Z.md reference/release-X.Y.Z/koan-vX.Y.Z.apk`
   (add `--prerelease` for a beta or rc; put the SHA-256 in the notes). **Stop: the owner
-  publishes.** The owner pushes `main` (the safety hook blocks it); the tag can be pushed first,
-  the draft needs it.
-- The About screen's update check reads `releases.atom` (pre-releases included), only when About
-  opens.
+  publishes.** The owner pushes `main`: the safety hook blocks it even when the owner allowed it
+  in chat (a block is final), so give the command. The tag can be pushed first, the draft needs it.
+- **Private's motion can't be recorded on the real app** (FLAG_SECURE, and the fingerprint prompt
+  is a secure system window): use Koan Test with Lock off and Allow screenshots on, then put both
+  back.
+- **Perf A/B without touching the real app:** build both versions as release builds with
+  `applicationIdSuffix = ".bp"` added to the `release` block for the build only (release key, so
+  they install over the existing Koan bp), older first; POCO coordinates in `tools/perf/env.sh`
+  overrides: `CX=540 DOCK_Y=2283 DOCK_DOWN_Y=2440 STACK_TOP=800 STACK_BOTTOM=1700 EDGE_L=180 EDGE_R=900`.
+- The update check (`update/UpdateCheck.kt`) reads `releases.atom` (pre-releases included): at
+  launch once a day at most (the update reminder, since beta.3) and when About opens.
 
 ## Local-only material (gitignored, not in the repo)
 
