@@ -336,15 +336,16 @@ native port per engine session. Bump the manifest version when a script changes.
 
 The places where a change most often broke something else (from the `fix(...)` history up to
 1.0.0-beta.3). Read the row before touching its files, run what its last column says, and add a
-row when a new area starts to break.
+row when a new area starts to break. Golden images (`app/src/test/screenshots`, compared on CI) are
+named where a row has them: they catch a changed look, never a changed behaviour.
 
 | Area | Files | Why it breaks | Check |
 |---|---|---|---|
-| Dock, scroll, status bar, insets | `ui/browser/DockState.kt`, `NestedScrollRelay.kt`, `LayoutWatch.kt`, `PageFit.kt`, `Fullscreen.kt`, `ui/SystemBars.kt`, `MainActivity` window flags | page scroll, dock offset, Hide on scroll timers and insets all feed each other; ~20 fixes (short pages, flings, stale states, the autofill view eating scroll) | the mode matrix in `docs/REGRESSION_CHECKS.md` |
+| Dock, scroll, status bar, insets | `ui/browser/DockState.kt`, `NestedScrollRelay.kt`, `LayoutWatch.kt`, `PageFit.kt`, `Fullscreen.kt`, `ui/SystemBars.kt`, `MainActivity` window flags | page scroll, dock offset, Hide on scroll timers and insets all feed each other; ~20 fixes (short pages, flings, stale states, the autofill view eating scroll) | the mode matrix in `docs/REGRESSION_CHECKS.md`; images `dock-*`, `drawer-compact` |
 | Pull to refresh | `ui/browser/Pull*.kt` | gesture ownership against the page and the dock; a state machine (`PullMachine`) with tests | `PullMachine` tests, steps 8–11 |
-| Search field and keyboard | `ui/bar/KeyboardSlide.kt`, `KoanBar.kt`, `ui/search/` | the morph follows the keyboard's slide; Back must close field and keyboard in one go | steps 12–15, with Private on too |
+| Search field and keyboard | `ui/bar/KeyboardSlide.kt`, `KoanBar.kt`, `ui/search/` | the morph follows the keyboard's slide; Back must close field and keyboard in one go | steps 12–15, with Private on too; image `dock-page` (all four looks) |
 | Private | `privacy/`, `ui/privacy/` | its own engine session, FLAG_SECURE, the lock's timers, restoring the normal space after a kill | steps 17–18; Private's motion only on Koan Test (Lock off, screenshots on) |
-| Stack and overview motion | `ui/overview/StackState.kt`, `DepthStack.kt`, `SpacePager.kt`, `ui/OverviewMotion.kt` | 1:1 follow, landing springs, Zen tabs syncing in under a drag | steps 4–7 on a release build |
+| Stack and overview motion | `ui/overview/StackState.kt`, `DepthStack.kt`, `SpacePager.kt`, `ui/OverviewMotion.kt` | 1:1 follow, landing springs, Zen tabs syncing in under a drag | steps 4–7 on a release build; images `card-*` |
 | Tab lifecycle and restore | `engine/TabManager.kt`, `data/LastPlace.kt`, `engine/TabRenames.kt` | engine tabs, Room rows and the saved session must agree after process death | steps 1–3; process death on every new page |
 | Room schema and sync mapping | `data/KoanDatabase.kt` (migrations), `data/ZenDiff.kt`, `sync/ZenRoomMapper.kt` | a migration can't be undone on the owner's phone; a pull rewrites rows | migration tests on the full chain; install on Koan Test only, over the last release |
 | Video player | `ui/player/`, `engine/PageVideo.kt`, `engine/PictureInPicture.kt` | 17 fixes: orientation, immersive bars, PiP, private files | step 19, in both orientations |

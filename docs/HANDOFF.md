@@ -214,6 +214,11 @@ All from the repo root. Gradle has configuration cache, build cache and parallel
     (`-Proborazzi.test.record=true`) is for iterating; CI's images are the ones committed.
   - Each look is captured on Compose's test clock 1.5 s after it starts, so opening animations
     have landed (`screenshots/Golden.kt`).
+  - CI's recording of the first set (2026-12-11) was byte-identical to the local one (Linux
+    x86_64 on both), so a local recording is fine to iterate with; still check the CI result.
+- **Duplicate code:** CI's analysis job runs PMD CPD (Kotlin, 75+ tokens) on `app/src/main` and
+  writes the repeated blocks to the run's summary (artifact `cpd-report`). A report only, it never
+  fails. Merge a repeated block when you touch it; small look-alike Compose code is fine.
 
 ## Perf scripts (`tools/perf`)
 

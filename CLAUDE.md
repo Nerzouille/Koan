@@ -103,6 +103,11 @@ The canonical Zen sync wire format lives in Z-Sync's repo: `reference/Z-Sync/sha
     (`docs/REGRESSION_CHECKS.md`) when the branch changes anything on screen. Say in the report
     which ran and what they gave. New code doesn't go into the detekt or lint baselines: fix it or
     split it.
+17. **Golden images** (`app/src/test/screenshots`, `docs/HANDOFF.md` "Golden images"): a change
+    that alters the look on purpose re-records its images on CI on its branch and shows the owner
+    the before/after of each changed image before the commit. A change that isn't meant to alter
+    the look must leave them as they are (CI compares them). The design-system rules
+    (`DesignSystemRulesTest`) only let their lists of old files shrink: never add a file to them.
 
 ## Git branches (since 2026-10-27)
 

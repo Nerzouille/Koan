@@ -21,6 +21,12 @@ The same pass every time, so a change in one corner can't quietly break another.
 - Not Passwords, History or the account page in screenshots or recordings.
 - Report each line as OK / KO / skipped (why). A KO stops the merge until the owner decides.
 
+**What the golden images already cover, and what they don't:** CI compares still images of the
+dock, the ⋯ sheet, a confirmation card, tab cards, the settings page and the kit components, in
+Light, Dark and Private (`docs/HANDOFF.md` "Golden images"). They don't see motion, gestures,
+real pages, insets on a phone, or **blur** (Robolectric can't draw it like a phone: the cards and
+sheets are captured without it). All of that stays in this pass.
+
 ## The pass
 
 ### 1. Start and restore
