@@ -143,6 +143,12 @@ The canonical Zen sync wire format lives in Z-Sync's repo: `reference/Z-Sync/sha
   - `/night <batch>`: the rules for an unattended run.
 
   Keep them in line with this file when a rule changes.
+- **Kotlin LSP** (JetBrains, owner's machine only, `~/.local/opt/kotlin-lsp`, not in the repo):
+  start it for a refactor or before changing a file on the risk map, to get the exact uses of a
+  class or function (it reads the Kotlin, so it skips comments). Always with telemetry off
+  (`--data-sharing=none`). `R` is unresolved until an `assembleDev` has built its jar (false
+  errors, not real ones). It doesn't see uses in XML or the manifest: grep those
+  (`app/src/main/res`, `AndroidManifest.xml`). For a quick look, grep is enough.
 - **Status line:** user-level, not in the repo (`~/.claude/statusline.sh`, `statusLine` in
   `~/.claude/settings.json`). It shows the model, context %, session (5 h) usage with its reset
   time, and week usage.
