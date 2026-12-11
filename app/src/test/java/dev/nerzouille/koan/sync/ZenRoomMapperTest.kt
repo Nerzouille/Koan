@@ -68,14 +68,31 @@ class ZenRoomMapperTest {
     }
 
     @Test
-    fun sharedEssentialsAppearInEverySpaceWithTheirOwnRow() {
+    fun essentialsAreOneRowPerSetNotPerSpace() {
         val essentials = rows.tabs.filter { it.essential }
-        assertEquals(
-            setOf("zen:space-work:e1", "zen:space-work:e2", "zen:space-home:e1", "zen:space-home:e2"),
-            essentials.map { it.koanTabId }.toSet(),
+        assertEquals(listOf("zen:ess:default:e1", "zen:ess:default:e2"), essentials.map { it.koanTabId })
+        assertTrue(essentials.all { it.pinned && it.essentialBucket == "default" && it.zenTabId in setOf("e1", "e2") })
+        assertEquals(listOf(0, ORDER_STRIDE), essentials.map { it.order })
+        // Opens in the first space until it's opened elsewhere.
+        assertTrue(essentials.all { it.spaceUuid == "space-work" })
+    }
+
+    @Test
+    fun aContainersEssentialsOpenInTheSpaceUsingThatContainer() {
+        val withContainer = snapshot.copy(
+            spaces = listOf(work, home.copy(containerGuid = "container-home")),
+            essentials = mapOf("container-home" to listOf(tab("h1")), "default" to listOf(tab("e1"))),
         )
-        assertTrue(essentials.all { it.pinned && it.zenTabId in setOf("e1", "e2") })
-        assertEquals(listOf(0, ORDER_STRIDE), essentials.filter { it.spaceUuid == "space-home" }.map { it.order })
+        val essentials = ZenRoomMapper.map(withContainer).tabs.filter { it.essential }
+        // The default set first, then the others by key.
+        assertEquals(listOf("zen:ess:default:e1", "zen:ess:container-home:h1"), essentials.map { it.koanTabId })
+        assertEquals(listOf("space-work", "space-home"), essentials.map { it.spaceUuid })
+        assertEquals(listOf("default", "container-home"), essentials.map { it.essentialBucket })
+    }
+
+    @Test
+    fun spacesCarryZensOrder() {
+        assertEquals(listOf(0 to 0, 1 to 1), rows.spaces.map { it.order to it.zenOrder })
     }
 
     @Test

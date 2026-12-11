@@ -34,9 +34,9 @@ object ZenRoomMapper {
 
     const val INLINE_ICON_PREFIX = "inline:"
 
-    /** Room id of a Zen tab. Essentials repeat across spaces, so theirs include the space. */
+    /** Room id of a Zen tab. An essential can sit in several sets (buckets), so its id includes the set. */
     fun tabId(zenTabId: String): String = "zen:$zenTabId"
-    fun essentialId(spaceUuid: String, zenTabId: String): String = "zen:$spaceUuid:$zenTabId"
+    fun essentialId(bucket: String, zenTabId: String): String = "zen:ess:$bucket:$zenTabId"
 
     fun map(snapshot: ZenSpaces.ZenSnapshot): ZenRows {
         val tabs = mutableListOf<TabEntity>()
@@ -51,11 +51,12 @@ object ZenRoomMapper {
             space: String,
             order: Int,
             pinned: Boolean,
-            essential: Boolean = false,
+            bucket: String? = null,
             folderId: String? = null,
             splitId: String? = null,
         ) {
-            val id = if (essential) essentialId(space, t.id) else tabId(t.id)
+            val essential = bucket != null
+            val id = if (bucket != null) essentialId(bucket, t.id) else tabId(t.id)
             if (!placed.add(id)) return
             val icon = t.icon?.trim().orEmpty()
             val static = t.hasStaticIcon == true && icon.isNotEmpty()
@@ -80,6 +81,7 @@ object ZenRoomMapper {
                 zenOrder = order,
                 origin = TabOrigin.ZEN,
                 zenUrl = t.url,
+                essentialBucket = bucket,
             )
         }
 
@@ -98,10 +100,18 @@ object ZenRoomMapper {
             f.subfolders.orEmpty().forEachIndexed { i, sub -> folder(sub, space, (offset + i) * ORDER_STRIDE, f.id) }
         }
 
-        val spaces = snapshot.spaces.mapIndexed { index, space ->
-            snapshot.essentialsFor(space).forEachIndexed { i, t ->
-                tab(t, space.id, i * ORDER_STRIDE, pinned = true, essential = true)
+        // Essentials belong to a set (Zen's layout buckets), not a space: one row per set. Each
+        // gets a space to open its card in: the first space using that container, else the first.
+        val buckets = snapshot.essentials.keys.sortedWith(compareBy({ it != TabEntity.DEFAULT_BUCKET }, { it }))
+        snapshot.spaces.firstOrNull()?.let { first ->
+            buckets.forEach { bucket ->
+                val home = snapshot.spaces.firstOrNull { it.containerGuid == bucket } ?: first
+                snapshot.essentials[bucket].orEmpty().forEachIndexed { i, t ->
+                    tab(t, home.id, i * ORDER_STRIDE, pinned = true, bucket = bucket)
+                }
             }
+        }
+        val spaces = snapshot.spaces.mapIndexed { index, space ->
             space.pinned.forEachIndexed { i, item ->
                 when (item) {
                     is ZenSpaces.ZenItem.Tab -> tab(item.tab, space.id, i * ORDER_STRIDE, pinned = true)
@@ -130,6 +140,7 @@ object ZenRoomMapper {
                 containerGuid = space.containerGuid,
                 order = index,
                 zenOrigin = true,
+                zenOrder = index,
             )
         }
         return ZenRows(spaces, tabs, folders, splits, icons)

@@ -28,10 +28,11 @@ data class ZenDiff(
          * Compares a Zen pull with what Room holds. Only rows that really changed are written, so an
          * unchanged desktop costs no Room emission and the overview never redraws for nothing.
          *
-         * Phone state survives a pull: phone-only tabs keep their page and their place in the stack
-         * (see [stackPositions]; they move to the front of the first space if theirs disappeared,
-         * e.g. the phone-only space at first sign-in), Zen tabs keep the phone's arrangement until
-         * Zen itself reorders them,
+         * Phone state survives a pull: spaces made on the phone stay, in the phone's space order
+         * ([spaceOrders]); phone-only tabs keep their page and their place in the stack (see
+         * [stackPositions]; they move to the front of the first Zen space if their Zen space
+         * disappeared), Zen tabs keep the phone's arrangement until Zen itself reorders them, an
+         * essential's card stays in the space it was opened in,
          * opening history / thumbnails stay attached, and a Zen tab closed on the phone stays closed.
          * Phone-side folder collapse is kept. A tab navigated on the phone ([TabEntity.dirty]) keeps
          * its page until Zen itself navigates it, and always while it is open on the phone ([live]).
@@ -45,11 +46,14 @@ data class ZenDiff(
             live: Set<String> = emptySet(),
         ): ZenDiff {
             val pulledSpaceIds = pulled.spaces.mapTo(HashSet()) { it.uuid }
-            // Includes the phone-only space used before sign-in: its tabs join the first Zen space.
-            val spaceDeletes = spaces.filter { it.uuid !in pulledSpaceIds }
+            // Only Zen's own spaces go with Zen; the ones made on the phone stay.
+            val spaceDeletes = spaces.filter { it.zenOrigin && it.uuid !in pulledSpaceIds }
             val goneSpaceIds = spaceDeletes.mapTo(HashSet()) { it.uuid }
             val currentSpaces = spaces.associateBy { it.uuid }
-            val spaceUpserts = pulled.spaces.filter { currentSpaces[it.uuid] != it }
+            val spaceOrder = spaceOrders(spaces, pulled.spaces)
+            val pulledSpaces = pulled.spaces.map { it.copy(order = spaceOrder[it.uuid] ?: it.order) }
+            val spaceUpserts = pulledSpaces.filter { currentSpaces[it.uuid] != it } +
+                spaces.filter { !it.zenOrigin }.mapNotNull { s -> spaceOrder[s.uuid]?.takeIf { it != s.order }?.let { s.copy(order = it) } }
 
             val currentTabs = tabs.associateBy { it.koanTabId }
             val mergedZen = pulled.tabs.map { new ->
@@ -57,7 +61,10 @@ data class ZenDiff(
                 val zenNavigated = old.zenUrl != null && old.zenUrl != new.url
                 val keepPhonePage = old.dirty && (!zenNavigated || old.koanTabId in live)
                 val page = if (keepPhonePage) new.copy(url = old.url, title = old.title, iconUrl = old.iconUrl, staticIcon = old.staticIcon) else new
+                // An essential opens in the current space: its card stays where it was opened.
+                val keepSpace = new.essential && old.spaceUuid !in goneSpaceIds
                 page.copy(
+                    spaceUuid = if (keepSpace) old.spaceUuid else new.spaceUuid,
                     // Stack cards: placed by stackPositions. Drawer rows: Zen moved it → follow
                     // Zen; otherwise keep any phone-side reorder.
                     order = if (old.zenOrder == new.zenOrder || zenPlaced(old) && zenPlaced(new)) old.order else new.order,
@@ -65,13 +72,13 @@ data class ZenDiff(
                     thumbnailKey = old.thumbnailKey,
                     dirty = keepPhonePage,
                     closed = old.closed,
-                    cardOrder = old.cardOrder,
+                    cardOrder = if (keepSpace || !new.essential) old.cardOrder else null,
                 )
             }
             val pulledTabIds = pulled.tabs.mapTo(HashSet()) { it.koanTabId }
             val tabDeletes = tabs.filter { it.origin == TabOrigin.ZEN && it.koanTabId !in pulledTabIds }
-            // Phone-only tabs whose space is gone go to the first space.
-            val home = pulled.spaces.firstOrNull()?.uuid
+            // Phone-only tabs whose Zen space is gone go to the first Zen space.
+            val home = pulledSpaces.minByOrNull { it.order }?.uuid
             val moved = if (home == null) emptyMap() else {
                 tabs.filter { it.origin == TabOrigin.LOCAL && it.spaceUuid in goneSpaceIds }
                     .associate { it.koanTabId to it.copy(spaceUuid = home) }
@@ -126,6 +133,48 @@ data class ZenDiff(
                 tabOrders = tabOrders,
                 cardOrders = cardOrders,
             )
+        }
+
+        /**
+         * Every space's place in the phone's list after a pull: [current] = Room's spaces, [pulled] =
+         * Zen's, in Zen's order. Zen's spaces keep the phone's arrangement while Zen's own sequence
+         * is unchanged ([SpaceEntity.zenOrder]) and follow Zen once it reorders them; a new Zen space
+         * goes right after its predecessor in Zen. A space made on the phone stays right after the
+         * Zen space it followed (after any new Zen space landing there too); at first sign-in they
+         * come after Zen's. Returns uuid → order for the spaces kept.
+         */
+        internal fun spaceOrders(current: List<SpaceEntity>, pulled: List<SpaceEntity>): Map<String, Int> {
+            val pulledIds = pulled.map { it.uuid }
+            val pulledSet = pulledIds.toHashSet()
+            val phone = current.sortedWith(compareBy({ it.order }, { it.uuid }))
+            val stayed = phone.filter { it.zenOrigin && it.uuid in pulledSet }
+            val stayedIds = stayed.mapTo(HashSet()) { it.uuid }
+            val zenThen = stayed.sortedWith(compareBy({ it.zenOrder }, { it.uuid })).map { it.uuid }
+            val zenNow = pulledIds.filter { it in stayedIds }
+            val seq = (if (zenNow == zenThen) stayed.map { it.uuid } else zenNow).toMutableList()
+            var prev: String? = null
+            pulledIds.forEach { id ->
+                if (id !in stayedIds) seq.add(prev?.let { seq.indexOf(it) + 1 } ?: 0, id)
+                prev = id
+            }
+
+            val anchored = LinkedHashMap<String?, MutableList<String>>()
+            var anchor: String? = null
+            phone.forEach { s ->
+                if (s.uuid in stayedIds) anchor = s.uuid else if (!s.zenOrigin) anchored.getOrPut(anchor) { mutableListOf() } += s.uuid
+            }
+            val out = mutableListOf<String>()
+            var at: String? = null
+            seq.forEach { id ->
+                if (id in stayedIds) {
+                    anchored.remove(at)?.let(out::addAll)
+                    at = id
+                }
+                out += id
+            }
+            anchored.remove(at)?.let(out::addAll)
+            anchored.values.forEach(out::addAll)
+            return out.withIndex().associate { (i, id) -> id to i }
         }
 
         /** A normal Zen tab: Zen decides where it sits in the stack. Other cards are the phone's. */

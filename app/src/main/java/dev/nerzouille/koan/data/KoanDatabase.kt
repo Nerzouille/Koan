@@ -103,6 +103,10 @@ interface KoanDao {
     @Query("UPDATE tabs SET cardOrder = :cardOrder WHERE koanTabId = :koanTabId")
     suspend fun setCardOrder(koanTabId: String, cardOrder: Int?)
 
+    /** A pinned tab or an essential gets its card in [spaceUuid] (essentials open in the current space). */
+    @Query("UPDATE tabs SET spaceUuid = :spaceUuid, cardOrder = :cardOrder WHERE koanTabId = :koanTabId")
+    suspend fun placeCard(koanTabId: String, spaceUuid: String, cardOrder: Int)
+
     /** What the engine reports about a page; [dirty] marks it as navigated on the phone. */
     @Query(
         "UPDATE tabs SET url = :url, title = :title, iconUrl = :iconUrl, staticIcon = :staticIcon, dirty = 1 " +
@@ -142,12 +146,67 @@ interface KoanDao {
     @Query("UPDATE folders SET collapsed = :collapsed WHERE folderId = :folderId")
     suspend fun setFolderCollapsed(folderId: String, collapsed: Boolean)
 
-    @Query("SELECT COALESCE(MAX(`order`), -1) FROM tabs WHERE spaceUuid = :spaceUuid AND essential")
-    suspend fun maxEssentialOrder(spaceUuid: String): Int
+    @Query("SELECT COALESCE(MAX(`order`), -1) FROM tabs WHERE essential AND essentialBucket = :bucket")
+    suspend fun maxEssentialOrder(bucket: String): Int
 
-    /** A tab becomes an essential (or stops being one) in place; [order] is its new list position. */
-    @Query("UPDATE tabs SET essential = :essential, `order` = :order, cardOrder = :cardOrder WHERE koanTabId = :koanTabId")
-    suspend fun setEssential(koanTabId: String, essential: Boolean, order: Int, cardOrder: Int?)
+    /**
+     * A tab becomes an essential of [bucket] (or stops being one, [bucket] null) in place; [order]
+     * is its new list position.
+     */
+    @Query(
+        "UPDATE tabs SET essential = :essential, essentialBucket = :bucket, `order` = :order, cardOrder = :cardOrder, " +
+            "zenTabId = COALESCE(zenTabId, :zenTabId) WHERE koanTabId = :koanTabId",
+    )
+    suspend fun setEssential(koanTabId: String, essential: Boolean, bucket: String?, order: Int, cardOrder: Int?, zenTabId: String?)
+
+    /** Position of the space's last top-level drawer row (loose pinned tab or root folder), -1 if none. */
+    @Query(
+        "SELECT MAX(COALESCE((SELECT MAX(`order`) FROM tabs WHERE spaceUuid = :spaceUuid AND pinned AND NOT essential " +
+            "AND folderId IS NULL AND NOT closed), -1), COALESCE((SELECT MAX(`order`) FROM folders " +
+            "WHERE spaceUuid = :spaceUuid AND parentFolderId IS NULL), -1))",
+    )
+    suspend fun maxPinnedOrder(spaceUuid: String): Int
+
+    @Query("UPDATE folders SET `order` = :order WHERE folderId = :folderId")
+    suspend fun setFolderOrder(folderId: String, order: Int)
+
+    @Query("UPDATE spaces SET `order` = :order WHERE uuid = :uuid")
+    suspend fun setSpaceOrder(uuid: String, order: Int)
+
+    @Query("SELECT COALESCE(MAX(`order`), -1) FROM spaces")
+    suspend fun maxSpaceOrder(): Int
+
+    @Query("SELECT * FROM spaces WHERE uuid = :uuid")
+    suspend fun space(uuid: String): SpaceEntity?
+
+    @Query("SELECT * FROM tabs WHERE spaceUuid = :spaceUuid")
+    suspend fun tabsIn(spaceUuid: String): List<TabEntity>
+
+    @Query("SELECT * FROM folders WHERE spaceUuid = :spaceUuid")
+    suspend fun foldersIn(spaceUuid: String): List<FolderEntity>
+
+    @Query("SELECT * FROM containers ORDER BY `order`, guid")
+    fun observeContainers(): Flow<List<ContainerEntity>>
+
+    @Upsert
+    suspend fun upsertContainers(containers: List<ContainerEntity>)
+
+    /** A whole space goes in one transaction: its rows, then the space. */
+    @Transaction
+    suspend fun deleteSpaceRows(space: SpaceEntity, tabs: List<TabEntity>, folders: List<FolderEntity>, keep: List<TabEntity>) {
+        if (keep.isNotEmpty()) upsertTabs(keep)
+        deleteTabs(tabs)
+        deleteFolders(folders)
+        deleteSpaces(listOf(space))
+    }
+
+    /** Undo of [deleteSpaceRows]: the same rows back, same ids. */
+    @Transaction
+    suspend fun restoreSpaceRows(space: SpaceEntity, tabs: List<TabEntity>, folders: List<FolderEntity>) {
+        upsertSpaces(listOf(space))
+        upsertFolders(folders)
+        upsertTabs(tabs)
+    }
 
     /** Pages whose url or title contains [q], most used first. */
     @Query(
@@ -376,13 +435,23 @@ interface KoanDao {
         if (diff.spacesToDelete.isNotEmpty()) deleteSpaces(diff.spacesToDelete)
     }
 
-    /** Sign-out: every row that came from Zen goes; phone-only tabs move to [fallbackSpace]. */
+    /**
+     * Sign-out: every row that came from Zen goes. Spaces made on the phone stay with their tabs;
+     * phone tabs left in a Zen space move to the first of them, or to [fallbackSpace] (created)
+     * when there is none.
+     */
     @Transaction
     suspend fun dropZenData(fallbackSpace: SpaceEntity) {
-        upsertSpaces(listOf(fallbackSpace))
-        upsertTabs(tabs().filter { it.origin == TabOrigin.LOCAL && it.spaceUuid != fallbackSpace.uuid }.map { it.copy(spaceUuid = fallbackSpace.uuid) })
+        val home = spaces().filter { !it.zenOrigin }.minWithOrNull(compareBy({ it.order }, { it.uuid }))
+            ?: fallbackSpace.also { upsertSpaces(listOf(it)) }
+        val zenSpaces = spaces().filter { it.zenOrigin }.mapTo(HashSet()) { it.uuid }
+        // A pinned tab's folder is Zen's and goes: the tab stays a loose pin.
+        upsertTabs(
+            tabs().filter { it.origin == TabOrigin.LOCAL && it.spaceUuid in zenSpaces }
+                .map { it.copy(spaceUuid = home.uuid, folderId = null, splitId = null) },
+        )
         deleteTabs(tabs().filter { it.origin == TabOrigin.ZEN })
-        deleteFolders(folders())
+        deleteFolders(folders().filter { it.spaceUuid in zenSpaces })
         deleteSplits(splits())
         deleteSpaces(spaces().filter { it.zenOrigin })
         // The account's passwords, bookmarks and history leave with it; the phone's own stay.
@@ -413,9 +482,9 @@ class Converters {
 @Database(
     entities = [
         SpaceEntity::class, TabEntity::class, FolderEntity::class, SplitEntity::class, SyncMetaEntity::class,
-        BookmarkEntity::class, VisitEntity::class, LoginEntity::class, ClosedTabEntity::class,
+        BookmarkEntity::class, VisitEntity::class, LoginEntity::class, ClosedTabEntity::class, ContainerEntity::class,
     ],
-    version = 8,
+    version = 9,
 )
 @TypeConverters(Converters::class)
 abstract class KoanDatabase : RoomDatabase() {
@@ -427,7 +496,7 @@ abstract class KoanDatabase : RoomDatabase() {
                 // v1 only ever held M1's fake data. From v2 on, rows are real Zen data and phone
                 // tabs: every schema change needs a real Migration.
                 .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                 .build()
 
         /** M3: live pinned tabs' stack position, and the url Zen last sent (see ZenDiff). */
@@ -505,6 +574,28 @@ abstract class KoanDatabase : RoomDatabase() {
                         "`tab_zenUrl` TEXT, PRIMARY KEY(`koanTabId`))",
                 )
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_closed_tabs_closedAt` ON `closed_tabs` (`closedAt`)")
+            }
+        }
+
+        /**
+         * Local spaces (docs/plans/LOCAL_SPACES_PLAN.md step 1): Zen's own space order, each tab's
+         * container and each essential's set, the containers table. Essentials stop being per
+         * space: they become one shared set (Zen's default, step 0), see [EssentialsMigration].
+         */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE spaces ADD COLUMN `zenOrder` INTEGER NOT NULL DEFAULT -1")
+                db.execSQL("UPDATE spaces SET zenOrder = `order` WHERE zenOrigin")
+                listOf("tabs" to "", "closed_tabs" to "tab_").forEach { (table, p) ->
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `${p}containerGuid` TEXT")
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `${p}essentialBucket` TEXT")
+                }
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `containers` (`guid` TEXT NOT NULL, `name` TEXT NOT NULL, `color` TEXT NOT NULL, " +
+                        "`icon` TEXT NOT NULL, `contextId` TEXT NOT NULL, `zen` INTEGER NOT NULL, `order` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`guid`))",
+                )
+                EssentialsMigration.run(db)
             }
         }
     }

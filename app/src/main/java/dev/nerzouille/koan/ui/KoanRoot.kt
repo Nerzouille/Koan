@@ -375,14 +375,21 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         // the next scrub starts from it and it saves the place.
         if (index != pager.settled) pager.snapTo(index)
         currentSpace = index
+        // Essentials are shared by spaces: one opens (or moves its card) in the space it's opened from.
+        val here = spaces.getOrNull(index)?.space?.uuid
+        val opening = if (here != null && tab.needsCardIn(here)) {
+            tab.copy(spaceUuid = here, cardOrder = null)
+        } else {
+            tab
+        }
         spaces.getOrNull(index)?.let { s ->
             // A split view's card has its own id.
-            val card = s.stack.firstOrNull { item -> item.tabs.any { it.koanTabId == tab.koanTabId } }?.id
-            currentTabs[s.space.uuid] = card ?: tab.koanTabId
-            if (overviewOpen) heroPick = card ?: tab.koanTabId
+            val card = s.stack.firstOrNull { item -> item.tabs.any { it.koanTabId == opening.koanTabId } }?.id
+            currentTabs[s.space.uuid] = card ?: opening.koanTabId
+            if (overviewOpen) heroPick = card ?: opening.koanTabId
         }
         // From the overview the page was captured when it opened; from the page view, now.
-        tabs.open(tab, captureLeaving = captureLeaving)
+        tabs.open(opening, captureLeaving = captureLeaving)
         overviewOpen = false
     }
     fun newTab(index: Int) {
@@ -1404,3 +1411,6 @@ private const val ZEN_TOP_WAIT_MS = 120_000L
 
 /** The load line during an error page's grace: part way, shimmering. */
 private const val WAIT_PROGRESS = 0.6f
+
+/** An essential opened from [space] without its card there yet (essentials are shared by spaces). */
+private fun TabEntity.needsCardIn(space: String) = essential && (cardOrder == null || spaceUuid != space)

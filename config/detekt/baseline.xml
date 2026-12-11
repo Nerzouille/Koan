@@ -1006,6 +1006,7 @@
     <ID>TooManyFunctions:SearchModel.kt:dev.nerzouille.koan.search.SearchModel.kt</ID>
     <ID>TooManyFunctions:Settings.kt:Settings</ID>
     <ID>TooManyFunctions:SitePermissions.kt:SitePermissions</ID>
+    <ID>TooManyFunctions:SpacesRepository.kt:SpacesRepository</ID>
     <ID>TooManyFunctions:SpacesSyncService.kt:SpacesSyncService</ID>
     <ID>TooManyFunctions:StackState.kt:StackState</ID>
     <ID>TooManyFunctions:SyncClient.kt:SyncClient</ID>

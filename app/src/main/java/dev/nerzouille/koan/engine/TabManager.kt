@@ -196,7 +196,8 @@ class TabManager(
         setCurrent(id)
         appScope.launch {
             if ((tab.pinned || tab.essential) && tab.cardOrder == null) {
-                dao.setCardOrder(id, dao.maxStackOrder(tab.spaceUuid) + 1)
+                // An essential is shared by spaces: [tab] carries the space it opens in.
+                dao.placeCard(id, tab.spaceUuid, dao.maxStackOrder(tab.spaceUuid) + 1)
             }
             dao.setLastAccessed(id, System.currentTimeMillis())
         }

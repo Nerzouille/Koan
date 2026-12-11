@@ -26,7 +26,7 @@ class KoanDatabaseMigrationTest {
 
     private val all = arrayOf(
         KoanDatabase.MIGRATION_2_3, KoanDatabase.MIGRATION_3_4, KoanDatabase.MIGRATION_4_5,
-        KoanDatabase.MIGRATION_5_6, KoanDatabase.MIGRATION_6_7, KoanDatabase.MIGRATION_7_8,
+        KoanDatabase.MIGRATION_5_6, KoanDatabase.MIGRATION_6_7, KoanDatabase.MIGRATION_7_8, KoanDatabase.MIGRATION_8_9,
     )
 
     /** A v2 database with one space, one Zen tab and one phone tab (fake data only). */
@@ -115,11 +115,63 @@ class KoanDatabaseMigrationTest {
         }
     }
 
+    @Suppress("LongParameterList")
+    private fun androidx.sqlite.db.SupportSQLiteDatabase.essential(
+        id: String, zenId: String?, space: String, url: String, zen: Boolean, order: Int, card: Int?,
+    ) =
+        execSQL(
+            "INSERT INTO tabs (koanTabId, zenTabId, spaceUuid, url, title, staticIcon, pinned, essential, `order`, zenOrder, " +
+                "lastAccessed, origin, dirty, closed, cardOrder) VALUES (?, ?, ?, ?, 'Example', 0, ?, 1, ?, -1, 0, ?, 0, 0, ?)",
+            arrayOf<Any?>(id, zenId, space, url, if (zen) 1 else 0, order, if (zen) "ZEN" else "LOCAL", card),
+        )
+
+    @Test
+    fun migrate8To9MergesEssentialsIntoOneSharedSet() {
+        createV2()
+        helper.runMigrationsAndValidate(db, 8, true, *all.take(6).toTypedArray()).use { d ->
+            d.execSQL("INSERT INTO spaces VALUES ('space-2', 'Second', '', '', NULL, 1, 1)")
+            // The same Zen essential shown in both spaces; it's open on the phone in the second.
+            d.essential("zen:space-1:e1", "e1", "space-1", "https://example.com/e", zen = true, order = 0, card = null)
+            d.essential("zen:space-2:e1", "e1", "space-2", "https://example.com/e", zen = true, order = 0, card = 300)
+            // Phone essentials: the same page in both spaces (open in the second), and another page.
+            d.essential("ph-a", null, "space-1", "https://example.org/a", zen = false, order = 5, card = null)
+            d.essential("ph-a2", null, "space-2", "https://example.org/a", zen = false, order = 0, card = 400)
+            d.essential("ph-b", null, "space-2", "https://example.org/b", zen = false, order = 1, card = null)
+        }
+        helper.runMigrationsAndValidate(db, 9, true, KoanDatabase.MIGRATION_8_9).use { d ->
+            d.query("SELECT uuid, zenOrder FROM spaces ORDER BY uuid").use { c ->
+                assertTrue(c.moveToNext()); assertEquals(0, c.getInt(1))
+                assertTrue(c.moveToNext()); assertEquals(1, c.getInt(1))
+            }
+            val rows = HashMap<String, List<Any?>>()
+            val query = "SELECT koanTabId, spaceUuid, essential, essentialBucket, `order`, cardOrder FROM tabs " +
+                "WHERE koanTabId NOT LIKE 'tab-%'"
+            d.query(query).use { c ->
+                while (c.moveToNext()) {
+                    val card = if (c.isNull(5)) null else c.getInt(5)
+                    rows[c.getString(0)] = listOf(c.getString(1), c.getInt(2), c.getString(3), c.getInt(4), card)
+                }
+            }
+            assertEquals(
+                mapOf(
+                    // The open copy wins and takes the id a pull gives it.
+                    "zen:ess:default:e1" to listOf("space-2", 1, "default", 0, 300),
+                    "ph-a" to listOf("space-1", 1, "default", 0, null),
+                    // The duplicate keeps its open card, as a normal tab.
+                    "ph-a2" to listOf("space-2", 0, null, 400, null),
+                    "ph-b" to listOf("space-2", 1, "default", 8, null),
+                ),
+                rows,
+            )
+            d.query("SELECT COUNT(*) FROM containers").use { c -> c.moveToNext(); assertEquals(0, c.getInt(0)) }
+        }
+    }
+
     /** The whole chain, then the real database class opens it and reads the rows through the DAO. */
     @Test
     fun fullChainFrom2OpensWithTheDaoAndKeepsTabsAndSpaces() = runTest {
         createV2()
-        helper.runMigrationsAndValidate(db, 8, true, *all).close()
+        helper.runMigrationsAndValidate(db, 9, true, *all).close()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val room = Room.databaseBuilder(context, KoanDatabase::class.java, db)
             .addMigrations(*all)

@@ -88,12 +88,14 @@ perf scripts (`tools/perf`).
 
 ## Storage
 
-### Room (`data/KoanDatabase.kt`, `koan.db`, version 8)
+### Room (`data/KoanDatabase.kt`, `koan.db`, version 9)
 
-- `spaces`: `SpaceEntity(uuid, name, icon, gradientColors (comma-separated longs), containerGuid?, order, zenOrigin)`
+- `spaces`: `SpaceEntity(uuid, name, icon, gradientColors (comma-separated longs), containerGuid?, order, zenOrigin,
+  zenOrder)`. `order` is the phone's order for every space; `zenOrder` is Zen's on the last pull
+  (-1 for a space made on the phone, id `{uuid}` like Zen's).
 - `tabs`: `TabEntity(koanTabId, zenTabId?, spaceUuid, folderId?, splitId?, url, title, iconUrl?,
   staticIcon, pinned, essential, order, zenOrder, lastAccessed, thumbnailKey?, origin: ZEN|LOCAL,
-  dirty, closed, cardOrder?, zenUrl?)`
+  dirty, closed, cardOrder?, zenUrl?, containerGuid?, essentialBucket?)`
 - `folders`: `FolderEntity(folderId, spaceUuid, parentFolderId?, name, icon?, collapsed, order)`
 - `splits`: `SplitEntity(splitId, spaceUuid, tabIds (JSON), gridType)`
 - `sync_meta`: `SyncMetaEntity(collection, lastModified, lastSyncAt)`
@@ -102,9 +104,20 @@ perf scripts (`tools/perf`).
 - `logins`: `LoginEntity(guid, origin, formActionOrigin?, httpRealm?, usernameField, passwordField,
   secret (sealed username + password), timeCreated, timeLastUsed, timePasswordChanged, local)`
 - `closed_tabs`: `ClosedTabEntity(koanTabId, tab (embedded TabEntity), closedAt, engineState?)`, 25 kept
+- `containers`: `ContainerEntity(guid, name, color, icon, contextId, zen, order)` (empty until local
+  spaces step 6, `docs/plans/LOCAL_SPACES_PLAN.md`)
 
-`zenTabId` is set for tabs that came from Zen; phone-only tabs are `LOCAL`. Ids of Zen rows are
-`zen:<tabId>`, essentials `zen:<spaceUuid>:<tabId>`. `order` uses a stride of 8. Migrations 2→8 are
+`zenTabId` is set for tabs that came from Zen, and for phone tabs once they become a pin or an
+essential (`<ms>-<uuid>`, Zen's format); phone-only tabs are `LOCAL`. Ids of Zen rows are
+`zen:<tabId>`, essentials `zen:ess:<bucket>:<tabId>`.
+
+Essentials belong to a set (`essentialBucket`: `default` or a container guid), as in Zen, not to a
+space: `SpaceLayout.essentials` picks what a space shows ("Separate Essentials per container" off:
+every set merged, the same url once; on: the space's container set, or `default` plus unused
+sets). An essential's `spaceUuid` is the space its card opens in (`KoanRoot.openTab` moves it to
+the current space). Spaces made on the phone survive pulls and sign-out (`ZenDiff`, `dropZenData`).
+
+`order` uses a stride of 8. Migrations 2→9 are
 written by hand (v1 falls back to a destructive migration); schemas are exported to `app/schemas`.
 Private tabs use a second, in-memory `KoanDatabase` with the same schema.
 

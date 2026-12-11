@@ -84,15 +84,15 @@ class ZenDiffTest {
     }
 
     @Test
-    fun thePhoneOnlySpaceFoldsIntoZenOnFirstSync() {
+    fun thePhoneSpaceStaysWithItsTabsOnFirstSync() {
         val phone = LocalSpace.entity()
         val local = listOf(localTab("before-sign-in", phone.uuid, 0), localTab("newest", phone.uuid, 8))
         val diff = ZenDiff.between(rows(listOf(a), pulledTabs), listOf(phone), local, emptyList(), emptyList())
-        assertEquals(listOf(phone), diff.spacesToDelete)
-        assertEquals(listOf(a), diff.spacesToUpsert)
-        assertEquals("a", diff.tabsToUpsert.single { it.koanTabId == "before-sign-in" }.spaceUuid)
-        // The phone's tabs stay at the front, Zen's merge in behind them.
-        assertEquals(listOf("zen:t1", "zen:t2", "zen:t3", "before-sign-in", "newest"), stackAfter(local, diff))
+        assertTrue(diff.spacesToDelete.isEmpty())
+        // Zen's spaces come first at the first sign-in, the phone's after them.
+        assertEquals(mapOf("a" to 0, phone.uuid to 1), diff.spacesToUpsert.associate { it.uuid to it.order })
+        assertTrue("the phone's tabs stay in their space", diff.tabsToUpsert.none { it.origin == TabOrigin.LOCAL })
+        assertTrue(diff.tabOrders.isEmpty() && diff.cardOrders.isEmpty())
     }
 
     @Test

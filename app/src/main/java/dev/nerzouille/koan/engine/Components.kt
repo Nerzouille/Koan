@@ -348,7 +348,7 @@ class Components(context: Context) {
     val appScope = KoanScopes.guarded("app", Dispatchers.Default)
 
     val database by lazy { KoanDatabase.build(appContext) }
-    val spaces by lazy { SpacesRepository(database.dao(), appScope) }
+    val spaces by lazy { SpacesRepository(database.dao(), appScope, settings.separateEssentialsInEffect) }
     val accounts by lazy { AccountStore(DataStoreBlob(appContext), KeystoreBox()) }
     /** Saved logins, sealed with their own Keystore key. */
     val hiddenLogins by lazy { HiddenLogins(appContext) }
@@ -361,7 +361,7 @@ class Components(context: Context) {
     val syncWrite by lazy { SyncWrite(appContext, settings, database.dao(), logins, hiddenLogins, historyDeletions) }
     val sync by lazy {
         SpacesSync(accounts, database.dao(), appScope, liveTabs = { tabs.liveIds() }, library = LibrarySync(database.dao(), logins, historyDeletions),
-            syncWrite = syncWrite)
+            syncWrite = syncWrite, zenSeparateEssentials = settings::setZenSeparateEssentials)
     }
     val lastPlace by lazy { LastPlace(appContext) }
     val settings by lazy { Settings(appContext) }

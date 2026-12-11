@@ -202,6 +202,21 @@ VISION (Koan works without Zen), ROADMAP status, HANDOFF.
   then one R8 release build at the end.
 - Rule 4: no request other than GET to `spaces` (`SpacesWriteGateTest` unchanged).
 
+## Step 1 as built (2026-12-11, branch `local/1-model`)
+
+Done as planned (v9 migration, ZenDiff, sign-out, Essentials per set, `containers` table, the
+repository operations, the setting), with these additions:
+- `SpaceEntity.zenOrder` (Zen's position on the last pull), so the phone's space order holds until
+  Zen itself reorders its spaces, the way stack cards already work (`ZenDiff.spaceOrders`). At first
+  sign-in Zen's spaces come first, the phone's after them.
+- Essentials are shared rows, so an essential opened in a space gets its card there
+  (`KoanRoot.openTab` → `TabManager.open` → `dao.placeCard`); a pull keeps that card's space.
+- Zen doesn't sync `zen.workspaces.separate-essentials`: essentials kept in a container's set count
+  as "on" (Zen's own inference); otherwise the phone's setting decides.
+- The migration renames Zen essentials to the id a pull gives them (`zen:ess:default:<tabId>`); one
+  open on the phone keeps its card but restarts its page (the engine state is keyed by the old id).
+- Owner tests: on Koan Test from the beta.3 build (`review` no longer exists).
+
 ## Step 0 results (2026-12-09)
 
 **1. Zen's containers.** Read from the owner's Zen desktop profile (`containers.json`,

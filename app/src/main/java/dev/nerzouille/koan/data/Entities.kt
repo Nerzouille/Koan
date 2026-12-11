@@ -15,10 +15,19 @@ data class SpaceEntity(
     val icon: String,
     /** ARGB colours of the Zen theme gradient, primary first. Empty = default near-black. */
     val gradientColors: List<Long>,
+    /** Default container (step 6 of docs/plans/LOCAL_SPACES_PLAN.md); Zen's value for a Zen space. */
     val containerGuid: String? = null,
+    /** Position in the phone's space list (Zen and local spaces alike); see ZenDiff.spaceOrders. */
     val order: Int,
     val zenOrigin: Boolean = false,
-)
+    /** Position Zen sent on the last pull; -1 for a space made on the phone. */
+    @ColumnInfo(defaultValue = "-1") val zenOrder: Int = -1,
+) {
+    companion object {
+        /** A space made on the phone: Zen's id format (`{uuid}`), so a later write-back needs no remapping. */
+        fun newUuid(): String = "{${java.util.UUID.randomUUID()}}"
+    }
+}
 
 enum class TabOrigin { ZEN, LOCAL }
 
@@ -66,13 +75,46 @@ data class TabEntity(
     val cardOrder: Int? = null,
     /** The url Zen sent on the last pull; a pull only overrides phone navigation when Zen's changed. */
     val zenUrl: String? = null,
+    /** The container (cookie jar) the tab was opened in; null = the default jar. Filled from step 6. */
+    val containerGuid: String? = null,
+    /**
+     * Essentials only: the set it belongs to, [DEFAULT_BUCKET] or a container guid. An essential
+     * belongs to its set, not to a space; its [spaceUuid] is the space its card opens in.
+     */
+    val essentialBucket: String? = null,
 ) {
     /** Shown as a card in the stack: a normal tab, or a pinned/essential tab opened on the phone. */
     val inStack: Boolean get() = !pinned && !essential || cardOrder != null
 
     /** Position in the stack (only meaningful when [inStack]). */
     val stackOrder: Int get() = cardOrder ?: order
+
+    companion object {
+        /** The Essentials set of spaces without a container (Zen's `default` bucket). */
+        const val DEFAULT_BUCKET = "default"
+
+        /** A Zen-format tab id (`<ms>-<uuid>`) for a phone tab that becomes a pin or an essential. */
+        fun newZenTabId(now: Long = System.currentTimeMillis()): String = "$now-${java.util.UUID.randomUUID()}"
+    }
 }
+
+/**
+ * A container: a named cookie jar (Zen / Firefox containers). [contextId] is the GeckoView session
+ * context its tabs use. [zen]: one of Zen's (read-only on the phone). Filled in step 6 of
+ * docs/plans/LOCAL_SPACES_PLAN.md; created in v9 so that is the only migration.
+ */
+@Entity(tableName = "containers")
+data class ContainerEntity(
+    @PrimaryKey val guid: String,
+    val name: String,
+    /** Firefox container colour name: blue, turquoise, green, yellow, orange, red, pink, purple, toolbar. */
+    val color: String,
+    /** Firefox container icon name (fingerprint, briefcase, dollar, cart…). */
+    val icon: String,
+    val contextId: String,
+    val zen: Boolean,
+    val order: Int,
+)
 
 @Entity(tableName = "folders", indices = [Index("spaceUuid")])
 data class FolderEntity(

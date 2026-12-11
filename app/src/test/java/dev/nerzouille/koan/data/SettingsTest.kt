@@ -129,4 +129,18 @@ class SettingsTest {
         assertEquals(ThemeMode.Dark, again.themeMode.first())
         assertFalse(again.writeBackEnabled.first())
     }
+
+    @Test
+    fun separateEssentialsFollowsZenWhileZenSaysAndThePhoneOtherwise() = runBlocking {
+        val settings = open()
+        assertFalse("off by default, like Zen", settings.separateEssentialsInEffect.first())
+        settings.setSeparateEssentials(true)
+        assertTrue(settings.separateEssentialsInEffect.first())
+        settings.setZenSeparateEssentials(false)
+        assertFalse("Zen's value wins", settings.separateEssentialsInEffect.first())
+        settings.setZenSeparateEssentials(null)
+        val again = restart()
+        assertNull(again.zenSeparateEssentials.first())
+        assertTrue("the phone's own choice is back once Zen says nothing", again.separateEssentialsInEffect.first())
+    }
 }

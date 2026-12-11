@@ -271,6 +271,29 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
         store.edit { it[startAfter] = value.name }
     }
 
+    // ---- spaces (docs/plans/LOCAL_SPACES_PLAN.md) ----
+
+    private val separateEssentialsKey = booleanPreferencesKey("separate_essentials")
+    private val zenSeparateEssentialsKey = stringPreferencesKey("zen_separate_essentials")
+
+    /** "Separate Essentials per container", the phone's own choice. Off by default (Zen's default). */
+    val separateEssentials: Flow<Boolean> = store.safeData.map { it[separateEssentialsKey] ?: false }
+
+    suspend fun setSeparateEssentials(on: Boolean) {
+        store.edit { it[separateEssentialsKey] = on }
+    }
+
+    /** Zen's value from the last pull ("true"/"false"); absent when Zen didn't say, or signed out. */
+    val zenSeparateEssentials: Flow<Boolean?> = store.safeData.map { it[zenSeparateEssentialsKey]?.toBooleanStrictOrNull() }
+
+    suspend fun setZenSeparateEssentials(value: Boolean?) {
+        store.edit { if (value == null) it.remove(zenSeparateEssentialsKey) else it[zenSeparateEssentialsKey] = value.toString() }
+    }
+
+    /** What the overview follows: Zen's value while it sends one, otherwise the phone's. */
+    val separateEssentialsInEffect: Flow<Boolean> =
+        kotlinx.coroutines.flow.combine(zenSeparateEssentials, separateEssentials) { zen, phone -> zen ?: phone }
+
     // ---- private mode (OVERVIEW_PRIVATE.md, owner's decisions 2026-11-11) ----
 
     private fun flag(name: String, default: Boolean): Pair<Flow<Boolean>, suspend (Boolean) -> Unit> {
