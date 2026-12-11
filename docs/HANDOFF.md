@@ -192,6 +192,34 @@ All from the repo root. Gradle has configuration cache, build cache and parallel
 - **Privacy hook:** once per clone, `ln -s ../../tools/privacy-pre-commit.sh .git/hooks/pre-commit`
   with your patterns in the gitignored `.privacy-patterns`.
 
+### Golden images (Roborazzi) and design-system rules (Konsist)
+
+- **Design-system rules:** `architecture/DesignSystemRulesTest.kt` runs with the unit tests. It
+  fails on a Material sheet or dialog outside `ui/sheet`, a plain Material component where Koan has
+  its own, and a raw `Color(0x…)` or `<n>.dp` outside `ui/theme` and `*Tokens` objects. The files
+  that broke the last two when the rule came in are listed in the test; the lists only shrink
+  (normal work moves values into tokens; the test says when a file can leave the list).
+- **Golden images:** `app/src/test/screenshots/*.png` (36 images, fake data): the dock (overview,
+  page, update strip, drawer), the ⋯ sheet, a card prompt, tab cards, the settings page, buttons,
+  toggles, popup rows, a toast; Light and Dark, Private where its palette applies. Blur is not in
+  them (Robolectric can't draw it like a phone): it stays in the phone pass.
+  - Plain `testDebugUnitTest` renders them without comparing. CI compares
+    (`-Proborazzi.test.verify=true`) and uploads `golden-diffs` (reference / diff / new) when one changed.
+  - Compare locally: `./gradlew testDebugUnitTest --tests '*GoldenTest*' -Proborazzi.test.verify=true`,
+    diffs in `app/build/outputs/roborazzi/`.
+  - A change that alters the look on purpose re-records on its branch: push a commit whose message
+    contains `[record screenshots]` (or, once the workflow is on `main`, Actions › **Record
+    screenshots** › Run workflow), download `golden-images`, check each image,
+    replace `app/src/test/screenshots/`, show the before/after to the owner, commit. Local recording
+    (`-Proborazzi.test.record=true`) is for iterating; CI's images are the ones committed.
+  - Each look is captured on Compose's test clock 1.5 s after it starts, so opening animations
+    have landed (`screenshots/Golden.kt`).
+  - CI's recording of the first set (2026-12-11) was byte-identical to the local one (Linux
+    x86_64 on both), so a local recording is fine to iterate with; still check the CI result.
+- **Duplicate code:** CI's analysis job runs PMD CPD (Kotlin, 75+ tokens) on `app/src/main` and
+  writes the repeated blocks to the run's summary (artifact `cpd-report`). A report only, it never
+  fails. Merge a repeated block when you touch it; small look-alike Compose code is fine.
+
 ## Perf scripts (`tools/perf`)
 
 A/B of two builds on the phone: Koan's own UI frame timing (gfxinfo) and start times. Full guide

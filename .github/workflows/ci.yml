@@ -50,8 +50,9 @@ jobs:
           git -C reference/Z-Sync fetch -q --depth 1 https://github.com/Kjell6/Z-Sync.git "$ZSYNC_COMMIT"
           git -C reference/Z-Sync checkout -q FETCH_HEAD
 
+      # Also compares the golden images (app/src/test/screenshots) and the design-system rules.
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest -Pkoan.requireContract=true --stacktrace
+        run: ./gradlew testDebugUnitTest -Pkoan.requireContract=true -Proborazzi.test.verify=true --stacktrace
 
       - name: Debug build
         run: ./gradlew assembleDebug --stacktrace
@@ -62,6 +63,15 @@ jobs:
         with:
           name: test-reports
           path: app/build/reports/tests/
+          retention-days: 7
+
+      - name: Golden image diffs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: golden-diffs
+          path: app/build/outputs/roborazzi/
+          if-no-files-found: ignore
           retention-days: 7
 
   analysis:
@@ -92,6 +102,41 @@ jobs:
       - name: Android lint
         if: success() || failure()
         run: ./gradlew :app:lintDebug --stacktrace
+
+      # Duplicated code (PMD CPD), a report only: it never fails the job. Blocks of 75+ tokens
+      # repeated in app/src/main go to the run's summary and the cpd-report artifact.
+      - name: Duplicate code report
+        if: success() || failure()
+        continue-on-error: true
+        env:
+          PMD_VERSION: 7.30.0
+          PMD_SHA256: 14fbf34dbcb51e895e27c33898cd6d7e9d028b1cc22ae23a5e8b100f7538446e
+        run: |
+          curl -sfL -o "$RUNNER_TEMP/pmd.zip" "https://github.com/pmd/pmd/releases/download/pmd_releases/$PMD_VERSION/pmd-dist-$PMD_VERSION-bin.zip"
+          echo "$PMD_SHA256  $RUNNER_TEMP/pmd.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/pmd.zip" -d "$RUNNER_TEMP"
+          mkdir -p app/build/reports/cpd
+          "$RUNNER_TEMP/pmd-bin-$PMD_VERSION/bin/pmd" cpd --language kotlin --minimum-tokens 75 \
+            --dir app/src/main/java --format csv --no-fail-on-violation > app/build/reports/cpd/cpd.csv
+          {
+            echo "### Duplicate code (CPD, 75+ tokens)"
+            echo
+            echo "| Tokens | Lines | Where |"
+            echo "|---:|---:|---|"
+            tail -n +2 app/build/reports/cpd/cpd.csv | tr -d '"' | while IFS=, read -r lines tokens count rest; do
+              where=$(echo "$rest" | tr ',' '\n' | paste - - | sed -E 's|^([0-9]+)\t.*/koan/(.*)$|\2:\1|' | paste -sd ' ' | sed 's/ / · /g')
+              echo "| $tokens | $lines | $where |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Duplicate code CSV
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cpd-report
+          path: app/build/reports/cpd/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Reports
         if: failure()
