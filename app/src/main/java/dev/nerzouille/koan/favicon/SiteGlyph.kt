@@ -53,17 +53,12 @@ class SiteGlyph(
             val w = bitmap.width
             val h = bitmap.height
             if (w == 0 || h == 0) return null
-            val px = IntArray(w * h).also { bitmap.getPixels(it, 0, w, 0, 0, w, h) }
-            var l = w; var t = h; var r = -1; var b = -1
-            for (y in 0 until h) for (x in 0 until w) {
-                if ((px[y * w + x] ushr 24) > 16) {
-                    if (x < l) l = x
-                    if (x > r) r = x
-                    if (y < t) t = y
-                    if (y > b) b = y
-                }
-            }
-            if (r < 0) return null
+            val px = bitmap.argbPixels()
+            val box = opaqueBounds(px, w, h) ?: return null
+            val l = box.left
+            val t = box.top
+            val r = box.right
+            val b = box.bottom
             fun at(x: Int, y: Int) = px[y * w + x]
             val corners = listOf(at(l, t), at(r, t), at(l, b), at(r, b))
             // An opaque square (or rounded square: its corners just inside): its own background.

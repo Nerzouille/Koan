@@ -3,9 +3,6 @@ package dev.nerzouille.koan.engine
 import java.util.WeakHashMap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.browser.state.selector.findTab
@@ -14,8 +11,6 @@ import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.webextension.MessageHandler
 import mozilla.components.concept.engine.webextension.Port
-import mozilla.components.lib.state.ext.flow
-import mozilla.components.support.webextensions.BuiltInWebExtensionController
 import org.json.JSONObject
 
 /**
@@ -31,9 +26,8 @@ abstract class PageBridge(
     url: String,
     port: String,
 ) {
-    private val controller = BuiltInWebExtensionController(id, url, port)
+    private val extension = PageExtension(engine, store, scope, id, url, port)
 
-    private val registered = WeakHashMap<EngineSession, Unit>()
     private val ports = WeakHashMap<EngineSession, Port>()
     private val pending = HashMap<Int, CompletableDeferred<String?>>()
     private var nextId = 0
@@ -58,20 +52,7 @@ abstract class PageBridge(
     }
 
     /** Installs the extension, then listens on every tab's page. Once, at launch. */
-    fun start() {
-        controller.install(engine, onSuccess = { scope.launch(Dispatchers.Main) { watch() } }, onError = {})
-    }
-
-    private suspend fun watch() {
-        store.flow()
-            .map { s -> s.tabs.mapNotNull { it.engineState.engineSession } }
-            .distinctUntilChanged()
-            .collect { sessions ->
-                sessions.forEach { session ->
-                    if (registered.put(session, Unit) == null) controller.registerContentMessageHandler(session, handler)
-                }
-            }
-    }
+    fun start() = extension.start(handler)
 
     /** Sends [message] (with its request id) to the tab's page; its answer, or null after [timeoutMs]. */
     protected suspend fun ask(tabId: String, message: JSONObject, timeoutMs: Long): String? {

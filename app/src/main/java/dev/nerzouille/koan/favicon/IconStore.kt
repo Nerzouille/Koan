@@ -134,13 +134,13 @@ object IconStore {
      * favicons would otherwise show as a speck), then caps it at [MAX_PX].
      */
     private fun normalized(bitmap: Bitmap): Bitmap {
-        val content = opaqueBounds(bitmap)
-        val cropped = if (content != null && content.width() < bitmap.width / 2 && content.height() < bitmap.height / 2) {
-            val pad = (maxOf(content.width(), content.height()) * 0.08f).toInt()
+        val content = opaqueBounds(bitmap.argbPixels(), bitmap.width, bitmap.height)
+        val cropped = if (content != null && content.width < bitmap.width / 2 && content.height < bitmap.height / 2) {
+            val pad = (maxOf(content.width, content.height) * 0.08f).toInt()
             val l = (content.left - pad).coerceAtLeast(0)
             val t = (content.top - pad).coerceAtLeast(0)
-            val r = (content.right + pad).coerceAtMost(bitmap.width)
-            val b = (content.bottom + pad).coerceAtMost(bitmap.height)
+            val r = (content.right + 1 + pad).coerceAtMost(bitmap.width)
+            val b = (content.bottom + 1 + pad).coerceAtMost(bitmap.height)
             Bitmap.createBitmap(bitmap, l, t, r - l, b - t)
         } else {
             bitmap
@@ -149,23 +149,6 @@ object IconStore {
         if (longest == MAX_PX) return cropped
         val f = MAX_PX.toFloat() / longest
         return Bitmap.createScaledBitmap(cropped, (cropped.width * f).toInt().coerceAtLeast(1), (cropped.height * f).toInt().coerceAtLeast(1), true)
-    }
-
-    /** Bounds of the pixels that are not (nearly) transparent; null if there are none. */
-    private fun opaqueBounds(bitmap: Bitmap): android.graphics.Rect? {
-        val w = bitmap.width
-        val h = bitmap.height
-        val px = IntArray(w * h).also { bitmap.getPixels(it, 0, w, 0, 0, w, h) }
-        var l = w; var t = h; var r = -1; var b = -1
-        for (y in 0 until h) for (x in 0 until w) {
-            if ((px[y * w + x] ushr 24) > 16) {
-                if (x < l) l = x
-                if (x > r) r = x
-                if (y < t) t = y
-                if (y > b) b = y
-            }
-        }
-        return if (r < 0) null else android.graphics.Rect(l, t, r + 1, b + 1)
     }
 
     /** Mostly-dark visible pixels: average luminance of the opaque ones below ~0.25. */

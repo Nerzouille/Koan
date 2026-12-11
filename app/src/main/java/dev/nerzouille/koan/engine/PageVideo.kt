@@ -10,22 +10,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.action.MediaSessionAction
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.Engine
-import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.mediasession.MediaSession
 import mozilla.components.concept.engine.webextension.MessageHandler
 import mozilla.components.concept.engine.webextension.Port
-import mozilla.components.lib.state.ext.flow
-import mozilla.components.support.webextensions.BuiltInWebExtensionController
 import org.json.JSONObject
-import java.util.WeakHashMap
 
 /** A page's video as Koan's player drives it (assets/extensions/video). */
 @Immutable
@@ -83,10 +77,9 @@ data class WebTrack(val kind: String, val label: String, val language: String)
  *   poster becomes the artwork when the page gives none (else the site's icon, feature-media).
  */
 class PageVideo(private val engine: Engine, private val store: BrowserStore, private val scope: CoroutineScope) {
-    private val controller = BuiltInWebExtensionController(ID, URL, PORT)
+    private val extension = PageExtension(engine, store, scope, ID, URL, PORT)
 
     // Main thread only (GeckoView's callbacks and the UI).
-    private val registered = WeakHashMap<EngineSession, Unit>()
     private val ports = HashMap<String, Port>() // tab id → the frame driving its video
     private val pendingPosition = HashMap<String, Job>()
     private val posterFor = HashMap<String, String>() // tab id → the poster given as artwork
@@ -220,24 +213,12 @@ class PageVideo(private val engine: Engine, private val store: BrowserStore, pri
     }
 
     /** Installs the extension, then listens on every tab's page. Once, at launch. */
-    fun start() {
-        controller.install(engine, onSuccess = { scope.launch(Dispatchers.Main) { watch() } }, onError = {})
-    }
-
-    private suspend fun watch() {
-        store.flow()
-            .map { s -> s.tabs.mapNotNull { it.engineState.engineSession } to s.tabs.map { it.id }.toSet() }
-            .distinctUntilChanged()
-            .collect { (sessions, ids) ->
-                sessions.forEach { session ->
-                    if (registered.put(session, Unit) == null) controller.registerContentMessageHandler(session, handler)
-                }
-                // Closed tabs: their video is gone.
-                if (_videos.value.keys.any { it !in ids }) _videos.value = _videos.value.filterKeys { it in ids }
-                if (_captions.value.keys.any { it !in ids }) _captions.value = _captions.value.filterKeys { it in ids }
-                ports.keys.retainAll(ids)
-                posterFor.keys.retainAll(ids)
-            }
+    fun start() = extension.start(handler) { ids ->
+        // Closed tabs: their video is gone.
+        if (_videos.value.keys.any { it !in ids }) _videos.value = _videos.value.filterKeys { it in ids }
+        if (_captions.value.keys.any { it !in ids }) _captions.value = _captions.value.filterKeys { it in ids }
+        ports.keys.retainAll(ids)
+        posterFor.keys.retainAll(ids)
     }
 
     private fun send(tabId: String, message: JSONObject) {
