@@ -147,6 +147,7 @@ All from the repo root. Gradle has configuration cache, build cache and parallel
 | dev | `./gradlew assembleDev` | `app/build/outputs/apk/dev/app-dev.apk` | **Every test install on the phone.** Release key, same id (installs over the owner's data), not debuggable, no R8 (~40 s incremental). |
 | release | `./gradlew assembleRelease` | `app/build/outputs/apk/release/app-release.apk` | Perf checks, real releases, and once at the end of each phase (R8-only crashes). |
 | staging | `./gradlew assembleStaging` | `app/build/outputs/apk/staging/app-staging.apk` | Release build as `dev.nerzouille.koan.staging` ("Koan Test"), debug-signed, own data: first-run checks, update-path tests, perf A/B of two versions, the M6 test account. HyperOS asks for on-phone approval of each staging install over USB (`INSTALL_FAILED_USER_RESTRICTED` otherwise). |
+| prev | `tools/prev/build-prev.sh <tag> [serial]` | `app/build/prev/koan-prev-<tag>.apk` | The last published release as `dev.nerzouille.koan.prev` ("Koan prev"), debug-signed, own data, built from the tag in a throwaway worktree. Side-by-side checks (`docs/REGRESSION_CHECKS.md`); rebuilt at every release. |
 | debug | `./gradlew assembleDebug` | `.debug` id | Rarely used. Settings › Debug exists in debug, dev and staging builds. |
 
 - Install: `adb install -r <apk>`. A downgrade needs an uninstall (wipes data): never on the real

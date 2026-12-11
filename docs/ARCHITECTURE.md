@@ -332,6 +332,24 @@ native port per engine session. Bump the manifest version when a script changes.
 - On a normal launch `MainActivity` shows the tour (first run) or a version's "What's new" once
   (`ui/tour/TourContent.kt`, `Settings.tourSeen`).
 
+## Risk map
+
+The places where a change most often broke something else (from the `fix(...)` history up to
+1.0.0-beta.3). Read the row before touching its files, run what its last column says, and add a
+row when a new area starts to break.
+
+| Area | Files | Why it breaks | Check |
+|---|---|---|---|
+| Dock, scroll, status bar, insets | `ui/browser/DockState.kt`, `NestedScrollRelay.kt`, `LayoutWatch.kt`, `PageFit.kt`, `Fullscreen.kt`, `ui/SystemBars.kt`, `MainActivity` window flags | page scroll, dock offset, Hide on scroll timers and insets all feed each other; ~20 fixes (short pages, flings, stale states, the autofill view eating scroll) | the mode matrix in `docs/REGRESSION_CHECKS.md` |
+| Pull to refresh | `ui/browser/Pull*.kt` | gesture ownership against the page and the dock; a state machine (`PullMachine`) with tests | `PullMachine` tests, steps 8–11 |
+| Search field and keyboard | `ui/bar/KeyboardSlide.kt`, `KoanBar.kt`, `ui/search/` | the morph follows the keyboard's slide; Back must close field and keyboard in one go | steps 12–15, with Private on too |
+| Private | `privacy/`, `ui/privacy/` | its own engine session, FLAG_SECURE, the lock's timers, restoring the normal space after a kill | steps 17–18; Private's motion only on Koan Test (Lock off, screenshots on) |
+| Stack and overview motion | `ui/overview/StackState.kt`, `DepthStack.kt`, `SpacePager.kt`, `ui/OverviewMotion.kt` | 1:1 follow, landing springs, Zen tabs syncing in under a drag | steps 4–7 on a release build |
+| Tab lifecycle and restore | `engine/TabManager.kt`, `data/LastPlace.kt`, `engine/TabRenames.kt` | engine tabs, Room rows and the saved session must agree after process death | steps 1–3; process death on every new page |
+| Room schema and sync mapping | `data/KoanDatabase.kt` (migrations), `data/ZenDiff.kt`, `sync/ZenRoomMapper.kt` | a migration can't be undone on the owner's phone; a pull rewrites rows | migration tests on the full chain; install on Koan Test only, over the last release |
+| Video player | `ui/player/`, `engine/PageVideo.kt`, `engine/PictureInPicture.kt` | 17 fixes: orientation, immersive bars, PiP, private files | step 19, in both orientations |
+| Passwords and device lock | `ui/kit/DeviceAuth.kt`, `ui/settings/Passwords*.kt` | biometric prompt versions; never fetch anything for a password page | a finger (or PIN) check on the phone by the owner |
+
 ## Performance budgets (release build, owner's phone)
 
 | Metric | Budget |
