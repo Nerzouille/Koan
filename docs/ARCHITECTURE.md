@@ -405,12 +405,16 @@ In use (`gradle/libs.versions.toml`, `app/build.gradle.kts`): AndroidX core-ktx,
 fragment, lifecycle-runtime(-compose), biometric, browser; Compose BOM (ui, ui-graphics,
 foundation, animation, material3); Room (KSP); DataStore Preferences;
 kotlinx.coroutines; GeckoView omni and the AC modules listed under "Engine"; androidsvg (favicons);
-zxing-core (QR sign-in, decoding only). Tests: JUnit, `org.json:json`, kotlinx-coroutines-test.
+zxing-core (QR sign-in, decoding only). Tests: JUnit, `org.json:json`, kotlinx-coroutines-test,
+Robolectric, Room testing, Konsist (design-system rules as unit tests,
+`architecture/DesignSystemRulesTest.kt`), Roborazzi with Compose's `ui-test-junit4` /
+`ui-test-manifest` (golden images, `screenshots/`; Gradle plugin `io.github.takahirom.roborazzi`),
+owner-approved 2026-12-11.
 Build tooling: detekt 2.0 (Gradle plugin `dev.detekt`, CI static analysis, owner-approved
 2026-11-16; the 2.0 line is the one built on Kotlin 2.4).
 
 Allowed, not used yet: navigation-compose, WorkManager, kotlinx.serialization, androidx.security,
-Coil 3, baselineprofile, Turbine, Robolectric.
+Coil 3, baselineprofile, Turbine.
 
 ## Decisions log
 

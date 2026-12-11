@@ -13,6 +13,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidx.baselineprofile)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.roborazzi)
 }
 
 // Local release signing. keystore.properties (gitignored) points at a keystore outside the repo.
@@ -169,6 +170,12 @@ detekt {
     parallel = true
 }
 
+// Golden images (src/test/java/.../screenshots): `-Proborazzi.test.record=true` writes them,
+// `-Proborazzi.test.verify=true` compares (CI); plain `testDebugUnitTest` only renders them.
+roborazzi {
+    outputDir.set(file("src/test/screenshots"))
+}
+
 /**
  * Fails a shrunk build (release, staging) whose APK lost Zen space icons: ZenIcon loads the zen_*
  * drawables by name, which the resource shrinker can't see (res/raw/keep.xml keeps them).
@@ -306,6 +313,16 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     // Robolectric: tests that need a real Context, Room or DataStore (migrations, two-way sync, Private).
     testImplementation(libs.robolectric)
+    // Design-system rules as unit tests (architecture/DesignSystemRulesTest.kt).
+    testImplementation(libs.konsist)
+    // Golden images of key components (screenshots/), compared on CI (docs/HANDOFF.md "Screenshots").
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    // Compose's test clock, so golden images are taken after animations settle (from the BOM).
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.room.testing)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.junit)

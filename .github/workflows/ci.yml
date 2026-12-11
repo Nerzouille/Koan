@@ -50,8 +50,9 @@ jobs:
           git -C reference/Z-Sync fetch -q --depth 1 https://github.com/Kjell6/Z-Sync.git "$ZSYNC_COMMIT"
           git -C reference/Z-Sync checkout -q FETCH_HEAD
 
+      # Also compares the golden images (app/src/test/screenshots) and the design-system rules.
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest -Pkoan.requireContract=true --stacktrace
+        run: ./gradlew testDebugUnitTest -Pkoan.requireContract=true -Proborazzi.test.verify=true --stacktrace
 
       - name: Debug build
         run: ./gradlew assembleDebug --stacktrace
@@ -62,6 +63,15 @@ jobs:
         with:
           name: test-reports
           path: app/build/reports/tests/
+          retention-days: 7
+
+      - name: Golden image diffs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: golden-diffs
+          path: app/build/outputs/roborazzi/
+          if-no-files-found: ignore
           retention-days: 7
 
   analysis:
