@@ -54,6 +54,9 @@ jobs:
       - name: Unit tests
         run: ./gradlew testDebugUnitTest -Pkoan.requireContract=true -Proborazzi.test.verify=true --stacktrace
 
+      - name: No leftover golden images
+        run: tools/golden/check-orphans.sh
+
       - name: Debug build
         run: ./gradlew assembleDebug --stacktrace
 
