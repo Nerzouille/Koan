@@ -1,11 +1,16 @@
 # Records the golden images (app/src/test/screenshots) on CI's machine and uploads them, so the
-# committed images match what CI compares against. Started by hand only (Actions › Record
-# screenshots › Run workflow, on a branch). Download the artifact, check every image, then commit
-# them on that branch (docs/HANDOFF.md "Golden images").
+# committed images match what CI compares against. Two ways to start it on a branch:
+# - a push whose head commit message contains "[record screenshots]";
+# - Actions › Record screenshots › Run workflow (GitHub offers that button only once this file is
+#   on the default branch, main).
+# Download the artifact, check every image, then commit them on that branch (docs/HANDOFF.md
+# "Golden images").
 name: Record screenshots
 
 on:
   workflow_dispatch:
+  push:
+    branches-ignore: [main]
 
 permissions:
   contents: read
@@ -13,6 +18,7 @@ permissions:
 jobs:
   record:
     name: Record golden images
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[record screenshots]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

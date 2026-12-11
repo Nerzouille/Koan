@@ -207,8 +207,9 @@ All from the repo root. Gradle has configuration cache, build cache and parallel
     (`-Proborazzi.test.verify=true`) and uploads `golden-diffs` (reference / diff / new) when one changed.
   - Compare locally: `./gradlew testDebugUnitTest --tests '*GoldenTest*' -Proborazzi.test.verify=true`,
     diffs in `app/build/outputs/roborazzi/`.
-  - A change that alters the look on purpose re-records on its branch: Actions › **Record
-    screenshots** › Run workflow (on the pushed branch), download `golden-images`, check each image,
+  - A change that alters the look on purpose re-records on its branch: push a commit whose message
+    contains `[record screenshots]` (or, once the workflow is on `main`, Actions › **Record
+    screenshots** › Run workflow), download `golden-images`, check each image,
     replace `app/src/test/screenshots/`, show the before/after to the owner, commit. Local recording
     (`-Proborazzi.test.record=true`) is for iterating; CI's images are the ones committed.
   - Each look is captured on Compose's test clock 1.5 s after it starts, so opening animations
