@@ -290,13 +290,15 @@ private class Vortex(density: Density, simple: Boolean) {
     )
     private val strokes = with(density) { TourTokens.VortexStroke.toPx() }.let { listOf(Stroke(it), Stroke(it * 0.6f), Stroke(it * 0.25f)) }
 
-    fun draw(scope: DrawScope, clock: Float, alpha: Float) = with(scope) {
+    fun draw(scope: DrawScope, clock: Float, alpha: Float) {
         if (alpha <= 0.001f) return
-        drawCircle(glow, glowRadius, Offset.Zero, alpha = alpha)
-        val turn = clock / TourTokens.VORTEX_TURN_MS * 360f
-        for (i in 0 until rings) {
-            rotate(turn * (1.6f - 0.12f * i) + i * 47f, Offset.Zero) {
-                for (s in strokes) drawCircle(brushes[i], inner + i * step, Offset.Zero, alpha = alpha, style = s)
+        with(scope) {
+            drawCircle(glow, glowRadius, Offset.Zero, alpha = alpha)
+            val turn = clock / TourTokens.VORTEX_TURN_MS * 360f
+            for (i in 0 until rings) {
+                rotate(turn * (1.6f - 0.12f * i) + i * 47f, Offset.Zero) {
+                    for (s in strokes) drawCircle(brushes[i], inner + i * step, Offset.Zero, alpha = alpha, style = s)
+                }
             }
         }
     }
