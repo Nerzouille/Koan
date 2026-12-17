@@ -282,7 +282,6 @@ fun SearchPicker(
                         translationY = size.height + morph.cardTop()
                     }
                     .onPlaced { slots.root = it },
-                surface = false,
                 hidden = if (sharing) chosen?.key else null,
                 slots = slots,
             )

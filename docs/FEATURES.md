@@ -317,8 +317,6 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
   several lines is joined back.
 - On Android 12 and up the page behind is blurred under a light veil; on Android 11 it is a
   stronger veil without blur.
-- Test builds (never the release): a small **Old / New** chip at the top right switches back to
-  beta.1's sheet to compare (also in Settings › Debug › Search sheet).
 - What matches: under 3 characters, only the start of a site's address (`sa` → samsung.com). From 3
   characters, also the start of a word in the page's title.
 - **Inline completion:** the field completes the best matching site as you type (`git` →

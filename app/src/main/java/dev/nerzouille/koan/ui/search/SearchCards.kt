@@ -133,8 +133,7 @@ internal fun BoxScope.CardStack(
     // its bottom (applied in the next measure, before that frame is drawn), so a new card shows up
     // above the others instead of pushing them.
     val placement = rememberPlacement(list, stack, private, room)
-    // Dev builds: the Old / New chip sits above the stack's highest point, never on a card.
-    val top = if (SearchLab.available) LAB_CHIP_TOP + SearchCardTokens.LabChip + SearchCardTokens.Gap else SearchCardTokens.StatusGap
+    val top = SearchCardTokens.StatusGap
     LazyColumn(
         // A fixed viewport, from the field up to the limit, sized from the insets in the same
         // layout pass: the list never grows or shrinks with its cards (they stack from its bottom),
@@ -326,36 +325,9 @@ private fun Modifier.topFade(list: LazyListState): Modifier {
 private fun statusTop(): WindowInsets =
     WindowInsets.statusBarsIgnoringVisibility.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
 
-/** Dev builds: the chip at the top right switches Old / New, live ([SearchLab]). */
-@Composable
-internal fun LabChip(modifier: Modifier) {
-    val palette = KoanTheme.colors
-    Box(
-        modifier
-            .windowInsetsPadding(statusTop())
-            .padding(end = SearchCardTokens.Side, top = LAB_CHIP_TOP)
-            .height(SearchCardTokens.LabChip)
-            .clip(CircleShape)
-            .background(palette.Dock)
-            .border(SearchCardTokens.Edge, palette.CardBorder, CircleShape)
-            .clickable { SearchLab.toggle() }
-            .padding(horizontal = LAB_CHIP_PAD),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            if (SearchLab.style == SearchSheetStyle.New) "New · tap for Old" else "Old · tap for New",
-            color = palette.TextPrimary,
-            fontSize = SearchCardTokens.EnterText,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
-}
-
 private val SHADOW_ROOM = 20.dp
 private val FADE = 24.dp
 private val PRIVATE_NOTICE_ESTIMATE = 72.dp
-private val LAB_CHIP_TOP = 4.dp
-private val LAB_CHIP_PAD = 10.dp
 private const val CARD_FADE_IN_MS = 160
 private const val CARD_FADE_OUT_MS = 120
 private const val PLACEMENT_STIFFNESS = 500f

@@ -72,8 +72,8 @@ class SearchActions(
  * The search sheet above the address field while typing (design 7a): the page dims behind it,
  * the results are laid out bottom-up from the field (the best match right above it, less relevant
  * groups further up), capped below the status bar (it scrolls inside). "@" shows the engines and
- * scopes instead (7d). A tap outside the results closes it. [bottom]: the dock's height; the
- * keyboard and navigation bar are added in layout ([keyboardRoom]). [open]: the address field is being edited; the dim fades in and out with it, whether
+ * scopes instead (7d). A tap outside the results closes it. The keyboard and navigation bar are
+ * added in layout ([keyboardRoom]). [open]: the address field is being edited; the dim fades in and out with it, whether
  * or not there is anything to show yet.
  */
 @Composable
@@ -83,7 +83,6 @@ fun SearchSheet(
     search: SearchState,
     engine: SearchEngine,
     shortcuts: List<Shortcut>,
-    bottom: Dp,
     currentSpace: Int,
     actions: SearchActions,
     modifier: Modifier = Modifier,
@@ -91,24 +90,19 @@ fun SearchSheet(
     private: Boolean = false,
     /** A link just copied: offered first (right on the field) until something is typed. */
     copied: CopiedLink? = null,
-    /** Old (beta.1's groups) or New (the card stack): see [SearchLab]. */
-    style: SearchSheetStyle = SearchSheetStyle.New,
-    /** The page's pixels for the blurred backdrop (New); null on the start page. */
+    /** The page's pixels for the blurred backdrop; null on the start page. */
     grab: (suspend () -> android.graphics.Bitmap?)? = null,
     /** The page runs under the status bar ("Hide status bar"). */
     toTop: Boolean = false,
-    /** New: 0 … 1, the cards fade out before the "@" picker comes in ([PickerMorph]). Read in a layer. */
+    /** 0 … 1, the cards fade out before the "@" picker comes in ([PickerMorph]). Read in a layer. */
     pick: () -> Float = { 0f },
 ) {
     val fade = rememberPresence(open, Motion.SearchScrim)
     if (!fade.composed) return
-    val palette = KoanTheme.colors
-    val cards = style == SearchSheetStyle.New
-    if (cards) SearchBackdrop(open, { fade.progress }, grab, toTop)
+    SearchBackdrop(open, { fade.progress }, grab, toTop)
     Box(
         modifier
             .fillMaxSize()
-            .then(if (cards) Modifier else Modifier.drawBehind { drawRect(palette.SheetScrim, alpha = fade.progress) })
             .then(if (open) Modifier.pointerInput(Unit) { detectTapGestures { actions.cancel() } } else Modifier),
     ) {
         // Closing: what was showing (the "@" picker too) fades out with the dim, untouchable.
@@ -121,15 +115,9 @@ fun SearchSheet(
                     .then(if (open) Modifier else Modifier.pointerInput(Unit) { swallowTouches() }),
             ) {
                 val link = copied?.takeIf { !field.edited }
-                if (cards) {
-                    CardStack(field, search, engine, shortcuts, currentSpace, actions, private, link, pick)
-                } else {
-                    OldResults(field, search, engine, shortcuts, bottom, currentSpace, actions, private, link)
-                }
+                CardStack(field, search, engine, shortcuts, currentSpace, actions, private, link, pick)
             }
         }
-        // Dev builds: Old / New, live.
-        if (open && SearchLab.available) LabChip(Modifier.align(Alignment.TopEnd))
     }
 }
 
@@ -167,9 +155,9 @@ private fun EngineTile(s: Shortcut, engine: SearchEngine, hidden: Boolean, slots
 }
 
 /**
- * "@" typed (design 7d): the engines to search once, and where to search in Koan. [surface]: its
- * own rounded panel (Old); without, only the content, FieldGap from the edges, on the New sheet's
- * grown tray ([SearchPicker]), the labels further in, clear of the tray's corners.
+ * "@" typed (design 7d): the engines to search once, and where to search in Koan: only the content,
+ * FieldGap from the edges, on the sheet's grown tray ([SearchPicker]), the labels further in, clear
+ * of the tray's corners.
  */
 @Composable
 internal fun Picker(
@@ -178,7 +166,6 @@ internal fun Picker(
     shortcuts: List<Shortcut>,
     actions: SearchActions,
     modifier: Modifier,
-    surface: Boolean = true,
     /** This engine's tile shows only its text: its background and icon are on their way to the top hit. */
     hidden: String? = null,
     /** Where the engine tiles are ([SearchPicker]'s tile on its way to the top hit). */
@@ -187,29 +174,14 @@ internal fun Picker(
     val palette = KoanTheme.colors
     val engines = shortcuts.filter { pickMatch(typed, it.key, it.label) }
     val scopes = Scope.entries.filter { pickMatch(typed, it.key, it.label) }
-    val labelInset = if (surface) Modifier else Modifier.padding(horizontal = SearchTokens.PickerPadding - FieldLayout.Gap)
+    val labelInset = Modifier.padding(horizontal = SearchTokens.PickerPadding - FieldLayout.Gap)
     Column(
         modifier
             .fillMaxWidth()
-            .then(
-                if (surface) {
-                    Modifier
-                        .clip(RoundedCornerShape(topStart = SearchTokens.PickerRadius, topEnd = SearchTokens.PickerRadius))
-                        .background(palette.Dock)
-                } else {
-                    Modifier
-                },
-            )
             // Taps inside the picker never reach the dim area's "close".
             .pointerInput(Unit) { detectTapGestures { } }
-            .then(
-                if (surface) {
-                    Modifier.padding(SearchTokens.PickerPadding)
-                } else {
-                    Modifier.padding(start = FieldLayout.Gap, end = FieldLayout.Gap, top = FieldLayout.Gap)
-                },
-            ),
-        verticalArrangement = Arrangement.spacedBy(if (surface) SearchTokens.ChipGap else FieldLayout.Gap),
+            .padding(start = FieldLayout.Gap, end = FieldLayout.Gap, top = FieldLayout.Gap),
+        verticalArrangement = Arrangement.spacedBy(FieldLayout.Gap),
     ) {
         if (engines.isNotEmpty()) {
             Text(

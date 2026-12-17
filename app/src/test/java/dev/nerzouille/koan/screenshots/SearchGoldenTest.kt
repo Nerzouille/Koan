@@ -1,7 +1,6 @@
 package dev.nerzouille.koan.screenshots
 
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.search.Hit
 import dev.nerzouille.koan.search.SearchEngine
 import dev.nerzouille.koan.search.Shortcut
@@ -46,14 +45,18 @@ class SearchGoldenTest {
     private val visit = Hit("https://example.net/exams", "Exams at example.net", Source.History, visits = 4, lastUsed = now - 3_600_000)
     private val mark = Hit("https://example.edu/example-course", "Example course", Source.Bookmark, lastUsed = now - 86_400_000)
 
-    private fun sheet(field: SearchField, state: SearchState, private: Boolean = false, copied: CopiedLink? = null) = @androidx.compose.runtime.Composable {
+    private fun sheet(
+        field: SearchField,
+        state: SearchState,
+        private: Boolean = false,
+        copied: CopiedLink? = null,
+    ) = @androidx.compose.runtime.Composable {
         SearchSheet(
             open = true,
             field = field,
             search = state,
             engine = SearchEngine.DuckDuckGo,
             shortcuts = Shortcut.builtIns,
-            bottom = 72.dp,
             currentSpace = 0,
             actions = actions,
             private = private,
@@ -65,7 +68,8 @@ class SearchGoldenTest {
     fun emptyField() {
         val field = SearchField().apply { start("") }
         val state = SearchState().apply { recent = listOf(tab, tab2) }
-        compose.golden("search-empty", LightDark, height = PHONE_HEIGHT, content = sheet(field, state, copied = CopiedLink("https://example.com/copied", "example.com")))
+        val copied = CopiedLink("https://example.com/copied", "example.com")
+        compose.golden("search-empty", LightDark, height = PHONE_HEIGHT, content = sheet(field, state, copied = copied))
     }
 
     @Test

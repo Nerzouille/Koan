@@ -1659,14 +1659,11 @@ above the keyboard.
 
 ---
 
-### Search sheet, card stack (New: CardStack, SearchCardRows, SearchBackdrop, SearchStack)
+### Search sheet, card stack (CardStack, SearchCardRows, SearchBackdrop, SearchStack)
 
 **Purpose:** Claude Design's "refined cards" (2026-12-04), the default look. The card touching
 the field is always the best result, the one Enter opens; cards stack upward, less relevant
-further up. Beta.1's groups below stay as "Old" in dev / debug / staging builds only
-(`SearchLab`, prefs `stack_lab` key `search`; a chip at the top right, status + 4dp, switches
-Old / New; Settings › Debug › Search sheet; adb `--es debug_search Old|New`). In those builds the stack stops below the chip
-(status + 4 + 26 + 8dp) so the chip never covers a card. Reference screen 412 × 892dp.
+further up. Reference screen 412 × 892dp.
 
 **Order** (`search/SearchStack.kt` `buildStack`, nearest the field first; tested in `SearchStackTest`):
 - Empty (not edited or blank): copied link ("Open") → Recent tabs (2); two tabs on the same page in one space show once (the most recent, `onePerPage`, also for Open tabs), the same page in another space keeps its space chip.
@@ -1708,48 +1705,17 @@ Old / New; Settings › Debug › Search sheet; adb `--es debug_search Old|New`)
 Private (Dusk / Night) uses derived values: Dusk card #FFFFFF edge #CFCAE8, scrims on #DEDAF0;
 Night card #2B2848 edge #FFFFFF1A, scrims on #110F24; the Private notice stays the furthest card.
 
-### Search sheet, Old (SearchSheetOld, SearchField, SearchState)
+### Search field (one for every editing state: SearchField, SearchState, AddressRow)
 
-**Purpose:** while the address field is being edited, show results above the field (best match
-nearest the thumb), or the "@" engine/scope picker; the page dims behind.
-
-**Anatomy** (app/src/main/java/dev/nerzouille/koan/ui/search/SearchSheet.kt)
-1. Dim: full-screen `SheetScrim`, alpha animated 0 ↔ 1 with `Motion.SearchScrim` (1.0 / 700)
-   (app/src/main/java/dev/nerzouille/koan/ui/search/SearchSheet.kt). Tap on the dim = cancel editing.
-2. Results column, anchored to the bottom, above the dock: bottom padding = dock zone + 8dp
-   (`GroupGap`), 10dp side margins (`SearchTokens.Margin`); max height = screen −
-   status bar − 16dp (`StatusGap`) − dock zone − 8dp; scrolls in reverse (starts on
-   the bottom); groups 8dp apart, bottom-aligned. The dock zone = 74dp address-row
-   zone (68 + 6, app/src/main/java/dev/nerzouille/koan/ui/bar/KoanBar.kt, `BarTokens.BottomMargin`, `BarTokens.AddressRowHeight`) + navigation bar / keyboard inset
-   (app/src/main/java/dev/nerzouille/koan/ui/KoanRoot.kt).
-3. Groups, top → bottom (furthest → closest to the thumb) (app/src/main/java/dev/nerzouille/koan/ui/search/SearchSheet.kt):
-   - "History" / "Bookmarks" / "History & bookmarks" (label picked by the sources),
-     Reload glyph;
-   - "Switch to tab" (open tabs of every space except the current tab), Essentials glyph;
-   - the engine's suggestions: label = engine name with its favicon, then a horizontally scrolling
-     row of chips;
-   - for an "@engine query": one row "Search Wikipedia for “query”" with the engine's favicon.
-4. Group card (`Group`): `Card` fill, 18dp corners (`SearchTokens.GroupRadius`);
-   label row padding 12dp start / 12dp top / 4dp bottom; optional glyph 14dp `TextSecondary` or a
-   14dp favicon, 4dp gap; label 12sp Medium `TextSecondary` (`SearchTokens.LabelSize`, `SearchTokens.LabelPadding`).
-5. Divider between rows: 1dp (`ChipGap / 8` = 8 / 8) `CardBorder`, inset 50dp (12 × 2 + 26).
-6. Hit row (`HitRow`): height 54dp (`SearchTokens.RowHeight`), 12dp side padding, favicon 26dp
-   (`SearchTokens.Favicon`), 12dp gap; title 15sp `TextPrimary` (`SearchTokens.TitleSize`) (falls back to the host), address 12sp
-   `TextSecondary` (`SearchTokens.UrlSize`), each 1 line with ellipsis. An open tab in another space adds a space
-   chip at the end: pill, `GroupedRow`, padding 8dp × 4dp, space icon 14dp (`SpaceIcon`),
-   4dp gap, space name 12sp `TextPrimary`.
-7. Suggestion chip (`Chip`): height 34dp (`SearchTokens.ChipHeight`), pill, `GroupedRow`, 12dp side
-   padding; Search glyph 14dp `TextSecondary`, 4dp gap; text 14sp Medium `TextPrimary`
-   (`SearchTokens.ChipTextSize`). Chip row: 12dp start/end/bottom padding, 8dp between chips (`SearchTokens.ChipGap`).
-8. Favicons (`Favicon`, app/src/main/java/dev/nerzouille/koan/ui/overview/Favicon.kt): rounded square, corners 28% of the
-   size; a letter tile until the icon loads, then a fade; in dark, icons too dark to read get a
-   `#E9E9EE` tile behind them (`IconBacking`).
+**Purpose:** the address field while editing, on a page, on the start page (new page) and from
+the overview: the same `SearchField` state, the same `AddressInput` in the dock's tray and the
+same card stack above it (section above). Beta.1's grouped sheet ("Old", `SearchSheetOld`,
+`SearchLab`) was removed on 2026-12-18. Golden images: `SearchGoldenTest`.
 
 **"@" picker** (`Picker`, app/src/main/java/dev/nerzouille/koan/ui/search/SearchSheet.kt), shown while the text is "@" or
 "@" + a partial key with no space yet, and something matches:
-- Panel: full width (no side margins), top corners 28dp (`PickerRadius`), `Dock` fill,
-  16dp padding (`PickerPadding`), children 8dp apart; sits directly on the dock (bottom
-  padding = dock zone, no gap) with the same max height. It has no scroll modifier.
+- Drawn on the dock's grown tray (`SearchPicker`, `PickerMorph`): the content only, `FieldGap`
+  from the tray's edges, children `FieldGap` apart, the labels further in, clear of its corners.
 - "Search with" label, 12sp Medium `TextSecondary`; engine tiles two per row (an odd last tile
   keeps half width), 8dp gap: height 58dp (`TileHeight`), 18dp corners, `GroupedRow`,
   12dp side padding, favicon 26dp, 12dp gap, name 15sp Medium `TextPrimary`, then "@key" 12sp
@@ -1772,7 +1738,7 @@ app/src/main/java/dev/nerzouille/koan/ui/bar/AddressRow.kt and the ring app/src/
 - Inline completion: what was typed stays, the rest of the top hit's address follows selected;
   the completed page's title follows in `FieldHint` (app/src/main/java/dev/nerzouille/koan/ui/bar/AddressRow.kt).
 - Text scrolls to keep the cursor 40dp inside the edges (`CursorEdge`).
-- Ring, focused: neutral 1.5dp `FocusRing` stroke. "@" first: the brand gradient
+- Ring, focused: 1.5dp `SearchCards.ring` stroke (the tray's). "@" first: the brand gradient
   (a sweep gradient around the field centre) flows in from the left along both halves of the pill
   with spring `Flow` (1.0 / 140) (app/src/main/java/dev/nerzouille/koan/ui/bar/AddressRow.kt), stroke grows to 2dp (`SearchFieldTokens.AtRing`), a
   faint 1.5dp halo at 14% (`SearchFieldTokens.Halo`, `SearchFieldTokens.HALO_ALPHA`), the neutral ring fades out as `1 − f²`
@@ -1783,21 +1749,7 @@ app/src/main/java/dev/nerzouille/koan/ui/bar/AddressRow.kt and the ring app/src/
 
 **Timing (SearchState):** local results 40ms after typing pauses, suggestions 180ms, at most 40
 rows per source (app/src/main/java/dev/nerzouille/koan/ui/search/SearchState.kt). Suggestions come from the default engine,
-or from the shortcut's engine for "@yt query"; none for a scope. (The class comment at
- still says "DuckDuckGo's suggestions": outdated, the code uses the chosen engine.)
-
-**States:** closed (not composed once the dim reached 0); open with nothing to show yet (dim only);
-results; "@" picker; "@engine query" (suggestions from that engine + the "Search … for" row).
-Rows: default / pressed (ripple). No selected or disabled row states.
-
-**Light vs dark:** groups `#FFFFFF` vs `#2C2C2E` (`Card`); chips and space chips `#F2F2F5` vs white
-@ 7%; picker panel `#FFFFFF` vs `#232326` (`Dock`); dim `#1C1C28` @ 30% vs black @ 50%; neutral
-ring `#B4B4BA` vs white @ 30%.
-
-**Screenshots needed:** (1) typing "exa" on a page: history group + switch-to-tab group (fake
-tabs, `example.com`, `example.org`) + suggestion chips, inline completion visible in the field;
-(2) "@" typed: the picker with the gradient ring; (3) "@wiki koan": suggestion chips from
-Wikipedia + "Search Wikipedia for “koan”". Each in light and dark.
+or from the shortcut's engine for "@yt query"; none for a scope.
 
 ---
 

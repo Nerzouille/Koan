@@ -17,9 +17,9 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
   and the final 1.0 shows nothing extra after the betas unless it gets its own highlights. Each
   beta with user-visible highlights adds its key to `highlights`. Preview a page in dev, debug or
   staging builds: `adb shell am start -n <app id>/dev.nerzouille.koan.MainActivity --ei debug_whatsnew <page>`.
-- **Dev-only switchers** (Settings › Debug: stack style, pull to refresh; the Old/New chip on the
-  search sheet; the `debug_*` intents) exist in debug, dev and staging builds only
-  (`StackLab.available`). Release builds always use New search, the Cast stack and Arc pull, and
+- **Dev-only switchers** (Settings › Debug: stack style, pull to refresh; the `debug_*` intents)
+  exist in debug, dev and staging builds only (`StackLab.available`). Release builds always use
+  the Cast stack and Arc pull, and
   ignore any saved lab choice.
 - **The owner's phones:** the POCO's real Koan runs the beta.3 R8 release build; its Koan Test
   (staging) and Koan bp (`.bp`, the perf copy, 8 public test tabs) run beta.3 too. The Xiaomi's
