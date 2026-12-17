@@ -1850,7 +1850,9 @@ object Motion {
      * it is over in about 300 ms; damping StackTokens.LAND_DAMPING (0.8: a barely visible settle).
      */
     const val STACK_LAND_STIFFNESS = 400f
-    val CardSlot: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 420f)
+    /** A card settling into its slot; also the link card resizing to its next content. */
+    const val CARD_SLOT_STIFFNESS = 420f
+    val CardSlot: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = CARD_SLOT_STIFFNESS)
     const val FLY_OFF_MS = 180
     val SwipeReturn: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 500f)
     val Lift: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 600f)

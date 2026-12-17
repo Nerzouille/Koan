@@ -12,10 +12,8 @@ import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -317,7 +315,7 @@ fun VideoPlayer(
         launch { turn.snapTo(30f * seekSide); turn.animateTo(0f, PlayerTokens.GlyphTurn) }
         if (noMotion) glow.snapTo(1f) else glow.animateTo(1f, Motion.FadeQuick)
         delay(PlayerTokens.GLOW_HOLD_MS)
-        if (noMotion) glow.snapTo(0f) else glow.animateTo(0f, tween(400, easing = LinearOutSlowInEasing))
+        if (noMotion) glow.snapTo(0f) else glow.animateTo(0f, PlayerTokens.GlowOut)
         seekSide = 0
         seekSteps = 0
     }
