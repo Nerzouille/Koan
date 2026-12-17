@@ -214,6 +214,10 @@ All from the repo root. Gradle has configuration cache, build cache and parallel
     (`-Proborazzi.test.record=true`) is for iterating; CI's images are the ones committed.
   - Each look is captured on Compose's test clock 1.5 s after it starts, so opening animations
     have landed (`screenshots/Golden.kt`).
+  - Leftovers: an image no test makes any more fails CI (`tools/golden/check-orphans.sh`, after
+    the unit tests; run it locally after a full verify run). Recording deletes them
+    (`-Proborazzi.cleanupOldScreenshots=true`, in the record workflow; add it to a local full
+    record). Gradle's build cache can restore old images locally: delete them, never commit them.
   - CI's recording of the first set (2026-12-11) was byte-identical to the local one (Linux
     x86_64 on both), so a local recording is fine to iterate with; still check the CI result.
 - **Duplicate code:** CI's analysis job runs PMD CPD (Kotlin, 75+ tokens) on `app/src/main` and
