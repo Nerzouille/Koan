@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.menu
 
+import dev.nerzouille.koan.ui.kit.KoanIconButton
 import dev.nerzouille.koan.ui.privacy.LocalPrivateInput
 import dev.nerzouille.koan.ui.privacy.noAutofill
 import androidx.compose.foundation.Image
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -134,10 +134,15 @@ fun DuplicateDownloadPrompt(
                         )
                     }
                     // The pencil: a real tap target next to the name.
-                    Box(
-                        Modifier.size(SheetTokens.EditTarget).clip(CircleShape).clickable(enabled = interactive) { if (editing) editing = false else startEditing() },
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(if (editing) KoanIcons.Check else KoanIcons.Edit, if (editing) "Done" else "Rename", tint = palette.TextSecondary, modifier = Modifier.size(SheetTokens.EditGlyph)) }
+                    KoanIconButton(
+                        if (editing) KoanIcons.Check else KoanIcons.Edit,
+                        onClick = { if (editing) editing = false else startEditing() },
+                        touch = SheetTokens.EditTarget,
+                        glyph = SheetTokens.EditGlyph,
+                        tint = palette.TextSecondary,
+                        interactive = interactive,
+                        contentDescription = if (editing) "Done" else "Rename",
+                    )
                 }
                 Text("In $folder", color = palette.TextSecondary, fontSize = SheetTokens.CardTextSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
