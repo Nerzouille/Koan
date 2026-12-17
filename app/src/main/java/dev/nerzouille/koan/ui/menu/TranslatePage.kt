@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.menu
 
+import dev.nerzouille.koan.ui.kit.EmptyLine
 import dev.nerzouille.koan.ui.kit.KoanIconButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.RepeatMode
@@ -236,7 +237,7 @@ private fun LanguagePicker(
         listOf("Recent" to recents, "On this phone" to onPhone, "All languages" to rest).filter { it.second.isNotEmpty() }
     }
     if (sections.all { it.second.isEmpty() }) {
-        Text("No language matches “$q”.", color = palette.TextSecondary, fontSize = SheetTokens.CardTextSize)
+        EmptyLine("No language matches “$q”.", size = SheetTokens.CardTextSize)
     }
     sections.forEach { (heading, list) ->
         if (list.isEmpty()) return@forEach

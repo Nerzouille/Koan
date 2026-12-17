@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.settings
 
+import dev.nerzouille.koan.ui.kit.EmptyLine
 import android.annotation.SuppressLint
 import android.content.Context
 import android.view.View
@@ -142,7 +143,7 @@ internal fun PasswordsPage(ui: PasswordsUi, on: Boolean, onBack: () -> Unit, onO
             KoanField(query, { query = it }, "Search passwords", Modifier.fillMaxWidth(), search = true)
             Spacer(Modifier.height(SettingsTokens.RowInset))
             if (shown.isEmpty()) {
-                Text("No password matches “$q”.", color = palette.TextSecondary, fontSize = SettingsTokens.RowValueSize)
+                EmptyLine("No password matches “$q”.")
             }
             sites.entries.forEachIndexed { i, (site, logins) ->
                 key(site) {
