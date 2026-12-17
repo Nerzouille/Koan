@@ -106,11 +106,14 @@ object ImportParsers {
 
     private val entity = Regex("&(#x[0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos|nbsp);")
 
+    /** A numeric entity's character, or null when it isn't a Unicode code point (&#99999999;). */
+    private fun codePoint(n: Int?): String? = n?.takeIf(Character::isValidCodePoint)?.let { String(Character.toChars(it)) }
+
     fun unescape(s: String): String = entity.replace(s) { m ->
         val e = m.groupValues[1]
         when {
-            e.startsWith("#x") -> e.substring(2).toIntOrNull(HEX)?.let { String(Character.toChars(it)) } ?: m.value
-            e.startsWith("#") -> e.substring(1).toIntOrNull()?.let { String(Character.toChars(it)) } ?: m.value
+            e.startsWith("#x") -> codePoint(e.substring(2).toIntOrNull(HEX)) ?: m.value
+            e.startsWith("#") -> codePoint(e.substring(1).toIntOrNull()) ?: m.value
             e == "amp" -> "&"
             e == "lt" -> "<"
             e == "gt" -> ">"
