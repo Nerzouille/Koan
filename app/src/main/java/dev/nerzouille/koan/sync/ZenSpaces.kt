@@ -175,6 +175,8 @@ object ZenSpaces {
         val opacity: Double?,
         val texture: Double?,
         val lightness: Double?,
+        /** The theme object exactly as Zen synced it (Koan keeps it whole: dots, positions, texture type…). */
+        val raw: String? = null,
     ) {
         /** Hex accent colors; null when there are no dots (Swift semantics). */
         val gradientColors: List<String>?
@@ -207,7 +209,7 @@ object ZenSpaces {
                     }
                     else -> {}
                 }
-                return ZenSpaceTheme(type, dots, opacity, texture, lightness)
+                return ZenSpaceTheme(type, dots, opacity, texture, lightness, raw = obj.toString())
             }
 
             fun fromGradientColors(hexes: List<String>?, opacity: Double? = null, texture: Double? = null, lightness: Double? = null): ZenSpaceTheme =

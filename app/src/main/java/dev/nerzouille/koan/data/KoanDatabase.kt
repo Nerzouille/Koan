@@ -173,6 +173,12 @@ interface KoanDao {
     @Query("UPDATE spaces SET `order` = :order WHERE uuid = :uuid")
     suspend fun setSpaceOrder(uuid: String, order: Int)
 
+    /** Every space's place in one write, so the spaces flow emits the new order once, never half of it. */
+    @Transaction
+    suspend fun setSpaceOrders(uuids: List<String>) {
+        uuids.forEachIndexed { i, uuid -> setSpaceOrder(uuid, i) }
+    }
+
     @Query("SELECT COALESCE(MAX(`order`), -1) FROM spaces")
     suspend fun maxSpaceOrder(): Int
 
@@ -491,7 +497,7 @@ class Converters {
         BookmarkEntity::class, VisitEntity::class, LoginEntity::class, ClosedTabEntity::class, ContainerEntity::class,
         TabRenameEntity::class,
     ],
-    version = 9,
+    version = 10,
 )
 @TypeConverters(Converters::class)
 abstract class KoanDatabase : RoomDatabase() {
@@ -503,7 +509,9 @@ abstract class KoanDatabase : RoomDatabase() {
                 // v1 only ever held M1's fake data. From v2 on, rows are real Zen data and phone
                 // tabs: every schema change needs a real Migration.
                 .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                .addMigrations(
+                    MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
+                )
                 .build()
 
         /** M3: live pinned tabs' stack position, and the url Zen last sent (see ZenDiff). */
@@ -606,6 +614,13 @@ abstract class KoanDatabase : RoomDatabase() {
                     "CREATE TABLE IF NOT EXISTS `tab_renames` (`oldId` TEXT NOT NULL, `newId` TEXT NOT NULL, PRIMARY KEY(`oldId`))",
                 )
                 EssentialsMigration.run(db)
+            }
+        }
+
+        /** Each space's whole Zen theme (JSON as Zen syncs it), for the phone's theme editor (local spaces step 2). */
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE spaces ADD COLUMN `theme` TEXT")
             }
         }
     }

@@ -226,6 +226,15 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
         store.edit { it[tourSeen] = version }
     }
 
+    private val recentEmoji = stringPreferencesKey("space_recent_emoji")
+
+    /** The emoji last picked for a space icon, newest first (the space sheet's "Recent"). */
+    val spaceRecentEmoji: Flow<List<String>> = store.safeData.map { prefs -> RecentEmoji.decode(prefs[recentEmoji]) }
+
+    suspend fun addSpaceRecentEmoji(emoji: String) {
+        store.edit { it[recentEmoji] = RecentEmoji.encode(RecentEmoji.push(RecentEmoji.decode(it[recentEmoji]), emoji)) }
+    }
+
     private val engine = stringPreferencesKey("search_engine")
     private val customEngines = stringPreferencesKey("custom_search_engines")
 

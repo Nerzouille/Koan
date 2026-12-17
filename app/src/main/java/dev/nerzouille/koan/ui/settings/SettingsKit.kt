@@ -128,6 +128,17 @@ fun SettingsSection(title: String) {
     )
 }
 
+/** A quiet note under a section's rows: how the list works, what a choice means. */
+@Composable
+fun SettingsFootnote(text: String) {
+    Text(
+        text,
+        color = KoanTheme.colors.TextSecondary,
+        fontSize = SettingsTokens.RowSubtitleSize,
+        modifier = Modifier.padding(top = SettingsTokens.FieldLabelGap),
+    )
+}
+
 @Composable
 fun SettingsDivider() = KoanDivider(thickness = SettingsTokens.Divider)
 

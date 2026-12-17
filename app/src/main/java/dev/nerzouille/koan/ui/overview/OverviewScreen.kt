@@ -102,6 +102,8 @@ fun OverviewScreen(
     privateModels: List<SpaceModel>? = null,
     /** System Back (the header's back arrow is [onDismiss]). */
     onBack: () -> Unit = onDismiss,
+    /** Long press on a space's title: that space's edit sheet. */
+    onEditSpace: (uuid: String) -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
     if (spaces.isEmpty() || models.size != spaces.size) return
@@ -343,6 +345,7 @@ fun OverviewScreen(
                                     onReorder = onReorder,
                                     onBadge = onBadge,
                                     onConnect = onConnect,
+                                    onEditSpace = { onEditSpace(space.uuid) },
                                     settled = settled,
                                     private = private,
                                     privatePage = page.private,

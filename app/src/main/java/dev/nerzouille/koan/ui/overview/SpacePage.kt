@@ -1,5 +1,9 @@
 package dev.nerzouille.koan.ui.overview
 
+import dev.nerzouille.koan.ui.kit.KoanHaptics
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -107,6 +111,8 @@ fun SpacePage(
     onBadge: () -> Unit,
     onConnect: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Long press on the header's space title: the space's edit sheet. */
+    onEditSpace: () -> Unit = {},
     /** The overview's open motion has finished (see [DepthStack]'s `settled`). */
     settled: Boolean = true,
     private: PrivateOverview? = null,
@@ -114,7 +120,10 @@ fun SpacePage(
     privatePage: Boolean = false,
 ) {
     Column(modifier.fillMaxSize()) {
-        SpaceHeader(space, sync.badge, onBack = onDismiss, onBadge = onBadge, private = private, privatePage = privatePage)
+        SpaceHeader(
+            space, sync.badge, onBack = onDismiss, onBadge = onBadge, private = private, privatePage = privatePage,
+            onEdit = onEditSpace,
+        )
         val connect = sync.connect && !space.zen
         if (connect && space.stack.isNotEmpty()) ConnectCard(onConnect, compact = true)
         Box(
@@ -218,7 +227,17 @@ internal fun SkeletonStack(modifier: Modifier = Modifier) {
 
 /** Compact header: back, space icon + name, sync badge. Swipe down on it = back to the current tab. */
 @Composable
-internal fun SpaceHeader(space: SpaceModel, badge: SyncBadge, onBack: () -> Unit, onBadge: () -> Unit, private: PrivateOverview? = null, privatePage: Boolean = false) {
+internal fun SpaceHeader(
+    space: SpaceModel,
+    badge: SyncBadge,
+    onBack: () -> Unit,
+    onBadge: () -> Unit,
+    private: PrivateOverview? = null,
+    privatePage: Boolean = false,
+    /** Long press on the space's title (null: none, e.g. Private's page or a ghost). */
+    onEdit: (() -> Unit)? = null,
+) {
+    val view = LocalView.current
     // Page ↔ overview: slides in from above and fades in with the cards (CardHero), the stand-in
     // space's header (GhostSpace) too. Gone a third of the way out, before it reaches the status bar.
     val hero = LocalCardHero.current
@@ -236,7 +255,23 @@ internal fun SpaceHeader(space: SpaceModel, badge: SyncBadge, onBack: () -> Unit
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HeaderIcon(KoanIcons.Back, onBack)
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .weight(1f)
+                .then(
+                    if (onEdit != null && !privatePage) {
+                        Modifier.pointerInput(onEdit) {
+                            detectTapGestures(onLongPress = {
+                                KoanHaptics.hold(view)
+                                onEdit()
+                            })
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             if (privatePage) {
                 PrivateTitle()
             } else {

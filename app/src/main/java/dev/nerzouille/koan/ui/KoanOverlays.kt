@@ -42,6 +42,7 @@ import dev.nerzouille.koan.ui.overlays.MenuOverlays
 import dev.nerzouille.koan.ui.overlays.PermissionOverlays
 import dev.nerzouille.koan.ui.overlays.SettingsOverlays
 import dev.nerzouille.koan.ui.overlays.SignOutOverlay
+import dev.nerzouille.koan.ui.overlays.SpaceSheetOverlay
 import dev.nerzouille.koan.ui.overlays.TourOverlays
 import dev.nerzouille.koan.ui.settings.SettingsPage
 import dev.nerzouille.koan.ui.sheet.Detent
@@ -139,6 +140,17 @@ class Overlays(scope: CoroutineScope, density: Density) {
     val promptCard = SheetState(scope, splineBasedDecay(density))
     val settingsNav = SheetNav<SettingsPage>(scope, SettingsPage.Root)
 
+    /** A space's edit sheet (Settings › Spaces, or a long press on the overview's space header). */
+    val spaceSheet = SheetState(scope, splineBasedDecay(density))
+    val spaceSheetNav = SheetNav(scope, Unit)
+    var editingSpace by mutableStateOf<String?>(null)
+
+    /** Opens compact (its 2-row height); pulled up, it's full (SpaceSheetContent). */
+    fun editSpace(uuid: String) {
+        editingSpace = uuid
+        spaceSheet.animateTo(Detent.Compact)
+    }
+
     /** The tour or a "What's new", full screen over everything (Settings too: About replays it). */
     var tourSheet by mutableStateOf<TourSheet?>(null)
     var tourOpen by mutableStateOf(false)
@@ -156,7 +168,7 @@ class Overlays(scope: CoroutineScope, density: Density) {
     val anyOpen: Boolean
         get() = menu.open || linkCard.open || signOutCard.open || tabMenuOpen || backMenuOpen || settingsOpen || downloadsOpen ||
             historyOpen || askCard.open || clearDataCard.open || loginCard.open ||
-            saveLoginCard.open || permissionCard.open || appLinkCard.open || promptCard.open || tourOpen
+            saveLoginCard.open || permissionCard.open || appLinkCard.open || promptCard.open || tourOpen || spaceSheet.open
 
     /** The overview opened, or the tab changed: nothing stays open over the old page. */
     fun dismissAll() {
@@ -301,6 +313,9 @@ fun KoanOverlays(
         components, overlays, scope, engines, drawerStatus, folderName, ublockUi, translateEngine, translateActions,
         activeTabId, onSignIn, onOpenNew, onToast,
     )
+
+    // ---- a space's edit sheet, over Settings and the overview (its delete card is the ask card, above) ----
+    SpaceSheetOverlay(components, overlays, scope, onToast)
 
     // ---- Downloads and History, full screen, over Settings too; a library page's ask card ----
     LibraryOverlays(components, overlays, scope, downloads, private, folderName, clipboard, activeTabId, onToast, onOpenNew, onRestoreClosed, ::share)

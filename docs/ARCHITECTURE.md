@@ -88,10 +88,10 @@ perf scripts (`tools/perf`).
 
 ## Storage
 
-### Room (`data/KoanDatabase.kt`, `koan.db`, version 9)
+### Room (`data/KoanDatabase.kt`, `koan.db`, version 10)
 
-- `spaces`: `SpaceEntity(uuid, name, icon, gradientColors (comma-separated longs), containerGuid?, order, zenOrigin,
-  zenOrder)`. `order` is the phone's order for every space; `zenOrder` is Zen's on the last pull
+- `spaces`: `SpaceEntity(uuid, name, icon, gradientColors (comma-separated longs), theme? (JSON as Zen
+  syncs it, `data/SpaceTheme.kt`; v10), containerGuid?, order, zenOrigin, zenOrder)`. `order` is the phone's order for every space; `zenOrder` is Zen's on the last pull
   (-1 for a space made on the phone, id `{uuid}` like Zen's).
 - `tabs`: `TabEntity(koanTabId, zenTabId?, spaceUuid, folderId?, splitId?, url, title, iconUrl?,
   staticIcon, pinned, essential, order, zenOrder, lastAccessed, thumbnailKey?, origin: ZEN|LOCAL,
@@ -421,7 +421,9 @@ Both versions move together (`gradle/libs.versions.toml`). After a bump, check b
 ## Dependencies (ask before adding others)
 
 In use (`gradle/libs.versions.toml`, `app/build.gradle.kts`): AndroidX core-ktx, activity-compose,
-fragment, lifecycle-runtime(-compose), biometric, browser; Compose BOM (ui, ui-graphics,
+fragment, lifecycle-runtime(-compose), biometric, browser, emoji2-emojipicker (only its bundled
+Unicode emoji lists, for the space sheet's emoji grid, owner-approved 2026-12-17) and emoji2
+(EmojiCompat, already pulled in by Compose, declared to check which emoji draw); Compose BOM (ui, ui-graphics,
 foundation, animation, material3); Room (KSP); DataStore Preferences;
 kotlinx.coroutines; GeckoView omni and the AC modules listed under "Engine"; androidsvg (favicons);
 zxing-core (QR sign-in, decoding only). Tests: JUnit, `org.json:json`, kotlinx-coroutines-test,

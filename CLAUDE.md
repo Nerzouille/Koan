@@ -108,6 +108,11 @@ The canonical Zen sync wire format lives in Z-Sync's repo: `reference/Z-Sync/sha
     the before/after of each changed image before the commit. A change that isn't meant to alter
     the look must leave them as they are (CI compares them). The design-system rules
     (`DesignSystemRulesTest`) only let their lists of old files shrink: never add a file to them.
+18. **Reuse before building UI.** Before building any UI piece (a pill, switcher, chip, toggle,
+    field, segmented control, tile, row, sheet…), search for an existing component (Kotlin LSP
+    references, grep in `ui/kit`, `ui/sheet`, `ui/settings/SettingsKit.kt`, `ui/bar`) and use it,
+    with its gestures, haptics and motion; extend it with a parameter rather than copy it. A new
+    component needs a reason, written in the commit message.
 
 ## Git branches (since 2026-10-27)
 

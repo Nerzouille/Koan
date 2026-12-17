@@ -401,6 +401,34 @@ object SpaceColorTokens {
     const val ACCENT_SATURATION = 0.55f
 }
 
+/** Settings › Spaces (ui/settings/SpacesPage.kt) and the space edit sheet (ui/settings/SpaceSheet.kt). */
+object SpacesTokens {
+    /** Top strip: the dock's space switcher (one 44dp row, its 2dp bottom inset) on a grouped surface. */
+    val StripHeight = 48.dp
+    val StripPadding = 8.dp
+
+    /** Icon tab: two rows of tiles scrolling sideways, the emoji tile first (both rows tall). */
+    const val ICON_ROWS = 2
+    /** Pulled up to full: this many rows, both tabs. */
+    const val EXPANDED_ROWS = 5
+    /** Between the chips over the grids. */
+    val ChipGap = 6.dp
+    val IconTile = 46.dp
+    val IconTileRadius = 12.dp
+    val IconGap = 8.dp
+
+    /** The chosen tile or swatch: one ring (the sheet's one selection style). */
+    val Ring = 2.dp
+    val RingGap = 3.dp
+
+    /** Colour tab: "None" and Zen's presets, a round swatch in each tile. */
+    val Swatch = 34.dp
+
+    /** Long-press reorder: the lifted row grows this much and casts this shadow (the stack's lift). */
+    const val LIFT_SCALE = 0.02f
+    val LiftShadow = 12.dp
+}
+
 /**
  * The brand gradient (pink → violet → blue): ONLY for "Koan is working / active / your focus"
  * (docs/UI_SPEC.md "Brand gradient"), and the faint glow behind the K on the sign-in choice page
@@ -1482,6 +1510,8 @@ object SearchTokens {
     val ChipTextSize = 14.sp
     val ChipGap = 8.dp
     val ChipIcon = 14.dp
+    /** A chosen chip (ui/kit/KoanChip.kt): the ring every Koan picker uses. */
+    val ChipRing = 2.dp
     val SpaceIcon = 14.dp
     val TileHeight = 58.dp
     val PickerRadius = 28.dp

@@ -33,8 +33,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import dev.nerzouille.koan.ui.icons.ZenIcon
 import dev.nerzouille.koan.ui.kit.KoanHaptics
+import dev.nerzouille.koan.ui.kit.saturation
 import dev.nerzouille.koan.ui.overview.SpaceModel
 import dev.nerzouille.koan.ui.overview.SpacePager
+import dev.nerzouille.koan.ui.settings.SpaceIcons
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import kotlin.math.abs
@@ -142,7 +144,12 @@ fun WorkspaceSwitcher(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (space.icon.isNotBlank()) {
-                        ZenIcon(space.icon, BarTokens.SwitcherIcon, tint = palette.TextPrimary)
+                        // An emoji has its own colours: greyed with the glyphs' emphasis until its space is current.
+                        val emoji = SpaceIcons.isEmoji(space.icon)
+                        ZenIcon(
+                            space.icon, BarTokens.SwitcherIcon, tint = palette.TextPrimary,
+                            modifier = if (emoji) Modifier.saturation { geo.open(i, pos(), from(), to()) } else Modifier,
+                        )
                     } else {
                         // A space without an icon shows its initial.
                         Text(space.name.take(1).uppercase(), color = palette.TextPrimary, style = nameStyle)

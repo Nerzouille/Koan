@@ -924,6 +924,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 currentTabs = currentTabs,
                 onBadge = ::onSyncAction,
                 onConnect = { signingIn = true },
+                onEditSpace = overlays::editSpace,
                 modifier = Modifier
                     .graphicsLayer {
                         // Opaque: the card flying over it (CardHero) is all that changes between

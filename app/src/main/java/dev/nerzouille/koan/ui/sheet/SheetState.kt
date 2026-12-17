@@ -36,9 +36,19 @@ enum class PageHeight { PerPage, Tallest }
  */
 @Stable
 class SheetState(private val scope: CoroutineScope, private val decay: DecayAnimationSpec<Float>) {
-    /** Visible height of the sheet above the bar's rows (px), 0 = closed. */
-    var height by mutableFloatStateOf(0f)
-        private set
+    private var rawHeight by mutableFloatStateOf(0f)
+
+    /** While it follows an outside animation ([follow]): where it started, and that animation's progress. */
+    private var followed by mutableStateOf<Pair<Float, () -> Float>?>(null)
+
+    /**
+     * Visible height of the sheet above the bar's rows (px), 0 = closed. While it follows an
+     * outside animation, worked out from that animation as it is read (in layout and draw), so both
+     * move in the same frame.
+     */
+    val height: Float get() = followed?.let { (start, progress) ->
+        start + (stopPx(detent) - start) * progress().coerceIn(0f, 1f)
+    } ?: rawHeight
 
     /** How far the full sheet's list has scrolled (px). */
     var scroll by mutableFloatStateOf(0f)
@@ -61,6 +71,17 @@ class SheetState(private val scope: CoroutineScope, private val decay: DecayAnim
     /** See [PageHeight]; the drawer sets DrawerTokens.PAGE_HEIGHT, the other sheets keep [PageHeight.PerPage]. */
     var pageHeight = PageHeight.PerPage
 
+    /**
+     * A sheet whose content has two sizes (the space sheet: 2 rows of tiles at compact, 5 at full),
+     * laid out at its full size: how much of it compact leaves out (px). Pulling up reveals it
+     * ([hiddenPx]). 0 = one size, as every other sheet: full is the content up to the screen,
+     * compact the content up to ~55%.
+     */
+    var expandPx = 0f
+
+    /** How much of [expandPx] the sheet's height still hides: all of it at compact and below, 0 at full. Read in layers. */
+    val hiddenPx: Float get() = expandPx - (height - compactPx).coerceIn(0f, fullPx - compactPx)
+
     /** Natural (unscrolled) content height of each space's page, and the page on screen. */
     private var pageHeights = IntArray(0)
     private var page = 0
@@ -69,7 +90,7 @@ class SheetState(private val scope: CoroutineScope, private val decay: DecayAnim
         PageHeight.PerPage -> ownPx
         PageHeight.Tallest -> (pageHeights.maxOrNull() ?: 0).toFloat()
     }
-    private val compactPx: Float get() = minOf(contentPx, compactCapPx).coerceAtLeast(1f)
+    private val compactPx: Float get() = minOf(contentPx - expandPx, compactCapPx).coerceAtLeast(1f)
     private val fullPx: Float get() = minOf(contentPx, fullCapPx).coerceAtLeast(compactPx)
 
     /** Only the page on screen scrolls, by what it has beyond the sheet. */
@@ -82,13 +103,13 @@ class SheetState(private val scope: CoroutineScope, private val decay: DecayAnim
     private var from = Detent.Closed
     private var dragging = false
 
-    private fun stops(): List<Pair<Detent, Float>> = buildList {
+    private val stops: List<Pair<Detent, Float>> get() = buildList {
         add(Detent.Closed to 0f)
         add(Detent.Compact to compactPx)
         if (fullPx - compactPx >= minStepPx) add(Detent.Full to fullPx)
     }
 
-    private fun stopPx(d: Detent): Float = stops().lastOrNull { it.first <= d }?.second ?: 0f
+    private fun stopPx(d: Detent): Float = stops.lastOrNull { it.first <= d }?.second ?: 0f
 
     /** Top of the visible sheet inside the drawer's layout box. */
     fun sheetTop(): Float = layoutPx - height
@@ -96,6 +117,8 @@ class SheetState(private val scope: CoroutineScope, private val decay: DecayAnim
     /** Finger down: freeze. A step that was still landing counts as landed. */
     fun grab() {
         job?.cancel()
+        followed?.let { rawHeight = height }
+        followed = null
         dragging = true
         from = detent
     }
@@ -108,14 +131,14 @@ class SheetState(private val scope: CoroutineScope, private val decay: DecayAnim
         var d = -dyPx
         if (d > 0f) {
             val grow = minOf(d, fullPx - height).coerceAtLeast(0f)
-            height += grow
+            rawHeight += grow
             d -= grow
             if (d > 0f) scroll = (scroll + d).coerceAtMost(maxScroll)
         } else {
             val back = minOf(-d, scroll)
             scroll -= back
             d += back
-            if (d < 0f) height = (height + d).coerceAtLeast(0f)
+            if (d < 0f) rawHeight = (rawHeight + d).coerceAtLeast(0f)
         }
     }
 
@@ -133,7 +156,7 @@ class SheetState(private val scope: CoroutineScope, private val decay: DecayAnim
             flingList(-vyPx)
             return from != Detent.Full
         }
-        val stops = stops()
+        val stops = stops
         val target = when {
             vyPx < -flingPx -> stops.firstOrNull { it.second > height + 1f } ?: stops.last()
             vyPx > flingPx -> stops.lastOrNull { it.second < height - 1f } ?: stops.first()
@@ -156,21 +179,38 @@ class SheetState(private val scope: CoroutineScope, private val decay: DecayAnim
 
     /** Settles on [target] ([velocity] in px/s, > 0 = growing). */
     fun animateTo(target: Detent, velocity: Float = 0f) {
+        followed?.let { rawHeight = height }
+        followed = null
         detent = target
         job?.cancel()
         val to = stopPx(target)
         job = scope.launch {
             if (scroll > 0f && target != Detent.Full) launch { animate(scroll, 0f, 0f, Motion.Drawer) { v, _ -> scroll = v.coerceAtLeast(0f) } }
-            animate(height, to, velocity, Motion.Drawer) { v, _ -> height = v.coerceAtLeast(0f) }
+            animate(height, to, velocity, Motion.Drawer) { v, _ -> rawHeight = v.coerceAtLeast(0f) }
         }
     }
 
     fun toggle() = animateTo(if (open) Detent.Closed else Detent.Compact)
 
+    /**
+     * Moves to [target] in step with an animation the sheet doesn't drive (the keyboard sliding
+     * in): [progress] 0 → 1, read as the sheet is laid out and drawn. Ends with a finger on the
+     * sheet or any other move ([animateTo] its detent once the animation is over).
+     */
+    fun follow(target: Detent, progress: () -> Float) {
+        if (dragging) return
+        job?.cancel()
+        followed?.let { rawHeight = height }
+        followed = null
+        detent = target
+        followed = rawHeight to progress
+    }
+
     fun snapClosed() {
         job?.cancel()
+        followed = null
         dragging = false
-        height = 0f
+        rawHeight = 0f
         scroll = 0f
         detent = Detent.Closed
     }
@@ -200,7 +240,7 @@ class SheetState(private val scope: CoroutineScope, private val decay: DecayAnim
         val to = stopPx(detent)
         if (to != height) {
             job?.cancel()
-            job = scope.launch { animate(height, to, 0f, Motion.Drawer) { v, _ -> height = v.coerceAtLeast(0f) } }
+            job = scope.launch { animate(height, to, 0f, Motion.Drawer) { v, _ -> rawHeight = v.coerceAtLeast(0f) } }
         }
     }
 }

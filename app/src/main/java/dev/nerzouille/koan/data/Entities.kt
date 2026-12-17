@@ -15,6 +15,12 @@ data class SpaceEntity(
     val icon: String,
     /** ARGB colours of the Zen theme gradient, primary first. Empty = default near-black. */
     val gradientColors: List<Long>,
+    /**
+     * The whole theme as Zen syncs it (`space.data.theme`, JSON: type, gradientColors dots with
+     * position/lightness/type, opacity, texture, textureType): Zen's own for a Zen space, the
+     * theme editor's for a phone space ([SpaceTheme]). Null = none (or a space from before v10).
+     */
+    val theme: String? = null,
     /** Default container (step 6 of docs/plans/LOCAL_SPACES_PLAN.md); Zen's value for a Zen space. */
     val containerGuid: String? = null,
     /** Position in the phone's space list (Zen and local spaces alike); see ZenDiff.spaceOrders. */

@@ -202,6 +202,39 @@ VISION (Koan works without Zen), ROADMAP status, HANDOFF.
   then one R8 release build at the end.
 - Rule 4: no request other than GET to `spaces` (`SpacesWriteGateTest` unchanged).
 
+## Step 2 as built, part 1 (2026-12-11 → 12-18, not committed yet)
+
+- Settings › Spaces (General, first row, new `KoanIcons.Spaces` glyph): the Settings page pattern
+  (frame and wash, a section, rows with the space's icon in its accent, "From Zen" or the tab
+  count, chevron; hold and drag to reorder; "New space" makes one at once and opens its sheet).
+- The space edit sheet (designs 2B and 6c, docs/DESIGN_SYSTEM.md "Edit sheet"): the dock's own
+  space switcher on top (glide or tap: which space the sheet edits, never the active space), the
+  name, Icon | Colour (a chip row "Zen icons", Recent, the emoji categories over one grid: Zen's 87
+  icons or the category's emoji from emoji2-emojipicker's bundled lists; "None" + Zen's 63 presets),
+  Delete. Two heights (2 rows / 5 rows), the content laid out at full size and revealed by the
+  sheet's height; opens compact, rides up with the keyboard, goes compact in step with the
+  keyboard's slide and stays there. A Zen space's sheet only says where it changes. Recent emoji
+  are a DataStore setting (`space_recent_emoji`, 27 at most).
+- Reorder: the dropped order stays on screen until Room emits the same order
+  (`ListReorder.shown`), Room writes all the positions in one transaction
+  (`KoanDao.setSpaceOrders`), and a drop resets the rows' offsets in the same frame as the new
+  order (no one-frame jump).
+- Storage (v10, `MIGRATION_9_10`): `spaces.theme`, the theme JSON as Zen syncs it. A Zen space keeps
+  the raw synced theme (`ZenSpaceTheme.raw`); a preset picked on the phone is stored as Zen's
+  picker saves it (`SpaceTheme.of`: the primary at the preset's position with its exact colour,
+  analogous points ±50° at the same distance, `algorithm` "floating"/"analogous", `lightness`,
+  `type`, opacity 0.5, texture 0, textureType "grain"). `gradientColors` stays the derived colours.
+  Light/dark is a Zen window setting (`zen.view.window.scheme`), not part of a space theme.
+- New dependency: `androidx.emoji2:emoji2-emojipicker` 1.7.0 (owner-asked; only its emoji lists),
+  plus `androidx.emoji2:emoji2` declared (already in the app through Compose, same version) to keep
+  only emoji the phone can draw.
+- Golden images `spaces-list`, `space-sheet`, `space-sheet-expanded`, `space-sheet-colour`,
+  `space-sheet-colour-expanded`, `space-sheet-emoji`, `space-sheet-zen`; `settings-page` now draws the page wash and the Spaces row; the dock images
+  show emoji of other spaces greyed.
+- Delete: the confirmation card says "Its N tabs close with it. Undo brings the space and its
+  tabs back."; `SpaceEdits.delete` removes the rows, Undo puts the same ones back.
+- Not yet: "New space" at the switcher's end; the default-container row (step 6).
+
 ## Step 1 as built (2026-12-11)
 
 Done as planned (v9 migration, ZenDiff, sign-out, Essentials per set, `containers` table, the

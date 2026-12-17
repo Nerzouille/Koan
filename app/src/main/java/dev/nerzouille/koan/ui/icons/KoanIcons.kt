@@ -153,6 +153,29 @@ object KoanIcons {
             }
         }
     }
+    /** Spaces: a card in front of another, like the switcher's stack of spaces (Settings › Spaces). */
+    val Spaces: ImageVector by lazy {
+        stroked("spaces") {
+            // Front card: 12×12, corners r2.
+            moveTo(6f, 8f); lineTo(14f, 8f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 16f, y1 = 10f)
+            lineTo(16f, 18f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 14f, y1 = 20f)
+            lineTo(6f, 20f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 4f, y1 = 18f)
+            lineTo(4f, 10f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 6f, y1 = 8f)
+            close()
+            // The card behind: only its top and right edges show.
+            moveTo(8f, 8f); lineTo(8f, 6f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 10f, y1 = 4f)
+            lineTo(18f, 4f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 20f, y1 = 6f)
+            lineTo(20f, 14f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 18f, y1 = 16f)
+            lineTo(16f, 16f)
+        }
+    }
     val Download: ImageVector by lazy {
         stroked("download") { moveTo(12f, 4f); lineTo(12f, 15f); moveTo(7f, 10f); lineTo(12f, 15f); lineTo(17f, 10f); moveTo(5f, 20f); lineTo(19f, 20f) }
     }

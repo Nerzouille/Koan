@@ -9,9 +9,17 @@ data class DeletedSpace(val space: SpaceEntity, val tabs: List<TabEntity>, val f
 /** Spaces made on the phone (docs/plans/LOCAL_SPACES_PLAN.md). Zen's spaces are read-only here. */
 class SpaceEdits(private val dao: KoanDao) {
     /** A new space made on the phone, last in the list. Returns its uuid. */
-    suspend fun create(name: String, icon: String, gradientColors: List<Long>, containerGuid: String? = null): String {
+    suspend fun create(
+        name: String,
+        icon: String,
+        gradientColors: List<Long>,
+        containerGuid: String? = null,
+        theme: String? = null,
+    ): String {
         val uuid = SpaceEntity.newUuid()
-        dao.upsertSpaces(listOf(SpaceEntity(uuid, name, icon, gradientColors, containerGuid, order = dao.maxSpaceOrder() + 1)))
+        dao.upsertSpaces(
+            listOf(SpaceEntity(uuid, name, icon, gradientColors, theme, containerGuid, order = dao.maxSpaceOrder() + 1)),
+        )
         return uuid
     }
 
@@ -41,5 +49,5 @@ class SpaceEdits(private val dao: KoanDao) {
     suspend fun restore(deleted: DeletedSpace) = dao.restoreSpaceRows(deleted.space, deleted.tabs, deleted.folders)
 
     /** [uuids] = every space in its new order (the phone's order, Zen spaces included). */
-    suspend fun reorder(uuids: List<String>) = uuids.forEachIndexed { i, uuid -> dao.setSpaceOrder(uuid, i) }
+    suspend fun reorder(uuids: List<String>) = dao.setSpaceOrders(uuids)
 }

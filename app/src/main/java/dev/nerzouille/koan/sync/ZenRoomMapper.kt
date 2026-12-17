@@ -137,6 +137,7 @@ object ZenRoomMapper {
                 name = space.name,
                 icon = space.icon.orEmpty(),
                 gradientColors = gradient(space.theme),
+                theme = space.theme?.raw,
                 containerGuid = space.containerGuid,
                 order = index,
                 zenOrigin = true,

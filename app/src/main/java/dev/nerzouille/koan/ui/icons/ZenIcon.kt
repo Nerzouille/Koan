@@ -69,7 +69,17 @@ fun ZenIcon(icon: String?, size: Dp, tint: Color, modifier: Modifier = Modifier)
 }
 
 /** Zen's selectable icons Koan ships (res/drawable/zen_<name>.xml), for the closest-name fallback. */
-private val ZEN_ICON_NAMES = listOf("airplane", "american_football", "baseball", "basket", "bed", "bell", "bookmark", "book", "briefcase", "brush", "bug", "build", "cafe", "call", "card", "chat", "checkbox", "circle", "cloud", "code", "coins", "construct", "cutlery", "egg", "extension_puzzle", "eye", "fast_food", "fish", "flag", "flame", "flask", "folder", "game_controller", "globe_1", "globe", "grid_2x2", "grid_3x3", "heart", "ice_cream", "image", "inbox", "key", "layers", "leaf", "lightning", "location", "lock_closed", "logo_github", "logo_rss", "logo_usd", "mail", "map", "megaphone", "moon", "music", "navigate", "nuclear", "page", "palette", "paw", "people", "pizza", "planet", "present", "rocket", "school", "shapes", "shirt", "skull", "squares", "square", "star_1", "star", "stats_chart", "sun", "tada", "terminal", "ticket", "time", "trash", "triangle", "video", "volume_high", "wallet", "warning", "water", "weight")
+internal val ZEN_ICON_NAMES = listOf(
+    "airplane", "american_football", "baseball", "basket", "bed", "bell", "bookmark", "book", "briefcase", "brush",
+    "bug", "build", "cafe", "call", "card", "chat", "checkbox", "circle", "cloud", "code", "coins", "construct",
+    "cutlery", "egg", "extension_puzzle", "eye", "fast_food", "fish", "flag", "flame", "flask", "folder",
+    "game_controller", "globe_1", "globe", "grid_2x2", "grid_3x3", "heart", "ice_cream", "image", "inbox", "key",
+    "layers", "leaf", "lightning", "location", "lock_closed", "logo_github", "logo_rss", "logo_usd", "mail", "map",
+    "megaphone", "moon", "music", "navigate", "nuclear", "page", "palette", "paw", "people", "pizza", "planet",
+    "present", "rocket", "school", "shapes", "shirt", "skull", "squares", "square", "star_1", "star", "stats_chart",
+    "sun", "tada", "terminal", "ticket", "time", "trash", "triangle", "video", "volume_high", "wallet", "warning",
+    "water", "weight",
+)
 
 private sealed interface ZenIconLook {
     data class Emoji(val text: String) : ZenIconLook

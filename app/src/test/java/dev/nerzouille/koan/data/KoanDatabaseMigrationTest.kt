@@ -27,6 +27,7 @@ class KoanDatabaseMigrationTest {
     private val all = arrayOf(
         KoanDatabase.MIGRATION_2_3, KoanDatabase.MIGRATION_3_4, KoanDatabase.MIGRATION_4_5,
         KoanDatabase.MIGRATION_5_6, KoanDatabase.MIGRATION_6_7, KoanDatabase.MIGRATION_7_8, KoanDatabase.MIGRATION_8_9,
+        KoanDatabase.MIGRATION_9_10,
     )
 
     /** A v2 database with one space, one Zen tab and one phone tab (fake data only). */
@@ -175,9 +176,22 @@ class KoanDatabaseMigrationTest {
 
     /** The whole chain, then the real database class opens it and reads the rows through the DAO. */
     @Test
+    fun migrate9To10GivesEverySpaceAnEmptyTheme() {
+        createV2()
+        helper.runMigrationsAndValidate(db, 10, true, *all).use { d ->
+            d.query("SELECT uuid, name, theme FROM spaces").use { c ->
+                assertTrue(c.moveToNext())
+                assertEquals("space-1", c.getString(0))
+                assertEquals("Example space", c.getString(1))
+                assertTrue(c.isNull(2))
+            }
+        }
+    }
+
+    @Test
     fun fullChainFrom2OpensWithTheDaoAndKeepsTabsAndSpaces() = runTest {
         createV2()
-        helper.runMigrationsAndValidate(db, 9, true, *all).close()
+        helper.runMigrationsAndValidate(db, 10, true, *all).close()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val room = Room.databaseBuilder(context, KoanDatabase::class.java, db)
             .addMigrations(*all)
