@@ -4,6 +4,9 @@ Approved by the owner on 2026-12-09, with their changes (Essentials per containe
 Export / Import, container delete clears its data, touch-slop long-press, same-uuid Undo, Firefox
 container palette). Each step: its own branch from `dev`, shown before commit, owner tests listed.
 
+**Progress (2026-12-18):** steps 1 and 2 done on `feat/local-spaces`; next step 3. Status table in
+`docs/ROADMAP.md` › For 1.0.0-beta.4.
+
 ## Context
 
 Today Koan is a Zen companion: without a Mozilla account you get one hard-coded space ("Phone",
@@ -111,6 +114,9 @@ the data model is shaped so a later two-way sync can push local spaces without r
   bucket, so every space sharing that container sees it.
 - **Settings › Spaces › Separate Essentials per container** (switch; read-only "Set in Zen" when
   Zen's pref applies).
+  Default off (Zen's default). The `separateEssentials` DataStore key exists since step 1; step 3
+  adds the switch and the bucket logic in the UI. Before step 6, every Essential is in the
+  `default` bucket, so the switch changes nothing visible until a space has a container.
 - Pin on a Zen tab: phone copy pinned, Zen one hidden, in one action and one Undo.
 - Moving a tab keeps it live (same engine session), lands it at the front of the target's stack;
   Undo toast.
@@ -166,6 +172,9 @@ the data model is shaped so a later two-way sync can push local spaces without r
   Essentials will become the chosen container's (a line under the list, before applying).
 - A tab gets its space's default container when created (`TabManager.jar`), stored in
   `TabEntity.containerGuid`; moving a tab keeps its container.
+- **Existing tabs stay in their jar:** changing a space's default container never moves its open
+  tabs (their logins and site data stay where they are); only tabs created afterwards take the new
+  container. Same rule when a tab is moved to another space.
 - **Dot:** a 6dp dot in the container's colour on the address pill (start side) and on the tab
   card header (next to the pin glyph); none for no container. Never in Private.
 - **Owner tests:** two spaces with different containers logged into the same test site as two

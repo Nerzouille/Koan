@@ -9,9 +9,9 @@ and M7 move forward in parallel, one item or batch at a time on its own branch f
 M7. Browser essentials come before the motion polish, so Koan can become the daily browser sooner.
 Milestone numbers are kept as they are.
 
-## Status (2026-12-04)
+## Status (2026-12-18)
 
-Latest release **v1.0.0-beta.2** (pre-release, published 2026-12-04; beta.1 on 2026-11-13).
+Latest release **v1.0.0-beta.3** (pre-release, 2026-12-11; beta.2 on 2026-12-04, beta.1 on 2026-11-13).
 Branches and how to build/test/release: `docs/HANDOFF.md`.
 
 | Item | Status | Where | Next concrete step |
@@ -29,6 +29,8 @@ Branches and how to build/test/release: `docs/HANDOFF.md`.
 | M4 Motion polish | **Partly done** | `dev` | Done: card flies page ↔ stack, long-press lift, swipe-to-close, Undo toast, Back shrinks the page into its card, the Cast stack (beta.2). Stack motion shipped in beta.3. Not started: stack compression / elastic trailing, new-tab grow, close collapse, JankStats, search backdrop retry. |
 | M7 Delights | **Partly done** | `dev` | Done: `@engine` shortcuts and the new search (beta.2), custom engines, Undo close, Recently closed, background audio, the video player with captions / quality / tracks, picture-in-picture, error pages, the home-screen search widget (#5). Not started: everything else below. |
 | Private mode | Done | since beta.1 | Open points in `docs/HANDOFF.md` "Private mode". |
+| **Local spaces (beta.4)** | **In progress** | `feat/local-spaces` | Steps 1 (data model v9/v10) and 2 (Settings › Spaces, edit sheet, overview long press, the strip's "+") done. Next: step 3 (pins, Essentials, move). Plan: `docs/plans/LOCAL_SPACES_PLAN.md`; "For 1.0.0-beta.4" below. |
+| Google Play | Prepared, not merged | `feat/play-store` | Regression pass on the POCO, then merge into `dev` when the owner says. Plan: `docs/plans/PLAY_STORE_PLAN.md`; "Google Play" below. |
 | Batch 4 leftovers | E6, E7 done in beta.3; E8, F6, G3 not scheduled | — | "Batch 4 leftovers" below. |
 
 ## M0 — Skeleton browser (≈ 2–4 days)
@@ -81,6 +83,34 @@ losing data, and the owner has approved and published the release.
   polled in the background.
 - Logins saved on the phone ("Save in Koan, this phone only") stay local and encrypted until M6.
 **Done when:** owner can uninstall Opera.
+
+### For 1.0.0-beta.4: local spaces (in progress)
+
+Koan without a Zen account: spaces made on the phone, pins and Essentials, containers. Plan and
+owner decisions: `docs/plans/LOCAL_SPACES_PLAN.md` (approved 2026-12-09). All steps live on
+`feat/local-spaces` and reach `dev` together, when beta.4 is ready.
+
+| Step | What | Status |
+|---|---|---|
+| 1 | Data model v9 (local spaces survive sync, Essentials buckets, `containers` table) + v10 (`spaces.theme`) | Done |
+| 2 | Settings › Spaces, the space edit sheet (name, icon, colour), overview header long press, the "+" at the end of the sheet's strip | Done (no "New space" in the dock's switcher, owner 2026-12-18) |
+| 3 | Pins, Essentials, Move to space; **Settings › Spaces › Separate Essentials per container** (off by default, as in Zen) | Next |
+| 4 | Export / Import (JSON, merge by id) | Not started |
+| 5 | Onboarding without Zen | Not started |
+| 6 | Containers the Zen way: Settings › Containers, a space's default container, the dot. **Existing tabs stay in their jar** when a space's default container changes; only new tabs take the new one | Not started |
+| 7 | Forget site / Clear cookies across containers | Not started |
+
+Owner tests per step are listed in the plan. Update path for beta.4: beta.3 → beta.4 on Koan Test
+(migration v8 → v10, every tab, pin and Essential kept).
+
+### Google Play
+
+Koan on Google Play next to the GitHub releases, same signing certificate through Play App Signing.
+Plan: `docs/plans/PLAY_STORE_PLAN.md` (signing trap §1, size §2, listing and policy §3).
+`feat/play-store` holds the app changes (update check hidden when installed from Play, the "Fetch
+missing site icons" switch, the upload-key AAB build, PRIVACY's Google Play section): not merged,
+regression pass pending. Open: the data safety answer on encryption in transit while site icons can
+be fetched over plain HTTP.
 
 ### Shipped in 1.0.0-beta.3 (2026-12-11)
 
