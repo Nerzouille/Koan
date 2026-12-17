@@ -52,7 +52,7 @@ class SpacesGoldenTest {
 
     private fun edit(i: Int) = SpaceEditUi(
         items[i], items, canDelete = true, recentEmoji = recent,
-        onSwitch = {}, onRename = {}, onIcon = {}, onTheme = {}, onDelete = {},
+        onSwitch = {}, onRename = {}, onIcon = {}, onTheme = {}, onDelete = {}, onNew = {},
     )
 
     /** The emoji lists read before any sheet shows, so the emoji images never catch them still loading. */

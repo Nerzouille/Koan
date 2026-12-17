@@ -6,6 +6,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,7 +20,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -27,7 +31,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.bar.WorkspaceSwitcher
+import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanHaptics
+import dev.nerzouille.koan.ui.kit.KoanIconButton
 import dev.nerzouille.koan.ui.overview.SpaceModel
 import dev.nerzouille.koan.ui.overview.SpacePager
 import dev.nerzouille.koan.ui.theme.BarTokens
@@ -40,7 +46,7 @@ import dev.nerzouille.koan.ui.theme.SpacesTokens
  * glide ([SpaceScrub]: slide space by space, a tick each, the switch on release) and taps. Its
  * selection is the edited space: a glide or tap switches which space the sheet edits, never the
  * active space. Centred when it fits, the selection kept centred when it doesn't (the switcher's
- * own layout).
+ * own layout). A "+" at its end makes a space and edits it here ([SpaceEditUi.onNew]).
  */
 @Composable
 internal fun SheetSpaceSwitcher(ui: SpaceEditUi, interactive: Boolean) {
@@ -66,21 +72,32 @@ internal fun SheetSpaceSwitcher(ui: SpaceEditUi, interactive: Boolean) {
         }
     }
     val models = ui.spaces.map { it.model(palette) }
-    Box(
+    Row(
         Modifier
             .fillMaxWidth()
             .height(SpacesTokens.StripHeight)
             .clip(RoundedCornerShape(SheetTokens.GroupRadius))
-            .background(palette.GroupedRow)
-            .then(if (interactive) Modifier.glide(pager, scrub) { KoanHaptics.tick(view) } else Modifier),
+            .background(palette.GroupedRow),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        WorkspaceSwitcher(
-            models, pager, enabled = interactive,
-            modifier = Modifier.fillMaxSize().padding(horizontal = SpacesTokens.StripPadding),
-            pos = { if (scrub.shown > 0f) scrub.pos else pager.pos },
-            from = { if (scrub.shown > 0f) scrub.index else pager.settled },
-            to = { if (scrub.shown > 0f) scrub.index else pager.target },
-        )
+        val glide = if (interactive) Modifier.glide(pager, scrub) { KoanHaptics.tick(view) } else Modifier
+        val end = if (ui.onNew == null) SpacesTokens.StripPadding else 0.dp
+        Box(Modifier.weight(1f).fillMaxHeight().then(glide)) {
+            WorkspaceSwitcher(
+                models, pager, enabled = interactive,
+                modifier = Modifier.fillMaxSize().padding(start = SpacesTokens.StripPadding, end = end),
+                pos = { if (scrub.shown > 0f) scrub.pos else pager.pos },
+                from = { if (scrub.shown > 0f) scrub.index else pager.settled },
+                to = { if (scrub.shown > 0f) scrub.index else pager.target },
+            )
+        }
+        // "+": a new space, edited here at once (creating otherwise lives in Settings › Spaces).
+        ui.onNew?.let { onNew ->
+            KoanIconButton(
+                KoanIcons.Plus, onNew, touch = SpacesTokens.StripHeight, glyph = SheetTokens.RowGlyph,
+                tint = palette.TextSecondary, interactive = interactive, contentDescription = "New space",
+            )
+        }
     }
 }
 

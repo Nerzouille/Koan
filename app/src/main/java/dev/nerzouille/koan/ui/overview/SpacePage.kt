@@ -1,6 +1,8 @@
 package dev.nerzouille.koan.ui.overview
 
 import dev.nerzouille.koan.ui.kit.KoanHaptics
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -238,6 +240,8 @@ internal fun SpaceHeader(
     onEdit: (() -> Unit)? = null,
 ) {
     val view = LocalView.current
+    // Read at the long press: the gesture never restarts when the page recomposes (a new lambda each time).
+    val edit by rememberUpdatedState(onEdit)
     // Page ↔ overview: slides in from above and fades in with the cards (CardHero), the stand-in
     // space's header (GhostSpace) too. Gone a third of the way out, before it reaches the status bar.
     val hero = LocalCardHero.current
@@ -260,10 +264,11 @@ internal fun SpaceHeader(
                 .weight(1f)
                 .then(
                     if (onEdit != null && !privatePage) {
-                        Modifier.pointerInput(onEdit) {
+                        Modifier.pointerInput(Unit) {
                             detectTapGestures(onLongPress = {
+                                val open = edit ?: return@detectTapGestures
                                 KoanHaptics.hold(view)
-                                onEdit()
+                                open()
                             })
                         }
                     } else {

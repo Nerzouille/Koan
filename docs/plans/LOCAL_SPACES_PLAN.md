@@ -93,8 +93,9 @@ the data model is shaped so a later two-way sync can push local spaces without r
   "+ New space" row. Tap a local space: name, icon (preset glyph grid + any emoji), colour (the
   space gradient swatches from the design system), default container (step 6 fills the list),
   Delete. A Zen space opens read-only ("From Zen: change it in Zen").
-- **Overview:** long-press the space header → the same edit page. "New space" also in the space
-  switcher's end.
+- **Overview:** long-press the space header → the same edit page (no visible change to the
+  overview, a haptic only). No "New space" in the dock's switcher (owner, 2026-12-18): creating
+  stays in Settings › Spaces, plus a small "+" at the end of the edit sheet's space strip.
 - **Delete:** a confirm card ("Close its N tabs? They go to Recently closed"), Undo toast that
   restores the same space (same uuid, so pins, Essentials bucket and container come back as they
   were); the last space can't be deleted.
@@ -233,7 +234,10 @@ VISION (Koan works without Zen), ROADMAP status, HANDOFF.
   show emoji of other spaces greyed.
 - Delete: the confirmation card says "Its N tabs close with it. Undo brings the space and its
   tabs back."; `SpaceEdits.delete` removes the rows, Undo puts the same ones back.
-- Not yet: "New space" at the switcher's end; the default-container row (step 6).
+- Part 2 (2026-12-18, smaller than planned): the overview's long press (already wired in part 1,
+  its gesture no longer restarts on each recomposition) and the strip's "+". No "New space" in the
+  dock. Colours ordered by tone family (`swatchOrder`).
+- Not yet: the default-container row (step 6).
 
 ## Step 1 as built (2026-12-11)
 

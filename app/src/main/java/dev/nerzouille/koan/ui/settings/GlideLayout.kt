@@ -72,12 +72,20 @@ internal class GlideLayout(
     /**
      * The anchor to open at so item [chosen] (-1: none) is in view at both heights: the start when
      * it's among compact's first [visibleColumns] columns, else about a column before it in
-     * compact, at the start of a column in full (so it's never cut at the left edge there).
+     * compact, at the start of a column in full (so it's never cut at the left edge there), and in
+     * compact too when that still shows it.
      */
     fun openingAnchor(chosen: Int, visibleColumns: Int): Float {
         val col = if (chosen in 0 until count) column(chosen, compactRows) else 0
         val before = (col - 1) * compactRows
-        return if (col < visibleColumns) 0f else (before / fullRows * fullRows).toFloat()
+        // At a column's start in both layouts (nothing cut at the left edge at either height): a
+        // column before the chosen one if that still shows it, else its own column's block; in
+        // full only when such a block is wider than the view.
+        val both = compactRows * fullRows / gcd(compactRows, fullRows)
+        val shows = { a: Int -> col - a / compactRows < visibleColumns }
+        val anchor = listOf(before / both * both, col * compactRows / both * both).firstOrNull(shows)
+            ?: (before / fullRows * fullRows)
+        return if (col < visibleColumns) 0f else anchor.toFloat()
     }
 }
 
@@ -97,5 +105,7 @@ internal class GlideGridState(anchor: Float) {
     var anchor by mutableFloatStateOf(anchor)
     var viewportPx by mutableFloatStateOf(0f)
 }
+
+private tailrec fun gcd(a: Int, b: Int): Int = if (b == 0) a else gcd(b, a % b)
 
 private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t

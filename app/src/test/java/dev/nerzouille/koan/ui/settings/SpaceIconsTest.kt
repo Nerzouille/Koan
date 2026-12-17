@@ -106,5 +106,33 @@ class SpaceIconsTest {
             }
         }
         assertEquals(0f, layout.openingAnchor(-1, 3))
+        // Item 25 (compact column 12): opens at a column's start in both layouts, none cut at the left.
+        assertEquals(20f, layout.openingAnchor(25, visibleColumns = 3))
+        // Whatever the chosen item, with 5 columns in view (the phone): a column start at both heights.
+        val wide = icons(88, lead = 2)
+        for (chosen in 1 until 88) {
+            val anchor = wide.openingAnchor(chosen, visibleColumns = 5).toInt()
+            assertEquals("item $chosen opens mid-column ($anchor)", 0, anchor % 10)
+            val x = wide.x(chosen, 0f) - wide.scrollPx(anchor.toFloat(), 0f, 72f)
+            assertTrue("item $chosen at $x", x >= 0f && x + 10f <= 72f)
+        }
+    }
+
+    @Test
+    fun everyPresetShowsOnceOneToneFamilyPerColumn() {
+        val order = swatchOrder()
+        val presets = dev.nerzouille.koan.data.ZenPresets.all
+        assertEquals(NONE, order[0])
+        assertEquals("every preset once", presets.indices.toList(), order.filter { it >= 0 }.sorted())
+        assertEquals("whole columns of 6", 0, order.size % 6)
+        // After the neutrals' columns: each column one hue, its 3 colours then their 3 gradients.
+        val firstHue = order.indexOfFirst { it in 0 until 54 }
+        assertEquals(12, firstHue)
+        order.drop(firstHue).chunked(6).forEach { column ->
+            val (singles, gradients) = column.chunked(3)
+            singles.zip(gradients).forEach { (single, gradient) -> assertEquals(presets[single].rgbs[0], presets[gradient].rgbs[0]) }
+            // Every row one tier at both heights (3 rows in compact, 6 in full): pastel, bright, dark.
+            assertEquals(listOf(1, 0, 2, 1, 0, 2), column.map { it / 18 })
+        }
     }
 }

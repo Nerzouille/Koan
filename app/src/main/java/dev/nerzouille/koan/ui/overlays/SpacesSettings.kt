@@ -65,6 +65,12 @@ internal fun SpaceSheetOverlay(components: Components, overlays: Overlays, scope
         canDelete = spaces.size > 1,
         recentEmoji = recentEmoji,
         onSwitch = { overlays.editingSpace = it },
+        onNew = {
+            scope.launch {
+                val name = SpaceIcons.newName(spaces.map { it.space.name })
+                overlays.editingSpace = repo.edits.create(name, SpaceIcons.DEFAULT, emptyList())
+            }
+        },
         onRename = { name -> scope.launch { latest(repo, item.uuid)?.let { repo.edits.update(it.copy(name = name)) } } },
         onIcon = { icon ->
             scope.launch {

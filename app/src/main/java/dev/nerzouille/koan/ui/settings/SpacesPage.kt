@@ -92,6 +92,8 @@ class SpaceEditUi(
     val onTheme: (dev.nerzouille.koan.data.SpaceTheme?) -> Unit,
     /** Asks first; Undo in the toast. */
     val onDelete: () -> Unit,
+    /** The strip's "+": makes a space ([SpaceIcons.newName]) and edits it here; null: no "+". */
+    val onNew: (() -> Unit)? = null,
 )
 
 /**

@@ -59,6 +59,9 @@ overview's space title):
   dock's `SpaceScrub`: space by space, a tick each, the switch on release; taps too) on a
   `GroupedRow` surface (48dp, 18dp corners), `ui/settings/SheetSpaceSwitcher.kt`. Its selection
   is the edited space: gliding switches which space the sheet edits, never the active space.
+  A small "+" at its end (`KoanIconButton`, `TextSecondary`) makes a space ("New space N") and
+  edits it in the same sheet; otherwise new spaces are made in Settings › Spaces, never from the
+  dock.
   The edited space shows its colour in its pill; the others are the switcher's neutral glyphs (an
   emoji greyed until selected).
 - **The name**, a Settings field without a label (`KoanField`); an empty name keeps the old one
@@ -80,8 +83,10 @@ overview's space title):
     Nature, Food, Travel, Activities, Objects, Symbols, Flags), then one grid: "+ Emoji" (both
     rows tall at both heights) and Zen's 87 icons, or the chosen category's emoji (emoji2-emojipicker's Unicode
     lists, drawable ones only). The chosen Zen icon in the space's accent.
-  - Colour: "None" then all 63 of Zen's preset themes (`data/ZenPresets.kt`, Zen's picker order,
-    column by column), round 34dp swatches, one row more than the Icon grid (3 compact,
+  - Colour: "None" then all 63 of Zen's preset themes (`data/ZenPresets.kt`), one tone family per
+    column (`swatchOrder`): first "None" and the greys light to dark, then per hue its pastel,
+    bright and dark colour, then the same three as gradients. Every row is one tier at both heights
+    (3 rows: a hue's colours then its gradients side by side; 6 rows: a hue per column). Round 34dp swatches, one row more than the Icon grid (3 compact,
     6 full, closer together) so both tabs are the same height.
   - Each opens with the chosen item in view at both heights (at the start of a full-layout column,
     `GlideLayout.openingAnchor`); the chosen chip stays in view.
