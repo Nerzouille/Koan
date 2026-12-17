@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.signin
 
+import dev.nerzouille.koan.ui.kit.KoanIconButton
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -226,15 +227,10 @@ fun SignInScreen(
                 .padding(horizontal = SignInTokens.HeaderPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                Modifier
-                    .size(SignInTokens.CloseTouch)
-                    .clip(CircleShape)
-                    .clickable(enabled = !finishing, onClick = onClose),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(KoanIcons.Close, "Close", tint = KoanTheme.colors.TextPrimary, modifier = Modifier.size(SignInTokens.CloseGlyph))
-            }
+            KoanIconButton(
+                KoanIcons.Close, onClose, SignInTokens.CloseTouch, SignInTokens.CloseGlyph, KoanTheme.colors.TextPrimary,
+                interactive = !finishing, contentDescription = "Close",
+            )
             // The choice page has its own big title.
             if (mode != SignInMode.Choice) {
                 Spacer(Modifier.width(SignInTokens.HeaderPadding))
