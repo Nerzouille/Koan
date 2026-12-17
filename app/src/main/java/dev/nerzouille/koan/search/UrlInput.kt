@@ -37,6 +37,35 @@ fun resolveShared(text: String, engine: SearchEngine): String {
 private val WEB_LINK = Regex("https?://\\S+", RegexOption.IGNORE_CASE)
 
 /**
+ * What another app may open in Koan (a link, shared or selected text): never Koan's own files or
+ * an engine page. `file:`, `javascript:`, `data:`, `view-source:`, `about:`, `resource:`,
+ * `moz-extension:`, `chrome:`, `jar:`, `blob:` and `content:` from outside are refused, as Firefox
+ * and Chrome do: a link with one opens nothing ([url] null), shared or selected text is searched.
+ * Typed text in Koan's own field still opens them ([resolveInput]).
+ */
+fun fromOtherApp(text: String, kind: OtherAppKind, engine: SearchEngine): String? {
+    val target = when (kind) {
+        OtherAppKind.Link -> text.trim()
+        OtherAppKind.Shared -> resolveShared(text, engine)
+        OtherAppKind.Selected -> resolveInput(text, engine)
+    }
+    if (!refusedFromOtherApps(target)) return target
+    return if (kind == OtherAppKind.Link) null else engine.searchUrl(text.trim())
+}
+
+/** How the text came from the other app ([fromOtherApp]). */
+enum class OtherAppKind { Link, Shared, Selected }
+
+internal fun refusedFromOtherApps(url: String): Boolean {
+    val scheme = url.trim().substringBefore(':', missingDelimiterValue = "").lowercase()
+    return scheme in REFUSED_FROM_APPS
+}
+
+private val REFUSED_FROM_APPS = setOf(
+    "file", "javascript", "data", "view-source", "about", "resource", "moz-extension", "chrome", "jar", "blob", "content",
+)
+
+/**
  * Whether the phone can load [url]. Zen tabs can point at things only the desktop has (a local
  * file, a browser-internal page): those keep their placeholder instead of a blank page.
  */
