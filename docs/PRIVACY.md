@@ -98,7 +98,8 @@ or build. Icon requests send a common phone browser's User-Agent, with no detail
 
 For the media notification, the poster image a page gives its video (when the page sets no
 artwork of its own) is downloaded from the address the page names. Koan makes that request
-itself, without the page's cookies and without content blocking, in private tabs too.
+itself, without the page's cookies and without content blocking. Never for a private tab: its
+notification has no poster.
 
 uBlock Origin then downloads its filter lists from its own sources, as it does in any browser.
 

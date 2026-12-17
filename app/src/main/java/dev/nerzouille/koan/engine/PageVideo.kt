@@ -182,7 +182,7 @@ class PageVideo(private val engine: Engine, private val store: BrowserStore, pri
             val elapsed = if (paused) 0.0 else (SystemClock.uptimeMillis() - sentAt) / 1000.0 * rate
             val position = (time + elapsed).coerceIn(0.0, duration)
             store.dispatch(MediaSessionAction.UpdateMediaPositionStateAction(tabId, MediaSession.PositionState(duration, position, rate)))
-            val poster = j.optString("poster").takeIf { it.isNotEmpty() }
+            val poster = posterToFetch(j.optString("poster"), tab.content.private)
             if (poster != null && media.metadata?.getArtwork == null && posterFor[tabId] != poster) {
                 posterFor[tabId] = poster
                 val old = media.metadata
@@ -284,3 +284,10 @@ internal fun parseFiles(a: org.json.JSONArray): List<WebFile> = (0 until a.lengt
     val src = o.optString("src").takeIf { it.startsWith("https://") || it.startsWith("http://") } ?: return@mapNotNull null
     WebFile(src, o.optInt("height").coerceAtLeast(0), o.optString("type"), o.optBoolean("original"))
 }
+
+/**
+ * The poster address Koan may download itself for the media notification: an http(s) one, never
+ * for a private tab (Koan's own request would leave Gecko's private session).
+ */
+internal fun posterToFetch(poster: String, private: Boolean): String? =
+    poster.takeIf { !private && (it.startsWith("https://") || it.startsWith("http://")) }
