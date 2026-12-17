@@ -292,7 +292,7 @@ git log --oneline dev..fix/security; git log --oneline dev..deps/night; git log 
 git switch dev
 git merge --no-ff fix/security
 git merge --no-ff deps/night          # libs.versions.toml: keep both lines if it conflicts later with local spaces
-git switch feat/local-spaces && git merge --ff-only night/refactor   # or merge it into dev with local spaces at beta.4
+git -C ../Koan-night merge --ff-only night/refactor   # feat/local-spaces is checked out there; it reaches dev with beta.4
 # deps/gecko-162: only after its phone check
 
 # Cleanup once merged
