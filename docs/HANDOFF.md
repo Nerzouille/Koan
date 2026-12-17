@@ -221,8 +221,12 @@ All from the repo root. Gradle has configuration cache, build cache and parallel
   - CI's recording of the first set (2026-12-11) was byte-identical to the local one (Linux
     x86_64 on both), so a local recording is fine to iterate with; still check the CI result.
 - **Duplicate code:** CI's analysis job runs PMD CPD (Kotlin, 75+ tokens) on `app/src/main` and
-  writes the repeated blocks to the run's summary (artifact `cpd-report`). A report only, it never
-  fails. Merge a repeated block when you touch it; small look-alike Compose code is fine.
+  writes the repeated blocks to the run's summary (artifact `cpd-report`). Then the **ratchet**
+  (`tools/cpd/check.sh`, since 2026-12-18) fails the job when the duplicated tokens at 50+ tokens
+  per block go above `tools/cpd/baseline`. When a change removes duplication, the script prints
+  the new number: lower the baseline in the same commit. Locally: `tools/cpd/check.sh` (PMD in
+  `~/.local/opt/pmd-bin-*`, or pass its path). Merge a repeated block when you touch it; small
+  look-alike Compose code is fine.
 
 ## Perf scripts (`tools/perf`)
 
