@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,20 +36,32 @@ fun ComposeContentTestRule.golden(
     content: @Composable () -> Unit,
 ) {
     var current by mutableStateOf(looks.first())
+    // The look the content was last composed in: each capture checks it is the one asked for.
+    var composed: Look? = null
     mainClock.autoAdvance = false
     setContent {
         key(current) {
             KoanTheme(dark = current.dark) {
                 KoanPrivateTheme(private = current.private) {
                     val size = Modifier.width(width.dp).then(if (height != null) Modifier.height(height.dp) else Modifier)
+                    val shown = current
+                    SideEffect { composed = shown }
                     Box(size.background(KoanTheme.colors.Base)) { content() }
                 }
             }
         }
     }
     looks.forEach { look ->
-        current = look
+        // Applied and composed before the clock runs: a plain write waited for the next look's
+        // write, so every Dark image came out light (until 2026-12-11).
+        runOnIdle {
+            current = look
+            Snapshot.sendApplyNotifications()
+        }
+        mainClock.advanceTimeByFrame()
+        waitForIdle()
         mainClock.advanceTimeBy(SETTLE_MS)
+        check(composed == look) { "golden $name: asked for $look, the content was composed in $composed" }
         onRoot().captureRoboImage("src/test/screenshots/$name-${look.name.lowercase()}.png", roborazziOptions = OPTIONS)
     }
 }
