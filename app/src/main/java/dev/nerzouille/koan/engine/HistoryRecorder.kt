@@ -3,6 +3,7 @@ package dev.nerzouille.koan.engine
 import dev.nerzouille.koan.data.KoanDao
 import dev.nerzouille.koan.search.HistoryFilter
 import dev.nerzouille.koan.search.displayHost
+import dev.nerzouille.koan.search.isWebUrl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -87,7 +88,7 @@ class HistoryRecorder(
 
     override suspend fun getVisited(): List<String> = emptyList()
 
-    override fun shouldStoreUri(uri: String): Boolean = uri.startsWith("https://") || uri.startsWith("http://")
+    override fun shouldStoreUri(uri: String): Boolean = isWebUrl(uri)
 
     private companion object {
         const val HOLD_MS = 1500L

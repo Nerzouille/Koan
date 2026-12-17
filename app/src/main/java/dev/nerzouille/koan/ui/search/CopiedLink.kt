@@ -7,6 +7,7 @@ import android.os.Build
 import android.view.textclassifier.TextClassifier
 import androidx.compose.runtime.Immutable
 import dev.nerzouille.koan.search.displayHost
+import dev.nerzouille.koan.search.isWebUrl
 import dev.nerzouille.koan.ui.theme.SearchTokens
 
 /** A link on the clipboard, offered as "Open link you copied" ([host] shown under it). */
@@ -59,7 +60,7 @@ class CopiedLinks(private val context: Context) {
         fun linkIn(text: String): String? {
             val t = text.trim()
             val oneWord = t.isNotEmpty() && t.length <= SearchTokens.COPIED_LINK_MAX_LENGTH && t.none { it.isWhitespace() }
-            val web = t.startsWith("https://", ignoreCase = true) || t.startsWith("http://", ignoreCase = true)
+            val web = isWebUrl(t)
             val url = when {
                 !oneWord -> null
                 web -> t

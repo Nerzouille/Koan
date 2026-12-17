@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.SystemClock
 import androidx.compose.runtime.Immutable
+import dev.nerzouille.koan.search.isWebUrl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -262,6 +263,6 @@ internal fun parseTracks(a: org.json.JSONArray): List<WebTrack> = (0 until a.len
 /** The extension's file list (http addresses only). */
 internal fun parseFiles(a: org.json.JSONArray): List<WebFile> = (0 until a.length()).mapNotNull { i ->
     val o = a.optJSONObject(i) ?: return@mapNotNull null
-    val src = o.optString("src").takeIf { it.startsWith("https://") || it.startsWith("http://") } ?: return@mapNotNull null
+    val src = o.optString("src").takeIf(::isWebUrl) ?: return@mapNotNull null
     WebFile(src, o.optInt("height").coerceAtLeast(0), o.optString("type"), o.optBoolean("original"))
 }

@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import dev.nerzouille.koan.engine.WebVideo
+import dev.nerzouille.koan.search.isWebUrl
 import mozilla.components.browser.state.state.content.DownloadState
 
 /** What the player shows, from either a page's video or Koan's own (standalone) one. */
@@ -102,7 +103,7 @@ class PlayerHost {
 
 /** A video Koan can download or play as a file: http(s), ending in .mp4 / .webm (not a stream, a blob, a manifest). */
 fun downloadableVideo(source: String?): String? {
-    val url = source?.takeIf { it.startsWith("https://") || it.startsWith("http://") } ?: return null
+    val url = source?.takeIf(::isWebUrl) ?: return null
     if (isFilePage(url)) return null
     val path = url.substringBefore('#').substringBefore('?').lowercase()
     return url.takeIf { VIDEO_EXTENSIONS.any { e -> path.endsWith(e) } }
@@ -125,7 +126,7 @@ sealed interface VideoSave {
  * Wikimedia Commons): saved instead of the stream.
  */
 fun videoSave(src: String, drm: Boolean, kind: String, live: Boolean, file: String = ""): VideoSave {
-    val http = src.startsWith("https://") || src.startsWith("http://")
+    val http = isWebUrl(src)
     val listed = downloadableVideo(file)
     return when {
         drm -> VideoSave.No("Protected video")
