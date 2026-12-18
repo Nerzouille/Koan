@@ -47,15 +47,14 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import dev.nerzouille.koan.R
-import dev.nerzouille.koan.ui.kit.animationsOff
 import dev.nerzouille.koan.ui.kit.frameClock
+import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.theme.BrandTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.TourTokens
@@ -85,8 +84,7 @@ fun HeroPicture(hero: TourHero) {
 /** A looping clock (ms) read in draw only; animations off: [stillAt], still. */
 @Composable
 internal fun heroClock(loopMs: Float, stillAt: Float): () -> Float {
-    val context = LocalContext.current
-    val still = remember { animationsOff(context) }
+    val still = rememberAnimationsOff()
     var clock by remember { mutableFloatStateOf(if (still) stillAt else 0f) }
     if (!still) LaunchedEffect(Unit) { frameClock { clock = (clock + it) % loopMs } }
     return { clock }

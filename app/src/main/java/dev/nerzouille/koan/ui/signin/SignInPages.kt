@@ -33,12 +33,11 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Density
 import dev.nerzouille.koan.DeviceProfile
+import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.scan.QrScanner
 import dev.nerzouille.koan.ui.scan.aimBrackets
-import dev.nerzouille.koan.ui.kit.animationsOff
 import dev.nerzouille.koan.ui.kit.frameClock
 import dev.nerzouille.koan.ui.tour.Sparkle
 import dev.nerzouille.koan.ui.tour.sparkles
@@ -105,8 +104,7 @@ internal fun Choice(onComputer: () -> Unit, onPassword: () -> Unit) {
  */
 @Composable
 private fun FloatingK(dark: Boolean) {
-    val context = LocalContext.current
-    val still = remember { animationsOff(context) }
+    val still = rememberAnimationsOff()
     var clock by remember { mutableFloatStateOf(SignInTokens.STILL_CLOCK) }
     LaunchedEffect(still) {
         if (still) return@LaunchedEffect

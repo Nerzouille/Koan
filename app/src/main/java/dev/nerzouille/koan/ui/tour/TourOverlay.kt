@@ -65,8 +65,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.util.lerp
 import dev.nerzouille.koan.ui.icons.KoanIcons
-import dev.nerzouille.koan.ui.kit.animationsOff
 import dev.nerzouille.koan.ui.kit.brandWash
+import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.theme.ButtonTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.KoanType
@@ -95,7 +95,7 @@ fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, o
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState { cards.size }
     val context = LocalContext.current
-    val still = remember { animationsOff(context) }
+    val still = rememberAnimationsOff()
     val hasWelcome = cards.first().welcome
     val motion = remember { WelcomeMotion() }
     // How far the sheet is dragged down (px).

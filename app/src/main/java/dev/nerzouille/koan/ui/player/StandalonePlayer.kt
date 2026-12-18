@@ -41,8 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.nerzouille.koan.ui.icons.KoanIcons
-import dev.nerzouille.koan.ui.kit.animationsOff
 import dev.nerzouille.koan.ui.kit.blockTouches
+import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.theme.Motion
 import kotlinx.coroutines.launch
 
@@ -77,7 +77,7 @@ fun StandalonePlayer(video: StandaloneVideo, actions: StandaloneActions, inPip: 
             native.release()
         }
     }
-    val noMotion = remember { animationsOff(context) }
+    val noMotion = rememberAnimationsOff()
     val st = native.state
     var notice by remember { mutableStateOf<PlayerNotice?>(null) }
     var noticeSerial by remember { androidx.compose.runtime.mutableIntStateOf(0) }
