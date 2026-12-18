@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.settings
 
+import androidx.compose.ui.graphics.Color
 import dev.nerzouille.koan.ui.kit.EmptyLine
 import android.annotation.SuppressLint
 import android.content.Context
@@ -8,7 +9,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,7 +42,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import dev.nerzouille.koan.data.Login
@@ -53,6 +52,7 @@ import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanField
 import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.PrimaryButton
+import dev.nerzouille.koan.ui.kit.RowTexts
 import dev.nerzouille.koan.ui.kit.SecureWindow
 import dev.nerzouille.koan.ui.kit.SelectionAction
 import dev.nerzouille.koan.ui.kit.SelectionBar
@@ -264,12 +264,7 @@ private fun SiteRow(origin: String, site: String, subtitle: String?, value: Stri
     ) {
         SiteIcon(origin, PasswordTokens.Favicon, fallback = KoanIcons.Key)
         Spacer(Modifier.width(SettingsTokens.RowGlyphGap))
-        Column(Modifier.weight(1f)) {
-            Text(site, color = palette.TextPrimary, fontSize = SettingsTokens.RowTitleSize, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) {
-                Text(subtitle, color = palette.TextSecondary, fontSize = SettingsTokens.RowSubtitleSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
+        RowTexts(site, subtitle, enabled = true, Color.Unspecified, SettingsTokens.RowTitleSize, SettingsTokens.RowSubtitleSize)
         if (value != null) Text(value, color = palette.TextSecondary, fontSize = SettingsTokens.RowValueSize, maxLines = 1)
         Spacer(Modifier.width(SettingsTokens.Divider * 6))
         if (checked != null) {
