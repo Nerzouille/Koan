@@ -91,7 +91,7 @@ data class CardModel(
 /**
  * One card of the depth stack. Depth-dependent effects (blur, dim, ✕ visibility) are read inside
  * draw/layer lambdas only, so scrolling never recomposes the card. Back cards fade towards
- * [dimColor]. The contact shadow it casts is a separate layer: [ContactShadow].
+ * [dimColor]. The shadows under the stack are a separate layer drawn by [LabShadows] (DepthStack).
  */
 @Composable
 fun TabCard(
