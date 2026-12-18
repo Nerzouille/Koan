@@ -44,6 +44,7 @@ import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.PrimaryButton
 import dev.nerzouille.koan.ui.kit.SecondaryButton
 import dev.nerzouille.koan.ui.kit.TextLink
+import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.sheet.RowChevron
 import dev.nerzouille.koan.ui.sheet.RowValue
 import dev.nerzouille.koan.ui.sheet.SheetDivider
@@ -264,9 +265,11 @@ private fun LanguagePicker(
 @Composable
 private fun Working(downloadBytes: Long?) {
     val palette = KoanTheme.colors
-    val sweep by rememberInfiniteTransition(label = "translate").animateFloat(
+    val sweeping by rememberInfiniteTransition(label = "translate").animateFloat(
         0f, 1f, infiniteRepeatable(tween(TranslateTokens.SWEEP_MS), RepeatMode.Restart), label = "sweep",
     )
+    // Remove animations: the gradient segment holds still in the middle of the track.
+    val sweep = if (rememberAnimationsOff()) TranslateTokens.STILL_SWEEP else sweeping
     Column(verticalArrangement = Arrangement.spacedBy(SheetTokens.Gap / 2)) {
         Box(
             Modifier

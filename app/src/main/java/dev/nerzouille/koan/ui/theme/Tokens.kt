@@ -1341,6 +1341,8 @@ object SwipeTokens {
 /** Translate page (⋯ menu) and the offer above the dock. */
 object TranslateTokens {
     const val SWEEP_MS = 1100
+    /** Where the sweep holds still when Remove animations is on: the segment sits in the middle. */
+    const val STILL_SWEEP = 0.5f
     val Track = 4.dp
     val Close = 32.dp
     /** The offer leaves on its own after this long. */
