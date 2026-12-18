@@ -231,8 +231,7 @@ object ThumbnailStore {
 
     private fun fileFor(key: String): File? {
         val folder = dir ?: return null
-        if (key.contains('/') || key.startsWith(".")) return null
-        return File(folder, key).takeIf { it.exists() }
+        return safeChild(folder, key)?.takeIf { it.exists() }
     }
 
     /**
