@@ -1,5 +1,7 @@
 package dev.nerzouille.koan.ui.kit
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,12 +55,14 @@ fun KoanButton(
         ButtonKind.Secondary, ButtonKind.Quiet -> palette.TextPrimary
         ButtonKind.Destructive -> palette.Destructive
     }
+    val press = remember { MutableInteractionSource() }
     Row(
         modifier
+            .pressFeel(press)
             .height(ButtonTokens.Height)
             .clip(CircleShape)
             .background(fill)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(press, LocalIndication.current, enabled = enabled, onClick = onClick)
             .padding(horizontal = paddingH),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ButtonTokens.IconGap, Alignment.CenterHorizontally),

@@ -278,7 +278,7 @@ that can't be made light stays a quick fade.
 | `Motion.TOY_DAMPING` | **0.75** | — | The one toy bounce, shared by every toy below marked "toy". |
 | `ToggleTokens.Spring` | 0.75 (toy) | 520 | The toggle knob. |
 | `SearchFieldTokens.Flow` | 1 | 140 |  |
-| `Motion.Press` | 1 | 700 | A pressed control shrinks to `PRESS_SCALE` 0.92 and springs back (`kit/MotionKit.kt` `pressScale`). |
+| `Motion.Press` | 1 | 700 | A pressed control shrinks to `PRESS_SCALE` 0.92 and springs back: `pressFeel` (driven by the `clickable`'s interaction source, ripple and semantics kept) on `KoanButton` (so `CardChoices` too), `KoanIconButton` and the Essentials tiles (drawer and start page); `pressScale` (own touch handler) in the video player. Rows keep their ripple and wash only. |
 | `Motion.CardSlot` | 1 | 420 | Stack cards moving to a new slot (gap closing, reorder). |
 | `Motion.SwipeReturn` | 1 | 500 | A card let go before the close threshold. |
 | `Motion.Lift` | 1 | 600 | Long-press lift. |

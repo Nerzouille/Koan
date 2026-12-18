@@ -1,8 +1,10 @@
 package dev.nerzouille.koan.ui.bar
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.icons.ZenIcon
+import dev.nerzouille.koan.ui.kit.pressFeel
 import dev.nerzouille.koan.ui.overview.CardModel
 import dev.nerzouille.koan.ui.overview.DrawerRow
 import dev.nerzouille.koan.ui.overview.Favicon
@@ -138,13 +141,15 @@ fun EssentialsGrid(essentials: List<CardModel>, interactive: Boolean, onOpenTab:
         essentials.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(DrawerTokens.EssentialGap)) {
                 row.forEach { tab ->
+                    val press = remember { MutableInteractionSource() }
                     Box(
                         Modifier
                             .weight(1f)
+                            .pressFeel(press)
                             .height(DrawerTokens.EssentialHeight)
                             .clip(RoundedCornerShape(DrawerTokens.EssentialRadius))
                             .background(KoanTheme.colors.Glass)
-                            .then(if (interactive) Modifier.clickable { onOpenTab(tab.id) } else Modifier),
+                            .then(if (interactive) Modifier.clickable(press, LocalIndication.current) { onOpenTab(tab.id) } else Modifier),
                         contentAlignment = Alignment.Center,
                     ) { Favicon(tab.url, DrawerTokens.EssentialFavicon, icon = tab.icon, staticIcon = tab.staticIcon) }
                 }
