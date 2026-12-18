@@ -159,8 +159,8 @@ private fun RefinedHero() {
 
 // ---- Offline: the Wi-Fi lights up again, arc by arc, on a warm glow ----
 
-private val Amber = Color(0xFFFFB45C)
-private val WarmPink = Color(0xFFFF7FA8)
+private val Amber = TourTokens.OfflineAmber
+private val WarmPink = TourTokens.OfflinePink
 
 @Composable
 private fun OfflineHero() {
@@ -240,7 +240,7 @@ private fun WidgetHero() {
             val pillTop = size.height * 0.5f - pillH / 2f
             val hint = measurer.measure("Search or type URL", TextStyle(fontSize = (pillH * 0.27f).toSp(), color = palette.TextSecondary))
             val look = PillLook(
-                fill = if (dark) Color(0xFF2C2C31) else Color.White,
+                fill = if (dark) TourTokens.ScenePillDark else Color.White,
                 border = if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
                 glyph = palette.TextSecondary,
                 hint = hint,

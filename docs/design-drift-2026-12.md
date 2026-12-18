@@ -267,6 +267,7 @@ glows, stars).
 - **Watch:**
   - `LabTokens` and `LabShadows` (in `StackLab*.kt`, with raw `Color(0x…)`) are the **shipping** card
     surface and shadows.
+    Done 2026-12-19 (night): `LabTokens` moved to `Tokens.kt` as `StackShadowTokens`.
   - `StackLab.available` is also true on staging builds.
 
 ---

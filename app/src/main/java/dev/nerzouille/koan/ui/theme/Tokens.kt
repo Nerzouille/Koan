@@ -714,6 +714,17 @@ object OverviewTokens {
 object TourTokens {
     /** The sheet's share of the screen height (corners and scrim as the other sheets). */
     const val SHEET_FRACTION = 0.92f
+
+    /** What's new "Offline" scene: the Wi-Fi's warm glow, amber into pink. */
+    val OfflineAmber = Color(0xFFFFB45C)
+    val OfflinePink = Color(0xFFFF7FA8)
+
+    /** The drawn search pill in the What's new scenes, dark (white in light). */
+    val ScenePillDark = Color(0xFF2C2C31)
+
+    /** The thanks avatar's ring, a top-to-bottom metal sweep. */
+    val ThanksRingLight = listOf(Color(0xFFE2E2E7), Color(0xFFB9B9C0))
+    val ThanksRingDark = listOf(Color(0xFF5A5A60), Color(0xFF2E2E33))
     val Padding = 24.dp
     val SkipHeight = 44.dp
     val SkipTop = 6.dp
@@ -1974,6 +1985,11 @@ object PrivateTokens {
     val GradientNight = Color(0xFF1F1A48)
     val GradientDuskLength = 480.dp
     val GradientNightLength = 420.dp
+    /** The atmosphere's glows: violet (A, top left and centre) and purple (B, top right), night and dusk. */
+    val GlowNightA = Color(0xFF7864FF)
+    val GlowNightB = Color(0xFF9A6CFF)
+    val GlowDuskA = Color(0xFF4B3BE0)
+    val GlowDuskB = Color(0xFF8050E8)
     val GlowBand = 380.dp
 
     // §5.3 stars
@@ -2011,4 +2027,51 @@ object PrivateTokens {
 
     /** A cold card (no private tab yet) fades in this long once the last one closed. */
     const val EMPTY_FADE_MS = 160
+}
+
+/**
+ * The stack's shadows: Cast (shipped) and beta.1's Before, picked in Settings › Debug › Stack style
+ * ([dev.nerzouille.koan.ui.overview.StackLab]).
+ */
+object StackShadowTokens {
+    // beta.1's key shadow (Before).
+    const val KEY_SHADOW_STEP = 0.1f
+    const val KEY_SHADOW_MIN = 0.6f
+
+    // beta.1's contact shadow (Before).
+    val ContactLight = Color(0x2E1C1C30)
+    val ContactDark = Color(0xA6000000)
+    val ContactLengthLight = 16.dp
+    val ContactLengthDark = 18.dp
+    const val CONTACT_MAX_FRACTION = 0.35f
+
+    /** Cast's shadows are their design values × this (owner, 2026-11-26). */
+    const val CAST_STRENGTH = 0.45f
+
+    /** The shadows' ink in light: a blue-black. */
+    val Ink = Color(0xFF1C1C30)
+
+    // Cast: a soft shadow all around each card (0/10/30/+2), on the card behind and the background…
+    val CastAroundLight = Ink.copy(alpha = 0.30f * CAST_STRENGTH)
+    val CastAroundDark = Color.Black.copy(alpha = 0.80f * CAST_STRENGTH)
+    val CastBlur = 30.dp
+    val CastY = 10.dp
+    val CastSpread = 2.dp
+
+    // …and a contact shadow rising from its top edge onto the card behind.
+    val CastContactLight = Ink.copy(alpha = 0.30f * CAST_STRENGTH)
+    val CastContactDark = Color.Black.copy(alpha = 0.85f * CAST_STRENGTH)
+    val CastContactLength = 30.dp
+    const val CAST_CONTACT_MAX_FRACTION = 0.7f
+
+    // Cast's thickness (tuned at strength 1.00): a band this tall, just above each card's top edge.
+    val Thickness = 1.5.dp
+    val ThicknessLight = Ink.copy(alpha = 0.18f)
+    val ThicknessDark = Color.Black.copy(alpha = 0.70f)
+
+    // Cast's surface light on the headers (tuned at strength 0.67): lighter at the top, darker at the bottom.
+    val SurfaceTopLight = Color.White.copy(alpha = 0.08f)
+    val SurfaceBottomLight = Ink.copy(alpha = 0.04f)
+    val SurfaceTopDark = Color.White.copy(alpha = 0.04f)
+    val SurfaceBottomDark = Color.Black.copy(alpha = 0.107f)
 }
