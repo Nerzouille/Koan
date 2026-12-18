@@ -309,6 +309,7 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
             SettingsToggleRow(null, "Start page after 15 s away", on, lab.shortStartPage, onChange = lab::shortStartPage)
             SettingsDivider()
             StackLandingSlider(on)
+            DesignLabRows(on)
             ui.onFakeUpdate?.let { fake ->
                 SettingsDivider()
                 val what = "A made-up newer version: the dock's strip, the row above and the gear's dot"
