@@ -1,5 +1,82 @@
 # Changelog
 
+## 1.0.0-beta.4 (draft, not released)
+
+<!-- Draft from the commits since v1.0.0-beta.3. Each line ends with the branch it comes from:
+drop the lines of a branch that doesn't get merged. Lines from feat/press-physics also need
+night/design-tokens; feat/search-container sits on night/refactor and feat/local-spaces. -->
+
+### New
+
+- **Your own spaces on the phone:** Settings › Spaces lists every space in the switcher's order;
+  hold and drag to reorder, or add one with New space. Spaces made on the phone stay when Zen
+  Spaces syncs and when you sign out. <!-- feat/local-spaces -->
+- **Edit a space** in one sheet: its name, an icon (Zen's icons or an emoji) or a colour (Zen's
+  presets, grouped by tone), and Delete. Open it from Settings › Spaces, or long-press a space's
+  name on the overview; the small + at the end of the sheet's space strip makes a new one.
+  <!-- feat/local-spaces -->
+- **Essentials are one shared set** across your spaces. Open Zen Essentials keep their
+  page and back history through the update. <!-- feat/local-spaces -->
+- **Search on the start page** works like everywhere else: the results and the tray open as soon
+  as the field is focused, with the space's essentials, Continue and Open link you copied as
+  result cards, and the start page blurred behind them. A tap beside the results puts the keyboard
+  away and gives the start page back. <!-- feat/search-container -->
+
+### Improved
+
+- **Buttons respond to your finger:** buttons, icon buttons and Essentials tiles press in and
+  come back on a soft spring. <!-- feat/press-physics -->
+- **One feel for the small motions:** the stack and the small toys (the tour's K, What's new) now
+  land on one calm spring that comes to rest without overshooting. <!-- night/design-tokens -->
+- **Segmented selectors** slide their pill to the option you pick, with a light tick per option.
+  <!-- night/design-tokens -->
+- **Downloads** rows and days move into place like History's; History's group arrow turns like
+  the drawer's folders. <!-- night/design-tokens -->
+- **Haptics:** one long-press vibration per row (never two), and a firmer one when a swipe hides
+  a row. <!-- night/design-tokens -->
+- **Floating cards and the tour** have a drag handle; the tour ticks as you drag it.
+  <!-- night/design-tokens -->
+- **Quieter colours:** small errors (Translate, the search engine field, the video player's
+  notice) show in amber instead of red; the password pages, the download toast, the find field
+  and the update dot drop the brand tint; the light theme's wash near the top of a page is lighter,
+  so grey text there reads better. <!-- night/design-tokens -->
+- **Android's Remove animations** setting now also stills the load line, the loading skeletons and
+  the translate sweep. <!-- night/design-tokens -->
+- Firefox engine updated to 162 (android-components 162.0.1), with its security fixes.
+  <!-- deps/gecko-162 -->
+
+### Fixed
+
+- **Links from other apps** can no longer open Koan's own files or `javascript:`, `data:` or engine
+  pages; such shared text is searched instead. <!-- dev -->
+- **`intent://` links** in a page can no longer pass on permissions to Koan's own files; a
+  malformed one is refused. <!-- dev -->
+- **Private tabs:** a video's media notification no longer downloads its poster outside the
+  private session (it shows none). <!-- dev -->
+- The certificate error page's **Try again** works again. <!-- dev -->
+- A bookmarks file with one unusual character code no longer fails the whole import.
+  <!-- dev -->
+- The import preview ends with the usual card buttons. <!-- night/design-tokens -->
+- Private's empty state and lock cover use the same buttons as the rest of Koan.
+  <!-- night/design-tokens -->
+- The search widget's pill in What's new lands evenly, without stretching the K.
+  <!-- night/design-tokens -->
+- A few icons (the ±10 seek rings, the error page icons, replay) now match the rest of the set's
+  line weight. <!-- night/design-tokens -->
+- On the start page, a copied link is no longer offered twice when it is the tab under Continue.
+  <!-- feat/search-container -->
+
+### Known limitations
+
+- **Spaces you make or edit on the phone stay on the phone:** Koan never writes to Zen Spaces.
+  <!-- feat/local-spaces -->
+- **Passkeys that fail say nothing in Koan** while your password manager refuses Koan.
+  <!-- dev -->
+- **Save image on Google Images** before the full picture has loaded may still save the preview.
+  <!-- dev -->
+- **Long screenshots** on HyperOS still don't scroll Koan's pages. <!-- dev -->
+- **arm64 only** (64-bit ARM phones). <!-- dev -->
+
 ## 1.0.0-beta.3 — 2026-12-11 (pre-release)
 
 ### New
