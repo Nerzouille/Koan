@@ -6,7 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,8 +23,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import dev.nerzouille.koan.data.Importer
 import dev.nerzouille.koan.ui.icons.KoanIcons
-import dev.nerzouille.koan.ui.kit.PrimaryButton
-import dev.nerzouille.koan.ui.kit.QuietButton
+import dev.nerzouille.koan.ui.kit.CardCancel
+import dev.nerzouille.koan.ui.kit.CardChoices
 import dev.nerzouille.koan.ui.kit.SecureWindow
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SettingsTokens
@@ -177,9 +176,11 @@ private fun PreviewCard(preview: Importer.Preview, on: Boolean, onImport: () -> 
             Text("Saved encrypted on this phone, like the others.", color = palette.TextSecondary, fontSize = SettingsTokens.RowValueSize)
         }
         Spacer(Modifier.height(SettingsTokens.FieldLabelGap))
-        Row(horizontalArrangement = Arrangement.spacedBy(SettingsTokens.FieldLabelGap)) {
-            QuietButton("Cancel", onClick = { if (on) onCancel() }, modifier = Modifier.weight(1f))
-            if (preview.new > 0) PrimaryButton("Import", onClick = { if (on) onImport() }, modifier = Modifier.weight(1f))
+        // The kit's card rule (no text-only Cancel): two choices side by side, or one way out.
+        if (preview.new > 0) {
+            CardChoices("Import", on, onAction = onImport, onCancel = onCancel)
+        } else {
+            CardCancel(on, onCancel)
         }
     }
 }
