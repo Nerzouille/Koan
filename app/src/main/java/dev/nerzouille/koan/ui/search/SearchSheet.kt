@@ -44,6 +44,7 @@ import dev.nerzouille.koan.search.Shortcut
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanChip
 import dev.nerzouille.koan.ui.kit.rememberPresence
+import dev.nerzouille.koan.ui.overview.CardModel
 import dev.nerzouille.koan.ui.overview.Favicon
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.Motion
@@ -66,6 +67,8 @@ class SearchActions(
     val cancel: () -> Unit,
     /** A suggestion's arrow: the field's new text (the suggestion, "@yt " kept), to go on typing. */
     val fill: (String) -> Unit = pick,
+    /** One of the start page's essentials (its tab id). */
+    val openTab: (String) -> Unit = {},
 )
 
 /**
@@ -96,6 +99,10 @@ fun SearchSheet(
     toTop: Boolean = false,
     /** 0 … 1, the cards fade out before the "@" picker comes in ([PickerMorph]). Read in a layer. */
     pick: () -> Float = { 0f },
+    /** The start page: the space's essentials, furthest up while nothing is typed. */
+    essentials: List<CardModel> = emptyList(),
+    /** The start page: the tab it covers (Continue), while nothing is typed. */
+    continueTab: Hit? = null,
 ) {
     val fade = rememberPresence(open, Motion.SearchScrim)
     if (!fade.composed) return
@@ -115,7 +122,7 @@ fun SearchSheet(
                     .then(if (open) Modifier else Modifier.pointerInput(Unit) { swallowTouches() }),
             ) {
                 val link = copied?.takeIf { !field.edited }
-                CardStack(field, search, engine, shortcuts, currentSpace, actions, private, link, pick)
+                CardStack(field, search, engine, shortcuts, currentSpace, actions, private, link, pick, essentials, continueTab)
             }
         }
     }

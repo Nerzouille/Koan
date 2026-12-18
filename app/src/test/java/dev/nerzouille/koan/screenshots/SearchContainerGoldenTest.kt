@@ -41,7 +41,6 @@ import dev.nerzouille.koan.ui.search.SearchState
 import dev.nerzouille.koan.ui.search.TabTarget
 import dev.nerzouille.koan.ui.search.searchResultsOpen
 import dev.nerzouille.koan.ui.sheet.SheetState
-import dev.nerzouille.koan.ui.start.ContinueTab
 import dev.nerzouille.koan.ui.start.StartPage
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
@@ -79,7 +78,8 @@ class SearchContainerGoldenTest {
     )
     private val mark = Hit("https://example.edu/example-course", "Example course", Source.Bookmark, lastUsed = now - 86_400_000)
     private val copied = CopiedLink("https://example.com/copied", "example.com")
-    private val last = ContinueTab("https://example.net/article", "Example article", null, staticIcon = false)
+    /** The tab under the start page (Continue). */
+    private val last = Hit("https://example.net/article", "Example article", Source.Tab, payload = TabTarget(0, "t9", "Work", null))
 
     private fun typed() = SearchState().apply { results = rank("exa", listOf(tab, tab2), emptyList(), listOf(mark), now = now) }
     private fun empty() = SearchState().apply { recent = listOf(tab, tab2) }
@@ -134,27 +134,18 @@ class SearchContainerGoldenTest {
         val stripes = remember { stripes() }
         // Started before the sheet is composed, as KoanRoot does (openStartPage, the field's first edit).
         val field = remember { SearchField().apply { start(if (behind == Behind.Page) PAGE_URL else "") } }
-        val sheetOpen = searchResultsOpen(editing = true, startPage = behind == Behind.StartPage, keyboardAway = field.keyboardAway)
+        val start = behind == Behind.StartPage
+        val sheetOpen = searchResultsOpen(editing = true, startPage = start, keyboardAway = field.keyboardAway)
         // Right after the field has started (AddressRow starts it on the page's address).
-        SideEffect { if (field.current && !field.edited && typed.isNotEmpty()) field.set(typed) }
-        // A tap beside the results, once the field has started (starting brings the keyboard back).
-        var tapped by remember { mutableStateOf(false) }
-        SideEffect {
-            if (keyboardAway && field.current && !tapped) {
-                tapped = true
-                field.keyboardAway = true
-            }
-        }
+        Typing(field, typed, keyboardAway)
         Box(Modifier.fillMaxSize()) {
             when (behind) {
                 Behind.StartPage -> StartPage(
                     open = true,
                     space = spaces[0],
-                    last = last,
                     bottom = barZone(overview = false),
                     onOpenTab = {},
                     onDismiss = {},
-                    copied = copied,
                     keyboardAway = field.keyboardAway,
                 )
                 Behind.Page -> Image(stripes.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
@@ -171,8 +162,27 @@ class SearchContainerGoldenTest {
                 private = private,
                 copied = copied,
                 grab = if (behind == Behind.Page) ({ stripes }) else null,
+                // KoanRoot: the start page's essentials and the tab it covers.
+                essentials = spaces[0].essentials.takeIf { start }.orEmpty(),
+                continueTab = last.takeIf { start },
             )
             Bar(field, page = behind == Behind.Page, tray = if (sheetOpen) 1f else 0f, Modifier.align(Alignment.BottomCenter))
+        }
+    }
+
+    /**
+     * What the person does once the field has started (AddressRow starts it on the page's address,
+     * which also brings the keyboard back): types [typed], then taps beside the results ([away]).
+     */
+    @Composable
+    private fun Typing(field: SearchField, typed: String, away: Boolean) {
+        SideEffect { if (field.current && !field.edited && typed.isNotEmpty()) field.set(typed) }
+        var tapped by remember { mutableStateOf(false) }
+        SideEffect {
+            if (away && field.current && !tapped) {
+                tapped = true
+                field.keyboardAway = true
+            }
         }
     }
 

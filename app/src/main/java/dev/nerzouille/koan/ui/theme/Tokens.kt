@@ -1475,19 +1475,6 @@ object StartPageTokens {
     val BottomGap = 20.dp
     val TitleGap = 14.dp
     val SwipeDownToDismiss = 64.dp
-
-    /** The "Continue" card: the last tab, between the essentials and the field. */
-    val ContinueTop = 20.dp
-    val ContinueLabelGap = 8.dp
-    val ContinueRadius = 16.dp
-    val ContinuePadding = 12.dp
-    val ContinueFavicon = 24.dp
-    val ContinueTile = 40.dp
-    val ContinueTileRadius = 10.dp
-    val ContinueGap = 12.dp
-    val ContinueTitleSize = 15.sp
-    val ContinueSubtitleSize = 13.sp
-    val LabelSize = 13.sp
     const val FADE_OUT_MS = 180
 }
 

@@ -59,6 +59,7 @@ import dev.nerzouille.koan.engine.Opener
 import dev.nerzouille.koan.engine.returnToApp
 import dev.nerzouille.koan.privacy.PrivateTabs
 import dev.nerzouille.koan.search.Hit
+import dev.nerzouille.koan.search.Source
 import dev.nerzouille.koan.search.SearchEngine
 import dev.nerzouille.koan.search.Shortcut
 import dev.nerzouille.koan.search.completion
@@ -126,7 +127,6 @@ import dev.nerzouille.koan.ui.sheet.Detent
 import dev.nerzouille.koan.ui.sheet.SheetState
 import dev.nerzouille.koan.ui.signin.FxAWeb
 import dev.nerzouille.koan.ui.signin.SignInScreen
-import dev.nerzouille.koan.ui.start.ContinueTab
 import dev.nerzouille.koan.ui.start.StartPage
 import dev.nerzouille.koan.ui.search.rememberCopiedLink
 import dev.nerzouille.koan.ui.theme.SearchCardTokens
@@ -460,6 +460,11 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     /** A search result picked: an open tab is switched to (in its space), any other page loads here. */
     fun openHit(hit: Hit) {
         val target = hit.payload as? TabTarget
+        // Continue: the tab under the start page is already the current one; the start page goes.
+        if (startPage && target != null && target.tabId == activeTabId) {
+            editing = false
+            return
+        }
         val tab = target?.let { tabById(it.tabId) }
         if (target != null && tab != null) {
             editing = false
@@ -1062,19 +1067,22 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         // "Open link you copied": checked each time the field opens, gone once something is typed.
         val copied = rememberCopiedLink(editing, currentPage.url.takeIf { !startPage })?.takeIf { !searchField.edited }
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+        fun openEssential(id: String) {
+            editing = false
+            spaces.getOrNull(currentSpace)?.findTab(id)?.let { openTab(currentSpace, it) }
+        }
+        val startSpace = models.getOrNull(currentSpace)
+        // The tab under the start page, offered as Continue; none once it's gone (closed in Zen meanwhile).
+        val continueTab = if (!startPage) null else activeTab?.takeIf { activeTabId != blankId }?.let { tab ->
+            val target = TabTarget(currentSpace, tab.koanTabId, startSpace?.name.orEmpty(), startSpace?.icon)
+            Hit(tab.url, tab.title, Source.Tab, payload = target)
+        }
         StartPage(
             open = startPage,
-            space = models.getOrNull(currentSpace),
-            // The tab under the start page; none once it's gone (closed in Zen meanwhile).
-            last = activeTab?.takeIf { activeTabId != blankId }?.let { ContinueTab(it.url, it.title, it.iconUrl, it.staticIcon) },
+            space = startSpace,
             bottom = searchBottom,
-            onOpenTab = { id ->
-                editing = false
-                spaces.getOrNull(currentSpace)?.findTab(id)?.let { openTab(currentSpace, it) }
-            },
+            onOpenTab = ::openEssential,
             onDismiss = { editing = false },
-            copied = copied,
-            onOpenUrl = ::loadHere,
             keyboardAway = searchField.keyboardAway,
             onKeyboardAway = {
                 searchField.keyboardAway = true
@@ -1086,6 +1094,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             search = ::loadHere,
             pick = searchField::set,
             fill = searchField::set,
+            openTab = ::openEssential,
             cancel = {
                 // The start page stays: a tap beside the results puts the keyboard away, which
                 // closes them (a tap on the field brings both back).
@@ -1112,6 +1121,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             toTop = hideStatus,
             pick = { 1f - pickMorph.cardsAlpha() },
             actions = searchActions,
+            essentials = if (startPage) startSpace?.essentials.orEmpty() else emptyList(),
+            continueTab = continueTab,
         )
         // A newer Koan (update/UpdateReminder.kt): a strip on top of the dock, wherever the dock is
         // (page and overview), never on the start page's search sheet, in Private, under a sheet or

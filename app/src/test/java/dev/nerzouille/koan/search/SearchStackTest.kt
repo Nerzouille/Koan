@@ -36,16 +36,29 @@ class SearchStackTest {
         withSuggestions: List<String> = suggestions,
         /** The field shows the top hit's completion (as it does while typing forward). */
         completed: Boolean = true,
+        continueTab: Hit? = null,
+        essentials: Boolean = false,
     ): List<StackCard> {
         val parsed = parseQuery(typed)
         val kind = queryKind(typed, edited, parsed)
         val local = kind != QueryKind.Empty && kind != QueryKind.Shortcut
         val results = if (local) rank(parsed.rest, tabs, history, bookmarks, parsed.scope, now) else Results()
         val shown = if (completed) completion(typed.trim(), results.top) ?: typed else typed
-        return buildStack(StackInput(kind, typed, parsed, results, withSuggestions, recent, copied, "example.com", engine, shown))
+        return buildStack(
+            StackInput(
+                kind, typed, parsed, results, withSuggestions, recent, copied, "example.com", engine, shown,
+                continueTab = continueTab, essentials = essentials,
+            ),
+        )
     }
 
-    private fun List<StackCard>.kinds() = map { if (it is StackSection) it.kind.name else (it as TopHit).kind.name }
+    private fun List<StackCard>.kinds() = map {
+        when (it) {
+            is StackSection -> it.kind.name
+            is TopHit -> it.kind.name
+            EssentialsCard -> "Essentials"
+        }
+    }
 
     @Test fun `classifies what is typed`() {
         fun k(t: String, edited: Boolean = true) = queryKind(t, edited, parseQuery(t))
@@ -69,6 +82,23 @@ class SearchStackTest {
         // No copied link: recent tabs alone; no tabs either: nothing.
         assertEquals(listOf("Recent"), stack("", edited = false).kinds())
         assertTrue(stack("", edited = false, recent = emptyList()).isEmpty())
+    }
+
+    @Test fun `start page, empty field - copied link, recent tabs, Continue, then the essentials furthest up`() {
+        val back = Hit("https://example.com/article", "Example article", Source.Tab, payload = "t9")
+        val s = stack("", edited = false, copied = "https://example.com/copied", continueTab = back, essentials = true)
+        assertEquals(listOf("Copied", "Recent", "Continue", "Essentials"), s.kinds())
+        assertEquals(listOf(back), (s[2] as StackSection).hits)
+        // No essentials in the space, no tab under the start page: what a page's empty field shows.
+        assertEquals(listOf("Copied", "Recent"), stack("", edited = false, copied = "https://example.com/copied").kinds())
+        // Something typed: the start page's cards go, the results come.
+        assertTrue(stack("example", continueTab = back, essentials = true).none { it == EssentialsCard })
+    }
+
+    @Test fun `Continue is not also a recent tab`() {
+        val back = tabs[0]
+        val recent = (stack("", edited = false, continueTab = back)[0] as StackSection).hits
+        assertEquals(listOf(tabs[1], tabs[2]), recent)
     }
 
     @Test fun `a word - completed page on the field, then suggestions, tabs, history, bookmarks`() {
