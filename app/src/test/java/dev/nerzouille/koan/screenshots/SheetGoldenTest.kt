@@ -61,8 +61,6 @@ class SheetGoldenTest {
                         SheetRow(KoanIcons.Info, "Site settings", page.interactive, onClick = {}) { RowChevron() }
                         SheetDivider()
                         SheetRow(KoanIcons.Key, "Passwords", page.interactive, subtitle = "example.com", onClick = {}) { RowValue("2") }
-                        SheetDivider()
-                        SheetRow(KoanIcons.Folder, "Coming later", page.interactive, enabled = false)
                     }
                 }
             }

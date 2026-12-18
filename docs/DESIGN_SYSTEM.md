@@ -1576,7 +1576,6 @@ above the keyboard.
 | `SheetDivider` | 1dp `CardBorder` hairline, inset 54dp from the left (12 + 30 + 12, aligned with titles) | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt, `SheetTokens` |
 | `MenuIconTile` | the icon of every menu row (sheet menus and dock popups): 30dp tile, 9dp corners, 18dp glyph `TextPrimary` (`TextDisabled` disabled); fill = the neutral that differs from the surface under it (`Dock` on a grouped row, `GroupedRow` on a dock popup) | `ui/sheet/SheetKit.kt` |
 | `SheetRow` | height 50dp, 58dp with a subtitle; 12dp side padding; icon = `MenuIconTile` with `Dock` fill (white tile on the grey group in light; `#232326` on white 7% in dark), glyph 18dp `TextPrimary`; 12dp gap; title 16sp Medium `TextPrimary` (or a caller colour), 1 line ellipsis; subtitle 12sp `TextSecondary`; trailing slot | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt, `SheetTokens` |
-| `SheetRow` disabled (`enabled = false`) | icon and title `TextDisabled`, trailing replaced by "Soon" (14sp `TextDisabled`), not clickable | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt |
 | `SheetRow` without `onClick` | not tappable, no ripple | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt |
 | `RowValue` | trailing text 14sp `TextSecondary` | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt |
 | `RowChevron` | ChevronRight 18dp `TextSecondary` | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt |
@@ -2460,12 +2459,10 @@ Full-width **1dp** hairline (`SettingsTokens.Divider`), colour `CardBorder` (lig
 | Row action word | trailing `RowAction` text 14sp `TextSecondary`, own circle-clipped tap target padded 6dp | "Edit" on custom engines (`EnginesPage.kt`), "Copy", "Reveal"/"Hide" (`PasswordsPage.kt`, `RowAction`) |
 | Destructive | `titleColor = Destructive` (light `#C42A20`, dark `#FF8077`); red text only, no fill | "Sign out" (`SettingsScreen.kt`) |
 | Info (no click) | `onClick` null | Account page email row (`SettingsScreen.kt`) |
-| Soon (disabled) | `enabled = false`: glyph and title `TextDisabled`, value replaced by "Soon" in `TextDisabled`, trailing and chevron hidden, not tappable (`SettingsKit.kt`) | not used on any current Settings page (API only) |
 
 **States.**
 - Default: as above.
 - Pressed: the Material `clickable` default indication (ripple) inside the 14dp rounded, inset area (`SettingsKit.kt`). No custom pressed colour.
-- Disabled ("Soon"): see table.
 - Non-interactive (page underneath): no click.
 - Toggle ON/OFF: see `KoanToggle` below.
 

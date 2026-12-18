@@ -56,8 +56,7 @@ fun SheetGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
 fun SheetDivider() = KoanDivider(inset = SheetTokens.RowPadding * 2 + SheetTokens.RowIconBox, thickness = SheetTokens.Divider)
 
 /**
- * Icon box, title (and a quiet [subtitle]), then [trailing]. [onClick] null = not tappable; a row
- * that is not [enabled] yet (a feature still to come) is greyed and says so.
+ * Icon box, title (and a quiet [subtitle]), then [trailing]. [onClick] null = not tappable.
  */
 @Composable
 fun SheetRow(
@@ -66,7 +65,6 @@ fun SheetRow(
     interactive: Boolean,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    enabled: Boolean = true,
     titleColor: Color = Color.Unspecified,
     onClick: (() -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit = {},
@@ -76,16 +74,16 @@ fun SheetRow(
         modifier
             .fillMaxWidth()
             .height(if (subtitle != null) SheetTokens.RowTallHeight else SheetTokens.RowHeight)
-            .then(if (interactive && enabled && onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (interactive && onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = SheetTokens.RowPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            MenuIconTile(icon, enabled, palette.Dock)
+            MenuIconTile(icon, enabled = true, palette.Dock)
             Spacer(Modifier.width(SheetTokens.RowPadding))
         }
-        RowTexts(title, subtitle, enabled, titleColor, SheetTokens.RowTitleSize, SheetTokens.RowSubtitleSize)
-        if (!enabled) SoonLabel() else trailing()
+        RowTexts(title, subtitle, enabled = true, titleColor, SheetTokens.RowTitleSize, SheetTokens.RowSubtitleSize)
+        trailing()
     }
 }
 
@@ -117,12 +115,6 @@ fun RowValue(text: String) {
 @Composable
 fun RowChevron() {
     Icon(KoanIcons.ChevronRight, null, tint = KoanTheme.colors.TextSecondary, modifier = Modifier.size(SheetTokens.RowGlyph))
-}
-
-/** A feature that arrives in a later update. */
-@Composable
-private fun SoonLabel() {
-    Text("Soon", color = KoanTheme.colors.TextDisabled, fontSize = SheetTokens.RowTrailingSize)
 }
 
 /** One square-ish quick action: glyph over a short label. */

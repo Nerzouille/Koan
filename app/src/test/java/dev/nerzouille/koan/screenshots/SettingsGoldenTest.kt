@@ -48,8 +48,6 @@ class SettingsGoldenTest {
             SettingsToggleRow(KoanIcons.Info, "Search suggestions", on = true, checked = true, onChange = {})
             SettingsDivider()
             SettingsToggleRow(KoanIcons.Contrast, "Skip AMP pages", on = true, checked = false, onChange = {})
-            SettingsSection("Later")
-            SettingsRow(KoanIcons.Download, "Coming later", interactive = true, enabled = false)
         }
     }
 }

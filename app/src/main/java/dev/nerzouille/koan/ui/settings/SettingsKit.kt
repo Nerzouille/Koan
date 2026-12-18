@@ -135,7 +135,6 @@ fun SettingsDivider() = KoanDivider(thickness = SettingsTokens.Divider)
 
 /**
  * Glyph, title (and [subtitle]), then a quiet [value] and a chevron when it opens something.
- * [enabled] false = a feature still to come ("Soon").
  */
 @Composable
 fun SettingsRow(
@@ -145,7 +144,6 @@ fun SettingsRow(
     subtitle: String? = null,
     value: String? = null,
     chevron: Boolean = false,
-    enabled: Boolean = true,
     titleColor: Color = Color.Unspecified,
     onClick: (() -> Unit)? = null,
     /** In place of [icon]: any glyph-sized content (a site's favicon). */
@@ -155,7 +153,7 @@ fun SettingsRow(
     val palette = KoanTheme.colors
     Row(
         Modifier
-            .rowArea(if (interactive && enabled) onClick else null)
+            .rowArea(if (interactive) onClick else null)
             .height(if (subtitle != null) SettingsTokens.RowTallHeight else SettingsTokens.RowHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -163,16 +161,15 @@ fun SettingsRow(
             leading()
             Spacer(Modifier.width(SettingsTokens.RowGlyphGap))
         } else if (icon != null) {
-            Icon(icon, null, tint = if (enabled) palette.TextPrimary else palette.TextDisabled, modifier = Modifier.size(SettingsTokens.RowGlyph))
+            Icon(icon, null, tint = palette.TextPrimary, modifier = Modifier.size(SettingsTokens.RowGlyph))
             Spacer(Modifier.width(SettingsTokens.RowGlyphGap))
         }
-        RowTexts(title, subtitle, enabled, titleColor, SettingsTokens.RowTitleSize, SettingsTokens.RowSubtitleSize)
-        val shown = if (!enabled) "Soon" else value
-        if (shown != null) {
-            Text(shown, color = if (enabled) palette.TextSecondary else palette.TextDisabled, fontSize = SettingsTokens.RowValueSize, maxLines = 1)
+        RowTexts(title, subtitle, enabled = true, titleColor, SettingsTokens.RowTitleSize, SettingsTokens.RowSubtitleSize)
+        if (value != null) {
+            Text(value, color = palette.TextSecondary, fontSize = SettingsTokens.RowValueSize, maxLines = 1)
         }
-        if (enabled) trailing()
-        if (chevron && enabled) {
+        trailing()
+        if (chevron) {
             Spacer(Modifier.width(SettingsTokens.Divider * 6))
             Icon(KoanIcons.ChevronRight, null, tint = palette.TextSecondary, modifier = Modifier.size(SettingsTokens.RowGlyph))
         }
