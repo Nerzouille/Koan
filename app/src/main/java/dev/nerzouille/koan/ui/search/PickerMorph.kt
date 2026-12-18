@@ -44,7 +44,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.search.QueryKind
 import dev.nerzouille.koan.search.Scope
 import dev.nerzouille.koan.search.SearchEngine
@@ -161,7 +160,7 @@ fun rememberPickerMorph(target: Int): PickerMorph {
     val morph = remember(anim) { PickerMorph(anim, height) }
     with(LocalDensity.current) {
         morph.gapPx = FieldLayout.Gap.toPx()
-        morph.slidePx = SLIDE.toPx()
+        morph.slidePx = SearchTokens.PickSlide.toPx()
         morph.sidePx = SearchCardTokens.Side.toPx()
         morph.trayRadiusPx = FieldLayout.TrayRadius.toPx()
         morph.cardRadiusPx = SearchCardTokens.Radius.toPx()
@@ -382,8 +381,5 @@ private const val SPLIT_END = 0.35f
 private const val PICKER_OUT = 0.5f
 private const val HIT_IN = 0.35f
 private const val SHARE_END = 0.6f
-
-/** How far above its place the picker card starts as it comes in. */
-private val SLIDE = 16.dp
 
 private const val OFFSCREEN_PX = 100_000

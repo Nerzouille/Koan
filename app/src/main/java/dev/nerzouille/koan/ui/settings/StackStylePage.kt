@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.browser.PullLab
 import dev.nerzouille.koan.ui.browser.PullStyle
 import dev.nerzouille.koan.ui.overview.StackLab
@@ -27,7 +26,7 @@ fun StackStylePage(interactive: Boolean, onBack: () -> Unit) {
         SettingsSection("Look")
         Box(Modifier.padding(horizontal = SettingsTokens.RowInset)) {
             Column {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(SettingsTokens.LabCardGap))
                 Segmented(StackStyle.entries.map { it to it.short }, StackLab.style, interactive, StackLab::select)
             }
         }
@@ -43,7 +42,7 @@ fun PullStylePage(interactive: Boolean, onBack: () -> Unit) {
         SettingsSection("Look")
         Box(Modifier.padding(horizontal = SettingsTokens.RowInset)) {
             Column {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(SettingsTokens.LabCardGap))
                 Segmented(PullStyle.entries.map { it to it.short }, PullLab.style, interactive, PullLab::select)
             }
         }
@@ -59,7 +58,7 @@ fun SearchSheetStylePage(interactive: Boolean, onBack: () -> Unit) {
         SettingsSection("Look")
         Box(Modifier.padding(horizontal = SettingsTokens.RowInset)) {
             Column {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(SettingsTokens.LabCardGap))
                 Segmented(SearchSheetStyle.entries.map { it to it.short }, SearchLab.style, interactive, SearchLab::select)
             }
         }

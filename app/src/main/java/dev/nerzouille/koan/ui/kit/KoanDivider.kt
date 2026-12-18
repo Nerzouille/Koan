@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.kit
 
+import dev.nerzouille.koan.ui.theme.SharedTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +14,7 @@ import dev.nerzouille.koan.ui.theme.KoanTheme
 
 /** A 1dp hairline between rows, starting [inset] from the left (under the rows' text). */
 @Composable
-fun KoanDivider(inset: Dp = 0.dp, thickness: Dp = 1.dp) {
+fun KoanDivider(inset: Dp = 0.dp, thickness: Dp = SharedTokens.Hairline) {
     Box(
         Modifier
             .padding(start = inset)

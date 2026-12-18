@@ -387,6 +387,11 @@ class KoanPalette(
 
 /** A Zen space colour → its small accent (the switcher pill and the space's icon). */
 /** Values several surfaces share on purpose: change them here, not per screen. */
+/** Koan's icon set (ui/icons/KoanIcons.kt): drawn on a 24-unit grid at this size. */
+object IconTokens {
+    val Size = 24.dp
+}
+
 object SharedTokens {
     /** Every 1dp line: dividers, card hairlines and borders. */
     val Hairline = 1.dp
@@ -713,6 +718,9 @@ object OverviewTokens {
 /** First-run card, placeholders and the quiet sync status. */
 /** The first-run tour and "What's new" (ui/tour): a tall sheet over Koan's dimmed UI. */
 object TourTokens {
+    /** The sparkles around the K on the Welcome card. */
+    val SparkleSize = 9.dp
+
     /** The sheet's share of the screen height (corners and scrim as the other sheets). */
     const val SHEET_FRACTION = 0.92f
 
@@ -1203,6 +1211,9 @@ object PromptTokens {
 
 /** Settings and its pages (design 7n / 7o): full screen, rows straight on the base. */
 object SettingsTokens {
+    /** Debug › Stack style: between a look's card and its caption. */
+    val LabCardGap = 8.dp
+
     val Padding = 20.dp
     /** The page bar (back + compact title), one for every full page (docs/UI_SPEC.md "Page header"). */
     val TopBar = 56.dp
@@ -1488,6 +1499,9 @@ object StartPageTokens {
 }
 
 object SearchTokens {
+    /** How far above its place the picker card starts as it comes in (PickerMorph). */
+    val PickSlide = 16.dp
+
     /** The engine picker's morph, the whole way between two states (owner: 300–400 ms, no cut). */
     const val PICK_MS = 360
 

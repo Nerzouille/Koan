@@ -17,6 +17,17 @@ import dev.nerzouille.koan.ui.theme.Motion
 
 /** Koan's video player (docs/VIDEO_PLAYER.md): always dark, whatever Koan's theme. */
 object PlayerTokens {
+    /** The standalone player: "Koan can't play this video", and the delete card (title, line, two pills). */
+    val FailedText = 15.sp
+    val ConfirmWidth = 300.dp
+    val ConfirmPadding = 20.dp
+    val ConfirmGap = 8.dp
+    val ConfirmTitle = 17.sp
+    val ConfirmBody = 14.sp
+    val ConfirmButtonsTop = 12.dp
+    val ConfirmButton = 44.dp
+    val ConfirmButtonText = 15.sp
+
     // Corner radii (half the height of their pill or disc).
     val PillRadius = 22.dp
     val ReplayRadius = 28.dp

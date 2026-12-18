@@ -51,7 +51,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.DeviceProfile
 import dev.nerzouille.koan.R
 import dev.nerzouille.koan.ui.theme.BrandTokens
@@ -316,7 +315,7 @@ private val Sparkles = listOf(
 
 /** Four-point stars (a soft dot behind each) that grow and fade in turn. */
 private fun Modifier.sparkles(simple: Boolean, clock: () -> Float): Modifier =
-    sparkles(if (simple) Sparkles.take(TourTokens.SPARKLES_SIMPLE) else Sparkles, Color.White, 9.dp, clock)
+    sparkles(if (simple) Sparkles.take(TourTokens.SPARKLES_SIMPLE) else Sparkles, Color.White, TourTokens.SparkleSize, clock)
 
 /** [shown] four-point stars in [color], [unit] = a size-1 star's radius; also on the sign-in page. */
 internal fun Modifier.sparkles(shown: List<Sparkle>, color: Color, unit: Dp, clock: () -> Float): Modifier = drawWithCache {

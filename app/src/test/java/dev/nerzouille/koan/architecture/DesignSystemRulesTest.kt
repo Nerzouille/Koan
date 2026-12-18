@@ -112,13 +112,6 @@ class DesignSystemRulesTest {
         )
 
         /** Files with raw dp when the rule came in; they shrink with normal work, no mass refactor. */
-        val rawDpFiles = setOf(
-            "ui/icons/KoanIcons.kt",
-            "ui/kit/KoanDivider.kt",
-            "ui/player/StandalonePlayer.kt",
-            "ui/search/PickerMorph.kt",
-            "ui/settings/StackStylePage.kt",
-            "ui/tour/Welcome.kt",
-        )
+        val rawDpFiles = emptySet<String>()
     }
 }

@@ -37,8 +37,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.animationsOff
@@ -200,7 +198,7 @@ fun StandalonePlayer(video: StandaloneVideo, actions: StandaloneActions, inPip: 
         if (native.failed) {
             Text(
                 "Koan can't play this video",
-                style = playerText(15.sp, FontWeight.Medium, PlayerTokens.TextSecondary),
+                style = playerText(PlayerTokens.FailedText, FontWeight.Medium, PlayerTokens.TextSecondary),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center),
             )
@@ -284,15 +282,21 @@ private fun DeleteCard(name: String, onCancel: () -> Unit, onDelete: () -> Unit)
     ) {
         Column(
             Modifier
-                .width(300.dp)
+                .width(PlayerTokens.ConfirmWidth)
                 .playerPanel(RoundedCornerShape(PlayerTokens.MenuRadius), PlayerTokens.PanelMenu)
                 .blockTouches()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(PlayerTokens.ConfirmPadding),
+            verticalArrangement = Arrangement.spacedBy(PlayerTokens.ConfirmGap),
         ) {
-            Text("Delete this video?", style = playerText(17.sp, FontWeight.SemiBold))
-            Text(middleEllipsis(name, 40) + " is deleted from the phone.", style = playerText(14.sp, FontWeight.Normal, PlayerTokens.TextSecondary))
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Delete this video?", style = playerText(PlayerTokens.ConfirmTitle, FontWeight.SemiBold))
+            Text(
+                middleEllipsis(name, 40) + " is deleted from the phone.",
+                style = playerText(PlayerTokens.ConfirmBody, FontWeight.Normal, PlayerTokens.TextSecondary),
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(top = PlayerTokens.ConfirmButtonsTop),
+                horizontalArrangement = Arrangement.spacedBy(PlayerTokens.ConfirmGap),
+            ) {
                 CardButton("Cancel", PlayerTokens.Text, Modifier.weight(1f), onCancel)
                 CardButton("Delete", PlayerTokens.Destructive, Modifier.weight(1f), onDelete)
             }
@@ -304,12 +308,12 @@ private fun DeleteCard(name: String, onCancel: () -> Unit, onDelete: () -> Unit)
 private fun CardButton(label: String, color: androidx.compose.ui.graphics.Color, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier
-            .height(44.dp)
+            .height(PlayerTokens.ConfirmButton)
             .playerPanel(RoundedCornerShape(PlayerTokens.PillRadius), PlayerTokens.Chip)
             .pressable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = playerText(15.sp, FontWeight.SemiBold, color))
+        Text(label, style = playerText(PlayerTokens.ConfirmButtonText, FontWeight.SemiBold, color))
     }
 }
 
