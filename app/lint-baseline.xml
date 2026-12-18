@@ -959,61 +959,6 @@
     </issue>
 
     <issue
-        id="AndroidGradlePluginVersion"
-        message="A newer version of Gradle than 9.7.1 is available: 9.9.1"
-        errorLine1="distributionUrl=https\://services.gradle.org/distributions/gradle-9.7.1-bin.zip"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="$HOME/Delivery/fun/Koan/gradle/wrapper/gradle-wrapper.properties"
-            line="3"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="AndroidGradlePluginVersion"
-        message="A newer version of com.android.application than 9.4.1 is available: 9.5.1"
-        errorLine1="agp = &quot;9.4.1&quot;"
-        errorLine2="      ~~~~~~~">
-        <location
-            file="$HOME/Delivery/fun/Koan/gradle/libs.versions.toml"
-            line="2"
-            column="7"/>
-    </issue>
-
-    <issue
-        id="AndroidGradlePluginVersion"
-        message="A newer version of com.android.test than 9.4.1 is available: 9.5.1"
-        errorLine1="agp = &quot;9.4.1&quot;"
-        errorLine2="      ~~~~~~~">
-        <location
-            file="$HOME/Delivery/fun/Koan/gradle/libs.versions.toml"
-            line="2"
-            column="7"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.core:core-ktx than 1.19.0 is available: 1.19.1"
-        errorLine1="coreKtx = &quot;1.19.0&quot;"
-        errorLine2="          ~~~~~~~~">
-        <location
-            file="$HOME/Delivery/fun/Koan/gradle/libs.versions.toml"
-            line="5"
-            column="11"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.datastore:datastore-preferences than 1.2.1 is available: 1.3.0"
-        errorLine1="datastore = &quot;1.2.1&quot;"
-        errorLine2="            ~~~~~~~">
-        <location
-            file="$HOME/Delivery/fun/Koan/gradle/libs.versions.toml"
-            line="18"
-            column="13"/>
-    </issue>
-
-    <issue
         id="LockedOrientationActivity"
         message="Expecting `android:screenOrientation=&quot;unspecified&quot;` or `&quot;fullSensor&quot;` for this activity so the user can use the application in any orientation and provide a great experience on Chrome OS devices"
         errorLine1="            android:screenOrientation=&quot;portrait&quot;"
@@ -1022,28 +967,6 @@
             file="src/main/AndroidManifest.xml"
             line="232"
             column="13"/>
-    </issue>
-
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of org.jetbrains.kotlin.plugin.compose than 2.4.20 is available: 2.4.21"
-        errorLine1="kotlin = &quot;2.4.20&quot;"
-        errorLine2="         ~~~~~~~~">
-        <location
-            file="$HOME/Delivery/fun/Koan/gradle/libs.versions.toml"
-            line="3"
-            column="10"/>
-    </issue>
-
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of org.robolectric:robolectric than 4.17 is available: 4.18"
-        errorLine1="robolectric = &quot;4.17&quot;"
-        errorLine2="              ~~~~~~">
-        <location
-            file="$HOME/Delivery/fun/Koan/gradle/libs.versions.toml"
-            line="22"
-            column="15"/>
     </issue>
 
     <issue
@@ -1099,39 +1022,6 @@
             file="src/main/java/dev/nerzouille/koan/ui/browser/LayoutWatch.kt"
             line="89"
             column="9"/>
-    </issue>
-
-    <issue
-        id="UnsafeOptInUsageError"
-        message="This declaration is opt-in and its usage should be marked with `@org.mozilla.geckoview.ExperimentalGeckoViewApi` or `@OptIn(markerClass = org.mozilla.geckoview.ExperimentalGeckoViewApi.class)`"
-        errorLine1="            SetGeckoPreference.setStringPref(name, value, GeckoPreferenceController.PREF_BRANCH_USER)"
-        errorLine2="                               ~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/dev/nerzouille/koan/engine/GeckoPrefs.kt"
-            line="44"
-            column="32"/>
-    </issue>
-
-    <issue
-        id="UnsafeOptInUsageError"
-        message="This declaration is opt-in and its usage should be marked with `@org.mozilla.geckoview.ExperimentalGeckoViewApi` or `@OptIn(markerClass = org.mozilla.geckoview.ExperimentalGeckoViewApi.class)`"
-        errorLine1="            SetGeckoPreference.setStringPref(name, value, GeckoPreferenceController.PREF_BRANCH_USER)"
-        errorLine2="                                                                                    ~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/dev/nerzouille/koan/engine/GeckoPrefs.kt"
-            line="44"
-            column="85"/>
-    </issue>
-
-    <issue
-        id="UnsafeOptInUsageError"
-        message="This declaration is opt-in and its usage should be marked with `@org.mozilla.geckoview.ExperimentalGeckoViewApi` or `@OptIn(markerClass = org.mozilla.geckoview.ExperimentalGeckoViewApi.class)`"
-        errorLine1="        GeckoPreferenceController.setGeckoPrefs(prefs).accept("
-        errorLine2="                                  ~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/dev/nerzouille/koan/engine/GeckoPrefs.kt"
-            line="46"
-            column="35"/>
     </issue>
 
     <issue
@@ -1421,17 +1311,6 @@
     </issue>
 
     <issue
-        id="DataExtractionRules"
-        message="The attribute `android:allowBackup` is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute `android:dataExtractionRules` specifying an `@xml` resource which configures cloud backups and device transfers on Android 12 and higher."
-        errorLine1="        android:allowBackup=&quot;false&quot;"
-        errorLine2="                             ~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="220"
-            column="30"/>
-    </issue>
-
-    <issue
         id="QueryAllPackagesPermission"
         message="A `&lt;queries>` declaration should generally be used instead of QUERY_ALL_PACKAGES; see https://g.co/dev/packagevisibility for details"
         errorLine1="    &lt;uses-permission android:name=&quot;android.permission.QUERY_ALL_PACKAGES&quot; tools:node=&quot;remove&quot; />"
@@ -1517,17 +1396,6 @@
             file="src/main/java/dev/nerzouille/koan/ui/menu/PagePrompts.kt"
             line="562"
             column="28"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="    var aspect by remember { mutableStateOf(3f / 4f) }"
-        errorLine2="                             ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/dev/nerzouille/koan/ui/signin/QrScanner.kt"
-            line="54"
-            column="30"/>
     </issue>
 
     <issue
@@ -1981,4 +1849,14 @@
             column="30"/>
     </issue>
 
+    <issue
+        id="DataExtractionRules"
+        message="The attribute `android:allowBackup` is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute `android:dataExtractionRules` specifying an `@xml` resource which configures cloud backups and device transfers on Android 12 and higher."
+        errorLine1="        android:allowBackup=&quot;false&quot;"
+        errorLine2="                             ~~~~~">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="220"
+            column="30"/>
+    </issue>
 </issues>
