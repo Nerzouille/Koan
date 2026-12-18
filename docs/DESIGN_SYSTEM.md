@@ -1544,7 +1544,8 @@ light and dark; a second shot dragged to full (if the content is taller than com
 1. Scrim: `SheetScrim` × progress, as above (app/src/main/java/dev/nerzouille/koan/ui/sheet/KoanSheet.kt).
 2. Card: `Dock` surface, all corners 28dp (`SheetTokens.CardRadius`), 20dp inner
    padding on all sides (`CardPadding`), 10dp side margins and 10dp bottom margin
-   (`CardMargin`). No handle, no shadow, never the brand gradient.
+   (`CardMargin`). The `DragHandle` sits in the top padding, 8dp from the top, over the content
+   (it moves nothing; since 2026-12-19). No shadow, never the brand gradient.
 3. Content: the caller's column (no automatic spacing; each prompt sets its own).
 
 **Sizes:** width = screen − 2 × 10dp; height = its content (one open detent: the caps are set to
@@ -2822,7 +2823,7 @@ Without live blur (Android 11, `DeviceProfile.liveBlur` = SDK ≥ 31, `DevicePro
 **Anatomy** (`ui/tour/TourOverlay.kt`)
 1. **Scrim**: full screen, `SheetScrim` (light `#1C1C28` @ 0.30, dark Black @ 0.50) × open progress × (1 − drag/height); swallows all touches.
 2. **Sheet**: bottom-aligned, full width, height **92%** of the screen (`TourTokens.SHEET_FRACTION` 0.92); top corners **32dp** (`SheetTokens.TopRadius`); background `Dock` (light `#FFFFFF`, dark `#232326`); then the **title glow**, then the **welcome backdrop**; nav-bar padded.
-3. **Skip** row: top padding **6dp** (`SkipTop`), height **44dp** (`SkipHeight`), horizontal padding 12dp (Padding/2); `TourButton` "Skip" unfilled, aligned end.
+3. **Skip** row: top padding **6dp** (`SkipTop`), height **44dp** (`SkipHeight`), horizontal padding 12dp (Padding/2); `TourButton` "Skip" unfilled, aligned end. The sheet's `DragHandle` sits in this row, 8dp from the sheet's top like every sheet.
 4. What's new only: "What's new in X.Y" **15sp** Medium `TextSecondary` centred, 6dp below; alpha = 1 − welcome (fades in as the intro card leaves).
 5. **HorizontalPager** (weight 1, `beyondViewportPageCount = 0`) of cards.
 6. **16dp** (`Gap`) · **page dots** · 16dp.
@@ -2836,7 +2837,7 @@ Without live blur (Android 11, `DeviceProfile.liveBlur` = SDK ≥ 31, `DevicePro
 
 **Gestures and thresholds**
 - Swipe between cards: `HorizontalPager` defaults (fling/snap not overridden). Next / Back animate with `Motion.PagerSettle` = spring(dampingRatio **1**, stiffness **300**). System Back steps to the previous card; on the first card Back does nothing.
-- **Swipe down to close** (`swipeDownToClose`): vertical drag moves the sheet 1:1 (never above 0); closes if dragged past **25%** of the sheet height (`SheetTokens.COMMIT_FRACTION` 0.25) or released faster than **600dp/s** downward (`SheetTokens.FlingVelocity`); else springs back with `Motion.Sheet`. A sideways drag belongs to the pager.
+- **Swipe down to close** (`swipeDownToClose`): vertical drag moves the sheet 1:1 (never above 0); closes if dragged past **25%** of the sheet height (`SheetTokens.COMMIT_FRACTION` 0.25) or released faster than **600dp/s** downward (`SheetTokens.FlingVelocity`); else springs back with `Motion.Sheet`. A sideways drag belongs to the pager. Closing by drag gives the sheets' `CLOCK_TICK` (`KoanHaptics.tick`).
 - Open/close: `Motion.Sheet` spring(1.0, 380); `translationY = drag + (1 − shown)·(height − drag)`.
 
 **Light vs dark.** Sheet `Dock` white vs `#232326`; glow 0.16 vs 0.12; scrim strength.

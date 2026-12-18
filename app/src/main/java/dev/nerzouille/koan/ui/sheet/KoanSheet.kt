@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -217,7 +218,7 @@ fun <T : Any> KoanSheet(
 /**
  * A small floating card (confirmations, permission prompts, the link menu): sized to its content,
  * side margins, the page dimmed behind it. It rises from the bottom edge with the sheets' spring
- * and closes with a drag down, a tap outside or Back. Never the brand gradient.
+ * and closes with a drag down (its [DragHandle] says so), a tap outside or Back. Never the brand gradient.
  */
 @Composable
 fun KoanCard(state: SheetState, modifier: Modifier = Modifier, content: @Composable ColumnScope.(interactive: Boolean) -> Unit) {
@@ -249,13 +250,16 @@ fun KoanCard(state: SheetState, modifier: Modifier = Modifier, content: @Composa
     ) {
         Layout(
             content = {
-                Column(
+                // The handle sits in the card's top padding: it says "drag me down" without moving the content.
+                Box(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(SheetTokens.CardRadius))
-                        .background(palette.Dock)
-                        .padding(SheetTokens.CardPadding),
-                ) { content(state.open) }
+                        .background(palette.Dock),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(SheetTokens.CardPadding)) { content(state.open) }
+                    DragHandle(Modifier.align(Alignment.TopCenter))
+                }
             },
             modifier = Modifier.fillMaxSize(),
         ) { measurables, constraints ->

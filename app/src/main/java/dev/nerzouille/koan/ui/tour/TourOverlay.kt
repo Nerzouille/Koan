@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -58,6 +59,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +67,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.util.lerp
 import dev.nerzouille.koan.ui.icons.KoanIcons
+import dev.nerzouille.koan.ui.kit.DragHandle
+import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.animationsOff
 import dev.nerzouille.koan.ui.kit.brandWash
 import dev.nerzouille.koan.ui.theme.ButtonTokens
@@ -152,6 +156,8 @@ fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, o
         ) {
             Box(Modifier.fillMaxWidth().padding(top = TourTokens.SkipTop).height(TourTokens.SkipHeight).padding(horizontal = TourTokens.Padding / 2)) {
                 TourButton("Skip", filled = false, welcome, Modifier.align(Alignment.CenterEnd)) { if (open) onClosed() }
+                // 8dp from the sheet's top, like every sheet's handle.
+                DragHandle(Modifier.align(Alignment.TopCenter).offset(y = -TourTokens.SkipTop))
             }
             if (sheet is TourSheet.WhatsNew) {
                 Text(
@@ -191,11 +197,12 @@ fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, o
 
 /**
  * A vertical drag on the sheet moves it down 1:1 ([drag], px); past a quarter of its height or on
- * a fling down it closes ([onClose]), otherwise it springs back. A sideways drag is the pager's: it
+ * a fling down it closes ([onClose], with the sheets' tick), otherwise it springs back. A sideways drag is the pager's: it
  * takes it first, and this one lets go.
  */
 private fun Modifier.swipeDownToClose(drag: Animatable<Float, *>, onClose: () -> Unit): Modifier = composed {
     val scope = rememberCoroutineScope()
+    val view = LocalView.current
     pointerInput(Unit) {
         val fling = SheetTokens.FlingVelocity.toPx()
         awaitEachGesture {
@@ -215,6 +222,8 @@ private fun Modifier.swipeDownToClose(drag: Animatable<Float, *>, onClose: () ->
             }
             val v = if (ended) tracker.calculateVelocity().y else 0f
             if (drag.value > size.height * SheetTokens.COMMIT_FRACTION || v > fling) {
+                // The same tick as a sheet's drag that commits to a detent.
+                KoanHaptics.tick(view)
                 onClose()
             } else {
                 scope.launch { drag.animateTo(0f, Motion.Sheet) }
