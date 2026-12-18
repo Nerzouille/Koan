@@ -56,7 +56,7 @@ first.
 | Role | Use | Status |
 |---|---|---|
 | Sheet row | `SheetRow` / `SheetToggleRow` | merge (OpenInAppRow: give SheetRow a `leading` slot) |
-| Settings row | `SettingsRow` / `SettingsToggleRow`, touch area `rowArea` | merge (Passwords `SiteRow` rebuilds its texts, value and chevron) |
+| Settings row | `SettingsRow` / `SettingsToggleRow`, touch area `rowArea` | merge (Passwords `SiteRow` uses `RowTexts` since 2026-12-19; its value and chevron are still its own) |
 | Popup row | `menu/DockPopup.kt` `DockPopupRow` | one |
 | Library row (History, Downloads) | `kit/LibraryRow.kt` `LibraryRowFrame` + `LibraryRowTitle/Subtitle` | merge (same values as `RowTexts`) |
 | Row title + subtitle | `kit/RowContent.kt` `RowTexts` | one canonical |
@@ -91,8 +91,8 @@ first.
 | Role | Use | Status |
 |---|---|---|
 | Springs | `Motion.*` and the role tokens (`TOY_DAMPING` 0.75 for toys, 1 for every landing) | one per role; same values under different names are deliberate role names |
-| Remove animations | `kit/MotionKit.kt` `rememberAnimationsOff()` | merge (4 sites read `animationsOff(context)` directly) |
-| Idle clock | `kit` `frameClock` / `heroClock` | merge (SignInScene has an exact copy of `heroClock`) |
+| Remove animations | `kit/MotionKit.kt` `rememberAnimationsOff()` | one (merged 2026-12-19: TourOverlay, WhatsNewScenes, StandalonePlayer, VideoPlayer, SignInPages) |
+| Idle clock | `kit` `frameClock` / `heroClock` | one (SignInScene uses `heroClock` since 2026-12-19) |
 | Light sweep / shine | `shine` / `lightSweep` | decide |
 | Swipe down to dismiss | `SheetState` drags | decide (5 variants: commit fractions and fling speeds differ) |
 | Tap outside to dismiss | to add: kit `tapToDismiss` | merge (DockPopup, drawer) |
@@ -105,8 +105,8 @@ first.
 |---|---|---|
 | Web URL check | one `isWebUrl` | merge (inline checks) |
 | Host / base domain | one helper | merge (`iconHost` / `baseDomain` aliases, FaviconDiscovery authority) |
-| Hex / ids | one `ByteArray.toHex()`, one base64url `newSyncId` | merge |
-| Capped reads, safe paths | `readCapped`, `safeChild` | merge |
+| Hex / ids | `Hex.kt` `ByteArray.toHex()` (2026-12-19; FxACrypto, ported, keeps its own); one base64url `newSyncId` still to add | merge (ids) |
+| Capped reads, safe paths | `thumbs/SafeChild.kt` `safeChild` (2026-12-19); `readCapped` | merge (readCapped: the copies differ at the exact limit, needs a decision) |
 | Gecko prefs | one shared setter | merge |
 | Thumbnails | one `captureThumbnail` wrapper | merge |
 | Links to other apps | `linkIntent` / `noAppMessage` | merge |
