@@ -143,6 +143,11 @@ The canonical Zen sync wire format lives in Z-Sync's repo: `reference/Z-Sync/sha
   - `/night <batch>`: the rules for an unattended run.
 
   Keep them in line with this file when a rule changes.
+- **Project skills** (`.claude/skills/`, loaded by Claude Code in every checkout of the repo):
+  - `koan-identity`: Koan's visual and motion identity (core rules, colour, shape, type, logo and
+    icons, open decisions, checklist). It is the rule for every UI, motion or copy change; when it
+    and `Tokens.kt` disagree on a value, the code wins and the skill is updated. Since 2026-12-19
+    it lives here, not in `~/.claude/skills`.
 - **Kotlin LSP** (JetBrains, owner's machine only, `~/.local/opt/kotlin-lsp`, not in the repo):
   start it for a refactor or before changing a file on the risk map, to get the exact uses of a
   class or function (it reads the Kotlin, so it skips comments). Always with telemetry off
