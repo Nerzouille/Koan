@@ -38,7 +38,7 @@ class SettingsGoldenTest {
     }
 
     @Test
-    fun settingsPage() = compose.golden("settings-page", LightDark, height = PHONE_HEIGHT) {
+    fun settingsPage() = compose.golden("settings-page", LightDark, height = PHONE_HEIGHT, fontScales = FONT_SCALES) {
         SettingsPageFrame("Settings", interactive = true, onBack = {}) {
             SettingsSection("General")
             SettingsRow(KoanIcons.Globe, "Search engine", interactive = true, value = "Example", chevron = true)

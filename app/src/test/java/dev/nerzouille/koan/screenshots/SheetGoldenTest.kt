@@ -44,7 +44,7 @@ class SheetGoldenTest {
     val compose = createComposeRule()
 
     @Test
-    fun menuSheet() = compose.golden("sheet-menu", Look.entries, height = PHONE_HEIGHT) {
+    fun menuSheet() = compose.golden("sheet-menu", Look.entries, height = PHONE_HEIGHT, fontScales = FONT_SCALES) {
         val scope = rememberCoroutineScope()
         val state = remember { SheetState(scope, exponentialDecay()) }
         val nav = remember { SheetNav(scope, "root") }
@@ -68,7 +68,7 @@ class SheetGoldenTest {
     }
 
     @Test
-    fun confirmationCard() = compose.golden("card-confirm", LightDark, height = PHONE_HEIGHT) {
+    fun confirmationCard() = compose.golden("card-confirm", LightDark, height = PHONE_HEIGHT, fontScales = FONT_SCALES) {
         val scope = rememberCoroutineScope()
         val state = remember { SheetState(scope, exponentialDecay()) }
         LaunchedEffect(Unit) { state.animateTo(Detent.Compact) }

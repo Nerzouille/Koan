@@ -38,7 +38,7 @@ class KitGoldenTest {
     val compose = createComposeRule()
 
     @Test
-    fun buttonsAndToggles() = compose.golden("kit-buttons", Look.entries) {
+    fun buttonsAndToggles() = compose.golden("kit-buttons", Look.entries, fontScales = FONT_SCALES) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PrimaryButton("Primary", {})
@@ -66,7 +66,7 @@ class KitGoldenTest {
     }
 
     @Test
-    fun undoToast() = compose.golden("kit-toast", LightDark, height = 160) {
+    fun undoToast() = compose.golden("kit-toast", LightDark, height = 160, fontScales = FONT_SCALES) {
         val state = remember { ToastState() }
         LaunchedEffect(Unit) { state.show(Toast("Tab closed", "Undo", detail = "Example page 1") {}) }
         Box(Modifier.fillMaxSize()) { KoanToastHost(state, bottom = 24.dp) }

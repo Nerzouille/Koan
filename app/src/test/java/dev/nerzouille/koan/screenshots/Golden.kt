@@ -1,5 +1,9 @@
 package dev.nerzouille.koan.screenshots
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -33,20 +37,26 @@ fun ComposeContentTestRule.golden(
     looks: List<Look>,
     width: Int = PHONE_WIDTH,
     height: Int? = null,
+    /** Extra images at these font scales (Light only, `-fs130` for 1.3): text that grows must still fit. */
+    fontScales: List<Float> = emptyList(),
     content: @Composable () -> Unit,
 ) {
     var current by mutableStateOf(looks.first())
+    var scale by mutableStateOf(1f)
     // The look the content was last composed in: each capture checks it is the one asked for.
     var composed: Look? = null
     mainClock.autoAdvance = false
     setContent {
-        key(current) {
-            KoanTheme(dark = current.dark) {
-                KoanPrivateTheme(private = current.private) {
-                    val size = Modifier.width(width.dp).then(if (height != null) Modifier.height(height.dp) else Modifier)
-                    val shown = current
-                    SideEffect { composed = shown }
-                    Box(size.background(KoanTheme.colors.Base)) { content() }
+        key(current, scale) {
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density, scale)) {
+                KoanTheme(dark = current.dark) {
+                    KoanPrivateTheme(private = current.private) {
+                        val size = Modifier.width(width.dp).then(if (height != null) Modifier.height(height.dp) else Modifier)
+                        val shown = current
+                        SideEffect { composed = shown }
+                        Box(size.background(KoanTheme.colors.Base)) { content() }
+                    }
                 }
             }
         }
@@ -64,6 +74,17 @@ fun ComposeContentTestRule.golden(
         check(composed == look) { "golden $name: asked for $look, the content was composed in $composed" }
         onRoot().captureRoboImage("src/test/screenshots/$name-${look.name.lowercase()}.png", roborazziOptions = OPTIONS)
     }
+    fontScales.forEach { f ->
+        runOnIdle {
+            current = Look.Light
+            scale = f
+            Snapshot.sendApplyNotifications()
+        }
+        mainClock.advanceTimeByFrame()
+        waitForIdle()
+        mainClock.advanceTimeBy(SETTLE_MS)
+        onRoot().captureRoboImage("src/test/screenshots/$name-fs${(f * 100).roundToInt()}.png", roborazziOptions = OPTIONS)
+    }
 }
 
 const val PHONE_WIDTH = 411
@@ -76,6 +97,9 @@ const val GOLDEN_SCREEN = "w411dp-h891dp-xhdpi"
 private const val SETTLE_MS = 1_500L
 
 /** Small rendering differences between machines (local Linux vs CI) are not a change. */
+/** Item 19: the font scales ten key screens are also drawn at (Light only). */
+internal val FONT_SCALES = listOf(1.3f, 2f)
+
 private val OPTIONS = RoborazziOptions(
     compareOptions = RoborazziOptions.CompareOptions(imageComparator = SimpleImageComparator(maxDistance = 0.007f)),
 )
