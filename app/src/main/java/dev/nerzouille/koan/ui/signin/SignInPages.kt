@@ -248,7 +248,7 @@ internal fun FromComputer(
         Spacer(Modifier.height(SignInTokens.StepsGap))
         Column(Modifier.fillMaxWidth(SignInTokens.VIEWFINDER_WIDTH), verticalArrangement = Arrangement.spacedBy(SignInTokens.StepGap)) {
             Step(1, "In Zen, open Settings › Sync.")
-            Step(2, "Click \"Connect another device\".")
+            Step(2, "Click “Connect another device”.")
             Step(3, "Scan the code.")
         }
         Spacer(Modifier.weight(1f))

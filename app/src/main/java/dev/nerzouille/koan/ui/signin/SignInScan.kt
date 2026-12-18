@@ -80,7 +80,7 @@ internal fun ComputerScan(
         hint = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SignInTokens.StepGap)) {
                 ScanStep(1, "In Zen, open Settings › Sync.")
-                ScanStep(2, "Click \"Connect another device\".")
+                ScanStep(2, "Click “Connect another device”.")
                 ScanStep(3, "Scan the code.")
             }
         },

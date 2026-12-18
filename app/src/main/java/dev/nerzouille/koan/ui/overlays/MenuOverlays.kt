@@ -166,7 +166,7 @@ internal fun MenuOverlays(
         openInApp = openInApp,
         translate = translateUi?.takeIf { page.url.isNotEmpty() && (it.pageLanguage != null || it.translated) }?.let {
             when {
-                it.translated -> "Translated · show original"
+                it.translated -> "Translated · Show original"
                 it.working -> "Translating…"
                 else -> "Translate page"
             }
