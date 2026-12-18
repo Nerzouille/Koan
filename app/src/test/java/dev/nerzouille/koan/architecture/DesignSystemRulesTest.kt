@@ -100,6 +100,22 @@ class DesignSystemRulesTest {
         assertTrue("SearchSheet is shown from KoanRoot only: $sheets", sheets == setOf("ui/KoanRoot.kt", "ui/search/SearchSheet.kt"))
     }
 
+    /**
+     * One container around the field: what is behind the results is drawn by SearchSheet alone,
+     * and the dock's tray by KoanBar alone (each declared in its own file), whatever the state.
+     */
+    @Test
+    fun oneSearchContainer() {
+        fun usedIn(call: String) = files.filter { Regex("""\b$call\s*\(""").containsMatchIn(it.code()) }.map { it.path.relative() }.toSet()
+        val backdrops = usedIn("SearchBackdrop")
+        assertTrue(
+            "SearchBackdrop is drawn by SearchSheet only: $backdrops",
+            backdrops == setOf("ui/search/SearchBackdrop.kt", "ui/search/SearchSheet.kt"),
+        )
+        val trays = usedIn("drawSearchTray")
+        assertTrue("The search tray is drawn by KoanBar only: $trays", trays == setOf("ui/bar/TrayPaths.kt", "ui/bar/KoanBar.kt"))
+    }
+
     private fun checkShrinkingRule(pattern: Regex, allowed: Set<String>, what: String) {
         val breaking = files
             .filterNot { it.inPackage("ui.theme") }
