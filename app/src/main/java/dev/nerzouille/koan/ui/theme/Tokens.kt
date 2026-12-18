@@ -801,7 +801,7 @@ object TourTokens {
     const val K_START_TURN = -38f
     const val K_START_SCALE = 0.72f
     const val K_RISE_DELAY_MS = 180
-    const val K_RISE_DAMPING = 0.6f
+    const val K_RISE_DAMPING = Motion.TOY_DAMPING
     const val K_RISE_STIFFNESS = 120f
     const val SWEEP_AT_MS = 750
     const val SWEEP_MS = 650
@@ -813,7 +813,7 @@ object TourTokens {
 
     /** "What's new": the K is already there and pops (a small spring); the sweep follows sooner. */
     const val POP_START_SCALE = 0.86f
-    const val POP_DAMPING = 0.5f
+    const val POP_DAMPING = Motion.TOY_DAMPING
     const val POP_STIFFNESS = 380f
     const val POP_SWEEP_AT_MS = 180
 

@@ -260,8 +260,8 @@ field 1.5dp (neutral) / 2dp ("@" gradient), brand outlines 1.5dp.
 Springs are Compose `spring(dampingRatio, stiffness)`; damping 1.0 = no overshoot. Every landing
 is at 1.0, the stack's included; only the small toys bounce, all with one damping,
 `Motion.TOY_DAMPING` = 0.75 (koan-identity §1.5, owner 2026-12-19): the toggle knob, the pull K's
-lock pop, the player's pops and the translate icon. The tour's Welcome keeps its own pop and rise
-(below, open question). Only
+lock pop, the player's pops, the translate icon, and the tour Welcome's K rise and pop (since
+2026-12-19). Only
 `graphicsLayer` properties animate in hot paths (translation, scale, alpha, clip, corner radius).
 "Remove animations" (system setting) freezes the decorative loops.
 
@@ -2972,10 +2972,10 @@ Without live blur only the first **3** (`SPARKLES_SIMPLE`).
 - Layer alpha = `sparkles()·clamp(1 − 2·leave, 0, 1)`: sparkles fade in 750→1400ms of the intro (linear) and vanish in the first half of the swipe away.
 
 **K motion**
-- **Tour entrance** (`WelcomeMotion.play`): after **180ms** (`K_RISE_DELAY_MS`) the K rises with spring(dampingRatio **0.6**, stiffness **120**) (`TourTokens.K_RISE_DAMPING`, `TourTokens.K_RISE_STIFFNESS`): `translationY = (1 − rise)·pageHeight·0.6`; rotation from **−38°** to 0 (`K_START_TURN`); scale from **0.72** to 1 (`K_START_SCALE`); alpha = clamp(rise·2.5).
+- **Tour entrance** (`WelcomeMotion.play`): after **180ms** (`K_RISE_DELAY_MS`) the K rises with spring(dampingRatio **0.75** = `Motion.TOY_DAMPING`, 0.6 until 2026-12-19, stiffness **120**) (`TourTokens.K_RISE_DAMPING`, `TourTokens.K_RISE_STIFFNESS`): `translationY = (1 − rise)·pageHeight·0.6`; rotation from **−38°** to 0 (`K_START_TURN`); scale from **0.72** to 1 (`K_START_SCALE`); alpha = clamp(rise·2.5).
 - **Light sweep** across the K at **750ms** for **650ms**, FastOutSlowIn (`SWEEP_AT_MS`, `SWEEP_MS`): a diagonal band 0.35·width wide, gradient White `[0, 0.7, 0]`, from (x − band, 0.2h) to (x + band, 0.8h − 0.6·band), `BlendMode.SrcAtop` (on the K's pixels only; offscreen layer while it runs).
 - **Text**: title from **850ms** for **380ms** (LinearOutSlowIn), line **120ms** later; each fades 0→1 and rises **14dp** → 0 (`TEXT_AT_MS`, `TEXT_STAGGER_MS`, `TEXT_MS`, `TextRise`). Intro total `INTRO_MS` = 850 + 120 + 380 = **1350ms**, driven linearly.
-- **What's new entrance** ("pop"): the K is already risen; it pops from scale **0.86** to 1 with spring(dampingRatio **0.5**, stiffness **380**) (`TourTokens.POP_START_SCALE`, `TourTokens.POP_DAMPING`, `TourTokens.POP_STIFFNESS`), alpha = clamp(pop·3); the timeline is entered at 750 − 180 = 570ms so the sweep starts **180ms** after the pop (`POP_SWEEP_AT_MS`).
+- **What's new entrance** ("pop"): the K is already risen; it pops from scale **0.86** to 1 with spring(dampingRatio **0.75** = `Motion.TOY_DAMPING`, 0.5 until 2026-12-19, stiffness **380**) (`TourTokens.POP_START_SCALE`, `TourTokens.POP_DAMPING`, `TourTokens.POP_STIFFNESS`), alpha = clamp(pop·3); the timeline is entered at 750 − 180 = 570ms so the sweep starts **180ms** after the pop (`POP_SWEEP_AT_MS`).
 - **Idle** (only while the welcome card is at least partly on screen and animations are on, `TourOverlay.kt`): float `sin(2π·clock/3400)·7dp` (`FLOAT_MS` **3400**, `FloatAmplitude` **7dp**); tilt `sin(2π·clock/5300)·2.5°` (`FLOAT_TURN_MS` **5300**, `FLOAT_TURN` **2.5**).
 - **Leaving** (swipe to card 2; `leave` 0→1 follows the pager both ways): K `translationX = −leave·pageWidth·0.6` (`K_LEAVE_EXTRA`), extra rotation `leave·−24°` (`K_LEAVE_TURN`), scale ×(1 − 0.1·leave).
 - **Animations off**: everything snaps to the end of the intro, clock frozen at **1300ms** (sparkles frozen mid-twinkle).
