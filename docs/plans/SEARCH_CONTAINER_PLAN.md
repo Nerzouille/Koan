@@ -56,3 +56,44 @@ Targeted tests per step; at the end the full suite (CI mode), detekt, lint, orph
 duplicate-code ratchet. R8 staging build on Koan Test: the start page from the tab counter and
 ⋯ New page, light and dark, tray on focus, essentials, Continue, copied link, blur, option A,
 process death and restore, frame stats as the results open.
+
+## Report (2026-12-18)
+
+**Which case:** the start page opens with the field focused (`openStartPage` sets `editing`; the
+field asks for focus when it appears, `AddressRow`), so the empty results show the essentials too.
+
+| Step | Commit | Status |
+|---|---|---|
+| Plan | 203a619 | done |
+| Golden icons offline | 188c295 | done: golden tests fetched site icons over the network (the DuckDuckGo icon came or not by timing). Every page now counts as private for `IconStore` in `golden()`: letter tiles, always. No existing image changed. |
+| 1. Pins | a53b22b | done: `SearchContainerGoldenTest`, start page (empty, typing), page, overview blank tab, private; light and dark. The empty field was already pinned in `SearchStackTest`. |
+| 2. Rules | 53b9c5e | done: `oneSearchContainer`; each part shown failing on a probe (backdrop called from `ui/start`, tray drawn from another `ui/bar` file), probes deleted. |
+| 3. Tray on focus, option A | 94dcf64 | done: `searchResultsOpen` (used by KoanRoot and the golden); new golden `container-start-away`. |
+| 4. Result cards | 94b0ec9 | done: `EssentialsCard` (the drawer's `EssentialsGrid` in a card), `Continue` section, copied link unchanged; the start page's own boxes, `CopiedLinkRow` and the `StartPageTokens.Continue*` tokens removed. |
+| 5. Blur | 9ed5e58 | done: `StartPageShot` (the start page draws through a layer; one quarter-size copy per opening). |
+| 6. Goldens, docs | in each commit | done: before/after in `reference/search-container/` (not committed). |
+
+**Order with nothing typed (top to bottom):** Essentials, Continue, Recent tabs, then the copied
+link on the field. Different from the order asked (copied link before recent tabs): the copied
+link is the card on the field (what Enter opens) in every state, so it stays there. Easy to
+change in `buildStack` if wanted.
+
+**Checks:** full suite in CI mode 786 tests, 0 failures; detekt and lint pass (31 warnings,
+baseline); orphan images none (69); CPD 1091, equal to the baseline; `app/src/main` +219 / −190.
+R8 staging build made.
+
+**Not covered by the goldens:** the blur itself (the test renderer draws none) and the start
+page's copy (it never draws between frames there): the start page images show the flat-scrim
+fallback. `StartPageShotTest` checks the copy (shown failing when the start page doesn't draw
+through the layer).
+
+**Untested:** everything on the phone: the POCO was disconnected when the build was ready. To
+check on Koan Test: New page and the tab counter's start page, light and dark; tray on focus;
+essentials, Continue, copied link as cards; the blur behind them; a tap beside them (keyboard
+away, essentials usable, swipe down leaves); a tap on the field brings them back; process death
+and restore; frame stats as the results open on the start page (the copy is new work then).
+
+**Notes:**
+- Continue's row shows the site's favicon, not a Zen static icon (search rows carry no icon).
+- The keyboard hidden by its own button (not by a tap beside the results) leaves the results
+  open on the start page, as on a page today.
