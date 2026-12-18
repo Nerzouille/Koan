@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.screenshots
 
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -49,8 +50,11 @@ class StartPageShotTest {
             }
         }
         val drawn = compose.onRoot().captureToImage()
-        val small = runBlocking { shot.take(4) }
+        val clock = CountingClock()
+        val small = runBlocking(clock) { shot.take(4) }
         assertNotNull("no copy after a draw", small)
+        // On a device a copy taken in the frame of the first recording is empty: one frame passes.
+        assertTrue("copied without waiting a frame", clock.frames >= 1)
         assertEquals(drawn.width / 4, small!!.width)
         assertEquals(drawn.height / 4, small.height)
         // The dark Base, not an empty (transparent) image.
@@ -60,6 +64,20 @@ class StartPageShotTest {
 
     @Test
     fun `nothing before the start page is shown`() {
-        assertNull(runBlocking { StartPageShot().take(4) })
+        assertNull(runBlocking(CountingClock()) { StartPageShot().take(4) })
+    }
+
+    /** Frames on demand, counted. */
+    private class CountingClock : MonotonicFrameClock {
+        var frames = 0
+
+        override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R {
+            frames++
+            return onFrame(frames * FRAME_NANOS)
+        }
+    }
+
+    private companion object {
+        const val FRAME_NANOS = 16_666_667L
     }
 }

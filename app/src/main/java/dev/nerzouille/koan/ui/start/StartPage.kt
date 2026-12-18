@@ -85,6 +85,7 @@ fun StartPage(
         DisposableEffect(shot, content, small, density) {
             shot.content = content
             shot.small = small
+            shot.recorded = 0
             shot.density = density
             onDispose {
                 shot.content = null

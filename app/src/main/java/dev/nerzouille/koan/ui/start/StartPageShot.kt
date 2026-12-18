@@ -24,15 +24,22 @@ class StartPageShot {
     internal var small: GraphicsLayer? = null
     internal var density: Density? = null
 
+    /** How many times the start page was recorded since [content] was bound. */
+    internal var recorded = 0
+
     /** The start page [shrink] times smaller, or null if it has not been drawn within [FRAMES_TO_WAIT] frames. */
     suspend fun take(shrink: Int): ImageBitmap? {
         val c = content
         val out = small
         val d = density
         if (c == null || out == null || d == null) return null
-        repeat(FRAMES_TO_WAIT) { if (c.size == IntSize.Zero) withFrameNanos { } }
+        // The results open in the frame that first draws the start page: a copy taken then is
+        // empty on a device (the recording has not reached the screen yet). So the copy waits for
+        // a first recording, then one more frame: by then that recording has been shown.
+        repeat(FRAMES_TO_WAIT) { if (recorded == 0) withFrameNanos { } }
+        if (recorded > 0) withFrameNanos { }
         val size = c.size
-        return if (size == IntSize.Zero) {
+        return if (recorded == 0 || size == IntSize.Zero) {
             null
         } else {
             val target = IntSize((size.width / shrink).coerceAtLeast(1), (size.height / shrink).coerceAtLeast(1))
@@ -51,6 +58,7 @@ internal fun Modifier.drawInto(shot: StartPageShot): Modifier = drawWithContent 
         drawContent()
     } else {
         layer.record { this@drawWithContent.drawContent() }
+        shot.recorded++
         drawLayer(layer)
     }
 }
