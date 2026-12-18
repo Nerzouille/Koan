@@ -1689,7 +1689,7 @@ further up. Reference screen 412 × 892dp.
 
 | Part | Value (light / dark) |
 |---|---|
-| Backdrop, Android 12+ | page grabbed once on open (`grabScreen`, 300ms), shrunk ×4, blurred 32dp once (`bakeBlur`, CSS sigma, `SearchCardTokens.BlurRadius`), under `blurScrim` #F5F5F7 62% / #0B0B0D 68% (owner's pick of three presets, 2026-12-04). Private: Dusk #DEDAF0 62% / Night #110F24 68%. Start page and Android 11: `flatScrim` #F5F5F7F0 / #121214E0 |
+| Backdrop, Android 12+ | page grabbed once on open (`grabScreen`, 300ms), shrunk ×4, blurred 32dp once (`bakeBlur`, CSS sigma, `SearchCardTokens.BlurRadius`), under `blurScrim` #F5F5F7 62% / #0B0B0D 68% (owner's pick of three presets, 2026-12-04). Private: Dusk #DEDAF0 62% / Night #110F24 68%. Start page: its own content instead of a page grab (`StartPageShot`: it draws through a `GraphicsLayer`, a quarter-size copy is recorded once when the sheet opens), then the same blur and scrim, drawn from the top. A new blank tab (overview), Android 11, or until the pixels arrive: `flatScrim` #F5F5F7F0 / #121214E0 |
 | Card | `card` #FFFFFF / #38383B, 1dp `edge` #E4E4EA / #FFFFFF1A, radius 20, 8dp apart, 8dp sides, 8dp above the field row |
 | Shadow | top hit 0 4 14 black 8% / 40%; others none / 0 2 8 black 30% (`dropShadow`) |
 | Top hit | 68dp; 36dp tile (radius 10, `GroupedRow`) with a 22dp favicon / link glyph; 12dp gap; title 17/22 SemiBold; subtitle 13/17 `TextSecondary`; "Enter" hint 28dp, 1dp `edge` border, radius 8, 12sp; copied link: "Open" pill 32dp `Primary` / `OnPrimary` 14sp SemiBold |

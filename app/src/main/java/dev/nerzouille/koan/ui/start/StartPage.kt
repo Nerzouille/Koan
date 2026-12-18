@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +35,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import dev.nerzouille.koan.ui.bar.EssentialsGrid
 import dev.nerzouille.koan.ui.kit.rememberPresence
@@ -63,6 +66,8 @@ fun StartPage(
     onDismiss: () -> Unit,
     keyboardAway: Boolean = true,
     onKeyboardAway: () -> Unit = {},
+    /** Where it is drawn through, for the search backdrop to blur ([StartPageShot]). */
+    shot: StartPageShot? = null,
 ) {
     val alpha = rememberPresence(open, enter = snap(), exit = tween(StartPageTokens.FADE_OUT_MS), snapIn = true)
     // The last space shown stays while it fades out.
@@ -73,9 +78,24 @@ fun StartPage(
     val current = shown ?: return
     val dismiss by rememberUpdatedState(onDismiss)
     val palette = KoanTheme.colors
+    if (shot != null) {
+        val content = rememberGraphicsLayer()
+        val small = rememberGraphicsLayer()
+        val density = LocalDensity.current
+        DisposableEffect(shot, content, small, density) {
+            shot.content = content
+            shot.small = small
+            shot.density = density
+            onDispose {
+                shot.content = null
+                shot.small = null
+            }
+        }
+    }
     Box(
         Modifier
             .fillMaxSize()
+            .then(if (shot != null) Modifier.drawInto(shot) else Modifier)
             .graphicsLayer { this.alpha = alpha.progress }
             .background(palette.Base)
             // Taller than the room between the status bar and the keyboard: the top is cut there.

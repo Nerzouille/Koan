@@ -1072,6 +1072,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             spaces.getOrNull(currentSpace)?.findTab(id)?.let { openTab(currentSpace, it) }
         }
         val startSpace = models.getOrNull(currentSpace)
+        val startShot = remember { dev.nerzouille.koan.ui.start.StartPageShot() }
         // The tab under the start page, offered as Continue; none once it's gone (closed in Zen meanwhile).
         val continueTab = if (!startPage) null else activeTab?.takeIf { activeTabId != blankId }?.let { tab ->
             val target = TabTarget(currentSpace, tab.koanTabId, startSpace?.name.orEmpty(), startSpace?.icon)
@@ -1088,6 +1089,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 searchField.keyboardAway = true
                 keyboard?.hide()
             },
+            shot = startShot,
         )
         val searchActions = SearchActions(
             open = ::openHit,
@@ -1116,8 +1118,9 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             currentSpace = currentSpace,
             private = privateOn,
             copied = copied,
-            // The page behind, blurred (not the start page: nothing of Gecko's shows there).
+            // The page behind, blurred; on the start page, its own content (no page to grab there).
             grab = if (startPage) null else activeTabId?.let { id -> { tabs.grabScreen(id, SearchCardTokens.GRAB_TIMEOUT_MS) } },
+            shot = if (startPage) startShot::take else null,
             toTop = hideStatus,
             pick = { 1f - pickMorph.cardsAlpha() },
             actions = searchActions,

@@ -20,7 +20,8 @@ outside the repo; the interaction rules below always apply.
 4. **Glance sheet** (M7). Floating rounded sheet over the current page.
 5. **Start page.** When Koan comes back after being unused a while (Settings: 30 min / 1 h / 4 h /
    Never, default 1 h), it opens on the current space's essentials grid and the dock's search field
-   focused, instead of the last tab. With the keyboard up the search results cover it; until something is typed they show the essentials, "Continue" (the last tab; tap
+   focused, instead of the last tab. With the keyboard up the search results cover it, the start page blurred behind them (as a page
+   is); until something is typed they show the essentials, "Continue" (the last tab; tap
    = back to it; hidden if that tab is gone), recent tabs and the copied link. A tap beside them
    puts the keyboard away and shows the start page itself. Not a tab: one only exists once a search or an essential
    opens something. Back, swipe down or the field's ✕ return to the last tab, leaving nothing

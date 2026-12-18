@@ -93,7 +93,7 @@ fun SearchSheet(
     private: Boolean = false,
     /** A link just copied: offered first (right on the field) until something is typed. */
     copied: CopiedLink? = null,
-    /** The page's pixels for the blurred backdrop; null on the start page. */
+    /** The page's pixels for the blurred backdrop; null on the start page ([shot] there). */
     grab: (suspend () -> android.graphics.Bitmap?)? = null,
     /** The page runs under the status bar ("Hide status bar"). */
     toTop: Boolean = false,
@@ -103,10 +103,12 @@ fun SearchSheet(
     essentials: List<CardModel> = emptyList(),
     /** The start page: the tab it covers (Continue), while nothing is typed. */
     continueTab: Hit? = null,
+    /** The start page's own content, made small, for the blurred backdrop (no page to grab there). */
+    shot: (suspend (shrink: Int) -> androidx.compose.ui.graphics.ImageBitmap?)? = null,
 ) {
     val fade = rememberPresence(open, Motion.SearchScrim)
     if (!fade.composed) return
-    SearchBackdrop(open, { fade.progress }, grab, toTop)
+    SearchBackdrop(open, { fade.progress }, grab, toTop, shot)
     Box(
         modifier
             .fillMaxSize()

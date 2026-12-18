@@ -42,6 +42,7 @@ import dev.nerzouille.koan.ui.search.TabTarget
 import dev.nerzouille.koan.ui.search.searchResultsOpen
 import dev.nerzouille.koan.ui.sheet.SheetState
 import dev.nerzouille.koan.ui.start.StartPage
+import dev.nerzouille.koan.ui.start.StartPageShot
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
@@ -54,8 +55,10 @@ import org.robolectric.annotation.GraphicsMode
  * Golden images of everything around the search field, state by state, as KoanRoot stacks it:
  * what is behind (the start page, a page, a new blank tab), the backdrop and the result cards
  * (SearchSheet), and the dock or the tray it becomes (KoanBar). The page is a striped stand-in,
- * also handed to the backdrop as the page's pixels. The test renderer draws no blur: a snapshot
- * shows sharp under the light scrim, which still tells it apart from the flat scrim.
+ * also handed to the backdrop as the page's pixels; the start page gives its own copy. The test renderer draws no blur: a snapshot
+ * shows sharp under the light scrim, which still tells it apart from the flat scrim. Nor does it
+ * draw between frames, so the start page's own copy is never ready here: its images show the flat
+ * scrim (the fallback), and StartPageShotTest checks the copy.
  * Whether the results show comes from the app's own rule ([searchResultsOpen]).
  * Pinned before the 2026-12-18 search-container change.
  */
@@ -132,6 +135,7 @@ class SearchContainerGoldenTest {
     ) {
         val spaces = Fakes.spaces()
         val stripes = remember { stripes() }
+        val startShot = remember { StartPageShot() }
         // Started before the sheet is composed, as KoanRoot does (openStartPage, the field's first edit).
         val field = remember { SearchField().apply { start(if (behind == Behind.Page) PAGE_URL else "") } }
         val start = behind == Behind.StartPage
@@ -147,6 +151,7 @@ class SearchContainerGoldenTest {
                     onOpenTab = {},
                     onDismiss = {},
                     keyboardAway = field.keyboardAway,
+                    shot = startShot,
                 )
                 Behind.Page -> Image(stripes.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                 Behind.BlankTab -> Unit
@@ -165,6 +170,7 @@ class SearchContainerGoldenTest {
                 // KoanRoot: the start page's essentials and the tab it covers.
                 essentials = spaces[0].essentials.takeIf { start }.orEmpty(),
                 continueTab = last.takeIf { start },
+                shot = if (start) startShot::take else null,
             )
             Bar(field, page = behind == Behind.Page, tray = if (sheetOpen) 1f else 0f, Modifier.align(Alignment.BottomCenter))
         }
