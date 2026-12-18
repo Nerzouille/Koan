@@ -1228,6 +1228,9 @@ object SettingsTokens {
     val SegmentTextSize = 14.sp
     val SegmentShadow = 2.dp
 
+    /** The segmented pill sliding to a new choice: lands without overshoot. */
+    val SegmentSlide: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 700f)
+
     // Forms (Add a search engine).
     val FieldGap = 16.dp
     val FieldLabelGap = 6.dp

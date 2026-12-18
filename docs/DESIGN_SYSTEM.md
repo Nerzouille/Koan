@@ -2219,10 +2219,10 @@ fill (`#EBEBEF` light / white @ 8% dark), 3dp inner padding and 3dp gaps (`Segme
 equal-width segments; the chosen one sits on a pill with 9dp corners (12 − 3), `SegmentPill` fill
 (`#FFFFFF` light / `#4A4A4D` dark) and a 2dp shadow (`SettingsTokens.SegmentShadow`); label 14sp (`SettingsTokens.SegmentTextSize`), 1 line.
 
-**States:** selected (Bold, `TextPrimary`, pill); unselected (Medium, `TextSecondary`, no pill);
+**States:** selected (Bold, `TextPrimary`, over the pill); unselected (Medium, `TextSecondary`);
 pressed ripple clipped to the segment; not interactive = not clickable.
 
-**Motion:** none. The pill jumps to the new segment (no animation in the code).
+**Motion:** The pill slides to the new segment on `SettingsTokens.SegmentSlide` (spring, damping 1, stiffness 700, no overshoot), in its own layer, with one `CLOCK_TICK` for every option it passes; with Remove animations it jumps.
 
 **Screenshot needed:** Settings › Display › Theme selector on "Follow system", light and dark.
 
@@ -2479,7 +2479,7 @@ Full-width **1dp** hairline (`SettingsTokens.Divider`), colour `CardBorder` (lig
 
 **Anatomy / sizes** (`SettingsKit.kt`): full-width track, height **40dp** (`SegmentHeight`), radius **12dp** (`SegmentRadius`), background `Glass` (light `#EBEBEF`, dark White @ 0.08), inner padding and gap **3dp** (`SegmentInset`). Each option weight 1. Selected pill: radius 12 − 3 = **9dp**, background `SegmentPill` (light `#FFFFFF`, dark `#4A4A4D`), shadow elevation **2dp** (`SegmentShadow`). Label **14sp** (`SettingsTokens.SegmentTextSize`), 1 line: selected `TextPrimary` Bold, unselected `TextSecondary` Medium.
 
-**States.** Selected / unselected; pressed = default ripple clipped to the pill shape; non-interactive = no click. No animation between options (the pill jumps; no animate call in the code).
+**States.** Selected / unselected; pressed = default ripple clipped to the pill shape; non-interactive = no click. The pill slides to the new segment on `SettingsTokens.SegmentSlide` (spring, damping 1, stiffness 700, no overshoot), in its own layer, with one `CLOCK_TICK` for every option it passes; with Remove animations it jumps.
 
 **Screenshot.** The Theme row with "Follow system" selected, light and dark.
 

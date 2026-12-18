@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.settings
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -7,11 +8,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,10 +29,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +45,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,10 +57,12 @@ import dev.nerzouille.koan.ui.kit.KoanToggle
 import dev.nerzouille.koan.ui.kit.RowTexts
 import dev.nerzouille.koan.ui.kit.SELECTION_FADE_MS
 import dev.nerzouille.koan.ui.kit.brandWash
+import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.KoanType
 import dev.nerzouille.koan.ui.theme.SettingsTokens
 import dev.nerzouille.koan.ui.topSafePadding
+import kotlin.math.roundToInt
 
 /*
  * Settings' building blocks (design 7n / 7o): rows straight on the base with hairlines, small
@@ -205,57 +213,68 @@ internal fun Modifier.rowArea(onClick: (() -> Unit)?, onLongClick: (() -> Unit)?
         )
         .padding(horizontal = SettingsTokens.RowInset)
 
-/** A few mutually exclusive options side by side; the chosen one sits on a lighter pill, in bold. */
+/**
+ * A few mutually exclusive options side by side; the chosen one sits on a lighter pill, in bold.
+ * The pill slides to a new choice on a damping-1 spring (no overshoot) and ticks once for every
+ * option it passes (koan-identity §1.5, §1.6). It moves in its layer only: no relayout per frame.
+ */
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, interactive: Boolean, onSelect: (T) -> Unit) {
     val palette = KoanTheme.colors
     val view = LocalView.current
-    Row(
+    val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    val noMotion = rememberAnimationsOff()
+    val slot = remember { Animatable(index.toFloat()) }
+    LaunchedEffect(index) {
+        if (noMotion) slot.snapTo(index.toFloat()) else slot.animateTo(index.toFloat(), SettingsTokens.SegmentSlide)
+    }
+    // One tick per option the pill passes, never on the first composition.
+    LaunchedEffect(Unit) {
+        var last = slot.value.roundToInt()
+        snapshotFlow { slot.value.roundToInt() }.collect { now ->
+            if (now != last) KoanHaptics.tick(view)
+            last = now
+        }
+    }
+    val pill = RoundedCornerShape(SettingsTokens.SegmentRadius - SettingsTokens.SegmentInset)
+    BoxWithConstraints(
         Modifier
             .fillMaxWidth()
             .height(SettingsTokens.SegmentHeight)
             .clip(RoundedCornerShape(SettingsTokens.SegmentRadius))
             .background(palette.Glass)
             .padding(SettingsTokens.SegmentInset),
-        horizontalArrangement = Arrangement.spacedBy(SettingsTokens.SegmentInset),
     ) {
-        options.forEach { (value, label) ->
-            val on = value == selected
-            val pill = RoundedCornerShape(SettingsTokens.SegmentRadius - SettingsTokens.SegmentInset)
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-                    .then(
-                        if (on) {
-                            Modifier
-                                .shadow(SettingsTokens.SegmentShadow, pill)
-                                .background(palette.SegmentPill, pill)
-                        } else {
-                            Modifier
-                        },
+        val gap = SettingsTokens.SegmentInset
+        val width = (maxWidth - gap * (options.size - 1)) / options.size
+        val step = with(LocalDensity.current) { (width + gap).toPx() }
+        Box(
+            Modifier
+                .width(width)
+                .fillMaxHeight()
+                .graphicsLayer { translationX = slot.value * step }
+                .shadow(SettingsTokens.SegmentShadow, pill)
+                .background(palette.SegmentPill, pill),
+        )
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            options.forEach { (value, label) ->
+                val on = value == selected
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .clip(pill)
+                        .then(if (interactive) Modifier.clickable { onSelect(value) } else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        label,
+                        color = if (on) palette.TextPrimary else palette.TextSecondary,
+                        fontSize = SettingsTokens.SegmentTextSize,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
                     )
-                    .clip(pill)
-                    .then(
-                        if (interactive) {
-                            // A committed step: one tick when the choice changes (koan-identity §1.6).
-                            Modifier.clickable {
-                                if (!on) KoanHaptics.tick(view)
-                                onSelect(value)
-                            }
-                        } else {
-                            Modifier
-                        },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label,
-                    color = if (on) palette.TextPrimary else palette.TextSecondary,
-                    fontSize = SettingsTokens.SegmentTextSize,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                    maxLines = 1,
-                )
+                }
             }
         }
     }
