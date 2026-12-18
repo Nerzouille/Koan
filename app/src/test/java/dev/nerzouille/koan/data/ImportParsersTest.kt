@@ -61,4 +61,10 @@ class ImportParsersTest {
     @Test fun `entities`() {
         assertEquals("a<b>\"c' é", ImportParsers.unescape("a&lt;b&gt;&quot;c&#39; &#xE9;"))
     }
+
+    @Test fun `an entity outside unicode stays as written instead of failing the whole file`() {
+        assertEquals("a &#99999999; b &#x110000; c", ImportParsers.unescape("a &#99999999; b &#x110000; c"))
+        val file = ImportParsers.bookmarksHtml("""<DT><A HREF="https://example.com/">Bad &#99999999; title</A>""")
+        assertEquals(listOf("Bad &#99999999; title"), file.bookmarks.map { it.title })
+    }
 }

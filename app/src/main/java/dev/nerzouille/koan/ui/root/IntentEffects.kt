@@ -8,8 +8,8 @@ import dev.nerzouille.koan.engine.Incoming
 import dev.nerzouille.koan.engine.Opener
 import dev.nerzouille.koan.engine.TabManager
 import dev.nerzouille.koan.search.SearchEngine
-import dev.nerzouille.koan.search.resolveInput
-import dev.nerzouille.koan.search.resolveShared
+import dev.nerzouille.koan.search.OtherAppKind
+import dev.nerzouille.koan.search.fromOtherApp
 import dev.nerzouille.koan.ui.NO_CARD
 import dev.nerzouille.koan.ui.Overlays
 import dev.nerzouille.koan.ui.browser.TabSwipe
@@ -38,9 +38,17 @@ internal fun IncomingLinks(
         if (!tabsStarted || spacesEmpty || !root.placeRestored) return@LaunchedEffect
         components.incoming.collect { incoming ->
             if (incoming == null) return@collect
+            // Other apps never open Koan's files or engine pages (fromOtherApp): such a link opens nothing.
+            val target = when (incoming.kind) {
+                Incoming.Kind.Url -> fromOtherApp(incoming.text, OtherAppKind.Link, searchEngine)
+                Incoming.Kind.Shared -> fromOtherApp(incoming.text, OtherAppKind.Shared, searchEngine)
+                Incoming.Kind.Selected -> fromOtherApp(incoming.text, OtherAppKind.Selected, searchEngine)
+                Incoming.Kind.Search -> searchEngine.searchUrl(incoming.text.trim())
+            }
+            components.incoming.value = null
+            val url = target ?: return@collect
             // A link from another app opens as a normal tab, never in Private.
             leavePrivate()
-            components.incoming.value = null
             tabSwipe.cancel()
             tabs().cancelBlank()
             overlays.dismissAll()
@@ -48,12 +56,6 @@ internal fun IncomingLinks(
             overlays.settingsOpen = false
             overlays.historyOpen = false
             overlays.downloadsOpen = false
-            val url = when (incoming.kind) {
-                Incoming.Kind.Url -> incoming.text
-                Incoming.Kind.Shared -> resolveShared(incoming.text, searchEngine)
-                Incoming.Kind.Selected -> resolveInput(incoming.text, searchEngine)
-                Incoming.Kind.Search -> searchEngine.searchUrl(incoming.text.trim())
-            }
             val fromApp = if (incoming.fromWidget) null else Opener.App(incoming.referrer, url)
             root.landing = openNewTab(url, true, false, fromApp)
         }

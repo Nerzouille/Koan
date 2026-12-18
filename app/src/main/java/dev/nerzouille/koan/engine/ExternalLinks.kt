@@ -83,8 +83,8 @@ class ExternalLinks(
         if (scheme in ENGINE_SCHEMES) return null
         val page = lastUri?.takeIf { it.isNotBlank() } ?: pageUrl()
         val site = page?.let { Uri.parse(it).host }?.removePrefix("www.").orEmpty()
-        log("scheme=$scheme site=$site gesture=$hasUserGesture redirect=$isRedirect direct=$isDirectNavigation frame=$isSubframeRequest")
-        val intent = (if (scheme == "intent") parseIntent(uri) else Intent(Intent.ACTION_VIEW, Uri.parse(uri)))
+        log("scheme=$scheme gesture=$hasUserGesture redirect=$isRedirect direct=$isDirectNavigation frame=$isSubframeRequest")
+        val intent = (if (scheme == "intent") safeIntent(uri) else Intent(Intent.ACTION_VIEW, Uri.parse(uri)))
             ?: return InterceptionResponse.Deny
         intent.addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val tapped = hasUserGesture || isDirectNavigation
@@ -132,7 +132,7 @@ class ExternalLinks(
     fun openTyped(uri: String): String? {
         val scheme = uri.substringBefore(':', "").lowercase()
         log("typed scheme=$scheme")
-        val intent = (if (scheme == "intent") parseIntent(uri) else Intent(Intent.ACTION_VIEW, Uri.parse(uri))) ?: return null
+        val intent = (if (scheme == "intent") safeIntent(uri) else Intent(Intent.ACTION_VIEW, Uri.parse(uri))) ?: return null
         intent.addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val fallback = intent.getStringExtra(FALLBACK_URL)?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
         if (resolve(intent) != null || (fallback == null && mayBeHidden(intent))) {
@@ -215,15 +215,6 @@ class ExternalLinks(
         if (site.isNotEmpty()) prefs.edit().putBoolean("${siteHost(site)}|$pkg", true).apply()
     }
 
-    /** An intent:// link, made safe: browsable only, no explicit component or selector. */
-    private fun parseIntent(uri: String): Intent? = try {
-        Intent.parseUri(uri, Intent.URI_INTENT_SCHEME).apply {
-            component = null
-            selector = null
-        }
-    } catch (_: URISyntaxException) {
-        null
-    }
 
     /** Which kind of link asked, never its address (it can carry tokens). */
     private fun log(event: String) = Log.i("KoanLinks", event)
@@ -249,3 +240,28 @@ class ExternalLinks(
         const val ASKED_KEEP = 64
     }
 }
+
+/**
+ * An intent:// link from a page, made safe: browsable only, no explicit component or selector, none
+ * of the page's own flags (a grant flag would let the app read Koan's files through one of its
+ * providers), no clip data, and never a content: or file: address. A malformed link is refused
+ * (it used to throw out of the request interceptor).
+ */
+internal fun safeIntent(uri: String): Intent? {
+    val intent = try {
+        Intent.parseUri(uri, Intent.URI_INTENT_SCHEME)
+    } catch (_: URISyntaxException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        // A malformed number in the link (launchFlags=zz): parseUri throws NumberFormatException.
+        null
+    }
+    return intent?.takeIf { it.data?.scheme?.lowercase() !in REFUSED_DATA }?.apply {
+        component = null
+        selector = null
+        flags = 0
+        clipData = null
+    }
+}
+
+private val REFUSED_DATA = setOf("content", "file")
