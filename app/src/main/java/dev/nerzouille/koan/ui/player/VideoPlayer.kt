@@ -1250,7 +1250,7 @@ private fun NoticePanel(notice: PlayerNotice, modifier: Modifier) {
     ) {
         Text(
             notice.title,
-            style = playerText(15.sp, FontWeight.SemiBold, if (notice.error) PlayerTokens.Destructive else PlayerTokens.Text),
+            style = playerText(15.sp, FontWeight.SemiBold, if (notice.error) PlayerTokens.Attention else PlayerTokens.Text),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

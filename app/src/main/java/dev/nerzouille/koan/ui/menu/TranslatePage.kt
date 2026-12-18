@@ -166,7 +166,8 @@ fun TranslatePage(ui: TranslateUi, target: String, actions: TranslateActions, sc
         }
         when {
             ui.working -> Working(ui.downloadBytes)
-            ui.error != null -> Text(ui.error, color = palette.Destructive, fontSize = SheetTokens.CardTextSize)
+            // A quiet problem, not a destructive action: amber, never red (koan-identity §2).
+            ui.error != null -> Text(ui.error, color = palette.Attention, fontSize = SheetTokens.CardTextSize)
             ui.downloadBytes != null && ui.downloadBytes > 0 ->
                 Text("Downloads ${sizeLabel(ui.downloadBytes)} once. Pages are translated on this phone, never sent anywhere.", color = palette.TextSecondary, fontSize = SheetTokens.CardTextSize)
             else -> Text("Pages are translated on this phone, never sent anywhere.", color = palette.TextSecondary, fontSize = SheetTokens.CardTextSize)

@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.nerzouille.koan.ui.theme.KoanPalette
 import dev.nerzouille.koan.ui.theme.Motion
 
 /** Koan's video player (docs/VIDEO_PLAYER.md): always dark, whatever Koan's theme. */
@@ -37,6 +38,9 @@ object PlayerTokens {
     val TrackPlayed = Color(0xFFFFFFFF)
     val Chip = Color(0x1AFFFFFF)
     val Destructive = Color(0xFFFF5A50)
+
+    /** A quiet problem (a video that can't play): the app's dark Attention amber, never red. */
+    val Attention = KoanPalette.Dark.Attention
     val ScrimTop = 120.dp
     val ScrimBottom = 200.dp
     const val SCRIM_TOP_ALPHA = 0.45f
