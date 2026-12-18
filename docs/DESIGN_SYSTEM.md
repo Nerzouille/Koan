@@ -293,12 +293,14 @@ that can't be made light stays a quick fade.
 | `PullTokens.SlideBack` | 1 | 260 | Pull to refresh: the page sliding back after the pull. |
 | `PullTokens.KLockBack` | 0.75 (toy) | 700 | Pull to refresh: the K, popped to 1.16 in 90 ms at the trigger (`K_LOCK_POP`, `K_LOCK_UP_MS`), springs back. |
 | `SwipeTokens.Back` | 1 | 520 | A library row (`SwipeRow`) let go before its threshold. |
+| `SettingsTokens.SegmentSlide` | 1 | 700 | The segmented selector's pill sliding to a new choice. |
 | `PlayerTokens.PlayPop` | 0.75 (toy) | 600 | Player: the play/pause glyph popping. |
 | `PlayerTokens.GlyphTurn` | 0.75 (toy) | 600 | Player: the ±10 s glyph turning back after a seek. |
 | `PlayerTokens.GlowPulse` | 0.75 (toy) | 500 | Player: the seek glow pulsing. |
 | `PlayerTokens.TrackPress` | 0.75 (toy) | 600 | Player: the seek track thickening while scrubbed (a Dp spring, read in draw only). |
 | `PlayerTokens.OpenSpring` | 1 | 420 | Player: opening. |
 | `PlayerTokens.LevelFill` | 1 | 900 | Player: volume / brightness level fill. |
+| `PlayerTokens.Press`, `SwipeBack`, `CloseSpring`, `LevelScale`, `ControlsSpring` | 1 | 700 / 600 / 520 / 600 / 700 | Player aliases of `Motion.Press`, `Motion.Overview`, `Motion.SheetPush`, `Motion.Lift` and `Motion.Toast`. |
 | `Motion.SheetPush` | 1 | 520 | A page pushed into a sheet sliding in, or popped. |
 | `Motion.Toast` | 1 | 700 | The bottom toast rising in and sinking away. |
 | `Motion.Sheet` | 1 | 380 | Full-screen sheets (sign-in) sliding up and down. |
@@ -378,7 +380,7 @@ Gesture thresholds:
 
 | Gesture | Threshold |
 |---|---|
-| Stack scroll | 1:1: one slot = the front card's travel between focus and peek; release past 0.15 slot commits; ≥ 2 flick slots/s (170dp each) is a fling: travels (v − 2.2) × 0.55 cards (≥ 1), v capped at 36, cubic ease-out over 0.3–2.2 s; snap: exponential glide (τ 90 ms); both land with a spring (0.8 / 400); rubber band 0.55 of the finger, at most 0.3 slot, at both ends |
+| Stack scroll | 1:1: one slot = the front card's travel between focus and peek; release past 0.15 slot commits; ≥ 2 flick slots/s (170dp each) is a fling: travels (v − 2.2) × 0.55 cards (≥ 1), v capped at 36, cubic ease-out over 0.3–2.2 s; snap: exponential glide (τ 90 ms); both land with a spring (1 / 400, no overshoot); rubber band 0.55 of the finger, at most 0.3 slot, at both ends |
 | Swipe a card to close | axis picked after 6dp; closes past 35% of the card width or a sideways fling ≥ 800dp/s; tilt 0.03°/dp around the bottom centre; alpha −1 per 420dp (min 0.3); flies 480dp, tilt 8°, in 180 ms |
 | Page ↔ overview on the dock | 220dp of vertical travel = whole morph; fling ≥ 600dp/s decides |
 | Space pager (overview) | commit past 25% of the width or a fling ≥ 500dp/s; pages 40dp apart; incoming stack at 0.8× speed growing from 0.94; rubber band 0.3 |
@@ -624,7 +626,7 @@ address row; in the overview it grows a space-switcher row and further into the 
 - One `CLOCK_TICK` per committed step, on release (`bar/BarGestures.kt`).
 - Morph: switcher row alpha `(p − 0.35) / 0.65`, slides 12dp (`BarTokens.MorphSlide`, `bar/KoanBar.kt`); buttons and pill labels pure alpha crossfade; no relayout per frame.
 - **Hide on scroll** (`browser/DockState.kt`): a dock at rest first swallows 28dp of scroll that would move it (down when shown, up when hidden; `PageTokens.DockDeadZone`), then the offset follows what the page itself scrolled while a finger is on it (its scroll position, never the finger's drag: a page that can't scroll keeps the dock still), 0 … dock height (bar zone + nav inset, `browser/BrowserScreen.kt`). Never on a **short page** (`browser/PageFit.kt`): one the engine could scroll no further than the dock's height (plus the status bar's with Hide on scroll) once they have gone (its height from the `pageheight` extension, `engine/PageHeights.kt`). A short page has no dynamic toolbar: the page view stops above the dock (as with Find), so its last lines scroll into view under a still dock and status bar. Judged every 200 ms once the load has settled (loaded, height unchanged for 500 ms), only with no finger down and the page still for 300 ms (`PageTokens.PAGE_FIT_*`); once short, long again only past the threshold + 40dp (`ShortPageHysteresis`). A new page starts long until judged. On finger up, a dock part way finishes the way it last moved: never back up unless the page went up (`browser/DockState.kt`). Settle spring dampingRatio 1, stiffness 800 (`Motion.DockSettle`). Locked shown while overview / editing / find is open (`ui/KoanRoot.kt`, `browser/DockState.kt`); snaps shown on tab change (`ui/KoanRoot.kt`); slides back when a new page load starts (`ui/KoanRoot.kt`).
-- **TabSwipe** (`browser/TabSwipe.kt`): page width + 24dp gap per step (`BarTokens.TabSwipeGap`, `ui/KoanRoot.kt`); rubber band 0.3 past first/last neighbour (`PagerTokens.RUBBER_BAND`, `browser/TabSwipe.kt`); commits past 25% of a page or a fling faster than 500dp/s (`PagerTokens.COMMIT_FRACTION`, `PagerTokens.FlingVelocity`; `browser/TabSwipe.kt`, `bar/BarGestures.kt`); spring dampingRatio 0.9, stiffness 400 (`Motion.TabSwipe`, `browser/TabSwipe.kt`); the landed tab goes live after 300ms without a new swipe (`BarTokens.TAB_SWIPE_REST_MS`, `browser/TabSwipe.kt`).
+- **TabSwipe** (`browser/TabSwipe.kt`): page width + 24dp gap per step (`BarTokens.TabSwipeGap`, `ui/KoanRoot.kt`); rubber band 0.3 past first/last neighbour (`PagerTokens.RUBBER_BAND`, `browser/TabSwipe.kt`); commits past 25% of a page or a fling faster than 500dp/s (`PagerTokens.COMMIT_FRACTION`, `PagerTokens.FlingVelocity`; `browser/TabSwipe.kt`, `bar/BarGestures.kt`); spring dampingRatio 1, stiffness 400 (`Motion.TabSwipe`, `browser/TabSwipe.kt`); the landed tab goes live after 300ms without a new swipe (`BarTokens.TAB_SWIPE_REST_MS`, `browser/TabSwipe.kt`).
 
 **Screenshots needed**
 1. Page view, light theme, dock visible, pill showing `example.com`, back enabled, counter "3", no load line.
@@ -668,11 +670,11 @@ address row; in the overview it grows a space-switcher row and further into the 
 - No disabled or selected state.
 
 **Tab menu** (long press, `menu/TabMenu.kt`, built on DockPopup, see below)
-- Rows: Plus "New tab", Close "Close tab", History "Reopen closed tab" (`menu/TabMenu.kt`).
-- "Reopen closed tab" disabled when nothing to reopen: icon and text `TextDisabled`, not tappable (`menu/TabMenu.kt`).
+- Rows: Plus "New page" (opens the start page), Close "Close tab", History "Reopen closed tab" (`menu/TabMenu.kt`).
+- "Reopen closed tab" disabled when nothing to reopen: glyph and text `TextDisabled`, not tappable (`menu/TabMenu.kt`).
 - Anchored right: right edge on the dock's right margin; min width 200dp, grows left (`TabMenuTokens.MinWidth`, `menu/TabMenu.kt`).
 - Grows out of the counter: anchor = 6 + 48 + 2 + 24 = 80dp from the screen's right edge (`menu/TabMenu.kt`).
-- Row text 15sp `FontWeight.Medium` `TextPrimary`; icon 18dp `Icon` (`menu/TabMenu.kt`).
+- Row: `MenuIconTile` (30dp tile, 9dp corners, `GroupedRow` fill, 18dp glyph `TextPrimary`), 12dp gap (`TabMenuTokens.IconGap`), text 15sp `FontWeight.Medium` `TextPrimary` (`menu/TabMenu.kt`, `ui/sheet/SheetKit.kt`).
 
 **Light vs dark:** palette only (`Icon`, `TextPrimary`, `TextDisabled`, `Dock`).
 
@@ -789,9 +791,9 @@ Status texts (`bar/SpaceDrawer.kt`): "Connect your Zen Spaces", "Syncing with Ze
 - Layout: centred when all items fit; otherwise the open pill stays centred, ends clamped; rubber band past an end keeps that end in view (`bar/WorkspaceSwitcher.kt`).
 
 **Motion and gestures**
-- Overview: horizontal drag anywhere on the dock moves the space pager (`bar/BarGestures.kt`); commit past 25% of the width or a fling > 500dp/s (`PagerTokens.COMMIT_FRACTION`, `PagerTokens.FlingVelocity`, `ui/overview/SpacePager.kt`, `bar/BarGestures.kt`); rubber band 0.3 (`ui/overview/SpacePager.kt`); settle spring dampingRatio 0.86, stiffness 300 (`Motion.PagerSettle`, `ui/overview/SpacePager.kt`). One `CLOCK_TICK` per committed switch on release (`bar/BarGestures.kt`).
+- Overview: horizontal drag anywhere on the dock moves the space pager (`bar/BarGestures.kt`); commit past 25% of the width or a fling > 500dp/s (`PagerTokens.COMMIT_FRACTION`, `PagerTokens.FlingVelocity`, `ui/overview/SpacePager.kt`, `bar/BarGestures.kt`); rubber band 0.3 (`ui/overview/SpacePager.kt`); settle spring dampingRatio 1, stiffness 300 (`Motion.PagerSettle`, `ui/overview/SpacePager.kt`). One `CLOCK_TICK` per committed switch on release (`bar/BarGestures.kt`).
 - Tap an icon = jump to that space, one `CLOCK_TICK` (`bar/WorkspaceSwitcher.kt`).
-- Page-view **scrub** (`bar/SpaceScrub.kt`): long press (system timeout) on the address pill only, held still → space mode, `CLOCK_TICK` (`bar/BarGestures.kt`). The switcher row grows out of the dock (spring `Motion.Overview` dampingRatio 1, stiffness 600: `bar/SpaceScrub.kt`) and the pill label shows the space (see Dock). Sideways moves step the highlight: step = (distance from finger to the screen edge − 48dp) / spaces on that side, clamped to 24…90dp (smaller only if that many spaces would not fit) (`BarTokens.ScrubStepMin`, `BarTokens.ScrubStepMax`, `BarTokens.ScrubEdge`, `bar/SpaceScrub.kt`). Travel limited to half a step past the ends (`bar/SpaceScrub.kt`). Each step: `CLOCK_TICK` (`bar/BarGestures.kt`); highlight spring dampingRatio 0.85, stiffness 900 (`Motion.ScrubHighlight`, `bar/SpaceScrub.kt`). Release on another space switches to it; on the start space cancels (`bar/SpaceScrub.kt`, `bar/BarGestures.kt`).
+- Page-view **scrub** (`bar/SpaceScrub.kt`): long press (system timeout) on the address pill only, held still → space mode, `CLOCK_TICK` (`bar/BarGestures.kt`). The switcher row grows out of the dock (spring `Motion.Overview` dampingRatio 1, stiffness 600: `bar/SpaceScrub.kt`) and the pill label shows the space (see Dock). Sideways moves step the highlight: step = (distance from finger to the screen edge − 48dp) / spaces on that side, clamped to 24…90dp (smaller only if that many spaces would not fit) (`BarTokens.ScrubStepMin`, `BarTokens.ScrubStepMax`, `BarTokens.ScrubEdge`, `bar/SpaceScrub.kt`). Travel limited to half a step past the ends (`bar/SpaceScrub.kt`). Each step: `CLOCK_TICK` (`bar/BarGestures.kt`); highlight spring dampingRatio 1, stiffness 900 (`Motion.ScrubHighlight`, `bar/SpaceScrub.kt`). Release on another space switches to it; on the start space cancels (`bar/SpaceScrub.kt`, `bar/BarGestures.kt`).
 
 **Light vs dark:** pill tint alpha 14% vs 18%; ink lightness 0.38 vs 0.80; accent lightness ranges differ; icon tint `TextPrimary` (`#1C1C1E` vs `#FFFFFF`).
 
@@ -1025,7 +1027,7 @@ Both shadows are × `StackShadowTokens.CAST_STRENGTH` (`Tokens.kt`) 0.45. The he
 **Swipe-to-close** (`DepthStack.kt`)
 - Always moves the focused card, 1:1 with the finger (the 6dp slop included).
 - While dragging: tilt 0.03°/dp, pivot bottom centre; alpha 1 − abs(x)/420dp, min 0.3.
-- Release closes if abs(vx) > 800dp/s (`SwipeCloseFling`, flies the way it was flung) or abs(x) > 0.35 × card width (`SWIPE_CLOSE_FRACTION`). (UI_SPEC says "past 100dp"; code uses 35% of the card width.) Otherwise springs back with `Motion.SwipeReturn` dampingRatio 0.75, stiffness 500.
+- Release closes if abs(vx) > 800dp/s (`SwipeCloseFling`, flies the way it was flung) or abs(x) > 0.35 × card width (`SWIPE_CLOSE_FRACTION`). (UI_SPEC says "past 100dp"; code uses 35% of the card width.) Otherwise springs back with `Motion.SwipeReturn` dampingRatio 1, stiffness 500.
 - Fly-off: tween 180ms (`FLY_OFF_MS`), `FastOutLinearInEasing`, from the release x to ±480dp (`StackTokens.FlyOffDistance`), tilt to ±8° (`StackTokens.FLY_OFF_TILT`), alpha to 0 (`StackState.kt`, `DepthStack.kt`). Haptic `CONFIRM`. The gap closes at once (it does not wait): closing the focused card brings forward the card on the side last scrolled towards (behind if not scrolled), the other side at an end (`DepthCurve.kt`).
 
 **Screenshot needed:** (1) focused card close-up with a real screenshot (example.com), current-tab dot visible; (2) a pinned live tab card showing the pin glyph; (3) a card mid-swipe (≈ 30% across, tilted and faded); (4) a lifted card during reorder. Light and Dark.
@@ -1173,7 +1175,7 @@ Both shadows are × `StackShadowTokens.CAST_STRENGTH` (`Tokens.kt`) 0.45. The he
   - Scale lerps from pageWidth/cardWidth to slotWidth/cardWidth; position lerps from the page's top-left to the slot's top-left (`CardHero.kt`).
   - Visible band: top lerps from 44dp (header hidden just above the screen) to 0 (header shown); bottom lerps from the page bottom to the card bottom.
   - Corner radius lerps 0 → 28dp on screen (`CardHero.kt`).
-  - Hairline `CardBorder` 1dp drawn at alpha p (`CardHero.kt`).
+  - Hairline `CardHairline` 1dp drawn at alpha p (`CardHero.kt`), the stack card's edge.
   - Elevation = `CardElevation` (12dp Light / 20dp Dark), shadow colour `CardShadowColor`.
   - The real card is hidden while it flies (`CardHero.kt`).
 - Other cards (`DepthStack.kt`, e = p while flying): cards behind the focus rise out from under the focused slot (translationY from topOf(0) to their place) and fade in (alpha × e); cards in front slide up from below the screen's bottom edge, opaque.
@@ -1209,6 +1211,7 @@ off the overview. A tab opened by another app goes back to that app instead (no 
 - Space row: icon box 32dp, 10dp corners, `Glass`, Zen icon 20dp `TextPrimary`; 10dp gap; space name 20sp Bold `TextPrimary`, 1 line, ellipsis (same tokens as the overview header).
 - 14dp gap (`StartPageTokens.TitleGap`).
 - Essentials grid (`UI/bar/SpaceDrawer.kt`): 4 per row, 8dp between tiles (`DrawerTokens.EssentialGap`), 10dp between rows (`DrawerTokens.Gap`); tile height 52dp (`DrawerTokens.EssentialHeight`), corner 14dp (`DrawerTokens.EssentialRadius`), `Glass` fill, favicon 26dp (`DrawerTokens.EssentialFavicon`) centred; empty slots in the last row are blank. Tap opens the tab (ripple). Empty: "No essentials in {space}" 15sp (`DrawerTokens.PinnedTitleSize`) `TextSecondary`.
+- Copied link (`CopiedLinkRow`, `ui/search/CopiedLinkRow.kt`, only while a link was just copied): 20dp above, in a `Glass` box with 16dp corners (`StartPageTokens.ContinueRadius`). See the Old search sheet's anatomy for the row.
 - Continue card (only if the last tab still exists): 20dp above (`StartPageTokens.ContinueTop`); label "Continue" 13sp (`StartPageTokens.LabelSize`) Medium `TextSecondary`; 8dp (`StartPageTokens.ContinueLabelGap`); row: corner 16dp (`StartPageTokens.ContinueRadius`), `Glass` fill, padding 12dp (`StartPageTokens.ContinuePadding`); a 40dp tile (`StartPageTokens.ContinueTile`), 10dp corners (`StartPageTokens.ContinueTileRadius`), `Base` fill, holding the favicon 24dp (`StartPageTokens.ContinueFavicon`); 12dp gap (`StartPageTokens.ContinueGap`); title 15sp (`StartPageTokens.ContinueTitleSize`) Medium `TextPrimary` (falls back to the host), host 13sp (`StartPageTokens.ContinueSubtitleSize`) `TextSecondary`, both 1 line ellipsis. Tap = back to that tab (same as Back).
 
 **States / motion**
@@ -1323,7 +1326,7 @@ denied.
 - Layer: translationY = pull − 40dp (comes down from above the edge), alpha = pull / (0.6 × trigger) clamped, rotation = pull / trigger × 180° while pulling, 0 while refreshing (`PullRefresh.kt`).
 - Trigger: 72dp of indicator travel. Crossing it gives a `CLOCK_TICK` haptic (`BrowserScreen.kt`).
 - Release past the trigger: reload; the indicator springs back to the trigger position and spins. Released short: springs to 0. Both springs: `Motion.DockSettle` dampingRatio 1.0, stiffness 800.
-- Ends when the reload has loaded, spinning at least 600ms (`PullTokens.MIN_SPIN_MS`); if loading never starts, it lets go after 3000ms (`PullTokens.START_TIMEOUT_MS`) (`BrowserScreen.kt`). Also ends when another tab comes up.
+- Ends on the first sign the reload shows on screen (new content painted, an error page, another address, or a load that began and ended: `PullTiming.kt`), never before 500ms (`PullTokens.MIN_SPIN_MS`); with no sign after 1500ms (`PullTokens.HAND_OFF_MS`) it lets go anyway and the address bar's load line takes over (`BrowserScreen.kt`). Offline on a loaded page there is no reload and it lets go at once. Also ends when another tab comes up.
 
 **States:** idle (hidden), pulling (grey arc growing), armed (arc in TextPrimary), refreshing (brand spinner), settling back.
 
@@ -1368,12 +1371,20 @@ tap acts, mid-flip too (its place stays a tap target while the headers slide). (
 `#636366` would be 2.2:1 on a dark grouped row, under the 3:1 rule.)
 
 **Header:** back · "Private" 20sp Bold · 10dp · "Not saved" chip (24dp, radius 12, padding 10,
-`PrivatePill`, 12sp SemiBold `PrivateInk`) · toggle. **Dock:** one centred "Private" pill (36dp,
-radius 18, mask 20 + 7dp + 14sp SemiBold `PrivateInk`), a label with no action; address pill with
+`PrivatePill`, 12sp SemiBold `PrivateInk`) · toggle. **Dock:** one centred "Private" pill (`PrivateDockPill`, `ui/privacy/PrivateParts.kt`: 36dp
+`PillHeight`, radius 18, `PrivatePill` fill, 12dp start / 16dp end padding, mask 20 + 7dp + 14sp
+SemiBold `PrivateInk`), a label with no action; address pill with
 the mask 18 + 8dp + "Search privately" (overview) or the host (page). **Search sheet:** the notice
 first (radius 18, Card + PrivatePill, 13sp / 18 Medium `PrivateInk`), "Bookmarks", "Switch to
 private tab"; field ring `PrivateAccent`. **Empty state:** §4.7, with a fourth fact: "Private tabs
 stay open, but sites sign you out when Koan restarts".
+
+**Lock cover** (`PrivateLockCover`, `ui/privacy/PrivateParts.kt`, shown by `ui/KoanRoot.kt`): over
+everything while the private tabs are locked (Koan away 1 min or more, `PrivateMode.LOCK_AFTER_MS`,
+or the screen off). Full-screen private `Base`, swallows every touch; centred column (32dp sides):
+the mask on a 64dp `PrivatePill` tile (20dp corners, 36dp glyph `PrivateInk`), 18dp, "Private tabs
+are locked" 18sp SemiBold `TextPrimary` (1 line), 24dp, PrimaryButton "Unlock" (asks for the
+fingerprint), 12dp (`LockButtonGap`), QuietButton "Back to normal tabs". Nothing of the tabs shows.
 
 **Atmosphere** (`PrivateAtmosphere`): gradient `#AFA4E4` → transparent over 480dp / `#1F1A48` over
 420dp; three radial glows (§5.2); 56 stars and 7 sparkles in the top 360dp, never over the header,
@@ -1462,7 +1473,7 @@ app/src/main/java/dev/nerzouille/koan/ui/theme/Brand.kt).
 
 | Name | dampingRatio | stiffness | Used for |
 |---|---|---|---|
-| Motion.Drawer | 0.9 | 420 | every sheet/card height (open, close, detent snap) |
+| Motion.Drawer | 1.0 | 420 | every sheet/card height (open, close, detent snap) |
 | Motion.SheetPush | 1.0 | 520 | a page pushed into / popped from a sheet |
 | Motion.Toast | 1.0 | 700 | toast rise / sink / swipe |
 | Motion.Sheet | 1.0 | 380 | full-screen pages (ListPage: History, Downloads) sliding up |
@@ -1559,7 +1570,7 @@ the keyboard without recomposing.
 (card height + bottom gap)` where shown = height / card height (app/src/main/java/dev/nerzouille/koan/ui/sheet/KoanSheet.kt),
 driven by `Motion.Drawer` (1 / 420). Same `sheetGestures` as the sheet: drag down to close
 (25% commit, 600dp/s fling), tap outside closes, Back closes. Closing any of these ways is
-treated as "Cancel" / "Block this time" by the prompts (e.g. app/src/main/java/dev/nerzouille/koan/ui/KoanOverlays.kt,
+treated as "Cancel" / "Block this time" by the prompts (e.g. app/src/main/java/dev/nerzouille/koan/ui/overlays/PermissionOverlays.kt,
 app/src/main/java/dev/nerzouille/koan/ui/menu/PagePrompts.kt).
 
 **Light vs dark:** card `#FFFFFF` vs `#232326` over the scrim.
@@ -1639,7 +1650,7 @@ Night card #2B2848 edge #FFFFFF1A, scrims on #110F24; the Private notice stays t
 **Purpose:** while the address field is being edited, show results above the field (best match
 nearest the thumb), or the "@" engine/scope picker; the page dims behind.
 
-**Anatomy** (app/src/main/java/dev/nerzouille/koan/ui/search/SearchSheet.kt)
+**Anatomy** (the results: `OldResults`, `Group`, `HitRow` in app/src/main/java/dev/nerzouille/koan/ui/search/SearchSheetOld.kt; the shared shell `SearchSheet`, its dim, `Chip` and the "@" `Picker` in app/src/main/java/dev/nerzouille/koan/ui/search/SearchSheet.kt)
 1. Dim: full-screen `SheetScrim`, alpha animated 0 ↔ 1 with `Motion.SearchScrim` (1.0 / 700)
    (app/src/main/java/dev/nerzouille/koan/ui/search/SearchSheet.kt). Tap on the dim = cancel editing.
 2. Results column, anchored to the bottom, above the dock: bottom padding = dock zone + 8dp
@@ -1648,7 +1659,7 @@ nearest the thumb), or the "@" engine/scope picker; the page dims behind.
    the bottom); groups 8dp apart, bottom-aligned. The dock zone = 74dp address-row
    zone (68 + 6, app/src/main/java/dev/nerzouille/koan/ui/bar/KoanBar.kt, `BarTokens.BottomMargin`, `BarTokens.AddressRowHeight`) + navigation bar / keyboard inset
    (app/src/main/java/dev/nerzouille/koan/ui/KoanRoot.kt).
-3. Groups, top → bottom (furthest → closest to the thumb) (app/src/main/java/dev/nerzouille/koan/ui/search/SearchSheet.kt):
+3. Groups, top → bottom (furthest → closest to the thumb) (app/src/main/java/dev/nerzouille/koan/ui/search/SearchSheetOld.kt):
    - "History" / "Bookmarks" / "History & bookmarks" (label picked by the sources),
      Reload glyph;
    - "Switch to tab" (open tabs of every space except the current tab), Essentials glyph;
@@ -1667,7 +1678,13 @@ nearest the thumb), or the "@" engine/scope picker; the page dims behind.
 7. Suggestion chip (`Chip`): height 34dp (`SearchTokens.ChipHeight`), pill, `GroupedRow`, 12dp side
    padding; Search glyph 14dp `TextSecondary`, 4dp gap; text 14sp Medium `TextPrimary`
    (`SearchTokens.ChipTextSize`). Chip row: 12dp start/end/bottom padding, 8dp between chips (`SearchTokens.ChipGap`).
-8. Favicons (`Favicon`, app/src/main/java/dev/nerzouille/koan/ui/overview/Favicon.kt): rounded square, corners 28% of the
+8. Copied link (`CopiedLinkRow`, app/src/main/java/dev/nerzouille/koan/ui/search/CopiedLinkRow.kt): the
+   group nearest the field, in its own label-less `Group`, until something is typed. Also used on
+   the start page. One row, 54dp (`SearchTokens.RowHeight`), 12dp side padding: a 26dp circle on
+   `GroupedRow` with a 14dp Link glyph `TextSecondary`, 12dp gap, "Open link you copied" 15sp
+   Medium `TextPrimary`, the link's host 12sp `TextSecondary`, 1 line each. Tap opens the link.
+   (The New stack shows the copied link as its top hit with an "Open" pill instead.)
+9. Favicons (`Favicon`, app/src/main/java/dev/nerzouille/koan/ui/overview/Favicon.kt): rounded square, corners 28% of the
    size; a letter tile until the icon loads, then a fade; in dark, icons too dark to read get a
    `#E9E9EE` tile behind them (`IconBacking`).
 
@@ -1749,16 +1766,17 @@ a drawable or a colour resource (light in `values`, dark in `values-night`); not
 | Pressed, icon | 40 dp circle centred in its box, `#1C1C1E1A` (10%) | `#FFFFFF24` (14%) | `widget_icon_bg.xml`, radius 20 dp |
 | Descriptions | "Search with Koan", "Voice search", "Scan a QR code" | same | |
 
-**Scan screen** (`WidgetScanScreen`): black, a close ✕ (48 dp touch, 24 dp glyph), the sign-in's
-viewfinder (75% of the width, radius 28, the same aim brackets), and the hint "Point the camera at a
-QR code" (15 sp, white 80%). A code that isn't a web link shows a card at the bottom (Card colour,
+**Scan screen** (`WidgetScanScreen`): the shared scanner look (`ScanLook`, see 3.D **Scanner
+look**) with the hint "Point the camera at a QR code" (`ScanText`, white 80%); without the camera
+permission, "Koan needs the camera to scan a QR code" and an "Allow the camera" `SecondaryButton`
+in the frame. A code that isn't a web link shows a card at the bottom (Card colour,
 radius 28, 12 dp margin, 20 dp padding): "This code isn't a web link", the text (selectable, up to
 160 dp, scrolls), then `CardChoices` **Copy** / **Open**.
 
 ### Browser menu (BrowserMenu: MenuRoot)
 
 **Purpose:** the ⋯ menu: page navigation, quick actions, page options, links to History /
-Downloads / Settings, and the content blocker. Lives in a `KoanSheet` (app/src/main/java/dev/nerzouille/koan/ui/KoanOverlays.kt).
+Downloads / Settings, and the content blocker. Lives in a `KoanSheet` (app/src/main/java/dev/nerzouille/koan/ui/overlays/MenuOverlays.kt).
 
 **Anatomy** (app/src/main/java/dev/nerzouille/koan/ui/menu/BrowserMenu.kt), column with 14dp side and bottom padding, 10dp
 between blocks:
@@ -1775,7 +1793,10 @@ between blocks:
 3. "Open in [app]" (`OpenInAppRow`), its own group, only when an app opens the site.
 4. Page group: optional Translate page (chevron) · Desktop site (toggle) · Reader view / Leave
    reader view (only when available or active; value "On" while active) · Protections (private
-   tabs only).
+   tabs only, `ProtectionsRow`): Shield glyph, "Protections", subtitle "Trackers blocked" or "Off
+   for this site", trailing `KoanToggle`. Turning it off lets a broken site run without tracking
+   protection (and fingerprinting protection and link cleaning) until Private ends. No page: no
+   subtitle, no toggle, no tap.
 5. Library group: History · Downloads (value "N active" while downloading, else chevron) ·
    Essentials row (normal tabs: Add to / Remove from Essentials; "In Essentials" + "From Zen";
    "Add to Essentials" + "No page") · optional "Add this search engine" (subtitle = engine name,
@@ -1794,12 +1815,12 @@ subtitle or chevron); loading (stop ✕ instead of reload); bookmarked; reader a
 active downloads. Rows: default / pressed ripple / disabled.
 
 **Motion:** the sheet's (see Sheet container). Most rows close the menu, then act
-(app/src/main/java/dev/nerzouille/koan/ui/KoanOverlays.kt).
+(app/src/main/java/dev/nerzouille/koan/ui/overlays/MenuOverlays.kt).
 
 **Light vs dark:** sheet `#FFFFFF` vs `#232326`; groups and tiles `#F2F2F5` vs white @ 7%; row icon
 boxes `#FFFFFF` vs `#232326`; address pill `#F1F1F4` vs white @ 8%.
 
-**Screenshot needed:** the menu at compact on `https://example.com` (lock shown), uBlock card
+**Screenshot needed:** the menu at compact on `https://example.com` (lock shown), the uBlock row
 peeking at the bottom; then full; then the same over a new blank tab (disabled tiles). Light and dark.
 
 #### Site settings page (app/src/main/java/dev/nerzouille/koan/ui/menu/SiteSettings.kt)
@@ -1818,7 +1839,7 @@ Pushed in the menu sheet. Column 14dp side/bottom padding, 10dp gaps.
   page"; toggle only when available).
 - "Cookies and site data" caption 12sp `TextSecondary`, centred, 10dp top padding; then a
   full-width 50dp pill on `GroupedRow` with "Clear site data" 16sp Medium `Destructive`.
-  It opens a `Confirm` card "Clear data for example.com?" (app/src/main/java/dev/nerzouille/koan/ui/KoanOverlays.kt).
+  It opens a `Confirm` card "Clear data for example.com?" (app/src/main/java/dev/nerzouille/koan/ui/overlays/MenuOverlays.kt).
 
 **Screenshot needed:** Site settings for `example.com` with two fake decisions (Location allowed,
 Camera blocked), light and dark; plus the not-secure header (amber) on an `http://` page.
@@ -1834,7 +1855,7 @@ view; "…" in `TextSecondary` until it arrives. The panel's own look is uBlock'
 #### Link context menu (LinkMenu) (app/src/main/java/dev/nerzouille/koan/ui/menu/LinkMenu.kt)
 
 **Purpose:** long press on a link or image: what to do with it. On a `KoanCard`, with a haptic
-`CLOCK_TICK` as it opens (app/src/main/java/dev/nerzouille/koan/ui/KoanOverlays.kt).
+`CLOCK_TICK` as it opens (`KoanHaptics.tick`, app/src/main/java/dev/nerzouille/koan/ui/overlays/LinkCardOverlay.kt).
 
 **Anatomy** (column, 10dp gaps):
 1. Image preview (images only): full width, 140dp tall (`LinkImageHeight`), 18dp corners,
@@ -1842,12 +1863,18 @@ view; "…" in `TextSecondary` until it arrives. The panel's own look is uBlock'
    (`IMAGE_FADE_MS`). Downloads at most 4 MB, decoded to ≤ 800px.
 2. Header: 6dp side padding; link favicon 30dp + 12dp gap (links only); title 16sp SemiBold
    `TextPrimary` (link text, else the host), address 12sp `TextSecondary` up to 2 lines.
-3. Link group: Open in new tab (Plus) · Open in background (Essentials) · Copy link (Link) ·
-   Share link (Share).
-4. Image group: Save image (Download) · Open image in new tab (Plus) · Copy image link (Link).
-   An image that is also a link shows both groups.
+3. Play group (a link straight to a plain video file, mp4 or webm): Play video (Play), Koan's
+   player over the page.
+4. Link group: Open in new tab (Plus) · Open in background (Essentials) · Copy link (Link) ·
+   Copy link text (Reader; only when the link has its own words) · Share link (Share).
+5. Video group (a long press on a plain video file; a stream has no menu): Play video (Play) ·
+   Download video (Download) · Open video in new tab (Plus) · Copy video link (Link).
+6. Image group: Save image (Download) · Open image in new tab (Plus) · Copy image link (Link).
+   An image that is also a link shows both groups. On a search engine's small image preview,
+   Save image waits for the full image: subtitle "Waiting for the full image…" and no tap
+   (`waiting`).
 
-**States:** link / image / image-link; rows default / pressed.
+**States:** link / image / image-link / video; rows default / pressed; Save image waiting.
 
 **Screenshot needed:** long press on a link on `example.com` (link only), and on an image (preview +
 both groups for an image link). Light and dark.
@@ -1925,7 +1952,7 @@ plus the navigation bar or keyboard inset (above the keyboard while it is up).
 
 **Timing:** shown for 3000ms (`SHOW_MS`), then sinks away. A new toast replaces
 the current one and restarts the timer. Any sheet, card, full page, the drawer or sign-in
-opening dismisses it at once (app/src/main/java/dev/nerzouille/koan/ui/KoanRoot.kt, app/src/main/java/dev/nerzouille/koan/ui/KoanOverlays.kt). The
+opening dismisses it at once (app/src/main/java/dev/nerzouille/koan/ui/KoanRoot.kt). The
 "copied" toast only exists below Android 13 (the system confirms on 13+).
 
 **Motion and gestures**
@@ -1972,14 +1999,14 @@ Glyph per permission: Location, Camera (camera and camera+mic), Mic, Database (s
 (protected media), Link (cross-site cookies), Globe (local network), Desktop (VR).
 **Behaviour:** Block = block and remember; Always allow = allow and remember; Allow once = allow now;
 closing the card (tap outside, drag, Back) = blocked this time, nothing remembered
-(app/src/main/java/dev/nerzouille/koan/ui/KoanOverlays.kt).
+(app/src/main/java/dev/nerzouille/koan/ui/overlays/PermissionOverlays.kt).
 **Screenshot:** location request from `example.com`, light and dark.
 
 #### Download confirmation (app/src/main/java/dev/nerzouille/koan/ui/menu/DownloadPrompt.kt)
 
 Shown when a page starts a download with no tap just before. Icon tile with the Download glyph;
 file name 18sp SemiBold, middle ellipsis; detail "1.2 MB · example.com" 14sp `TextSecondary`
-(size omitted when unknown) (app/src/main/java/dev/nerzouille/koan/ui/KoanOverlays.kt); 5dp spacer; `CardChoices`: "Cancel" +
+(size omitted when unknown) (app/src/main/java/dev/nerzouille/koan/ui/overlays/LinkCardOverlay.kt); 5dp spacer; `CardChoices`: "Cancel" +
 "Download", weight 1 each, 10dp gap. Closing the card = Cancel.
 **Screenshot:** "example.pdf", "1.2 MB · example.com", light and dark.
 
@@ -2012,7 +2039,7 @@ the camera permission first if needed. Nothing picked = the field stays empty.
 #### Login prompts (app/src/main/java/dev/nerzouille/koan/ui/menu/LoginPrompts.kt)
 
 - **Login chips** (`LoginChips`), not on a card: a horizontally scrolling row just above
-  the keyboard, at the page dock zone (74dp) (app/src/main/java/dev/nerzouille/koan/ui/KoanOverlays.kt); padding 10dp × 8dp,
+  the keyboard, at the page dock zone (74dp) (app/src/main/java/dev/nerzouille/koan/ui/overlays/LoginOverlays.kt); padding 10dp × 8dp,
   8dp gaps. First a 34dp circle on `Card` with a Key glyph 18dp (opens the full list); then one
   chip per account: 34dp tall pill on `Card`, 12dp side padding, initial avatar + 8dp gap + masked
   username 14sp `TextPrimary`. Masking keeps half the name (1 to 6 chars) then "••••" and the
@@ -2020,7 +2047,7 @@ the camera permission first if needed. Nothing picked = the field stays empty.
 - **Initial avatar**: 26dp circle `GroupedRow`, first letter uppercased 12sp SemiBold.
 - **"Sign in to example.com with" card** (`LoginSheet`): column 10dp gaps; favicon 40dp +
   12dp gap + title 18sp SemiBold + "Koan passwords" 12sp `TextSecondary`; a `SheetGroup` of 58dp
-  rows (avatar, 12dp gap, masked name 16sp, radio); PrimaryButton "Use", QuietButton "Not now".
+  rows (avatar, 12dp gap, masked name 16sp, radio); `CardChoices` "Not now" + "Use".
   The most recently used account is preselected.
   - Radio: 22dp circle (26 − 4); selected = `Primary` fill with a 14dp Check in
     `OnPrimary`; unselected = a 2dp ring in `ToggleOff` (`LoginTokens.RadioRing`), ≥ 3:1 on the
@@ -2028,7 +2055,7 @@ the camera permission first if needed. Nothing picked = the field stays empty.
 - **Save / update password card** (`SaveLoginCard`): favicon 40dp + title "Save the
   password for example.com?" (or "Update the password for example.com?") 18sp SemiBold + masked
   username 12sp; body "Kept encrypted on this phone only; it isn't added to your Mozilla account."
-  14sp `TextSecondary`; PrimaryButton "Save in Koan"; QuietButton "Not now".
+  14sp `TextSecondary`; `CardChoices` "Not now" + "Save in Koan".
 **Screenshots:** chips over the keyboard on a fake login form (`example.com`, two fake accounts);
 the "Sign in with" card; the save card. Light and dark. Never real accounts.
 
@@ -2046,10 +2073,9 @@ Building blocks (the card's column has no automatic spacing; each block adds its
   the previous answer (`MANY_DIALOGS_MS`).
 - `CheckMark` tick box: 22dp, 6dp corners, 2dp border `TextSecondary` unticked; ticked = `Primary`
   fill + border with a 16dp Check in `OnPrimary` (`PromptTokens.CheckRadius`, `PromptTokens.CheckGlyph`).
-- `Buttons`: 20dp spacer; secondary (and third) buttons side by side (weight 1, 8dp gap), 10dp
-  spacer, then the full-width PrimaryButton. The secondary here is a private
-  `SecondaryButton`: 50dp, pill, `GroupedRow`, 16sp **Medium**, 1 line (the kit's
-  `SecondaryButton` uses SemiBold; see Buttons).
+- `Buttons`: 20dp spacer; two choices = `CardChoices` (the way out on the left, the primary on
+  the right). With a third choice: the kit's `SecondaryButton`s side by side (weight 1, 10dp gap,
+  `ButtonTokens.ChoiceGap`), 10dp spacer, then the full-width PrimaryButton (as the permission card).
 
 Variants: Alert ("OK"); Confirm (page's own labels, default "OK" / "Cancel", optional
 third); Text prompt (label, field, "OK" / "Cancel"); "Leave this page?" / "Changes you made may not
@@ -2085,18 +2111,21 @@ optgroup; date picker; month grid; colour picker. All on a local test page with 
 #### Sign-out confirm and other confirmations (app/src/main/java/dev/nerzouille/koan/ui/menu/SignOutConfirm.kt)
 
 `Confirm`, column 10dp gaps: title 18sp SemiBold; text 14sp `TextSecondary`; 5dp spacer;
-full-width `DestructiveButton` (the action); full-width `QuietButton` "Cancel". Sign-out: "Sign
+`CardChoices`: "Cancel" on the left, the action on the right, red text when `destructive` (the
+default), else the PrimaryButton. Sign-out: "Sign
 out?" / "Your Zen Spaces leave this phone until you sign in again. Tabs opened only on this phone
 stay." / "Sign out". The same `Confirm` is used for "Clear data for example.com?"
-(app/src/main/java/dev/nerzouille/koan/ui/KoanOverlays.kt) and "Clear the download list?".
+(app/src/main/java/dev/nerzouille/koan/ui/overlays/MenuOverlays.kt) and "Clear the download list?" (app/src/main/java/dev/nerzouille/koan/ui/overlays/LibraryOverlays.kt).
 **Screenshot:** the sign-out card from Settings, light and dark.
 
 ---
 
 ### Buttons (app/src/main/java/dev/nerzouille/koan/ui/kit/Buttons.kt)
 
-**Purpose:** one `KoanButton(kind = Primary | Secondary | Destructive | Quiet)`; the four named
-buttons below are one-line wrappers. All 50dp tall (`ButtonTokens.Height`), pill
+**Purpose:** one `KoanButton(kind = ButtonKind.Primary | Secondary | Destructive | Quiet)`; the
+four named buttons below are one-line wrappers. `ButtonKind` (an enum in `Buttons.kt`) picks the
+fill and label from the table; Quiet is Medium, the others SemiBold. `paddingH` (default 28dp)
+is 0 for buttons that share a row by weight, so their label keeps its room. All 50dp tall (`ButtonTokens.Height`), pill
 shape, 28dp side padding (`ButtonTokens.PaddingH`), label 16sp (`ButtonTokens.TextSize`), content centred.
 
 | Variant | Fill | Label | Ref |
@@ -2106,9 +2135,17 @@ shape, 28dp side padding (`ButtonTokens.PaddingH`), label 16sp (`ButtonTokens.Te
 | `SecondaryButton` | `GroupedRow` (`#F2F2F5` / white @ 7%), overridable `surface` | `TextPrimary`, SemiBold | app/src/main/java/dev/nerzouille/koan/ui/kit/Buttons.kt |
 | `DestructiveButton` | `GroupedRow`, overridable `surface` (`Card` when it sits on `Base`, e.g. History/Downloads' Clear) | `Destructive` (`#C42A20` / `#FF8077`), **SemiBold**; never a red fill | app/src/main/java/dev/nerzouille/koan/ui/kit/Buttons.kt |
 
-Cards: two choices side by side are `CardChoices` (Cancel on the left, the action on the right,
-10dp gap, no side padding); the permission card and the page prompts put their secondaries side
-by side the same way above a full-width primary. Labels are one line. **One destructive button:**
+Cards, one rule everywhere (no text-only Cancel on a card):
+- `CardChoices(action, interactive, onAction, onCancel, destructive = false, cancel = "Cancel")`:
+  two choices side by side, same width (weight 1 each), 10dp gap (`ButtonTokens.ChoiceGap`), no
+  side padding. The way out on the left as a `SecondaryButton` (its label can change: "Not now",
+  "Copy"); the action on the right, `Primary`, or `Destructive` when `destructive`. Used by the
+  login cards, `Confirm`, `ClearDataCard`, the download, open-in-app and page prompts, Import and
+  the widget's scan result.
+- `CardCancel(interactive, onCancel, text = "Cancel")`: a list card's way out, one full-width
+  `SecondaryButton` under the list (duplicate download, Import with nothing new).
+- The permission card and a page prompt with three choices put their secondaries side by side
+  the same way above a full-width primary. Labels are one line. **One destructive button:**
 History/Downloads' "Clear", Site settings' "Clear site data", Delete (search engine) and the
 confirm cards all use `DestructiveButton` (their own pills are gone). A destructive *row* ("Sign
 out", "Delete password") is a `SettingsRow` with a red title; a destructive selection-bar action
@@ -2121,7 +2158,7 @@ background (`ui/kit/SwipeRow.kt`: History, Downloads, Passwords).
 **Light vs dark:** Primary flips black ↔ white; the others only change their fill/label tokens.
 
 **Screenshot needed:** a permission card (Primary + two secondaries) and the sign-out card
-(Destructive + Quiet), light and dark; Primary with a leading icon if one is used on the sign-in
+(`CardChoices`, destructive), light and dark; Primary with a leading icon if one is used on the sign-in
 screen.
 
 ---
@@ -2252,7 +2289,7 @@ app/src/main/java/dev/nerzouille/koan/ui/history/HistoryScreen.kt, app/src/main/
    another year.
 
 **Motion:** the page slides up from the bottom (`translationY = (1 − slide) × height`) with
-`Motion.Sheet` (1.0 / 380) (app/src/main/java/dev/nerzouille/koan/ui/KoanOverlays.kt); Back closes.
+`Motion.Sheet` (1.0 / 380) (app/src/main/java/dev/nerzouille/koan/ui/overlays/LibraryOverlays.kt); Back closes.
 
 **Light vs dark:** base `#F5F5F7` vs `#121214`; day cards `#FFFFFF` vs `#2C2C2E`; search field
 `#EBEBEF` vs white @ 8%; wash 20% vs 16%.
@@ -2414,7 +2451,7 @@ Alpha `a`: light **0.20** (`WASH_ALPHA_LIGHT`), dark **0.16** (`WASH_ALPHA_DARK`
 **States.** `interactive` false (a page under the top one, or sliding): the back button and every row lose their click handler (`SettingsKit.kt`).
 
 **Motion.**
-- Settings opens/closes as a full-screen slide driven by `Motion.Sheet` = spring(dampingRatio 1.0, stiffness 380) (`ui/KoanOverlays.kt`).
+- Settings opens/closes as a full-screen slide driven by `Motion.Sheet` = spring(dampingRatio 1.0, stiffness 380) (`ui/overlays/SettingsOverlays.kt`).
 - A pushed page slides in from the right: `translationX = width·f` for the incoming page; the page under it trails at `f·PUSH_PARALLAX` (`PUSH_PARALLAX` = **0.3**); pages more than one step away get alpha 0 (`SettingsScreen.kt`). Driven by `SheetNav` with `Motion.SheetPush` = spring(dampingRatio 1.0, stiffness 520) (`ui/sheet/KoanSheet.kt`). System Back pops a page, then closes (`SettingsScreen.kt`).
 
 **Light vs dark.** Only through palette tokens and the wash alpha (0.20 vs 0.14).
@@ -2472,7 +2509,7 @@ Full-width **1dp** hairline (`SettingsTokens.Divider`), colour `CardBorder` (lig
 
 ### Toggle (`KoanToggle`, used in settings rows and Clear data card)
 
-`ui/kit/KoanToggle.kt`. Size **50×30dp** (`ToggleTokens.Width/Height`). Track: rounded (radius h/2) `ToggleOff` (light `#848489`, dark `#8E8E93`). Knob: white circle, radius `h/2 − KnobInset` (KnobInset **2dp**), with a radial shadow (`Black @ 0.22` at 75% → transparent, radius r + **3dp**, offset down by shadow/3; `ToggleTokens.KnobShadow`, `ToggleTokens.KNOB_SHADOW_ALPHA`; `KoanToggle.kt`). ON: brand horizontal gradient revealed from the left edge up to the knob's right side, alpha `reveal·0.9` (`TRACK_ALPHA` **0.9**), where `reveal = clamp(p·3, 0, 1)` (`KoanToggle.kt`). Motion: `ToggleTokens.Spring` = spring(dampingRatio **0.72**, stiffness **520**); knob clamped inside the track during overshoot. Haptic `CLOCK_TICK` on change. Disabled/non-interactive: `onCheckedChange` null → no toggleable modifier. No pressed indication (`indication = null`).
+`ui/kit/KoanToggle.kt`. Size **50×30dp** (`ToggleTokens.Width/Height`). Track: rounded (radius h/2) `ToggleOff` (light `#848489`, dark `#8E8E93`). Knob: white circle, radius `h/2 − KnobInset` (KnobInset **2dp**), with a radial shadow (`Black @ 0.22` at 75% → transparent, radius r + **3dp**, offset down by shadow/3; `ToggleTokens.KnobShadow`, `ToggleTokens.KNOB_SHADOW_ALPHA`; `KoanToggle.kt`). ON: brand horizontal gradient revealed from the left edge up to the knob's right side, alpha `reveal·0.9` (`TRACK_ALPHA` **0.9**), where `reveal = clamp(p·3, 0, 1)` (`KoanToggle.kt`). Motion: `ToggleTokens.Spring` = spring(dampingRatio **0.75**, `Motion.TOY_DAMPING`, stiffness **520**); knob clamped inside the track during overshoot. Haptic `CLOCK_TICK` on change. Disabled/non-interactive: `onCheckedChange` null → no toggleable modifier. No pressed indication (`indication = null`).
 
 ### Segmented control (`Segmented`)
 
@@ -2582,7 +2619,7 @@ hand, delete. Follows the library rules (see **Library rows**). Every Passwords 
 4. Bottom bar row: padding horizontal 20dp, vertical **10dp** (`DownloadTokens.BottomGap`): a search `KoanField` (50dp pill, `Glass`, 16sp, ✕ once typed), then, when `onClear` != null, 8dp (`ActionGap`) and `DestructiveButton` "Clear" with `surface = Card` (50dp, SemiBold `Destructive`).
 5. Selection mode: the header and the bottom row crossfade (`tween(180)`) to `SelectionHeader` and `SelectionBar` (3.C **Selection mode**).
 
-**Open/close motion.** Slides up from the bottom: `translationY = (1 − slide)·height`, slide animated with `Motion.Sheet` spring(1.0, 380) (`ui/KoanOverlays.kt` Downloads History). Back closes.
+**Open/close motion.** Slides up from the bottom: `translationY = (1 − slide)·height`, slide animated with `Motion.Sheet` spring(1.0, 380) (`ui/overlays/LibraryOverlays.kt`, Downloads and History). Back closes.
 
 ### Day card and day header (`DayCard`, `dayRowShape`, `byDay`)
 
@@ -2640,11 +2677,11 @@ permissions (`SitePermissions.clearSiteData`). Toast "Forgot example.com".
 
 **Purpose.** Floating card behind History's Clear: choose history / cookies / cache.
 
-**Anatomy** (`ui/history/ClearDataCard.kt`), shown inside `KoanCard` (the floating card, `ui/sheet/KoanSheet.kt`: margin 10dp, radius **28dp**, padding 20dp, `SheetTokens.CardMargin/CardRadius/CardPadding`; used at `ui/KoanOverlays.kt`):
+**Anatomy** (`ui/history/ClearDataCard.kt`), shown inside `KoanCard` (the floating card, `ui/sheet/KoanSheet.kt`: margin 10dp, radius **28dp**, padding 20dp, `SheetTokens.CardMargin/CardRadius/CardPadding`; used at `ui/overlays/LibraryOverlays.kt`):
 - Column with **10dp** gaps (`SheetTokens.Gap`).
 - Title "Clear browsing data?" **18sp** SemiBold `TextPrimary` (`SheetTokens.CardTitleSize`).
-- `SheetGroup` (`ui/sheet/SheetKit.kt`): radius **18dp** (`SheetTokens.GroupRadius`), background `GroupedRow`; three `SheetRow`s without icon (`SheetKit.kt`): height 50dp / **58dp** with subtitle (`SheetTokens.RowHeight`, `SheetTokens.RowTallHeight`), horizontal padding 12dp, title 16sp Medium, subtitle 12sp `TextSecondary`; each with a trailing `KoanToggle`. Rows: "History" (subtitle "Desktop history is only hidden here", default ON), "Cookies and site data" ("Signs you out of most sites", default OFF), "Cached images and files" (default ON). `SheetDivider` 1dp `CardBorder`, indented start 12·2 + 30 = **54dp** (`SheetKit.kt`).
-- 5dp spacer; `DestructiveButton` "Clear" full width (does nothing if all three are off); `QuietButton` "Cancel" (50dp, no surface, 16sp Medium `TextPrimary`, `Buttons.kt`).
+- `SheetGroup` (`ui/sheet/SheetKit.kt`): radius **18dp** (`SheetTokens.GroupRadius`), background `GroupedRow`; three `SheetRow`s without icon (`SheetKit.kt`): height 50dp / **58dp** with subtitle (`SheetTokens.RowHeight`, `SheetTokens.RowTallHeight`), horizontal padding 12dp, title 16sp Medium, subtitle 12sp `TextSecondary`; each with a trailing `KoanToggle`. Rows: "History" (subtitle "Desktop history is only hidden here", default ON), "Cookies and site data" ("Signs you out of most sites", default OFF), "Cached images and files" (default ON), and "Private bookmarks" ("N bookmarks made in Private") only when some exist. `SheetDivider` 1dp `CardBorder`, indented start 12·2 + 30 = **54dp** (`SheetKit.kt`).
+- 5dp spacer; `CardChoices` "Cancel" + "Clear", destructive (`ui/kit/Buttons.kt`); Clear does nothing if every toggle is off.
 
 **States.** Each toggle on/off; all off = Clear inert (no visual disabled state).
 
@@ -2791,9 +2828,9 @@ Without live blur (Android 11, `DeviceProfile.liveBlur` = SDK ≥ 31, `DevicePro
 **Anatomy** (`ui/signin/SignInPages.kt`), column centred, horizontal padding 20dp:
 1. Spacer weight 1.
 2. **Viewfinder**: width **75%** of the page (`VIEWFINDER_WIDTH`), square (`aspectRatio(1f)`), radius **28dp** (`ScanRadius`). Background **black** with camera, `Card` without.
-   - With camera: `QrScanner` (Camera2 back camera, TextureView preview filling the width, cropped top/bottom; preview stream near 1280×720, max 1920×1080; zxing QR decode; `ui/signin/QrScanner.kt`).
+   - With camera: the page is the full-screen scanner instead (`ComputerScan`, `ui/signin/SignInScan.kt`, on `ScanLook`: see **Scanner look**), with the steps under the frame and "Paste the link instead" and the switch link at the bottom. `QrScanner` (`ui/scan/QrScanner.kt`): Camera2 back camera, TextureView preview; preview stream near 1280×720, max 1920×1080; zxing QR decode.
    - Without camera: `KoanIcons.Camera` **24dp** `TextSecondary`, 8dp, `SecondaryButton` "Allow the camera" on `Base` (50dp pill, 28dp padding, 16sp SemiBold `TextPrimary`, `ui/kit/Buttons.kt`).
-   - **Aim brackets** on top (`aimBrackets`): four corners, inset **18dp** (`SignInTokens.BracketInset`), each leg **30dp** (`SignInTokens.BracketLength`), rounded corner radius **10dp** (quadratic curve, `SignInTokens.BracketRadius`), stroke **3dp** round cap (`SignInTokens.BracketStroke`); colour **White** with camera, `TextSecondary` without.
+   - **Aim brackets** on top (`aimBrackets`, `ui/scan/AimBrackets.kt`): four corners, inset **18dp** (`SignInTokens.BracketInset`), each leg **30dp** (`SignInTokens.BracketLength`), rounded corner radius **10dp** (quadratic curve, `SignInTokens.BracketRadius`), stroke **3dp** round cap (`SignInTokens.BracketStroke`); colour **White** with camera, `TextSecondary` without.
 3. **28dp** (`StepsGap`).
 4. **Steps** column (75% width, **12dp** apart, `SignInTokens.StepGap`): "In Zen, open Settings › Sync.", "Click \"Connect another device\".", "Scan the code.". Each step (`Step`): number dot **26dp** circle (`SignInTokens.StepDot`) on `Card`, number **13sp** SemiBold `TextPrimary` (`SignInTokens.StepNumberSize`); **12dp** (`SignInTokens.StepTextGap`); text **15sp** `TextPrimary`.
 5. Spacer weight 1.
@@ -2803,6 +2840,22 @@ Without live blur (Android 11, `DeviceProfile.liveBlur` = SDK ≥ 31, `DevicePro
 **States.** Camera allowed (live preview, white brackets) / not allowed (Card + "Allow the camera", grey brackets) / camera blocked for good (button opens app settings, `SignInScreen.kt`) / finishing (inputs ignored, `enabled = false`). Errors appear as the top Notice.
 
 **Screenshot.** Two captures: without camera permission (Card viewfinder with "Allow the camera"), and with the camera pointing at a blank surface (no real code, no account). Light and dark.
+
+### Scanner look (`ScanLook`, `ScanText`, `aimBrackets`) (`ui/scan/`)
+
+**Purpose.** The one QR scanner look, shared by the widget's scan and sign-in from a computer.
+
+**Anatomy** (`ui/scan/ScanLook.kt`, `ScanTokens`): black, the camera edge to edge behind the system
+bars; a black gradient at 55% (`FADE_ALPHA`) only at the top (status bar + 120dp, `TopFade`) and the
+bottom (260dp, `BottomFade`) so white text reads on any image; status and navigation bar icons light
+while it shows. A square frame 72% of the width (`FRAME_WIDTH`), centred, with white aim brackets
+(`Modifier.aimBrackets(color)`, `ui/scan/AimBrackets.kt`: inset 18dp, legs 30dp, 10dp rounded
+corner, 3dp round stroke, the `SignInTokens.Bracket*` values; the sign-in's no-camera card uses
+them in `TextSecondary`). The hint 24dp under the frame (`HintGap`), frame wide. A ✕ top-left in a
+56dp bar (4dp padding, 48dp touch, 24dp white glyph). Slots: `top` (under the ✕, notices),
+`hint`, `bottom` (over the lower gradient, above the navigation bar).
+
+**Text** (`ScanText`): 15sp white, centred, a soft black shadow (45%, blur 8, 1px down).
 
 ### Sign-in email/password and pairing pages (`WebPage`, Mozilla's page)
 
@@ -2962,10 +3015,10 @@ Without live blur only the first **3** (`SPARKLES_SIMPLE`).
 | Back | page bar `bar/AddressRow.kt` (BarIcon 24dp, `BarTokens.Icon`, touch 48dp `BarTokens.IconTouch`); overview header `overview/SpacePage.kt` (HeaderIcon 22dp in 44dp, `OverviewTokens.HeaderGlyph`); menu nav row `menu/BrowserMenu.kt` (24dp in 48dp); sheet header `sheet/SheetKit.kt` and `menu/SiteSettings.kt` (22dp, `SheetTokens.TileGlyph`); Settings/ListPage back `settings/SettingsKit.kt`, `kit/ListPage.kt` (24dp) |
 | Forward | menu nav row `menu/BrowserMenu.kt` (24dp) |
 | Close | bar edit/find `bar/AddressRow.kt` (24dp); menu stop `menu/BrowserMenu.kt` (24dp); tab menu `menu/TabMenu.kt` (18dp, `TabMenuTokens.Icon`); tab card close `overview/TabCard.kt` (14dp, `CardTokens.CloseIcon`); search clear `settings/PasswordsPage.kt` (16dp); download cancel `downloads/DownloadsScreen.kt` (16dp); sign-in close `signin/SignInScreen.kt` (20dp) |
-| Reload / Retry | menu nav row `menu/BrowserMenu.kt` (24dp); search group/chip `search/SearchSheet.kt` (14dp, `SearchTokens.ChipIcon`); download retry `downloads/DownloadsScreen.kt` (16dp); About chip `settings/AboutPage.kt` (13dp) |
+| Reload / Retry | menu nav row `menu/BrowserMenu.kt` (24dp); Old search group `search/SearchSheetOld.kt`, scope chip `search/SearchSheet.kt` (14dp, `SearchTokens.ChipIcon`); download retry `downloads/DownloadsScreen.kt` (16dp); About chip `settings/AboutPage.kt` (13dp) |
 | History | overview bar `bar/AddressRow.kt` (24dp); menu row `menu/BrowserMenu.kt` (18dp, SheetRow `SheetTokens.RowGlyph`); tab menu `menu/TabMenu.kt` (18dp) |
 | Plus | menu tile `menu/BrowserMenu.kt` (22dp); link menu rows `menu/LinkMenu.kt` (18dp); tab menu `menu/TabMenu.kt` (18dp); overview new tab `overview/SpacePage.kt` (20dp, `OverviewTokens.NewTabGlyph`); "Add a search engine" `settings/EnginesPage.kt` (20dp) |
-| Search | bar field `bar/AddressRow.kt` (18dp, `SearchFieldTokens.Glyph`); menu tile/row `menu/BrowserMenu.kt` (22dp) (18dp); suggestion chip `search/SearchSheet.kt` (14dp); list page field `kit/ListPage.kt` (20dp); passwords search `settings/PasswordsPage.kt` (20dp); Settings row `settings/SettingsScreen.kt` (20dp) |
+| Search | bar field `bar/AddressRow.kt` (18dp, `SearchFieldTokens.Glyph`); menu tile/row `menu/BrowserMenu.kt` (22dp) (18dp); Old suggestion chip `search/SearchSheetOld.kt` (14dp); list page field `kit/ListPage.kt` (20dp); passwords search `settings/PasswordsPage.kt` (20dp); Settings row `settings/SettingsScreen.kt` (20dp) |
 | Pin | tab card `overview/TabCard.kt` (14dp, `CardTokens.PinGlyph`); drawer `bar/SpaceDrawer.kt` (16dp, `DrawerTokens.PinnedGlyph`) |
 | Folder | drawer folder `bar/SpaceDrawer.kt` (22dp, `DrawerTokens.PinnedFavicon`); downloads chip `downloads/DownloadsScreen.kt` (16dp); Settings row `settings/SettingsScreen.kt` (20dp) |
 | ChevronDown | find-in-page next `bar/AddressRow.kt` (24dp); drawer folder chevron `bar/SpaceDrawer.kt` (16dp, rotates) |
@@ -2979,7 +3032,7 @@ Without live blur only the first **3** (`SPARKLES_SIMPLE`).
 | Desktop | menu Desktop site row `menu/BrowserMenu.kt` (18dp); History synced mark `history/HistoryScreen.kt` (16dp); permission (VR) `menu/PermissionPrompt.kt`; sign-in choice card `signin/SignInPages.kt` (24dp) |
 | StatusBar | Settings "Hide status bar" `settings/SettingsScreen.kt` (20dp) |
 | Reader | menu `menu/BrowserMenu.kt`, `menu/SiteSettings.kt` (18dp); Settings "Search suggestions" `settings/SettingsScreen.kt` (20dp) |
-| Essentials | menu rows `menu/BrowserMenu.kt` (18dp); link menu `menu/LinkMenu.kt` (18dp); search group/scope `search/SearchSheet.kt` (14dp); Settings "Start page" `settings/SettingsScreen.kt` (20dp); About card `settings/AboutPage.kt` (20dp) |
+| Essentials | menu rows `menu/BrowserMenu.kt` (18dp); link menu `menu/LinkMenu.kt` (18dp); Old search group `search/SearchSheetOld.kt`, scope chip `search/SearchSheet.kt` (14dp); Settings "Start page" `settings/SettingsScreen.kt` (20dp); About card `settings/AboutPage.kt` (20dp) |
 | Download | menu row `menu/BrowserMenu.kt` (18dp); download prompt `menu/DownloadPrompt.kt` (20dp); link menu `menu/LinkMenu.kt` (18dp); About chip `settings/AboutPage.kt` (13dp); Settings row `settings/SettingsScreen.kt` (20dp) |
 | Settings (gear) | overview bar `bar/AddressRow.kt` (24dp); menu row `menu/BrowserMenu.kt` (18dp) |
 | Location, Camera, Mic, Database, Globe | permission glyphs `menu/PermissionPrompt.kt` (20dp on the prompt card; 18dp in Site settings rows `menu/SiteSettings.kt`); Camera also on the viewfinder `signin/SignInPages.kt` (24dp); Globe also Settings "Default browser" `settings/SettingsScreen.kt` (20dp) and password account row `settings/PasswordsPage.kt` (20dp) |
@@ -2990,7 +3043,7 @@ Without live blur only the first **3** (`SPARKLES_SIMPLE`).
 | Info | Settings "About Koan" `settings/SettingsScreen.kt` (20dp) |
 | Key | Settings "Passwords" and site rows `settings/SettingsScreen.kt`, `settings/PasswordsPage.kt` (20dp); login prompt `menu/LoginPrompts.kt` (18dp = 14 + 8/2); sign-in choice card `signin/SignInPages.kt` (24dp) |
 | Contrast | Settings "Theme" `settings/SettingsScreen.kt` (20dp) |
-| Shield | Settings uBlock `settings/SettingsScreen.kt` (20dp); menu uBlock card `menu/UBlockPage.kt` (18dp) |
+| Shield | Settings uBlock `settings/SettingsScreen.kt` (20dp); menu uBlock row `menu/UBlockPage.kt` (`UBlockRow`, 18dp) |
 | More (⋯) | page bar `bar/AddressRow.kt` (24dp) |
 | GitHub | What's new changelog button `tour/TourOverlay.kt` (20dp) |
 | Edit | duplicate-download card's rename pencil `menu/DuplicateDownloadPrompt.kt` (20dp, `SheetTokens.EditGlyph`) |
