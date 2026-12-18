@@ -75,6 +75,8 @@ fun SettingsPageFrame(
     onBack: () -> Unit,
     /** Selection mode's header is up: the large title fades out under it. */
     titleHidden: Boolean = false,
+    /** The brand wash behind the bar (off on password pages, koan-identity §1.3). */
+    wash: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -113,7 +115,7 @@ fun SettingsPageFrame(
             content()
             Spacer(Modifier.height(SettingsTokens.SectionTop))
         }
-        CollapsingBar(title, scroll, { largeTitle }, interactive, onBack)
+        CollapsingBar(title, scroll, { largeTitle }, interactive, onBack, wash = wash)
     }
 }
 

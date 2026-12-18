@@ -81,6 +81,8 @@ fun BoxScope.CollapsingBar(
     largeTitlePx: () -> Int,
     interactive: Boolean,
     onBack: () -> Unit,
+    /** The settings wash on the bar's surface (off on password pages, koan-identity §1.3). */
+    wash: Boolean = true,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val palette = KoanTheme.colors
@@ -95,7 +97,7 @@ fun BoxScope.CollapsingBar(
                 .matchParentSize()
                 .graphicsLayer { alpha = collapse() }
                 .background(palette.Base)
-                .settingsWash(palette.isDark)
+                .then(if (wash) Modifier.settingsWash(palette.isDark) else Modifier)
                 .drawBehindHairline(scroll, largeTitlePx),
         )
         PageBar(

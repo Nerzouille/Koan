@@ -69,6 +69,10 @@ sealed interface SettingsPage {
     data object SearchSheet : SettingsPage
 }
 
+/** The password pages: no brand wash on them (koan-identity §1.3). */
+val SettingsPage.isPasswords: Boolean
+    get() = this == SettingsPage.Passwords || this is SettingsPage.PasswordSite || this == SettingsPage.AddPassword
+
 /** Everything Settings shows and does. [email] null = signed out. */
 @Immutable
 class SettingsUi(
@@ -167,7 +171,9 @@ fun SettingsScreen(ui: SettingsUi, nav: SheetNav<SettingsPage>, onClose: () -> U
                             translationX = size.width * if (f >= 0f) f else f * SheetTokens.PUSH_PARALLAX
                             alpha = if (abs(f) >= 1f) 0f else 1f
                         }
-                        .then(if (i > 0) Modifier.background(palette.Base).settingsWash(palette.isDark) else Modifier),
+                        .then(if (i > 0) Modifier.background(palette.Base) else Modifier)
+                        // Never the brand on password UI (koan-identity §1.3): Passwords pages are plain Base.
+                        .then(if (i > 0 && !page.isPasswords) Modifier.settingsWash(palette.isDark) else Modifier),
                 ) {
                     when (page) {
                         SettingsPage.Root -> RootPage(ui, interactive, back) { nav.push(it) }
