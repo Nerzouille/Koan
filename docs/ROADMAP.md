@@ -155,6 +155,59 @@ Still open from the beta.2 list (Known limitations of beta.2):
 - **Status bar logic out of `DockState`:** its own small class (`DockState` is in the detekt
   baseline for its function count until then).
 
+### After beta.4: design and vibe (drift report, owner 2026-12-19)
+
+From `docs/design-drift-2026-12.md` (rule breaks §6, taste calls §8, vibe check §9) and the owner's
+decisions of 2026-12-19 (recorded in koan-identity). Rules are koan-identity's sections (§1.2 =
+bottom-anchored, §7.1 = checklist item 1). Each group in order of impact.
+
+**Overview & drawer** (the most visible; one design exploration for all of it)
+- **Dock in the overview:** the bottom row (History, field, tab counter, gear) reads as loose icons
+  on a sheet, not one designed object. Rule §1.2, §7.1. Exploration: yes.
+- **Blur behind the drawer (normal mode):** a neutral dark scrim over a blur of colourful thumbnails
+  averages into a muddy grey-brown. Private looks good because base, scrim, sheet and blurred content
+  share one hue family, so the blur reads as atmosphere. Options: (a) no rule change: desaturate and
+  darken the blurred backdrop toward Base before the scrim; (b) a rule change: the current space
+  colour tints the overview atmosphere at very low alpha (like Zen's space themes, and like Dusk /
+  Night for private); §2 would then read "space colours mark the space icon, the active switcher
+  pill, and the overview atmosphere at ≤ N% (never cards, never behind web content)". Rule §1.1, §2.
+  Exploration: yes, (a) and (b) side by side.
+- **Empty drawer:** a left-aligned "No essentials or pinned tabs in Phone", then a plain centred
+  "Connect your Zen Spaces" that doesn't look tappable. Zen comes first, against Koan working
+  without Zen. Invite pins and Essentials made on the phone first, Zen second as a quiet button.
+  Copy draft: "Nothing pinned in Phone yet" / "Long-press a tab to pin it or add it to Essentials."
+  / quiet action "Sync with Zen Spaces". Rule §4 (voice), kit buttons, local spaces
+  (`docs/plans/LOCAL_SPACES_PLAN.md`). Exploration: yes (with the dock).
+- **Drawer bar and handle area:** the handle, the space pill and the dock row float with no
+  structure between them. Rule §1.2, §3. Exploration: yes (same pass).
+- **Sync button:** doesn't read as a button. Rule §4 (status line "Synced 2 min ago · Sync now"),
+  kit `KoanButton`. Exploration: no, after the drawer design.
+
+**Life & touch** (no rule change)
+- **Press physics everywhere:** `pressScale` (`Motion.Press`) exists, but only the video player uses
+  it; buttons, icon buttons, tiles and card choices have no press feel. Rule §1.5, §1.6.
+  Exploration: no. Drift report §9.2 #4.
+- **Sync success:** a sync that works is invisible since the header spinner went (only failure
+  shows). New cards slide into the stack on `CardSlot`, no banner. Rule §1.4, §1.5. Exploration:
+  small (timing). Drift report §9.2 #5.
+- **Everything arrives from the dock:** fades became the default entrance. Search cards rise from
+  the field with a short stagger, popups grow from their button, new download rows rise into place
+  (Downloads has no `animateItem` today). Rule §1.2, §1.5. Exploration: yes (one choreography).
+  Drift report §9.2 #3, §9.3 #11.
+- **About: the K tilts with the phone:** a few degrees of 3D rotation from the rotation sensor, only
+  while About is visible, frozen with Remove animations, rotation only, never a stretch. Rule §1.4,
+  §5. Exploration: small. Drift report §9.3 #10.
+- **Voice line for the private History empty state:** "Nothing kept. That's the point." Rule §4.
+  Exploration: no. Drift report §9.5.
+
+**Foundations**
+- **Font: Google Sans Flex** (not Inter), licence check first, then the Typography pass (`Type.kt`
+  already has per-class line heights and tracking). Rule §4, §6. Exploration: small. Drift report
+  §5, §8.6.
+- **Page actions at the bottom** (back and title stay at the top): `PageHeader`, `ListPage`, the
+  Passwords selection header, the sign-in header, the scanner's Close. Rule §1.2. Exploration: small
+  (one bottom action bar). Drift report §6.2, §8.5.
+
 ### Testers (owner, 2026-12-11)
 
 - **"Koan Beta" test app:** a build under its own id, installable next to Koan (its own name, icon
@@ -282,3 +335,9 @@ conflict is handled without data loss.
 **Phone → PC**
 - **Send to PC now**: use Firefox Accounts "Send Tab to Device" (Koan registers as a device on the Mozilla account) so the page opens immediately on Zen desktop. Needs verification that Zen receives sent tabs (it's Firefox-based, so it should).
 - **Add to a Zen space**: write the tab into a chosen Zen space via sync (requires M6 write-back); appears on desktop at the next sync.
+
+**Parked**
+- **Pins and Essentials in private mode:** dropped (owner, 2026-12-19). Pins that vanish with the
+  session are just tabs with extra steps, and showing the normal Essentials in private puts your
+  usual sites on the screen meant to hold nothing: private's emptiness is its identity. Possible
+  later: an "open one of your Essentials privately" action from the normal drawer.
