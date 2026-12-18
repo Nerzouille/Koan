@@ -102,7 +102,7 @@ internal fun SheetSpaceSwitcher(ui: SpaceEditUi, interactive: Boolean) {
 }
 
 /** A sideways slide on the strip: the dock's scrub, from the first move (no hold: the strip is only a switcher). */
-private fun Modifier.glide(pager: SpacePager, scrub: SpaceScrub, tick: () -> Unit) = pointerInput(pager, scrub) {
+internal fun Modifier.glide(pager: SpacePager, scrub: SpaceScrub, tick: () -> Unit) = pointerInput(pager, scrub) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture

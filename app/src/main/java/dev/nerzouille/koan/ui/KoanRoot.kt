@@ -1,5 +1,15 @@
 package dev.nerzouille.koan.ui
 
+import dev.nerzouille.koan.ui.overview.StackLab
+import dev.nerzouille.koan.ui.theme.LandscapeTokens
+import dev.nerzouille.koan.ui.landscape.SidebarState
+import dev.nerzouille.koan.ui.landscape.SidebarShadow
+import dev.nerzouille.koan.ui.landscape.SidebarPreview
+import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
+import dev.nerzouille.koan.ui.kit.DesignLab
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
+import android.content.pm.ActivityInfo
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -243,6 +253,24 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
 
     val scope = rememberCoroutineScope()
     val pager = remember { SpacePager(currentSpace, scope) }
+    // Landscape draft (Design lab `landscape`, LANDSCAPE_SPEC.md): the phone may turn; a phone in
+    // landscape gets the sidebar instead of the dock.
+    val landscapeLab = StackLab.available && DesignLab.option(DesignLab.LANDSCAPE) == 1
+    val config = LocalConfiguration.current
+    val sidebarOn = landscapeLab && config.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+        config.screenHeightDp < LandscapeTokens.MAX_HEIGHT_DP
+    val sidebar = remember { SidebarState(scope) }
+    val sideScrub = remember { SpaceScrub(scope) }
+    with(LocalDensity.current) {
+        sideScrub.minStepPx = BarTokens.ScrubStepMin.toPx()
+        sideScrub.maxStepPx = BarTokens.ScrubStepMax.toPx()
+        sideScrub.edgePx = BarTokens.ScrubEdge.toPx()
+    }
+    val turnActivity = LocalContext.current as? Activity
+    LaunchedEffect(landscapeLab) {
+        turnActivity?.requestedOrientation =
+            if (landscapeLab) ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    }
     pager.count = spaces.size.coerceAtLeast(1)
     val density = LocalDensity.current
     pager.pageWidthPx = LocalWindowInfo.current.containerSize.width + with(density) { PagerTokens.PageGap.toPx() }
@@ -576,6 +604,20 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         currentCard()?.let { (si, i) -> spaces[si].stack.map { it.first } to i }
     }
     bar.onTabSwipe = { tab -> openTab(currentCard()?.first ?: currentSpace, tab) }
+    // Landscape draft: a tap or scrub on the sidebar's space row switches like the dock's scrub;
+    // the overview has no place beside the sidebar, so it gives way to the page.
+    LaunchedEffect(sidebarOn) {
+        if (!sidebarOn) return@LaunchedEffect
+        if (overviewOpen) dismissOverview()
+        snapshotFlow { pager.target }.collect { t ->
+            if (t != currentSpace && t in spaces.indices) {
+                currentSpace = t
+                val tab = lastTabOf(t)
+                if (tab != null) openTab(t, tab) else openStartPage(t)
+            }
+        }
+    }
+    BackHandler(enabled = sidebar.preview != null) { sidebar.preview = null }
     bar.onSpaceSwipe = { index ->
         currentSpace = index
         val tab = lastTabOf(index)
@@ -867,16 +909,29 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 else -> CoverTarget(id, "", null, false, null, blank = false)
             }
         }
-        BrowserScreen(
-            components = components,
-            dock = dock,
-            fullScreen = fullScreen,
-            findOpen = overlays.finding,
-            cover = cover,
-            toTop = hideStatus,
-            statusScroll = status == StatusBarMode.Scroll,
-            swipe = tabSwipe,
-        )
+        // Landscape draft: the page beside the sidebar, resized once per expand/collapse and
+        // translated while the panel moves.
+        val pageBox = if (sidebarOn && !fullScreen) {
+            Modifier
+                .fillMaxSize()
+                .padding(start = sidebar.pageInset)
+                .graphicsLayer { translationX = (sidebar.width() - sidebar.pageInset).toPx() }
+        } else {
+            Modifier.fillMaxSize()
+        }
+        Box(pageBox) {
+            BrowserScreen(
+                components = components,
+                dock = dock,
+                fullScreen = fullScreen,
+                findOpen = overlays.finding,
+                cover = cover,
+                toTop = hideStatus,
+                statusScroll = status == StatusBarMode.Scroll,
+                swipe = tabSwipe,
+                docked = !sidebarOn,
+            )
+        }
         closingShot?.let { ClosingPage(it, closingProgress, toTop = hideStatus) }
         // A fullscreen video: Koan's own player in place of the site's (ui/player); YouTube keeps
         // its own (the extension leaves it out).
@@ -1152,8 +1207,26 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         val gearDot by components.updates.dot.collectAsStateWithLifecycle()
         // Opening Settings (from the gear or ⋯'s long press) takes the gear's dot away for that version.
         LaunchedEffect(overlays.settingsOpen) { if (overlays.settingsOpen) components.updates.settingsOpened() }
-        // Fullscreen: the page alone.
-        if (!fullScreen) KoanBar(
+        if (sidebarOn && !fullScreen) {
+            LandscapeSidebar(
+                state = sidebar,
+                space = models.getOrNull(currentSpace),
+                spaces = models,
+                pager = pager,
+                scrub = sideScrub,
+                activeId = activeTabId,
+                host = if (startPage) "" else displayHost(currentPage.url),
+                onOpen = { id -> spaces.getOrNull(currentSpace)?.findTab(id)?.let { openTab(currentSpace, it) } },
+                onNewTab = { newTab(currentSpace) },
+                onSearch = { editing = true },
+                onMore = { overlays.menu.animateTo(Detent.Compact) },
+                onCloseCurrent = ::closeCurrentTab,
+            )
+            SidebarShadow(sidebar)
+            sidebar.preview?.let { SidebarPreview(sidebar, it) }
+        }
+        // Fullscreen: the page alone. Landscape draft: the dock only while searching (the search container as it is).
+        if (!fullScreen && (!sidebarOn || editing)) KoanBar(
             overviewOpen = overviewOpen,
             overview = { motion.progress },
             bar = bar,

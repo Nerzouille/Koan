@@ -386,6 +386,40 @@ class KoanPalette(
 
 /** A Zen space colour → its small accent (the switcher pill and the space's icon). */
 /** Values several surfaces share on purpose: change them here, not per screen. */
+/**
+ * Landscape draft (docs/design/LANDSCAPE_SPEC.md, Design lab `landscape`): only the spec's NEW
+ * values; everything else reuses BarTokens, DrawerTokens and CardTokens.
+ */
+object LandscapeTokens {
+    val CollapsedWidth = 66.dp
+    val ExpandedWidth = 272.dp
+    /** Screen-edge side: no touch target in the back-gesture zone. */
+    val EdgeInset = 12.dp
+    val SearchGlyph = 18.dp
+    val PlusGlyph = 22.dp
+    /** The favicon tile's slot in a row: 40, 4 from the row's start. */
+    val TileWidth = 40.dp
+    val TileStart = 4.dp
+    val LineGap = 5.dp
+    const val ESSENTIAL_COLUMNS = 4
+    val EssentialRowGap = 10.dp
+    val EssentialsBottom = 10.dp
+    val SpaceRowHeight = 60.dp
+    /** Lifts the dock's switcher (built for the dock's bottom edge) to the row's middle. */
+    val SwitcherLift = 8.dp
+    val FadeStart = 10.dp
+    val FadeEnd = 32.dp
+    val PreviewWidth = 300.dp
+    val PreviewHeight = 204.dp
+    /** 28 × 0.7. */
+    val PreviewRadius = 20.dp
+    val PreviewGap = 16.dp
+    val PreviewAbove = 70.dp
+    val PreviewMargin = 12.dp
+    /** Compact window height: under this, landscape gets the sidebar. */
+    const val MAX_HEIGHT_DP = 480
+}
+
 object SharedTokens {
     /** Every 1dp line: dividers, card hairlines and borders. */
     val Hairline = 1.dp

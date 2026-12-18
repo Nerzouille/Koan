@@ -17,7 +17,12 @@ data class LabSwitch(val key: String, val title: String, val options: List<Strin
  */
 object DesignLab {
     /** Every switch, in the order Settings shows them. Each lab branch adds its own entry here. */
-    val switches: List<LabSwitch> = listOf()
+    val switches: List<LabSwitch> = listOf(
+        LabSwitch(LANDSCAPE, "Landscape", listOf("Off", "Sidebar")),
+    )
+
+    /** LANDSCAPE_SPEC.md first draft: the phone may turn, and landscape swaps the dock for a sidebar. */
+    const val LANDSCAPE = "landscape"
 
     private val chosen = mutableStateMapOf<String, Int>()
     private var prefs: android.content.SharedPreferences? = null

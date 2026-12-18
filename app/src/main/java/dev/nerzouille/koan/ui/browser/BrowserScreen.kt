@@ -91,6 +91,8 @@ fun BrowserScreen(
     /** Status bar "Hide on scroll": [dock] hides it once the page is scrolled down ([DockState.statusHidden]). */
     statusScroll: Boolean,
     swipe: TabSwipe,
+    /** Landscape draft (Design lab): false = no dock under the page (the sidebar is beside it). */
+    docked: Boolean = true,
 ) {
     val hero = LocalCardHero.current
     val context = LocalContext.current
@@ -169,7 +171,7 @@ fun BrowserScreen(
     }
     val dockZonePx = with(density) { barZone(overview = false).roundToPx() }
     // The dock slides off the screen entirely, the strip under the page included.
-    dock.heightPx = if (fullScreen) 0f else (dockZonePx + navPx).toFloat()
+    dock.heightPx = if (fullScreen || !docked) 0f else (dockZonePx + navPx).toFloat()
     dock.deadZonePx = with(density) { PageTokens.DockDeadZone.toPx() }
     // A field in the page has the keyboard (not the address field, find, the overview): the dock
     // steps aside and the page runs exactly down to the keyboard, no room kept for the dock.
@@ -185,7 +187,7 @@ fun BrowserScreen(
     // A short page keeps its dock (PageFit): no dynamic toolbar, the page view stops above the dock.
     val fit = remember { PageFit() }
     val shortPage = fit.short && !typingInPage
-    val plainBar = fullScreen || findOpen || shortPage
+    val plainBar = fullScreen || !docked || findOpen || shortPage
     val toolbarPx = if (plainBar || (typingInPage && keyboardPx > navPx)) 0 else dockZonePx
     LaunchedEffect(toolbarPx) {
         engineView.setDynamicToolbarMaxHeight(toolbarPx)
