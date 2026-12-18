@@ -3040,7 +3040,7 @@ Definition: `BrandTokens.Colors` = Pink `#FF5FA2` → Violet `#B46BFF` → Blue 
 ### Values not resolvable from repo code
 - Tour `HorizontalPager` swipe fling/snap thresholds: Compose Foundation defaults (`ui/tour/TourOverlay.kt`).
 - Pressed states: Material `clickable` default ripple (colour/alpha from the Material 3 theme, not Koan tokens).
-- `LazyColumn` `animateItem()` specs in History: Compose defaults.
+- `LazyColumn` `animateItem()` specs in History and Downloads: Compose defaults (Downloads is a lazy list since 2026-12-19, like History).
 
 
 ## 4. Screens

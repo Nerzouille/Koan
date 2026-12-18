@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,17 +14,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -217,29 +216,49 @@ fun DownloadsScreen(
     ) {
         BackHandler(enabled = selection.active, onBack = selection::clear)
         val selecting = selection.active
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = SettingsTokens.Padding),
+        // A lazy list like History's, so rows that go (hide, delete, undo) and new days animate
+        // into place with animateItem (koan-identity §6, motion consistency).
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(
+                start = SettingsTokens.Padding,
+                end = SettingsTokens.Padding,
+                bottom = SettingsTokens.SectionTop,
+            ),
         ) {
             if (shown.isEmpty()) {
-                EmptyLine(
-                    if (query.isBlank()) (if (privateOnly) "Files you download in Private show up here." else "Files you download show up here.") else "No download matches “${query.trim()}”.",
-                    Modifier.padding(top = SettingsTokens.SectionTop),
-                )
+                item(key = "empty") {
+                    val empty = when {
+                        query.isNotBlank() -> "No download matches “${query.trim()}”."
+                        privateOnly -> "Files you download in Private show up here."
+                        else -> "Files you download show up here."
+                    }
+                    EmptyLine(
+                        empty,
+                        Modifier.animateItem().padding(top = SettingsTokens.SectionTop),
+                    )
+                }
             }
             if (running.isNotEmpty()) {
-                SettingsSection("In progress")
-                DayCard { running.forEachIndexed { i, d -> if (i > 0) SettingsDivider(); RunningRow(d, actions) } }
+                item(key = "running") {
+                    Column(Modifier.animateItem()) {
+                        SettingsSection("In progress")
+                        DayCard { running.forEachIndexed { i, d -> if (i > 0) SettingsDivider(); RunningRow(d, actions) } }
+                    }
+                }
             }
             // One card per day, newest first.
             byDay(done, { it.createdTime }).forEach { (day, items) ->
-                if (selecting) SelectionDayHeader(day, items.map { it.id }, selection) else SettingsSection(day)
+                item(key = "day:$day") {
+                    Box(Modifier.animateItem()) {
+                        if (selecting) SelectionDayHeader(day, items.map { it.id }, selection) else SettingsSection(day)
+                    }
+                }
                 items.forEachIndexed { i, d ->
-                    key(d.id) {
+                    item(key = d.id) {
                         SwipeRow(
                             onDelete = { delete(listOf(d)) },
+                            modifier = Modifier.animateItem(),
                             onHide = { hide(listOf(d)) },
                             enabled = !selecting,
                             shape = dayRowShape(first = i == 0, last = i == items.lastIndex),
@@ -257,7 +276,6 @@ fun DownloadsScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(SettingsTokens.SectionTop))
         }
     }
 }
