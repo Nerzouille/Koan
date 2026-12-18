@@ -334,7 +334,7 @@ object KoanIcons {
     /** Replay: the reload arc, bolder, with a solid arrow head. */
     val ReplayFilled: ImageVector by lazy {
         ImageVector.Builder("replay-filled", 24.dp, 24.dp, 24f, 24f).apply {
-            path(stroke = SolidColor(Color.White), strokeLineWidth = 2.6f, strokeLineCap = StrokeCap.Round) {
+            path(stroke = SolidColor(Color.White), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) {
                 moveTo(19f, 12f)
                 arcTo(7f, 7f, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = 16.2f, y1 = 6.4f)
             }
