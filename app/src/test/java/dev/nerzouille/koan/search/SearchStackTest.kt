@@ -95,6 +95,16 @@ class SearchStackTest {
         assertTrue(stack("example", continueTab = back, essentials = true).none { it == EssentialsCard })
     }
 
+    @Test fun `start page - the copied link is not offered again when it is the Continue tab`() {
+        val back = Hit("https://example.com/article", "Example article", Source.Tab, payload = "t9")
+        // The same address (a trailing slash or capitals aside): Continue alone.
+        val same = stack("", edited = false, copied = "https://Example.com/article/", continueTab = back)
+        assertEquals(listOf("Recent", "Continue"), same.kinds())
+        // Another address: both.
+        val other = stack("", edited = false, copied = "https://example.com/other", continueTab = back)
+        assertEquals(listOf("Copied", "Recent", "Continue"), other.kinds())
+    }
+
     @Test fun `Continue is not also a recent tab`() {
         val back = tabs[0]
         val recent = (stack("", edited = false, continueTab = back)[0] as StackSection).hits

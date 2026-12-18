@@ -103,7 +103,7 @@ class StackInput(
  * The cards for what is typed, nearest the field first (the best result on the field). Empty
  * groups are left out.
  * - Empty: the copied link, then [RECENT_LIMIT] recent tabs; on the start page, then the tab it
- *   covers (Continue) and the space's essentials.
+ *   covers (Continue) and the space's essentials. A copied link that is the Continue tab is left out.
  * - Word: the completed page, else a search on the engine; its suggestions; open tabs, history,
  *   bookmarks.
  * - Address: the completed page, else the address itself; open tabs, history, bookmarks.
@@ -116,8 +116,10 @@ fun buildStack(input: StackInput): List<StackCard> {
     when (input.kind) {
         QueryKind.Picking -> Unit
         QueryKind.Empty -> {
-            input.copied?.let { cards += TopHit(TopHit.Kind.Copied, "Open link you copied", input.copiedHost, it, it) }
             val back = input.continueTab
+            // Not the tab Continue goes back to: it would be offered twice.
+            input.copied?.takeIf { back == null || !sameAddress(it, back.url) }
+                ?.let { cards += TopHit(TopHit.Kind.Copied, "Open link you copied", input.copiedHost, it, it) }
             cards.section(StackSection.Kind.Recent, hits = input.recent.filter { it.url != back?.url }.take(RECENT_LIMIT))
             back?.let { cards.section(StackSection.Kind.Continue, hits = listOf(it)) }
             if (input.essentials) cards += EssentialsCard
@@ -128,6 +130,9 @@ fun buildStack(input: StackInput): List<StackCard> {
     }
     return cards
 }
+
+/** The same address, a trailing slash or capitals aside (as the clipboard check compares a page). */
+private fun sameAddress(a: String, b: String): Boolean = a.trimEnd('/').equals(b.trimEnd('/'), ignoreCase = true)
 
 /** "@yt cats": a search there, then its suggestions; "@yt " alone: what to do next, never nothing. */
 private fun MutableList<StackCard>.shortcut(input: StackInput) {

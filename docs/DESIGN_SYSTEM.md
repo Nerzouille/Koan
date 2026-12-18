@@ -1666,7 +1666,7 @@ the field is always the best result, the one Enter opens; cards stack upward, le
 further up. Reference screen 412 × 892dp.
 
 **Order** (`search/SearchStack.kt` `buildStack`, nearest the field first; tested in `SearchStackTest`):
-- Empty (not edited or blank): copied link ("Open") → Recent tabs (2) → on the start page, Continue (the tab it covers, one row; not also a recent tab; a tap goes back to it) → Essentials (the drawer's `EssentialsGrid` in a card under an "Essentials" header, 16dp sides; a tap opens the tab), furthest up; two tabs on the same page in one space show once (the most recent, `onePerPage`, also for Open tabs), the same page in another space keeps its space chip.
+- Empty (not edited or blank): copied link ("Open"; left out when it is the Continue tab, and each link is offered once) → Recent tabs (2) → on the start page, Continue (the tab it covers, one row; not also a recent tab; a tap goes back to it) → Essentials (the drawer's `EssentialsGrid` in a card under an "Essentials" header, 16dp sides; a tap opens the tab), furthest up; two tabs on the same page in one space show once (the most recent, `onePerPage`, also for Open tabs), the same page in another space keeps its space chip.
 - Word: completed page (`Results.top`, only while the field shows its completion: the same test
   as Go in `submitSearch`, recomputed on every key) else "Search <engine> for …"
   → engine suggestions (3) → Open tabs (2) → History (2) → Bookmarks (2). The top page leaves its group.
