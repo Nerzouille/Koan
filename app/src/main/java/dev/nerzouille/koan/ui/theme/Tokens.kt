@@ -1964,8 +1964,8 @@ object PrivateTokens {
     val EmptyFactDot = 6.dp
     val EmptyFactDotTop = 8.dp
     val EmptyFactGap = 8.dp
-    val EmptyButtonHeight = 48.dp
-    val EmptyButtonPadding = 22.dp
+    /** The plus glyph in the empty state's "New private tab" button (a kit PrimaryButton, 50dp). */
+    val EmptyButtonIcon = 20.dp
 
     // §5.2 atmosphere
     val GradientDusk = Color(0xFFAFA4E4)

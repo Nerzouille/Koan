@@ -40,6 +40,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanHaptics
+import dev.nerzouille.koan.ui.kit.PrimaryButton
+import dev.nerzouille.koan.ui.kit.QuietButton
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.KoanType
 import dev.nerzouille.koan.ui.theme.PrivateTokens
@@ -217,18 +219,8 @@ fun PrivateEmptyState(onNewTab: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
         Spacer(Modifier.height(24.dp))
-        Row(
-            Modifier
-                .height(PrivateTokens.EmptyButtonHeight)
-                .clip(RoundedCornerShape(PrivateTokens.EmptyButtonHeight / 2))
-                .background(palette.Primary)
-                .clickable(onClick = onNewTab)
-                .padding(horizontal = PrivateTokens.EmptyButtonPadding),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(KoanIcons.Plus, null, tint = palette.OnPrimary, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("New private tab", color = palette.OnPrimary, fontSize = dev.nerzouille.koan.ui.theme.ButtonTokens.TextSize, fontWeight = FontWeight.SemiBold)
+        PrimaryButton("New private tab", onNewTab) {
+            Icon(KoanIcons.Plus, null, tint = palette.OnPrimary, modifier = Modifier.size(PrivateTokens.EmptyButtonIcon))
         }
     }
 }
@@ -253,28 +245,9 @@ fun PrivateLockCover(onUnlock: () -> Unit, onLeave: () -> Unit) {
             Spacer(Modifier.height(18.dp))
             Text("Private tabs are locked", color = palette.TextPrimary, fontSize = PrivateTokens.EmptyTitle, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(24.dp))
-            Row(
-                Modifier
-                    .height(PrivateTokens.EmptyButtonHeight)
-                    .clip(RoundedCornerShape(PrivateTokens.EmptyButtonHeight / 2))
-                    .background(palette.Primary)
-                    .clickable(onClick = onUnlock)
-                    .padding(horizontal = PrivateTokens.EmptyButtonPadding),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Unlock", color = palette.OnPrimary, fontSize = dev.nerzouille.koan.ui.theme.ButtonTokens.TextSize, fontWeight = FontWeight.SemiBold)
-            }
+            PrimaryButton("Unlock", onUnlock)
             Spacer(Modifier.height(12.dp))
-            Box(
-                Modifier
-                    .height(PrivateTokens.EmptyButtonHeight)
-                    .clip(RoundedCornerShape(PrivateTokens.EmptyButtonHeight / 2))
-                    .clickable(onClick = onLeave)
-                    .padding(horizontal = PrivateTokens.EmptyButtonPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("Back to normal tabs", color = palette.TextPrimary, fontSize = dev.nerzouille.koan.ui.theme.ButtonTokens.TextSize)
-            }
+            QuietButton("Back to normal tabs", onLeave)
         }
     }
 }
