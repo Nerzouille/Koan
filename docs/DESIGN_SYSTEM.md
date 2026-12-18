@@ -120,14 +120,15 @@ active, or holds your focus**.
 | Allowed (the complete list) | Never |
 |---|---|
 | Page loading line on the dock's top edge (2dp, 8dp glow at 35%) | A passive "this is the current one" marker (the current tab is a state, not a moment) |
-| Download completion moment; download progress bars in the list | Login or password UI, Mozilla's pages |
+| Download progress (the address pill's ring, the bars in the list) | Login or password UI (the Passwords pages included: no wash there), Mozilla's pages |
 | Syncing indicator: a turning gradient arc (2dp stroke, 270° sweep, one turn per 900 ms) | Permission prompts |
 | Toggles ON (gradient track at 90%) | Destructive actions |
 | The "@" search mode: ring (2dp) and cursor | Body text |
-| Settings' wash behind the top of the screen (320dp, 20% light / 16% dark, also on About); the account card outline (1.5dp), **not while it says "Couldn't sync"** | Behind web content |
+| The wash behind the top of Settings, History and Downloads (320dp, 20% light / 16% dark, also on About; **never on the Passwords pages**); the account card outline (1.5dp), **not while it says "Couldn't sync"** | Behind web content |
 | First-run "Connect your Zen Spaces" card outline (1.5dp) | Primary buttons (always black / white) |
-| Find in page: the find field's ring (1.5dp) while find is open; the matches in the page in Koan's find blues (`FindCurrent`, `FindMatch`) | Static, non-tappable cards (About "Built to pair with Zen" is a plain card) |
-| "Moment" toasts (outline) | A failure state (the account card while sync fails) |
+| The "Translating…" sweep (Koan working) | Static, non-tappable cards (About "Built to pair with Zen" is a plain card) |
+| | A failure state (the account card while sync fails) |
+| | Toasts (the download-done toast is a regular neutral toast); the find-in-page field (the neutral typing ring; the matches in the page use Koan's find blues `FindCurrent` / `FindMatch`); badges and dots (the gear's update dot is `TextPrimary`) |
 | Tour / What's new: faint glow behind each title (240dp, 16% light / 12% dark), the welcome card (whole sheet) | Random gradients on cards |
 | The faint glow behind the K on the sign-in choice page (owner's one exception) | |
 
@@ -1898,7 +1899,7 @@ toast "Page translated" (or "Translated from {language}") with "Show original".
 
 **Settings row** (`SettingsScreen.kt`, `UpdateRow`): under the account card, section "Update available", a neutral row: app mark at `RowGlyph` size, "Koan X", value "Download" with a chevron; opens the release page in a new tab. Shown until Koan is updated to that version.
 
-**Gear dot** (`AddressRow`, `BarIcon(dot)`): **7dp** circle filled with the brand gradient (`BrandTokens.Colors`), 3dp out from the gear glyph's top-right corner, overview only, never in Private; gone once Settings has been opened for that version.
+**Gear dot** (`AddressRow`, `BarIcon(dot)`): **7dp** circle filled with `TextPrimary` (a badge is never the brand gradient), 3dp out from the gear glyph's top-right corner, overview only, never in Private; gone once Settings has been opened for that version.
 
 Off with About › Check for updates, and when Obtainium installed Koan. Settings › Debug › "Show the update card" shows the strip, the row and the dot with the next version (dev and staging builds), saving nothing.
 
@@ -1916,8 +1917,8 @@ Off with About › Check for updates, and when Obtainium installed Koan. Setting
    each, ellipsis.
 3. Action (optional): full-height tap area with 18dp side padding, label 15sp SemiBold `OnPrimary`.
    Tap = the toast goes away, then the action runs.
-4. "Moment" variant (`moment = true`, e.g. a finished download): a 1.5dp brand-gradient outline
-   around the pill (app/src/main/java/dev/nerzouille/koan/ui/kit/KoanToast.kt, `BrandTokens.Outline`).
+4. No brand variant: a toast is always neutral, a finished download included (koan-identity §1.3,
+   2026-12-19).
 
 **Position:** bottom-centre, its bottom edge 10dp (`Gap`) above the dock zone: 74dp on a
 page, 134dp in the overview (60 + 68 + 6) (app/src/main/java/dev/nerzouille/koan/ui/bar/KoanBar.kt, app/src/main/java/dev/nerzouille/koan/ui/KoanRoot.kt),
@@ -1940,7 +1941,7 @@ opening dismisses it at once (app/src/main/java/dev/nerzouille/koan/ui/KoanRoot.
 - Swipe down (up is clamped to 0): past 60% of its height (2 × SWIPE_FRACTION) or faster than
   800dp/s down = dismissed. Otherwise it springs back.
 
-**States:** message only / with action / with detail (tall) / moment (gradient outline). Action:
+**States:** message only / with action / with detail (tall). Action:
 default / pressed ripple; not clickable while it is leaving.
 
 **Light vs dark:** light = near-black `#1C1C1E` pill with white text; dark = white pill with
@@ -3019,11 +3020,10 @@ Definition: `BrandTokens.Colors` = Pink `#FF5FA2` → Violet `#B46BFF` → Blue 
 | Toggles ON | horizontal gradient track @ 0.9 | `ui/kit/KoanToggle.kt` |
 | Syncing spinner | 270° sweep arc | `ui/theme/Brand.kt`; used `ui/settings/SettingsScreen.kt`, `ui/bar/SpaceDrawer.kt`, `ui/browser/PullRefresh.kt` |
 | Download progress bars | `BrandHorizontal` fill | `ui/downloads/DownloadsScreen.kt` |
-| Download-done toast ("moment") | `brandOutline` | `ui/kit/KoanToast.kt` |
 | Account card (not while sync fails) | `brandOutline` 1.5dp | `ui/settings/SettingsScreen.kt` `AccountCard` |
-| Find-in-page field | `brandOutline(CircleShape)` 1.5dp while find is open | `ui/bar/AddressRow.kt` `FindBar` |
 | First-run Connect card / pill | `brandOutline` | `ui/overview/FirstRun.kt` |
-| Settings / History / Downloads wash | 3 radial spots @ 0.20 light / 0.16 dark | `ui/settings/SettingsKit.kt`, `ui/kit/ListPage.kt` |
+| Settings / History / Downloads wash (not the Passwords pages) | 3 radial spots @ 0.20 light / 0.16 dark | `ui/settings/SettingsKit.kt`, `ui/kit/ListPage.kt` |
+| "Translating…" sweep | `BrandHorizontal` along a thin track | `ui/menu/TranslatePage.kt` |
 | Tour title glow | 3 radial spots @ 0.16 / 0.12 | `ui/tour/TourOverlay.kt` |
 | Welcome / What's new intro backdrop | full-sheet linear gradient + vortex | `ui/tour/Welcome.kt` |
 | Sign-in scene (tour) | mist, scan line, check disc, violet glows/sparkles | `ui/tour/SignInScene.kt` |
