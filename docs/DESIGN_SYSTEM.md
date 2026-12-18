@@ -124,7 +124,7 @@ active, or holds your focus**.
 | Syncing indicator: a turning gradient arc (2dp stroke, 270° sweep, one turn per 900 ms) | Permission prompts |
 | Toggles ON (gradient track at 90%) | Destructive actions |
 | The "@" search mode: ring (2dp) and cursor | Body text |
-| The wash behind the top of Settings, History and Downloads (320dp, 20% light / 16% dark, also on About; **never on the Passwords pages**); the account card outline (1.5dp), **not while it says "Couldn't sync"** | Behind web content |
+| The wash behind the top of Settings, History and Downloads (320dp, 12% light / 16% dark, also on About; **never on the Passwords pages**); the account card outline (1.5dp), **not while it says "Couldn't sync"** | Behind web content |
 | First-run "Connect your Zen Spaces" card outline (1.5dp) | Primary buttons (always black / white) |
 | The "Translating…" sweep (Koan working) | Static, non-tappable cards (About "Built to pair with Zen" is a plain card) |
 | | A failure state (the account card while sync fails) |
@@ -2273,7 +2273,7 @@ app/src/main/java/dev/nerzouille/koan/ui/history/HistoryScreen.kt, app/src/main/
 
 **Anatomy**
 1. Background `Base` + the settings wash: three radial brand spots (pink at 10% / 15%, violet at
-   55% / 5%, blue at 95% / 30% of width / wash height), radius 75% of 320dp, alpha 20% light /
+   55% / 5%, blue at 95% / 30% of width / wash height), radius 75% of 320dp, alpha 12% light /
    16% dark (app/src/main/java/dev/nerzouille/koan/ui/settings/SettingsKit.kt, `SettingsTokens.WashHeight`, `SettingsTokens.WASH_ALPHA_LIGHT`, `SettingsTokens.WASH_ALPHA_DARK`). Status bar, navigation bar and
    keyboard insets are padded.
 2. `PageBar` (see **Page header**): 56dp, ‹ 24dp, title 22sp Bold, optional trailing slot.
@@ -2446,7 +2446,7 @@ collapse. The title is required (About is titled "About"). Horizontal page paddi
 | 1 | Brand Pink `#FF5FA2` | (0.10·width, 0.15·h) |
 | 2 | Brand Violet `#B46BFF` | (0.55·width, 0.05·h) |
 | 3 | Brand Blue `#4F8DFF` | (0.95·width, 0.30·h) |
-Alpha `a`: light **0.20** (`WASH_ALPHA_LIGHT`), dark **0.16** (`WASH_ALPHA_DARK`; 0.14 before the `#121214` base).
+Alpha `a`: light **0.12** (`WASH_ALPHA_LIGHT`; 0.20 until 2026-12-19, lowered so grey text near the top passes 4.5:1), dark **0.16** (`WASH_ALPHA_DARK`; 0.14 before the `#121214` base).
 
 **States.** `interactive` false (a page under the top one, or sliding): the back button and every row lose their click handler (`SettingsKit.kt`).
 
@@ -2454,7 +2454,7 @@ Alpha `a`: light **0.20** (`WASH_ALPHA_LIGHT`), dark **0.16** (`WASH_ALPHA_DARK`
 - Settings opens/closes as a full-screen slide driven by `Motion.Sheet` = spring(dampingRatio 1.0, stiffness 380) (`ui/overlays/SettingsOverlays.kt`).
 - A pushed page slides in from the right: `translationX = width·f` for the incoming page; the page under it trails at `f·PUSH_PARALLAX` (`PUSH_PARALLAX` = **0.3**); pages more than one step away get alpha 0 (`SettingsScreen.kt`). Driven by `SheetNav` with `Motion.SheetPush` = spring(dampingRatio 1.0, stiffness 520) (`ui/sheet/KoanSheet.kt`). System Back pops a page, then closes (`SettingsScreen.kt`).
 
-**Light vs dark.** Only through palette tokens and the wash alpha (0.20 vs 0.14).
+**Light vs dark.** Only through palette tokens and the wash alpha (0.12 vs 0.16).
 
 **Screenshot.** Settings root, scrolled to the top, light and dark, signed in with a fake account (shows the wash, back chevron, 34sp "Settings" title and the account card).
 
@@ -3072,7 +3072,7 @@ Definition: `BrandTokens.Colors` = Pink `#FF5FA2` → Violet `#B46BFF` → Blue 
 | Download progress bars | `BrandHorizontal` fill | `ui/downloads/DownloadsScreen.kt` |
 | Account card (not while sync fails) | `brandOutline` 1.5dp | `ui/settings/SettingsScreen.kt` `AccountCard` |
 | First-run Connect card / pill | `brandOutline` | `ui/overview/FirstRun.kt` |
-| Settings / History / Downloads wash (not the Passwords pages) | 3 radial spots @ 0.20 light / 0.16 dark | `ui/settings/SettingsKit.kt`, `ui/kit/ListPage.kt` |
+| Settings / History / Downloads wash (not the Passwords pages) | 3 radial spots @ 0.12 light / 0.16 dark | `ui/settings/SettingsKit.kt`, `ui/kit/ListPage.kt` |
 | "Translating…" sweep | `BrandHorizontal` along a thin track | `ui/menu/TranslatePage.kt` |
 | Tour title glow | 3 radial spots @ 0.16 / 0.12 | `ui/tour/TourOverlay.kt` |
 | Welcome / What's new intro backdrop | full-sheet linear gradient + vortex | `ui/tour/Welcome.kt` |

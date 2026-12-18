@@ -1252,7 +1252,7 @@ object SettingsTokens {
 
     /** The soft brand wash behind the top of the screen. */
     val WashHeight = 320.dp
-    const val WASH_ALPHA_LIGHT = 0.20f
+    const val WASH_ALPHA_LIGHT = 0.12f
     const val WASH_ALPHA_DARK = 0.16f
 
     // About.

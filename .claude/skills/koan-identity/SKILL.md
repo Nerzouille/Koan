@@ -43,7 +43,7 @@ Relation to Nerzouille's personal taste skill (local only, if installed): it des
 
 ## 6. Open decisions (from the v0.4.0 audit; decide with Nerzouille, then update this file)
 - [ ] **Font**: decided 2026-12: Google Sans Flex, pending a licence check (not Inter). Then a real Typography pass (Type.kt already has per-class line heights and tracking).
-- [x] **Contrast fixes**: done 2026-11, all pairs pass on solid surfaces. Open (owner decision): grey TextSecondary on the light wash near the top of a page is 4.1–4.4:1 (see docs/design-drift-2026-12.md §5).
+- [x] **Contrast fixes**: done 2026-11, all pairs pass on solid surfaces. The light wash went 0.20 → 0.12 (owner, 2026-12-19) so grey TextSecondary near the top of a page passes (4.53:1 worst case).
 - [x] **One full-screen header**: PageBar / CollapsingBar everywhere, no 23.8sp left. Decided 2026-12: back and title stay at the top, actions move to the bottom (see §1.2).
 - [x] **Gradient rule**: decided 2026-12, see §1.3 (mist on Settings/History/Downloads, never Passwords; translate sweep allowed; find field, update dot and toasts neutral).
 - [ ] **Scales**: radii 8 / 12 / 16 / 20 / 28, spacing 4 / 8 / 12 / 16 / 20 / 24; merge near-identical greys (GroupedRow vs BarField).

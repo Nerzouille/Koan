@@ -424,6 +424,7 @@ The wash itself, computed on its real geometry (three radial spots, `SettingsTok
 | TextSecondary on the wash (dark, 16%) | 6.24 | ≥ 4.5 | pass |
 | TextPrimary on the wash (light and dark) | ≥ 10.8 | ≥ 4.5 | pass |
 | **TextSecondary on the wash (light, 20%)** | **4.12** (4.35 from 150 dp, 4.52 from 180 dp) | ≥ 4.5 | **fails near the top** |
+| TextSecondary on the wash (light, **12%**, owner 2026-12-19) | **4.53** worst case | ≥ 4.5 | passes |
 
 Not every pair passes: grey `TextSecondary` text drawn straight on the light wash, in the top
 ~180 dp of Settings, History and Downloads, is 4.1–4.4:1. This was already the case before the
