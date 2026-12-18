@@ -353,7 +353,6 @@ Durations (ms):
 | `PullTokens.MIN_SPIN_MS` | 500 | The K turns at least this long, even for an instant reload. |
 | `PullTokens.HAND_OFF_MS` | 1500 | Pull to refresh hands over to the load line after this. |
 | `PullTokens.K_LOCK_UP_MS` | 90 | The K's pop up to `K_LOCK_POP` at the trigger. |
-| `HistoryTokens.CHEVRON_MS` | 200 |  |
 | `PagerTokens.PAGE_APPEAR_MS` | 160 | A space's real page fading in over its ghost when it is composed on screen (after a landing). |
 | `ThumbTokens.SETTLE_MS` | 1500 | Capture this long after a page finished loading (it settles: fonts, images, layout). |
 | `ThumbTokens.PAINT_SETTLE_MS` | 800 | Capture this long after a page's first paint (an early screenshot for the overview). |
@@ -2608,7 +2607,7 @@ current tab when History was opened from a page, else a new tab), a swipe right 
 |---|---|---|---|
 | Page (`PageRow`) | page title, or host if blank | "host · HH:mm" | if from sync: 8dp + `KoanIcons.Desktop` **16dp** `TextSecondary` (`HistoryTokens.SyncGlyph`) |
 | Closed tab (`ClosedRow`) | title or host | "host · HH:mm" today, else the day label | — |
-| Group (`GroupRow`) | host | "N pages · HH:mm–HH:mm" (single time when equal) | 8dp + `ChevronRight` **18dp** `TextSecondary` (`HistoryTokens.Chevron`), turns 0° → 90° when open, `tween(200ms)` (`HistoryTokens.CHEVRON_MS`), a layer rotation |
+| Group (`GroupRow`) | host | "N pages · HH:mm–HH:mm" (single time when equal) | 8dp + `ChevronRight` **18dp** `TextSecondary` (`HistoryTokens.Chevron`), turns 0° → 90° when open on `Motion.FolderChevron` (the drawer folder's spring, damping 1, stiffness 600) (`HistoryTokens.CHEVRON_MS`), a layer rotation |
 | Show all | "Show all N more" | — | — |
 
 **Swipe** (`SwipeRow`, delete side only; see **SwipeRow**): right to left over `Destructive` with the bin, clipped to `dayRowShape`. Pages and groups only; closed tabs have no swipe. A removal shows "Removed from history" / "Removed N pages from history" with Undo.

@@ -2,7 +2,6 @@ package dev.nerzouille.koan.ui.history
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,6 +48,7 @@ import dev.nerzouille.koan.ui.settings.SettingsSection
 import dev.nerzouille.koan.ui.theme.DownloadTokens
 import dev.nerzouille.koan.ui.theme.HistoryTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
+import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.SettingsTokens
 import java.time.Instant
 import java.time.LocalDate
@@ -285,7 +285,8 @@ private fun ClosedRow(c: ClosedTabEntity, first: Boolean, checked: Boolean?, onT
 @Composable
 private fun GroupRow(group: HistoryItem.Group, first: Boolean, open: Boolean, checked: Boolean?, onLong: () -> Unit, onToggle: () -> Unit) {
     val palette = KoanTheme.colors
-    val turn by animateFloatAsState(if (open) 90f else 0f, tween(HistoryTokens.CHEVRON_MS), label = "chevron")
+    // The one chevron behaviour: the drawer folder's spring (koan-identity §6, motion consistency).
+    val turn by animateFloatAsState(if (open) 90f else 0f, Motion.FolderChevron, label = "chevron")
     LibraryRowFrame(first, onClick = onToggle, onLongClick = onLong, checked = checked) {
         FaviconTile(group.pages.first().visit.url)
         Spacer(Modifier.width(DownloadTokens.RowGap))

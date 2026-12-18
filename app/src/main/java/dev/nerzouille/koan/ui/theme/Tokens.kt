@@ -1697,7 +1697,6 @@ object HistoryTokens {
 
     /** The pages of an open group sit this far in, under the group's text. */
     val GroupIndent = 20.dp
-    const val CHEVRON_MS = 200
 
     /** Rows loaded at most (newest first). */
     const val LIMIT = 3000
