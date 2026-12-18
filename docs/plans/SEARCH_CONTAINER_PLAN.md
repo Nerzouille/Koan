@@ -97,3 +97,27 @@ and restore; frame stats as the results open on the start page (the copy is new 
 - Continue's row shows the site's favicon, not a Zen static icon (search rows carry no icon).
 - The keyboard hidden by its own button (not by a tap beside the results) leaves the results
   open on the start page, as on a page today.
+
+### Phone check (2026-12-18, Xiaomi, Koan Test, R8 staging)
+
+The POCO was away: checked on the Xiaomi (HyperOS, 90 Hz at the time).
+
+- **Works:** tray on focus on the start page and on a page, light and dark; Essentials, Continue,
+  recent tabs and the copied link as cards; option A (a tap beside: keyboard away, essentials
+  usable; a tap on the field: back); page blurred behind the results; no crash, process death
+  included. Frames over 5 open/close cycles on the start page: 1.15 % janky, p90 9 ms, p99 36 ms.
+- **Fixed, start page blur** (`fix(start)`): the copy came out empty on the first opening, so
+  the start page showed sharp through the scrim. Measured with a temporary log: copy 302×656,
+  0 opaque pixels, one colour, taken 12 ms after the start page's first recording; on a second
+  opening of the same start page the copy was full. The copy was taken before that recording
+  had been rendered. It now waits for a first recording and one more frame: three first
+  openings, every pixel opaque, 190 colours. `StartPageShotTest` now checks that a frame passes
+  (shown failing without the wait).
+- **Fixed, copied link** (`fix(search)`): the missing copied link card was *not* hidden for
+  matching Continue (nothing compared them). `CopiedLinks.check` offers each link once, and that
+  link had just been offered on a search opened over a page. A copied link with the Continue
+  tab's address was offered twice; it is now left out (test: same address hidden, another shown).
+- **As decided:** no Continue on the search opened from ⋯ › New tab (it covers no tab).
+- **Restore after process death:** comes back on the tab under the start page, not on the
+  start page. Not yet compared with beta.3: installing Koan prev on the Xiaomi needs a
+  confirmation on the phone (HyperOS refused the USB install).
