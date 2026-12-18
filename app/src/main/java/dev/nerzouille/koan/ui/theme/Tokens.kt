@@ -471,7 +471,8 @@ object ToggleTokens {
 
     /** The gradient track is laid over the OFF track at this alpha ("slightly softened"). */
     const val TRACK_ALPHA = 0.9f
-    val Spring: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 520f)
+    /** The knob: a small toy, so it keeps the one toy bounce (Motion.TOY_DAMPING). */
+    val Spring: SpringSpec<Float> = spring(dampingRatio = Motion.TOY_DAMPING, stiffness = 520f)
 }
 
 /** Primary (black / white) and destructive (red text) buttons. */
@@ -595,12 +596,15 @@ object StackTokens {
 
     /**
      * The landing: a glide or a fling hands over to Motion.StackLand once it is this close to its
-     * card (slots), keeping its speed, so it settles with a barely visible give.
+     * card (slots), keeping its speed, so it settles without overshoot.
      */
     const val LAND_HANDOFF_SLOTS = 0.25f
 
-    /** The landing spring's damping ratio (Settings › Debug can try 0.7–1.0 on a dev build). */
-    const val LAND_DAMPING = 0.8f
+    /**
+     * The landing spring's damping ratio: 1, a landing never overshoots (koan-identity §1.5).
+     * Settings › Debug can try 0.7–1.0 on a dev build.
+     */
+    const val LAND_DAMPING = 1f
 
     /**
      * Rubber band past both ends, and for a lifted card past the first and last slot: the
@@ -934,7 +938,7 @@ object BarTokens {
     /** The translated page's icon sits in this filled disc. */
     val TranslateActiveDisc = 28.dp
     val TranslateIn: androidx.compose.animation.core.SpringSpec<Float> =
-        androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 500f)
+        androidx.compose.animation.core.spring(dampingRatio = Motion.TOY_DAMPING, stiffness = 500f)
     const val TRANSLATE_OUT_MS = 140
 
     /**
@@ -1605,7 +1609,7 @@ object PullTokens {
     const val K_LOCK_POP = 1.16f
     const val K_LOCK_UP_MS = 90
     val KLockBack: androidx.compose.animation.core.SpringSpec<Float> =
-        androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 700f)
+        androidx.compose.animation.core.spring(dampingRatio = Motion.TOY_DAMPING, stiffness = 700f)
     /**
      * The K's turn (PullSpin), one signal with the blobs' drift: let go, a flick of this speed that
      * slows down like a wheel (time constant K_DECAY_MS); while the page still loads, small pushes
@@ -1801,12 +1805,17 @@ object PageTokens {
 }
 
 /**
- * Motion pass (night 2026-12-09): every transition spring is critically damped (dampingRatio 1),
- * so nothing overshoots its target; stiffness unchanged, so the durations stay as tuned. Only the
- * deliberate "pops" keep a bounce: the translate icon, the K locking on pull to refresh, the
- * player's glyphs and the tour's Welcome.
+ * Motion pass (night 2026-12-09, toys 2026-12-19): every transition spring is critically damped
+ * (dampingRatio 1), so nothing overshoots its target, the stack's landing included; stiffness
+ * unchanged, so the durations stay as tuned. Only the small toys bounce, all with one damping,
+ * [TOY_DAMPING] (koan-identity §1.5): the toggle knob, the K locking on pull to refresh, the
+ * player's pops (play, seek glyph, glow, the track thickening) and the translate icon. The tour's
+ * Welcome keeps its own pop and rise (TourTokens) until the owner decides.
  */
 object Motion {
+    /** The one bounce Koan allows, on small toys only (see above): a light overshoot, then still. */
+    const val TOY_DAMPING = 0.75f
+
     /** Fades, three speeds (a popup in: [Fade], out: [FadeQuick]). */
     const val FADE_QUICK_MS = 120
     const val FADE_MS = 160
@@ -1827,7 +1836,7 @@ object Motion {
 
     /**
      * The stack landing on a card (the last LAND_HANDOFF_SLOTS of a glide or a fling): stiff, so
-     * it is over in about 300 ms; damping StackTokens.LAND_DAMPING (0.8: a barely visible settle).
+     * it is over in about 300 ms; damping StackTokens.LAND_DAMPING (1: it lands without overshoot).
      */
     const val STACK_LAND_STIFFNESS = 400f
     val CardSlot: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 420f)

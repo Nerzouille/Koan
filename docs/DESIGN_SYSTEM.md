@@ -256,7 +256,11 @@ field 1.5dp (neutral) / 2dp ("@" gradient), brand outlines 1.5dp.
 
 ### 1.8 Motion
 
-Springs are Compose `spring(dampingRatio, stiffness)`; damping 1.0 = no overshoot. Only
+Springs are Compose `spring(dampingRatio, stiffness)`; damping 1.0 = no overshoot. Every landing
+is at 1.0, the stack's included; only the small toys bounce, all with one damping,
+`Motion.TOY_DAMPING` = 0.75 (koan-identity §1.5, owner 2026-12-19): the toggle knob, the pull K's
+lock pop, the player's pops and the translate icon. The tour's Welcome keeps its own pop and rise
+(below, open question). Only
 `graphicsLayer` properties animate in hot paths (translation, scale, alpha, clip, corner radius).
 "Remove animations" (system setting) freezes the decorative loops.
 
@@ -270,25 +274,37 @@ that can't be made light stays a quick fade.
 
 | Spring | Damping | Stiffness | What moves |
 |---|---|---|---|
-| `ToggleTokens.Spring` | 0.72 | 520 |  |
+| `Motion.TOY_DAMPING` | **0.75** | — | The one toy bounce, shared by every toy below marked "toy". |
+| `ToggleTokens.Spring` | 0.75 (toy) | 520 | The toggle knob. |
 | `SearchFieldTokens.Flow` | 1 | 140 |  |
-| `Motion.CardSlot` | 0.8 | 420 |  |
-| `Motion.SwipeReturn` | 0.75 | 500 |  |
-| `Motion.Lift` | 0.7 | 600 |  |
-| `Motion.Drop` | 0.8 | 500 |  |
-| `Motion.PagerSettle` | 0.86 | 300 |  |
-| `Motion.Drawer` | 0.9 | 420 |  |
-| `Motion.TabSwipe` | 0.9 | 400 | Page view: the swiped page sliding out, the neighbour tab sliding in (or back). |
-| `Motion.ScrubHighlight` | 0.85 | 900 | Page view space scrub: the highlight springing to the space under the finger. |
-| `Motion.FolderChevron` | 0.85 | 600 |  |
-| `BarTokens.SearchMorph` | 0.9 | 420 | Fallback only: the search morph follows the keyboard's own slide (`KeyboardSlide`, WindowInsetsAnimation); this spring runs when no keyboard comes within `SEARCH_KEYBOARD_WAIT_MS` 600 ms (a hardware keyboard). The morph: one shape, drawn once by the field, from the pill's bounds to the field's while the dock rises with the keyboard (a layer translation, `keyboardRise`); its ring fades in, the host cross-fades into the address, the side buttons step aside `SearchMorphStep` 24 dp. Back is the reverse, following the keyboard down. |
+| `Motion.Press` | 1 | 700 | A pressed control shrinks to `PRESS_SCALE` 0.92 and springs back (`kit/MotionKit.kt` `pressScale`). |
+| `Motion.CardSlot` | 1 | 420 | Stack cards moving to a new slot (gap closing, reorder). |
+| `Motion.SwipeReturn` | 1 | 500 | A card let go before the close threshold. |
+| `Motion.Lift` | 1 | 600 | Long-press lift. |
+| `Motion.Drop` | 1 | 500 | Lifted card dropped. |
+| `Motion.PagerSettle` | 1 | 300 | Space pager settle. |
+| `Motion.Drawer` | 1 | 420 | Drawer and sheet detents (`SheetState`). |
+| `Motion.TabSwipe` | 1 | 400 | Page view: the swiped page sliding out, the neighbour tab sliding in (or back). |
+| `Motion.ScrubHighlight` | 1 | 900 | Page view space scrub: the highlight springing to the space under the finger. |
+| `Motion.FolderChevron` | 1 | 600 | The drawer's folder chevron. |
+| `BarTokens.SearchMorph` | 1 | 420 | Fallback only: the search morph follows the keyboard's own slide (`KeyboardSlide`, WindowInsetsAnimation); this spring runs when no keyboard comes within `SEARCH_KEYBOARD_WAIT_MS` 600 ms (a hardware keyboard). The morph: one shape, drawn once by the field, from the pill's bounds to the field's while the dock rises with the keyboard (a layer translation, `keyboardRise`); its ring fades in, the host cross-fades into the address, the side buttons step aside `SearchMorphStep` 24 dp. Back is the reverse, following the keyboard down. |
+| `BarTokens.TranslateIn` | 0.75 (toy) | 500 | The translate icon popping into the address pill (out: a 140 ms tween, `TRANSLATE_OUT_MS`). |
+| `PullTokens.SlideBack` | 1 | 260 | Pull to refresh: the page sliding back after the pull. |
+| `PullTokens.KLockBack` | 0.75 (toy) | 700 | Pull to refresh: the K, popped to 1.16 in 90 ms at the trigger (`K_LOCK_POP`, `K_LOCK_UP_MS`), springs back. |
+| `SwipeTokens.Back` | 1 | 520 | A library row (`SwipeRow`) let go before its threshold. |
+| `PlayerTokens.PlayPop` | 0.75 (toy) | 600 | Player: the play/pause glyph popping. |
+| `PlayerTokens.GlyphTurn` | 0.75 (toy) | 600 | Player: the ±10 s glyph turning back after a seek. |
+| `PlayerTokens.GlowPulse` | 0.75 (toy) | 500 | Player: the seek glow pulsing. |
+| `PlayerTokens.TrackPress` | 0.75 (toy) | 600 | Player: the seek track thickening while scrubbed (a Dp spring, read in draw only). |
+| `PlayerTokens.OpenSpring` | 1 | 420 | Player: opening. |
+| `PlayerTokens.LevelFill` | 1 | 900 | Player: volume / brightness level fill. |
 | `Motion.SheetPush` | 1 | 520 | A page pushed into a sheet sliding in, or popped. |
 | `Motion.Toast` | 1 | 700 | The bottom toast rising in and sinking away. |
 | `Motion.Sheet` | 1 | 380 | Full-screen sheets (sign-in) sliding up and down. |
-| `Motion.SearchScrim` | 1 | 700 | The page dimming behind the search sheet. |
+| `Motion.SearchScrim` | 1 | 700 | The page dimming behind the search sheet (an alias of `Motion.Toast`). |
 | `Motion.Overview` | 1 | 600 | Overview open/close; also drives the bar morph. |
 | `Motion.DockSettle` | 1 | 800 | The dock settling shown/hidden after a page scroll lets go. |
-| (landing) | 0.8 (`StackTokens.LAND_DAMPING`; Debug slider 0.7–1.0) | 400 (`Motion.STACK_LAND_STIFFNESS`) | The stack's last 0.25 slot onto a card, after a glide or a fling, keeping their speed: a barely visible settle, about 300 ms. |
+| (landing) | 1 (`StackTokens.LAND_DAMPING`; Debug slider 0.7–1.0) | 400 (`Motion.STACK_LAND_STIFFNESS`) | The stack's last 0.25 slot onto a card, after a glide or a fling, keeping their speed: no overshoot, about 300 ms. |
 
 Durations (ms):
 
@@ -333,8 +349,9 @@ Durations (ms):
 | `TabMenuTokens.IN_MS` | 160 |  |
 | `TabMenuTokens.OUT_MS` | 120 |  |
 | `StartPageTokens.FADE_OUT_MS` | 180 |  |
-| `PullTokens.START_TIMEOUT_MS` | 3000 | A reload that never starts loading lets the indicator go after this. |
-| `PullTokens.MIN_SPIN_MS` | 600 | The brand spinner turns at least this long, even for an instant reload. |
+| `PullTokens.MIN_SPIN_MS` | 500 | The K turns at least this long, even for an instant reload. |
+| `PullTokens.HAND_OFF_MS` | 1500 | Pull to refresh hands over to the load line after this. |
+| `PullTokens.K_LOCK_UP_MS` | 90 | The K's pop up to `K_LOCK_POP` at the trigger. |
 | `HistoryTokens.CHEVRON_MS` | 200 |  |
 | `PagerTokens.PAGE_APPEAR_MS` | 160 | A space's real page fading in over its ghost when it is composed on screen (after a landing). |
 | `ThumbTokens.SETTLE_MS` | 1500 | Capture this long after a page finished loading (it settles: fonts, images, layout). |
@@ -346,6 +363,14 @@ Durations (ms):
 | `PageTokens.COVER_FADE_MS` | 140 | The cover fades out once the live page has painted. |
 | `PageTokens.COVER_MAX_MS` | 2500 | Never cover a page longer than this, even if it never reports a paint. |
 | `Motion.FLY_OFF_MS` | 180 |  |
+| `Motion.FADE_QUICK_MS` / `FADE_MS` / `FADE_SLOW_MS` | 120 / 160 / 220 | The three fades (`Motion.FadeQuick` / `Fade` / `FadeSlow`): a popup in = `Fade`, out = `FadeQuick`. |
+| `BarTokens.TRANSLATE_OUT_MS` | 140 | The translate icon leaving. |
+| `SwipeTokens.OUT_MS` | 160 | A library row swiped past its threshold leaving. |
+| `TranslateTokens.SWEEP_MS` | 1100 | One pass of the "Translating…" sweep. |
+| `DownloadTokens.DONE_MS` | 1400 | The address pill's download ring finishing (linear). |
+| `SheetTokens.CARD_MORPH_MS` | 220 | A floating card morphing into the next one. |
+| `PasswordTokens.COLOUR_MS` | 220 | A password's site icon going from grey to colour. |
+| `PageTokens.CLOSE_MS` | 380 | The page closing into its card (FastOutSlowIn). |
 | `Motion.SPACE_MODE_FADE_MS` | 140 | Page view: the address pill crossfading to the space's name in space mode. |
 | `Motion.REFRESH_BOOST_IDLE_MS` | 3000 | Keep the high refresh rate this long after the last touch/key: longer than the longest fling (2.2 s). |
 
@@ -706,11 +731,11 @@ Status texts (`bar/SpaceDrawer.kt`): "Connect your Zen Spaces", "Syncing with Ze
 **Motion and gestures**
 - Height follows the finger 1:1 (`ui/sheet/SheetState.kt`). `progress` = height / compact height, 0…1, drives scrim, blur, corners and content alpha (`ui/sheet/SheetState.kt`).
 - Release: fling faster than 600dp/s goes to the next detent that way (`SheetTokens.FlingVelocity`, `ui/sheet/SheetState.kt`); slow release commits to the neighbouring detent once the sheet has moved 25% of the gap away from the detent it started on, in either direction (`SheetTokens.COMMIT_FRACTION`, `ui/sheet/SheetState.kt`).
-- Spring `Motion.Drawer`: dampingRatio 0.9, stiffness 420 (`ui/sheet/SheetState.kt`). A scrolled full list fling decays (`ui/sheet/SheetState.kt`).
+- Spring `Motion.Drawer`: dampingRatio 1, stiffness 420 (`ui/sheet/SheetState.kt`). A scrolled full list fling decays (`ui/sheet/SheetState.kt`).
 - Content fades with progress and rises 30dp (10dp × 3 × (1 − progress)) (`bar/SpaceDrawer.kt`).
 - Space switching slides pages by width + 40dp (`PagerTokens.PageGap`, `bar/SpaceDrawer.kt`); the sheet then springs to the new space's height (`ui/sheet/SheetState.kt`).
 - Open: swipe up on the overview's dock, or tap the handle (toggles closed ↔ compact) (`bar/BarGestures.kt`, `ui/sheet/SheetState.kt`). Close: swipe down, tap above the sheet (`bar/BarGestures.kt`), handle, Back. `CLOCK_TICK` when it lands on another detent (`bar/BarGestures.kt`).
-- Folder chevron spring dampingRatio 0.85, stiffness 600 (`Motion.FolderChevron`).
+- Folder chevron spring dampingRatio 1, stiffness 600 (`Motion.FolderChevron`).
 
 **Light vs dark:** surface `Dock`, tiles/group `Glass`, scrim and no-blur shadow differ per palette (see table). Geometry identical.
 
@@ -949,11 +974,11 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 - Release (`StackState.kt`), v = the finger's speed in flick slots/s (170dp, `SlotDrag`, as before the 1:1 drag):
   - Below 2 flick slots/s (`FLING_MIN_VELOCITY`): snap. Moved more than 0.15 slot since the drag started (`SNAP_COMMIT`) → next whole card in that direction, else back to the start card (`DepthCurve.kt`).
   - Fling: travels max(1, (min(abs(v), 36) − 2.2) × 0.55) cards, rounded to a card, at least the next card (`StackTokens.FLING_DEADZONE`, `FLING_GAIN`, `FLING_MAX_VELOCITY`, `DepthCurve.kt`). Motion: cubic ease-out x(t) = x0 + D·(1 − (1 − t/T)³), T = 3·D/v clamped to 0.3–2.2 s (`FLING_EASE_POWER`, `FLING_MIN_SECONDS`, `FLING_MAX_SECONDS`).
-  - Snap glide (`animateTo`): exponential, pos += (target − pos)·(1 − e^(−dt/0.09 s)) (`Motion.STACK_SNAP_TAU_SECONDS`). Both hand over 0.25 slot before the card (`LAND_HANDOFF_SLOTS`) to the landing spring, at their current speed: damping 0.8 (`LAND_DAMPING`), stiffness 400 (`STACK_LAND_STIFFNESS`), about 300 ms, a give of about 0.005 slot from a glide. No tilt, no parallax.
+  - Snap glide (`animateTo`): exponential, pos += (target − pos)·(1 − e^(−dt/0.09 s)) (`Motion.STACK_SNAP_TAU_SECONDS`). Both hand over 0.25 slot before the card (`LAND_HANDOFF_SLOTS`) to the landing spring, at their current speed: damping 1 (`LAND_DAMPING`, no overshoot), stiffness 400 (`STACK_LAND_STIFFNESS`), about 300 ms. No tilt, no parallax.
 - A touch during a fling only stops it; that touch never opens or focuses a card (`DepthStack.kt`).
 - Mouse wheel / trackpad: same as a drag (× system scaled vertical scroll factor), settles like a slow release 120ms after the last event (`WHEEL_SETTLE_MS`; `StackState.kt`).
 - Taps: tap the focused card = open the tab; tap the ✕ zone = close (fly off to the right); tap any other visible card = glide it into focus (`DepthStack.kt`). ✕ zone = the card's top `HeaderHeight` (44dp) × the rightmost `CloseTouch` (44dp), both × scale (`DepthStack.kt`).
-- Card slot changes (gap closing after a close, reorder): spring `Motion.CardSlot` dampingRatio 0.8, stiffness 420 (`StackState.kt`). Off-screen cards jump without motion (`DepthStack.kt`).
+- Card slot changes (gap closing after a close, reorder): spring `Motion.CardSlot` dampingRatio 1, stiffness 420 (`StackState.kt`). Off-screen cards jump without motion (`DepthStack.kt`).
 
 **Screenshot needed:** overview of a space with ≥ 8 fake tabs (example.com pages), focused on a middle card, so the pile shows 4–5 receding cards and the peek card shows at the bottom above the dock. One in Light, one in Dark.
 
@@ -993,9 +1018,9 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 - Light vs dark: only through the palette tokens above.
 
 **Long-press lift and reorder** (`DepthStack.kt`)
-- After the system long-press timeout with no movement on a card: haptic `LONG_PRESS`, lift springs to 1 with `Motion.Lift` dampingRatio 0.7, stiffness 600.
-- The lifted card follows the finger: slot = start + dy / 170dp (`flickSlotPx`), rubber-banded past the first and last slot (at most 0.4 slot, `LIFT_RUBBER_LIMIT_SLOTS`); when its rounded slot changes, a tick haptic (`SEGMENT_TICK` on Android 14+, else `CLOCK_TICK`) and the other cards spring out of the way (`CardSlot` 0.8 / 420).
-- Drop: slot springs to its target (CardSlot), lift back to 0 with `Motion.Drop` dampingRatio 0.8, stiffness 500.
+- After the system long-press timeout with no movement on a card: haptic `LONG_PRESS`, lift springs to 1 with `Motion.Lift` dampingRatio 1, stiffness 600.
+- The lifted card follows the finger: slot = start + dy / 170dp (`flickSlotPx`), rubber-banded past the first and last slot (at most 0.4 slot, `LIFT_RUBBER_LIMIT_SLOTS`); when its rounded slot changes, a tick haptic (`SEGMENT_TICK` on Android 14+, else `CLOCK_TICK`) and the other cards spring out of the way (`CardSlot` 1 / 420).
+- Drop: slot springs to its target (CardSlot), lift back to 0 with `Motion.Drop` dampingRatio 1, stiffness 500.
 
 **Swipe-to-close** (`DepthStack.kt`)
 - Always moves the focused card, 1:1 with the finger (the 6dp slop included).
@@ -1098,7 +1123,7 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 - Parallax of the stack inside the page: translationX = −f × width × 0.2 (`PARALLAX`) and scale = 1 − 0.06 × abs(f) (`INCOMING_SCALE`), f = page offset; the header moves with the page, so the stack trails it (0.8× speed) and grows from 0.94 to 1.
 - The cards' own alpha also × (1 − abs(f)) (`SpacePage.kt`).
 - Rubber band at the first/last space: × 0.3 (`PagerTokens.RUBBER_BAND`; `SpacePager.kt`); never more than one page from the settled one.
-- Release: commits to the neighbour past 0.25 of a page (`COMMIT_FRACTION`) or on a fling > 500dp/s in the drag direction (`FlingVelocity`; `BarGestures.kt`); settle spring `Motion.PagerSettle` dampingRatio 0.86, stiffness 300, carrying the release velocity. A committed change gives a haptic tick (`BarGestures.kt`).
+- Release: commits to the neighbour past 0.25 of a page (`COMMIT_FRACTION`) or on a fling > 500dp/s in the drag direction (`FlingVelocity`; `BarGestures.kt`); settle spring `Motion.PagerSettle` dampingRatio 1, stiffness 300, carrying the release velocity. A committed change gives a haptic tick (`BarGestures.kt`).
 - A page composed on landing fades in over its ghost in 160ms (`PAGE_APPEAR_MS`).
 
 **Screenshot needed:** mid-switch frame (about 40% between two spaces) showing the outgoing page fading and the incoming stack slightly smaller and trailing its header.
@@ -1362,7 +1387,7 @@ right, back to normal from the left. The overview gets both modes' models; durin
 only those two pages, each in its own palette. Both stay ready: the normal one stays composed
 while Private shows, and Private's page is composed off screen once the overview has settled, so
 nothing composes when a flip starts. The screen is one position (0 normal … 1 Private) on the
-pager's spring (damping 0.86, stiffness 300), advanced at most 20 ms per frame (a slow frame
+pager's spring (damping 1, stiffness 300), advanced at most 20 ms per frame (a slow frame
 slows it, never skips it). A toggle mid-flip turns it around from where it is, speed kept; the
 screen always ends on the latest state. The tabs switch at the tap. Locked: the knob moves at
 once, the fingerprint is asked, the screen follows (the knob goes back if it's refused). Private's base colour (72dp soft
@@ -1442,7 +1467,7 @@ app/src/main/java/dev/nerzouille/koan/ui/theme/Brand.kt).
 | Motion.Toast | 1.0 | 700 | toast rise / sink / swipe |
 | Motion.Sheet | 1.0 | 380 | full-screen pages (ListPage: History, Downloads) sliding up |
 | Motion.SearchScrim | 1.0 | 700 | the search sheet's dim |
-| ToggleTokens.Spring | 0.72 | 520 | toggle knob |
+| ToggleTokens.Spring | 0.75 (`Motion.TOY_DAMPING`) | 520 | toggle knob |
 | SearchFieldTokens.Flow | 1.0 | 140 | "@" gradient flowing into the field ring |
 
 ---
@@ -1485,7 +1510,7 @@ plus "dragging" (follows the finger 1:1) and "pushed page" (depth > 0).
 
 **Motion and gestures** (`sheetGestures`, app/src/main/java/dev/nerzouille/koan/ui/sheet/KoanSheet.kt; engine
 app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetState.kt)
-- Opening: height springs from 0 to the compact height with `Motion.Drawer` (0.9 / 420)
+- Opening: height springs from 0 to the compact height with `Motion.Drawer` (1 / 420)
   (app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetState.kt). The sheet is a `translationY` of the whole layer
   (app/src/main/java/dev/nerzouille/koan/ui/sheet/KoanSheet.kt): no relayout per frame.
 - A drag starts after the system touch slop (`viewConfiguration.touchSlop`,
@@ -1531,7 +1556,7 @@ the keyboard without recomposing.
 
 **Motion and gestures:** rises from below the screen edge: `translationY = (1 − shown) ×
 (card height + bottom gap)` where shown = height / card height (app/src/main/java/dev/nerzouille/koan/ui/sheet/KoanSheet.kt),
-driven by `Motion.Drawer` (0.9 / 420). Same `sheetGestures` as the sheet: drag down to close
+driven by `Motion.Drawer` (1 / 420). Same `sheetGestures` as the sheet: drag down to close
 (25% commit, 600dp/s fling), tap outside closes, Back closes. Closing any of these ways is
 treated as "Cancel" / "Block this time" by the prompts (e.g. app/src/main/java/dev/nerzouille/koan/ui/KoanOverlays.kt,
 app/src/main/java/dev/nerzouille/koan/ui/menu/PagePrompts.kt).
@@ -2174,7 +2199,7 @@ the knob's right side + inset, at 90% alpha (`TRACK_ALPHA`) over the OFF track.
 read-only (`onCheckedChange = null`: same look, not toggleable). No pressed visual (no ripple), no
 disabled look.
 
-**Motion:** knob position springs with `ToggleTokens.Spring` (0.72 / 520); the
+**Motion:** knob position springs with `ToggleTokens.Spring` (0.75 / 520, the toy damping); the
 knob is kept inside the track despite the overshoot; the gradient reveal is
 `clamp(position × 3)` so it arrives in the first third of the travel. Haptic `CLOCK_TICK`
 on every change. Draw-only (no recomposition per frame). Accessibility role Switch.
@@ -2813,7 +2838,7 @@ Without live blur (Android 11, `DeviceProfile.liveBlur` = SDK ≥ 31, `DevicePro
 **Page dots** (`PageDots`), Canvas: dot **7dp** (`TourTokens.Dot`), current one stretches to **20dp** (`TourTokens.DotActiveWidth`), gap **7dp** (`TourTokens.DotGap`), all fully rounded; width follows the finger (`near = 1 − |pos − i|`). Colours: on = `lerp(TextPrimary → White, welcome)`, off = `lerp(TextDisabled → White @ 0.45, welcome)`, interpolated by `near`.
 
 **Gestures and thresholds**
-- Swipe between cards: `HorizontalPager` defaults (fling/snap not overridden). Next / Back animate with `Motion.PagerSettle` = spring(dampingRatio **0.86**, stiffness **300**). System Back steps to the previous card; on the first card Back does nothing.
+- Swipe between cards: `HorizontalPager` defaults (fling/snap not overridden). Next / Back animate with `Motion.PagerSettle` = spring(dampingRatio **1**, stiffness **300**). System Back steps to the previous card; on the first card Back does nothing.
 - **Swipe down to close** (`swipeDownToClose`): vertical drag moves the sheet 1:1 (never above 0); closes if dragged past **25%** of the sheet height (`SheetTokens.COMMIT_FRACTION` 0.25) or released faster than **600dp/s** downward (`SheetTokens.FlingVelocity`); else springs back with `Motion.Sheet`. A sideways drag belongs to the pager.
 - Open/close: `Motion.Sheet` spring(1.0, 380); `translationY = drag + (1 − shown)·(height − drag)`.
 

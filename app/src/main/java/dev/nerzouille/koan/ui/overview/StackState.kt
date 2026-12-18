@@ -227,7 +227,7 @@ class StackState(initialPos: Float, private val scope: CoroutineScope) {
 
     /**
      * The last stretch onto a card: a stiff spring that keeps the incoming [speed] (slots/s), with
-     * a damping ratio of LAND_DAMPING (0.8: a barely visible settle, over in about 300 ms).
+     * a damping ratio of LAND_DAMPING (1: no overshoot, over in about 300 ms).
      */
     private suspend fun land(target: Float, speed: Float) {
         val spec = spring(dampingRatio = StackLab.landDamping, stiffness = Motion.STACK_LAND_STIFFNESS, visibilityThreshold = 0.001f)

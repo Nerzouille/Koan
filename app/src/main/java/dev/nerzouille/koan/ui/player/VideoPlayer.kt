@@ -1131,7 +1131,8 @@ private fun ProgressBar(
     modifier: Modifier,
 ) {
     val density = LocalDensity.current
-    val thick by animateDpAsState(if (scrubbing) PlayerTokens.TrackThicknessPressed else PlayerTokens.TrackThickness, androidx.compose.animation.core.spring(0.8f, 600f), label = "track")
+    val thickTarget = if (scrubbing) PlayerTokens.TrackThicknessPressed else PlayerTokens.TrackThickness
+    val thick by animateDpAsState(thickTarget, PlayerTokens.TrackPress, label = "track")
     val s = rememberUpdatedState(state)
     val sc = rememberUpdatedState(scrubbing)
     val scf = rememberUpdatedState(scrubFraction)
