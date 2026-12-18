@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.PrimaryButton
@@ -86,8 +85,9 @@ fun PrivateToggle(flip: PrivateFlip, onToggle: () -> Unit, modifier: Modifier = 
                     val r = PrivateTokens.Knob.toPx() / 2f
                     val x = (PrivateTokens.KnobOff + (PrivateTokens.KnobOn - PrivateTokens.KnobOff) * k).toPx() + r
                     // Shadow 0 / 1 / 3dp, black 25%.
-                    drawCircle(Color.Black.copy(alpha = 0.12f), r + 1.5.dp.toPx(), Offset(x, size.height / 2f + 1.dp.toPx()))
-                    drawCircle(Color.Black.copy(alpha = 0.13f), r + 0.5.dp.toPx(), Offset(x, size.height / 2f + 1.dp.toPx()))
+                    val shadowCentre = Offset(x, size.height / 2f + PrivateTokens.KnobShadowY.toPx())
+                    drawCircle(Color.Black.copy(alpha = 0.12f), r + PrivateTokens.KnobShadowOuter.toPx(), shadowCentre)
+                    drawCircle(Color.Black.copy(alpha = 0.13f), r + PrivateTokens.KnobShadowInner.toPx(), shadowCentre)
                     drawCircle(Color.White, r, Offset(x, size.height / 2f))
                 },
             contentAlignment = Alignment.CenterStart,
@@ -198,11 +198,11 @@ fun PrivateEmptyState(onNewTab: () -> Unit, modifier: Modifier = Modifier) {
     val palette = KoanTheme.colors
     Column(modifier.fillMaxWidth().padding(horizontal = PrivateTokens.EmptySide), horizontalAlignment = Alignment.CenterHorizontally) {
         PrivateIconTile()
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(PrivateTokens.EmptyIconGap))
         Text("No private tabs", color = palette.TextPrimary, fontSize = PrivateTokens.EmptyTitle, lineHeight = PrivateTokens.EmptyTitleLine, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(PrivateTokens.EmptyTitleGap))
         Text("Browse without leaving a trace on this phone.", color = palette.TextSecondary, fontSize = PrivateTokens.EmptyBody, lineHeight = PrivateTokens.EmptyBodyLine)
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(PrivateTokens.EmptyFactsTop))
         Column(verticalArrangement = Arrangement.spacedBy(PrivateTokens.EmptyFactGap)) {
             for (fact in PRIVATE_FACTS) {
                 Row {
@@ -213,12 +213,12 @@ fun PrivateEmptyState(onNewTab: () -> Unit, modifier: Modifier = Modifier) {
                             .clip(CircleShape)
                             .background(palette.PrivateAccent),
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(PrivateTokens.EmptyFactTextGap))
                     Text(fact, color = palette.TextSecondary, fontSize = PrivateTokens.EmptyBody, lineHeight = PrivateTokens.EmptyFactLine)
                 }
             }
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(PrivateTokens.EmptyButtonTop))
         PrimaryButton("New private tab", onNewTab) {
             Icon(KoanIcons.Plus, null, tint = palette.OnPrimary, modifier = Modifier.size(PrivateTokens.EmptyButtonIcon))
         }
@@ -242,11 +242,11 @@ fun PrivateLockCover(onUnlock: () -> Unit, onLeave: () -> Unit) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = PrivateTokens.EmptySide)) {
             PrivateIconTile()
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(PrivateTokens.EmptyIconGap))
             Text("Private tabs are locked", color = palette.TextPrimary, fontSize = PrivateTokens.EmptyTitle, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(PrivateTokens.EmptyButtonTop))
             PrimaryButton("Unlock", onUnlock)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(PrivateTokens.LockButtonGap))
             QuietButton("Back to normal tabs", onLeave)
         }
     }

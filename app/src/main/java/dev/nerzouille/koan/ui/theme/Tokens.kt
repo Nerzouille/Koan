@@ -1593,6 +1593,28 @@ object SearchCardTokens {
 
     // The Old / New chip (dev builds).
     val LabChip = 26.dp
+
+    // Rows (SearchCardRows.kt): the top row's icon, the "Open" label, hints and chips.
+    val TopIconRadius = 10.dp
+    val TopGlyph = 22.dp
+    val OpenPillPad = 14.dp
+    val OpenText = 14.sp
+    val HintRadius = 8.dp
+    val HintPad = 8.dp
+    val ChipGap = 8.dp
+    val ChipPad = 10.dp
+    val ChipIcon = 14.dp
+    val ChipIconGap = 4.dp
+    val FillEnd = 4.dp
+
+    // The card stack (SearchCards.kt).
+    val ShadowRoom = 20.dp
+    val EdgeFade = 24.dp
+    val PrivateNoticeEstimate = 72.dp
+    val LabChipTop = 4.dp
+    val LabChipPad = 10.dp
+    const val CARD_FADE_IN_MS = 160
+    const val CARD_FADE_OUT_MS = 120
 }
 
 object PullTokens {
@@ -1941,6 +1963,10 @@ object PrivateTokens {
     val KnobOff = 3.dp
     val KnobOn = 27.dp
     val KnobShadow = 3.dp
+    /** The knob's drawn shadow (0 / 1 / 3dp, black 25 %): two rings this much wider, this much lower. */
+    val KnobShadowOuter = 1.5.dp
+    val KnobShadowInner = 0.5.dp
+    val KnobShadowY = 1.dp
     val KnobGlyph = 17.dp
     val TrackOffLight = Color(0xFF86868B)
     val TrackOffDark = Color(0xFF636366)
@@ -1991,6 +2017,13 @@ object PrivateTokens {
     val EmptyFactGap = 8.dp
     /** The plus glyph in the empty state's "New private tab" button (a kit PrimaryButton, 50dp). */
     val EmptyButtonIcon = 20.dp
+    val EmptyIconGap = 18.dp
+    val EmptyTitleGap = 6.dp
+    val EmptyFactsTop = 20.dp
+    val EmptyFactTextGap = 10.dp
+    val EmptyButtonTop = 24.dp
+    /** The lock cover: between Unlock and Back to normal tabs. */
+    val LockButtonGap = 12.dp
 
     // §5.2 atmosphere
     val GradientDusk = Color(0xFFAFA4E4)

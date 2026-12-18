@@ -125,7 +125,7 @@ internal fun BoxScope.CardStack(
     val fillText: (String) -> String = { s -> if (shortcut != null) "@${shortcut.key} $s " else "$s " }
     val rest = parsed.rest
     // The list reaches under the field row so the card on it keeps its whole shadow.
-    val room = SHADOW_ROOM
+    val room = SearchCardTokens.ShadowRoom
     // The cards end AboveField over the tray ([FieldLayout]), not over the dock's row.
     val under = FieldLayout.StackBottom - SearchCardTokens.AboveField
     val list = rememberLazyListState()
@@ -134,7 +134,11 @@ internal fun BoxScope.CardStack(
     // above the others instead of pushing them.
     val placement = rememberPlacement(list, stack, private, room)
     // Dev builds: the Old / New chip sits above the stack's highest point, never on a card.
-    val top = if (SearchLab.available) LAB_CHIP_TOP + SearchCardTokens.LabChip + SearchCardTokens.Gap else SearchCardTokens.StatusGap
+    val top = if (SearchLab.available) {
+        SearchCardTokens.LabChipTop + SearchCardTokens.LabChip + SearchCardTokens.Gap
+    } else {
+        SearchCardTokens.StatusGap
+    }
     LazyColumn(
         // A fixed viewport, from the field up to the limit, sized from the insets in the same
         // layout pass: the list never grows or shrinks with its cards (they stack from its bottom),
@@ -160,9 +164,9 @@ internal fun BoxScope.CardStack(
     ) {
         items(stack, key = { it.key }) { card ->
             val motion = Modifier.animateItem(
-                fadeInSpec = tween(CARD_FADE_IN_MS),
+                fadeInSpec = tween(SearchCardTokens.CARD_FADE_IN_MS),
                 placementSpec = placement,
-                fadeOutSpec = tween(CARD_FADE_OUT_MS),
+                fadeOutSpec = tween(SearchCardTokens.CARD_FADE_OUT_MS),
             )
             when (card) {
                 is TopHit -> StackCardBox(top = true, motion) { TopHitRow(card, actions) }
@@ -203,7 +207,7 @@ private fun rememberPlacement(list: LazyListState, stack: List<StackCard>, priva
 /** The stack's height from the cards' token sizes (the Private notice estimated). */
 private fun stackHeight(stack: List<StackCard>, private: Boolean): Dp {
     val t = SearchCardTokens
-    var h = if (private) PRIVATE_NOTICE_ESTIMATE + t.Gap else 0.dp
+    var h = if (private) SearchCardTokens.PrivateNoticeEstimate + t.Gap else 0.dp
     stack.forEachIndexed { i, card ->
         if (i > 0) h += t.Gap
         h += when (card) {
@@ -287,16 +291,16 @@ private fun StackCardBox(top: Boolean, modifier: Modifier, content: @Composable 
 }
 
 /**
- * More cards than fit: the stack scrolls inside, and its top edge fades out over [FADE] (only
+ * More cards than fit: the stack scrolls inside, and its top edge fades out over [SearchCardTokens.EdgeFade] (only
  * then). Once everything fits again the fade stays until a card fading out up there is gone
- * ([CARD_FADE_OUT_MS]), or it would show whole for its last frames. Read while drawing only.
+ * ([SearchCardTokens.CARD_FADE_OUT_MS]), or it would show whole for its last frames. Read while drawing only.
  */
 @Composable
 private fun Modifier.topFade(list: LazyListState): Modifier {
     var masked by remember { mutableStateOf(false) }
     LaunchedEffect(list) {
         snapshotFlow { list.canScrollForward }.collectLatest { over ->
-            if (!over) delay(CARD_FADE_OUT_MS.toLong())
+            if (!over) delay(SearchCardTokens.CARD_FADE_OUT_MS.toLong())
             masked = over
         }
     }
@@ -310,7 +314,7 @@ private fun Modifier.topFade(list: LazyListState): Modifier {
             // Reverse layout: "forward" is up, towards the less relevant cards.
             // Read directly too: the frame it starts overflowing is already faded.
             if (list.canScrollForward || masked) {
-                val h = FADE.toPx()
+                val h = SearchCardTokens.EdgeFade.toPx()
                 drawRect(
                     Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, endY = h),
                     size = Size(size.width, h),
@@ -333,13 +337,13 @@ internal fun LabChip(modifier: Modifier) {
     Box(
         modifier
             .windowInsetsPadding(statusTop())
-            .padding(end = SearchCardTokens.Side, top = LAB_CHIP_TOP)
+            .padding(end = SearchCardTokens.Side, top = SearchCardTokens.LabChipTop)
             .height(SearchCardTokens.LabChip)
             .clip(CircleShape)
             .background(palette.Dock)
             .border(SearchCardTokens.Edge, palette.CardBorder, CircleShape)
             .clickable { SearchLab.toggle() }
-            .padding(horizontal = LAB_CHIP_PAD),
+            .padding(horizontal = SearchCardTokens.LabChipPad),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -351,11 +355,4 @@ internal fun LabChip(modifier: Modifier) {
     }
 }
 
-private val SHADOW_ROOM = 20.dp
-private val FADE = 24.dp
-private val PRIVATE_NOTICE_ESTIMATE = 72.dp
-private val LAB_CHIP_TOP = 4.dp
-private val LAB_CHIP_PAD = 10.dp
-private const val CARD_FADE_IN_MS = 160
-private const val CARD_FADE_OUT_MS = 120
 private const val PLACEMENT_STIFFNESS = 500f
