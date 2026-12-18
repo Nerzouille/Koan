@@ -4,11 +4,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -25,12 +20,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import dev.nerzouille.koan.DeviceProfile
 import dev.nerzouille.koan.R
-import dev.nerzouille.koan.ui.kit.animationsOff
-import dev.nerzouille.koan.ui.kit.frameClock
 import dev.nerzouille.koan.ui.theme.BrandTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SignInSceneTokens as T
@@ -49,21 +41,15 @@ import kotlin.math.sin
 @Composable
 fun SignInScene(modifier: Modifier) {
     val palette = KoanTheme.colors
-    val context = LocalContext.current
-    val still = remember { animationsOff(context) }
-    var clock by remember { mutableFloatStateOf(if (still) T.STILL_MS else 0f) }
-    if (!still) {
-        LaunchedEffect(Unit) {
-            frameClock { clock = (clock + it) % T.LOOP_MS }
-        }
-    }
+    // The tour's one looping clock (animations off: the finished frame, still).
+    val clock = heroClock(T.LOOP_MS, T.STILL_MS)
     val k = painterResource(R.drawable.koan_k)
     val dark = palette.isDark
     val simple = !DeviceProfile.liveBlur
     Spacer(
         modifier.drawWithCache {
             val scene = Scene(size, dark, simple)
-            onDrawBehind { scene.draw(this, clock) { s, a -> with(k) { draw(Size(s, s), alpha = a) } } }
+            onDrawBehind { scene.draw(this, clock()) { s, a -> with(k) { draw(Size(s, s), alpha = a) } } }
         },
     )
 }
