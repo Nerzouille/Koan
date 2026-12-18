@@ -5,6 +5,11 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
 
 ## Where things stand
 
+- **Night of 2026-12-19** (report: `docs/nightly-2026-12-19.md`). `dev` has three **local,
+  unpushed** merges: docs/design-drift, fix/security, deps/night. Unmerged, waiting for the
+  owner's phone check: `night/design-tokens` (identity fixes, toy damping, tokens, Konsist spring
+  rule), `feat/press-physics` (off it), `night/refactor` (dedupe audit + safe merges, schema 10),
+  `deps/gecko-162`. Open decisions are listed at the end of the report.
 - **Latest release: v1.0.0-beta.3**, published 2026-12-11 as a GitHub pre-release. Tag on `main`
   at `1db86a6`; versionName `1.0.0-beta.3`, versionCode **12** (the next release needs ≥ 13).
   APK 228,076,043 bytes, SHA-256 `15d074ce…eadc38`, same signing cert as beta.2; the APK and the
@@ -21,8 +26,11 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
   search sheet; the `debug_*` intents) exist in debug, dev and staging builds only
   (`StackLab.available`). Release builds always use New search, the Cast stack and Arc pull, and
   ignore any saved lab choice.
-- **The owner's phones:** the POCO's real Koan runs the beta.3 R8 release build; its Koan Test
-  (staging) and Koan bp (`.bp`, the perf copy, 8 public test tabs) run beta.3 too. The Xiaomi's
+- **The owner's phones:** the POCO's real Koan runs the beta.3 R8 release build. Its Koan Test
+  (staging) holds a throwaway night/refactor + gecko-162 build since 2026-12-19: Room schema 10
+  and a GeckoView 162 profile, so a schema-8 (dev-based) or GeckoView 161 build won't open its
+  data until it is cleared (owner's call). Koan prev (`.prev`) runs beta.3. Koan bp (`.bp`, the
+  perf copy, 8 public test tabs) runs beta.3. The Xiaomi's
   real Koan: whatever the owner installed for the drawer / Private finger checks.
 - **Phone tests go to the real Koan (dev build)**, not Koan Test (owner, 2026-11-27); Koan Test
   is for update-path tests (two staging copies) and first-run checks.

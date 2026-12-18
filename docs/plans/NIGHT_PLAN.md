@@ -117,4 +117,27 @@ screenrecord of each spring change.
 
 ## Night report
 
-See `docs/nightly-2026-12-19.md`.
+The full report (per item: commit, tokens before → after, what was tested and how, what's
+untested, branch logs, merge commands, morning checklist) is `docs/nightly-2026-12-19.md`. Summary:
+
+| Item | Status | Commit(s) / branch |
+|---|---|---|
+| 1–4 | done | `6092140` `04bdb9b` `a55818f` `d5591f4` (night/design-tokens) |
+| 5 | done, no change needed | — |
+| 6 fix/security | done, merged into dev | `5d50214` |
+| 7 deps/night | done, merged into dev | `ff22800` |
+| 8 rule breaks | done; search "Open" pill skipped (visual decision) | `576ecb1` … `2ae809c` |
+| 9 motion consistency | done | `09e2e14` `2569fcc` `a8c5484` |
+| 10 search-container | report only: 787/787, restore same as beta.3 | — |
+| 11 dedupe | audit + 6 safe merges, stopped at visual decisions | night/refactor `b41a8cb` … `b39abf9` |
+| 12 press physics | done | feat/press-physics `8b0f75b` |
+| 13 fair perf | report only: equal; card open p99 34 vs 19 ms | — |
+| 14 motion | report only: card → page 4.8 % janky (GPU); no overshoot outside toys but the tour Welcome | — |
+| 15 font | report only: OFL 1.1, bundle allowed | `docs/plans/FONT_REPORT.md` |
+| 16 gecko-162 | done on Koan Test, unmerged | deps/gecko-162 |
+| 17–23 | done (21: tour drag ticks but keeps its own drag code) | `f1b7a55` … `b271d86` |
+
+Untested: a video (network), the Passwords page body (fingerprint), the dark update dot, the
+double long-press haptic, press physics by finger. Nothing pushed; dev has 3 local merges.
+Phone: Koan Test on the throwaway night/refactor + gecko-162 build (schema 10, GeckoView 162
+profile), no test tabs; Koan prev back to Follow system, no test tabs; DND on as at the start.
