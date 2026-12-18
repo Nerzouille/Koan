@@ -5,6 +5,10 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
 
 ## Where things stand
 
+- **Night of 2026-12-19, second part** (items 7–30, same report, "What to look at first" at its
+  top): 21 local branches, none merged. Design lab looks on `lab/*`, `feat/font` and
+  `feat/landscape` (Settings › Debug, `--es debug_lab key=i`). The POCO is **locked** since the
+  reboot: items 7 (card → page perf), 8, 9, 28, the clips and the phone half of 25 wait for it.
 - **Night of 2026-12-19** (report: `docs/nightly-2026-12-19.md`). `dev` has three **local,
   unpushed** merges: docs/design-drift, fix/security, deps/night. Unmerged, waiting for the
   owner's phone check: `night/design-tokens` (identity fixes, toy damping, tokens, Konsist spring
