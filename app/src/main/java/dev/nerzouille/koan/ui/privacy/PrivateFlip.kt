@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.PrivateTokens
 import kotlin.math.PI
 import kotlin.math.abs
@@ -179,9 +180,9 @@ class PrivateFlip(private val scope: CoroutineScope, initial: Boolean) {
     }
 }
 
-/** The pager's spring (Motion.PagerSettle: damping 1, stiffness 300), per unit of travel. */
-private const val STIFFNESS = 300f
-private const val DAMPING_RATIO = 1f
+/** The pager's spring ([Motion.PagerSettle]), per unit of travel. */
+private const val STIFFNESS = Motion.PAGER_SETTLE_STIFFNESS
+private const val DAMPING_RATIO = Motion.PAGER_SETTLE_DAMPING
 private const val SUBSTEP_S = 0.004f
 
 /**

@@ -362,9 +362,8 @@ private fun androidx.compose.foundation.layout.BoxScope.SharedTile(
     }
 }
 
-/** The whole way between two states (owner: 300–400 ms, no cut). */
-private const val PICK_MS = 360
-private const val HEIGHT_MS = 220
+private const val PICK_MS = SearchTokens.PICK_MS
+private const val HEIGHT_MS = SearchTokens.PICK_HEIGHT_MS
 
 // 0 → 1: the cards are gone by CARDS_END; the picker comes in from APPEAR_START (the cards nearly
 // gone) to APPEAR_END and travels down from APPEAR_START to 1, joining the tray from JOIN_START

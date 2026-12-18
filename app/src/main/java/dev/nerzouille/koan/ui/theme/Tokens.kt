@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -1099,6 +1100,9 @@ object SheetTokens {
     val EditTarget = 44.dp
     /** Card to card: the content's crossfade (the height springs). */
     const val CARD_MORPH_MS = 220
+
+    /** Card to card: the card's size, on the card-slot spring. */
+    val CardResize: SpringSpec<IntSize> = spring(dampingRatio = 1f, stiffness = 420f)
     /** Compact detent: the whole sheet (with the bar, for the drawer) takes at most this share of the screen. */
     const val COMPACT_MAX_FRACTION = 0.55f
 
@@ -1484,6 +1488,12 @@ object StartPageTokens {
 }
 
 object SearchTokens {
+    /** The engine picker's morph, the whole way between two states (owner: 300–400 ms, no cut). */
+    const val PICK_MS = 360
+
+    /** The picker's height change. */
+    const val PICK_HEIGHT_MS = 220
+
     /** "Open link you copied": a link copied this recently (owner, 2026-11-26), Android sure enough it's a link. */
     const val COPIED_LINK_MAX_AGE_MS = 3 * 60 * 1000L
     const val COPIED_LINK_MIN_CONFIDENCE = 0.5f
@@ -1859,7 +1869,9 @@ object Motion {
     val SwipeReturn: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 500f)
     val Lift: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 600f)
     val Drop: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 500f)
-    val PagerSettle: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 300f)
+    const val PAGER_SETTLE_DAMPING = 1f
+    const val PAGER_SETTLE_STIFFNESS = 300f
+    val PagerSettle: SpringSpec<Float> = spring(dampingRatio = PAGER_SETTLE_DAMPING, stiffness = PAGER_SETTLE_STIFFNESS)
 
     val Drawer: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 420f)
 
