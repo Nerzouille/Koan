@@ -248,7 +248,16 @@ private fun LanguagePicker(
                 val onPhone = lang.code in downloaded
                 SheetRow(
                     null, lang.name, interactive,
-                    modifier = if (interactive) Modifier.combinedClickable(onClick = { onPick(lang.code) }, onLongClick = if (onPhone) ({ KoanHaptics.hold(view); onDelete(lang.code) }) else null) else Modifier,
+                    modifier = if (interactive) {
+                        Modifier.combinedClickable(
+                            // KoanHaptics.hold is the one long-press haptic: no built-in second one.
+                            hapticFeedbackEnabled = false,
+                            onClick = { onPick(lang.code) },
+                            onLongClick = if (onPhone) ({ KoanHaptics.hold(view); onDelete(lang.code) }) else null,
+                        )
+                    } else {
+                        Modifier
+                    },
                 ) {
                     when {
                         lang.code == current -> Icon(KoanIcons.Check, null, tint = palette.TextPrimary, modifier = Modifier.size(SheetTokens.RowGlyph))

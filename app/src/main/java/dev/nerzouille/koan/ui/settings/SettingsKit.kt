@@ -40,11 +40,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.CollapsingBar
 import dev.nerzouille.koan.ui.kit.KoanDivider
+import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.KoanToggle
 import dev.nerzouille.koan.ui.kit.RowTexts
 import dev.nerzouille.koan.ui.kit.SELECTION_FADE_MS
@@ -194,7 +196,9 @@ internal fun Modifier.rowArea(onClick: (() -> Unit)?, onLongClick: (() -> Unit)?
         .then(if (wash != null) Modifier.drawBehind { drawRect(wash()) } else Modifier)
         .then(
             when {
-                onClick != null && onLongClick != null -> Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                // The caller's long press sends KoanHaptics.hold: no second, built-in haptic.
+                onClick != null && onLongClick != null ->
+                    Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick, hapticFeedbackEnabled = false)
                 onClick != null -> Modifier.clickable(onClick = onClick)
                 else -> Modifier
             },
@@ -205,6 +209,7 @@ internal fun Modifier.rowArea(onClick: (() -> Unit)?, onLongClick: (() -> Unit)?
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, interactive: Boolean, onSelect: (T) -> Unit) {
     val palette = KoanTheme.colors
+    val view = LocalView.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -231,7 +236,17 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, interactive: Bool
                         },
                     )
                     .clip(pill)
-                    .then(if (interactive) Modifier.clickable { onSelect(value) } else Modifier),
+                    .then(
+                        if (interactive) {
+                            // A committed step: one tick when the choice changes (koan-identity §1.6).
+                            Modifier.clickable {
+                                if (!on) KoanHaptics.tick(view)
+                                onSelect(value)
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
