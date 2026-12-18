@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -36,6 +39,7 @@ import dev.nerzouille.koan.ui.search.SearchField
 import dev.nerzouille.koan.ui.search.SearchSheet
 import dev.nerzouille.koan.ui.search.SearchState
 import dev.nerzouille.koan.ui.search.TabTarget
+import dev.nerzouille.koan.ui.search.searchResultsOpen
 import dev.nerzouille.koan.ui.sheet.SheetState
 import dev.nerzouille.koan.ui.start.ContinueTab
 import dev.nerzouille.koan.ui.start.StartPage
@@ -53,6 +57,7 @@ import org.robolectric.annotation.GraphicsMode
  * (SearchSheet), and the dock or the tray it becomes (KoanBar). The page is a striped stand-in,
  * also handed to the backdrop as the page's pixels. The test renderer draws no blur: a snapshot
  * shows sharp under the light scrim, which still tells it apart from the flat scrim.
+ * Whether the results show comes from the app's own rule ([searchResultsOpen]).
  * Pinned before the 2026-12-18 search-container change.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -82,28 +87,34 @@ class SearchContainerGoldenTest {
     /** New page, the field focused, nothing typed. */
     @Test
     fun startPageEmpty() = compose.golden("container-start-empty", LightDark, height = PHONE_HEIGHT) {
-        Container(Behind.StartPage, "", remember { empty() }, sheetOpen = false, copied = copied)
+        Container(Behind.StartPage, "", remember { empty() }, copied = copied)
+    }
+
+    /** Option A: a tap beside the results put the keyboard away; the start page is usable again. */
+    @Test
+    fun startPageKeyboardAway() = compose.golden("container-start-away", LightDark, height = PHONE_HEIGHT) {
+        Container(Behind.StartPage, "", remember { empty() }, copied = copied, keyboardAway = true)
     }
 
     @Test
     fun startPageTyping() = compose.golden("container-start-typed", LightDark, height = PHONE_HEIGHT) {
-        Container(Behind.StartPage, "exa", remember { typed() }, sheetOpen = true)
+        Container(Behind.StartPage, "exa", remember { typed() })
     }
 
     @Test
     fun page() = compose.golden("container-page", LightDark, height = PHONE_HEIGHT) {
-        Container(Behind.Page, "exa", remember { typed() }, sheetOpen = true)
+        Container(Behind.Page, "exa", remember { typed() })
     }
 
     /** The overview's field: a new blank tab, nothing typed. */
     @Test
     fun overviewBlankTab() = compose.golden("container-overview-blank", LightDark, height = PHONE_HEIGHT) {
-        Container(Behind.BlankTab, "", remember { empty() }, sheetOpen = true, copied = copied)
+        Container(Behind.BlankTab, "", remember { empty() }, copied = copied)
     }
 
     @Test
     fun privatePage() = compose.golden("container-private", listOf(Look.PrivateLight, Look.PrivateDark), height = PHONE_HEIGHT) {
-        Container(Behind.Page, "exa", remember { typed() }, sheetOpen = true, private = true)
+        Container(Behind.Page, "exa", remember { typed() }, private = true)
     }
 
     private enum class Behind { StartPage, Page, BlankTab }
@@ -115,16 +126,25 @@ class SearchContainerGoldenTest {
         /** What is typed once the field has started on the page's address (as a person would). */
         typed: String,
         state: SearchState,
-        sheetOpen: Boolean,
         copied: CopiedLink? = null,
         private: Boolean = false,
+        keyboardAway: Boolean = false,
     ) {
         val spaces = Fakes.spaces()
         val stripes = remember { stripes() }
         // Started before the sheet is composed, as KoanRoot does (openStartPage, the field's first edit).
         val field = remember { SearchField().apply { start(if (behind == Behind.Page) PAGE_URL else "") } }
+        val sheetOpen = searchResultsOpen(editing = true, startPage = behind == Behind.StartPage, keyboardAway = field.keyboardAway)
         // Right after the field has started (AddressRow starts it on the page's address).
         SideEffect { if (field.current && !field.edited && typed.isNotEmpty()) field.set(typed) }
+        // A tap beside the results, once the field has started (starting brings the keyboard back).
+        var tapped by remember { mutableStateOf(false) }
+        SideEffect {
+            if (keyboardAway && field.current && !tapped) {
+                tapped = true
+                field.keyboardAway = true
+            }
+        }
         Box(Modifier.fillMaxSize()) {
             when (behind) {
                 Behind.StartPage -> StartPage(
@@ -135,7 +155,7 @@ class SearchContainerGoldenTest {
                     onOpenTab = {},
                     onDismiss = {},
                     copied = copied,
-                    keyboardAway = false,
+                    keyboardAway = field.keyboardAway,
                 )
                 Behind.Page -> Image(stripes.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                 Behind.BlankTab -> Unit

@@ -121,6 +121,14 @@ fun SearchSheet(
     }
 }
 
+/**
+ * Whether the results (and the dock's tray) show: as soon as the field is being edited, typed in
+ * or not. On the start page, putting the keyboard away closes them, so its essentials can be
+ * used; a tap on the field brings the keyboard and the results back.
+ */
+fun searchResultsOpen(editing: Boolean, startPage: Boolean, keyboardAway: Boolean): Boolean =
+    editing && !(startPage && keyboardAway)
+
 /** Every touch stops here (the results fading out can't be tapped). */
 private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.swallowTouches() {
     awaitPointerEventScope {

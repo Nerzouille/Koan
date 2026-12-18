@@ -121,6 +121,7 @@ import dev.nerzouille.koan.ui.search.SearchField
 import dev.nerzouille.koan.ui.search.SearchSheet
 import dev.nerzouille.koan.ui.search.TabTarget
 import dev.nerzouille.koan.ui.search.rememberSearch
+import dev.nerzouille.koan.ui.search.searchResultsOpen
 import dev.nerzouille.koan.ui.sheet.Detent
 import dev.nerzouille.koan.ui.sheet.SheetState
 import dev.nerzouille.koan.ui.signin.FxAWeb
@@ -1038,8 +1039,9 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         // Typing in the address field: results above the dock. The keyboard's inset is added in
         // layout by the sheet and the start page, never read here (it moves every frame).
         val searchBottom = barZone(overview = false)
-        // On the start page the essentials stay usable until something is typed.
-        val searchOpen = editing && !(startPage && searchField.typed.isEmpty())
+        // The results and the tray come with the field's focus, the start page included; there,
+        // the keyboard put away closes them and the start page's essentials are usable again.
+        val searchOpen = searchResultsOpen(editing, startPage, searchField.keyboardAway)
         // The dock becomes a tray on the keyboard, fading with the sheet.
         val tray = dev.nerzouille.koan.ui.kit.rememberPresence(searchOpen, Motion.SearchScrim)
         // "@" typed (or the field's chip tapped): the tray grows into the engine picker.
@@ -1085,9 +1087,11 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             pick = searchField::set,
             fill = searchField::set,
             cancel = {
-                // The start page stays: a tap beside the results only clears the field.
+                // The start page stays: a tap beside the results puts the keyboard away, which
+                // closes them (a tap on the field brings both back).
                 if (startPage) {
-                    searchField.set("")
+                    searchField.keyboardAway = true
+                    keyboard?.hide()
                 } else {
                     editing = false
                     tabs.cancelBlank()
