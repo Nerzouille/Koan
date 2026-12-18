@@ -101,6 +101,20 @@ on Koan Test: toggle, pull to refresh, stack landing, a video, a translation, fi
 update dot, a download finishing, Passwords, the segmented selector, light and dark, with a short
 screenrecord of each spring change.
 
+### Extra backlog (owner, 2026-12-19 ~01:10), after item 16, same rules, on night/design-tokens, one commit each
+
+17. Raw `Color(0x…)` outside the token files into tokens (PrivateAtmosphere, WhatsNewScenes, HeroThanks; LabTokens/LabShadows ship in TabCard: real tokens in Tokens.kt). No visual change; goldens identical.
+18. Magic springs and timings into tokens: PickerMorph.kt:366-367, PrivateFlip.kt:183-184, LinkCardOverlay.kt:132-136. No visual change.
+19. Raw .dp/.sp into tokens, worst files first (VideoPlayer, PlayerParts, PlayerInsets, PrivateParts, SearchCardRows, SearchCards, ScanLook). Goldens identical. Stop at 09:00, list what's left.
+20. Icons (§5): replay / forward-10 rings 2.6 → 2 stroke; error page icon redrawn from KoanIcons geometry. Goldens before/after.
+21. Drag handles: DragHandle on every draggable KoanCard and the tour sheet; tour drag through the shared sheet drags (ticks).
+22. DESIGN_SYSTEM.md: fix every stale place in §7 of the drift report.
+23. Konsist rule blocking new raw `Color(0x…)` and raw springs outside token files (shrinking allow-list); prove it fails on a deliberate violation. Konsist is already a test dependency.
+
+### Found during the night
+
+- **Koan Test can't run a dev-based build.** Its data was made by last night's `night/refactor` build (Room schema 10, local spaces); dev, `fix/security`, `deps/night` and `night/design-tokens` are schema 8, and Room crashes on the downgrade at launch. Clearing Koan Test (fake data, not signed in) would fix it, but it loses data, so not without the owner. Phone tests go through throwaway local merges onto `night/refactor` (never committed); Koan Test is put back to a schema-10 build at the end.
+
 ## Night report
 
 See `docs/nightly-2026-12-19.md`.
