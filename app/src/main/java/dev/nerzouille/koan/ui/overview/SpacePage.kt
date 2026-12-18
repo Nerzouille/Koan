@@ -240,7 +240,7 @@ internal fun SpaceHeader(space: SpaceModel, badge: SyncBadge, onBack: () -> Unit
             .padding(start = OverviewTokens.HeaderPadding, end = OverviewTokens.HeaderPaddingEnd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HeaderIcon(KoanIcons.Back, onBack)
+        HeaderIcon(KoanIcons.Back, "Back", onBack)
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             if (privatePage) {
                 PrivateTitle()
@@ -254,9 +254,9 @@ internal fun SpaceHeader(space: SpaceModel, badge: SyncBadge, onBack: () -> Unit
 }
 
 @Composable
-private fun HeaderIcon(icon: ImageVector, onClick: () -> Unit) {
+private fun HeaderIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
     Box(Modifier.size(OverviewTokens.HeaderIcon).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = KoanTheme.colors.TextPrimary, modifier = Modifier.size(OverviewTokens.HeaderGlyph))
+        Icon(icon, label, tint = KoanTheme.colors.TextPrimary, modifier = Modifier.size(OverviewTokens.HeaderGlyph))
     }
 }
 

@@ -147,7 +147,10 @@ fun SheetHeader(title: String, page: SheetPageScope) {
             .height(SheetTokens.HeaderHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        KoanIconButton(KoanIcons.Back, page.onBack, SheetTokens.HeaderHeight, SheetTokens.TileGlyph, KoanTheme.colors.TextPrimary, interactive = page.interactive)
+        KoanIconButton(
+            KoanIcons.Back, page.onBack, SheetTokens.HeaderHeight, SheetTokens.TileGlyph, KoanTheme.colors.TextPrimary,
+            interactive = page.interactive, contentDescription = "Back",
+        )
         Text(title, color = KoanTheme.colors.TextPrimary, style = KoanType.headline(SheetTokens.HeaderTitleSize))
     }
 }
