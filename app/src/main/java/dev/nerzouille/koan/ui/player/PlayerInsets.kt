@@ -53,10 +53,10 @@ fun playerInsets(cutouts: List<Rect>, width: Dp, height: Dp, bottomPillH: Dp, de
     val edge = PlayerTokens.Inset
     val gap = PlayerTokens.CutoutGap
     val rects = with(density) { cutouts.map { r -> DpRect(r.left.toDp(), r.top.toDp(), r.right.toDp(), r.bottom.toDp()) } }
-    val left = rects.filter { it.left <= 1.dp && it.right < width / 2 }
-    val right = rects.filter { it.right >= width - 1.dp && it.left > width / 2 }
-    val top = rects.filter { it.top <= 1.dp && it.bottom < height / 2 }
-    val bottom = rects.filter { it.bottom >= height - 1.dp && it.top > height / 2 }
+    val left = rects.filter { it.left <= PlayerTokens.CutoutEdgeSlack && it.right < width / 2 }
+    val right = rects.filter { it.right >= width - PlayerTokens.CutoutEdgeSlack && it.left > width / 2 }
+    val top = rects.filter { it.top <= PlayerTokens.CutoutEdgeSlack && it.bottom < height / 2 }
+    val bottom = rects.filter { it.bottom >= height - PlayerTokens.CutoutEdgeSlack && it.top > height / 2 }
 
     // The top row spans the whole width (the title pill grows toward the round pills).
     val topInset = maxOf(edge, top.maxOfOrNull { it.bottom + gap } ?: 0.dp)
