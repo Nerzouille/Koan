@@ -22,6 +22,17 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 10
+    # Dependabot waits 3 days after a release by default, and drops every version whose release
+    # date it cannot find. Mozilla's maven gives no dates (its folders aren't listed), so with the
+    # cooldown on, GeckoView and android-components were never proposed. Others keep the 3 days.
+    cooldown:
+      default-days: 3
+      exclude:
+        - "org.mozilla.*"
+    # detekt 2.0 is only in alphas, which change rules and break the build: wait for a stable 2.0.
+    ignore:
+      - dependency-name: "dev.detekt*"
+        versions: ["< 2.0.0"]
     commit-message:
       prefix: build
       include: scope
