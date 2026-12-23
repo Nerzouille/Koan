@@ -1242,6 +1242,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 onNewTab = { newTab(currentSpace) },
                 onSearch = { editing = true },
                 onMore = { overlays.menu.animateTo(Detent.Compact) },
+                onTabs = { if (overviewOpen) dismissOverview() else openOverview() },
                 onCloseCurrent = ::closeCurrentTab,
                 tintSpace = models.getOrNull(currentSpace)?.takeIf { spacePlaced },
             )
@@ -1383,6 +1384,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             onEditAddress = { editing = true },
             onNewTab = { newTab(currentSpace) },
             onNewPage = { openStartPage(currentSpace) },
+            onOverview = if (sidebarOn && !overviewOpen) ::openOverview else null,
             onCloseTab = ::closeCurrentTab,
             onOpenNew = ::openNewTab,
             onSignIn = { signingIn = true },

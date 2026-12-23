@@ -77,6 +77,7 @@ internal fun MenuOverlays(
     onNewTab: () -> Unit,
     onToast: (Toast) -> Unit,
     share: (url: String, subject: String) -> Unit,
+    onOverview: (() -> Unit)? = null,
 ) {
     val session = components.sessionUseCases
     val menu = overlays.menu
@@ -206,6 +207,7 @@ internal fun MenuOverlays(
                         }
                     },
                     newTab = { close(); onNewTab() },
+                    overview = onOverview?.let { open -> { close(); open() } },
                     bookmark = { if (private) components.privateBookmarks.toggle(page.url, title) else components.bookmarks.toggle(page.url, title) },
                     share = { close(); share(page.url, title) },
                     find = {

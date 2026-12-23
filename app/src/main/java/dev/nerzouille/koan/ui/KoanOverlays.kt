@@ -211,6 +211,8 @@ fun KoanOverlays(
     private: Boolean = false,
     /** The tab counter's New page: the start page. */
     onNewPage: () -> Unit = onNewTab,
+    /** ⋯ › Tabs overview (landscape, on a page); null = no such row. */
+    onOverview: (() -> Unit)? = null,
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val context = LocalContext.current
@@ -293,7 +295,7 @@ fun KoanOverlays(
     // ---- the ⋯ menu ----
     MenuOverlays(
         components, overlays, scope, page, activeTabId, activeTab, private, engines, downloads, ublockUi,
-        translateUi, translateActions, phoneLanguage, clipboard, onEditAddress, onNewTab, onToast, ::share,
+        translateUi, translateActions, phoneLanguage, clipboard, onEditAddress, onNewTab, onToast, ::share, onOverview,
     )
 
     // ---- a site asks for something (location, camera…); a page wants an app ----

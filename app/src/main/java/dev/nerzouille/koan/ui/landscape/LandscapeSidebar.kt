@@ -54,7 +54,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import dev.nerzouille.koan.ui.bar.SpaceScrub
+import dev.nerzouille.koan.ui.bar.TabsButton
 import dev.nerzouille.koan.ui.bar.WorkspaceSwitcher
+import dev.nerzouille.koan.ui.bar.holdPress
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.KoanIconButton
@@ -89,6 +91,8 @@ fun LandscapeSidebar(
     onNewTab: () -> Unit,
     onSearch: () -> Unit,
     onMore: () -> Unit,
+    /** The overview, there and back: the tab counter, and a long press on ⋯. */
+    onTabs: () -> Unit,
     onCloseCurrent: () -> Unit,
     /** The space whose colour tints the panel: [space], or null while the saved one isn't back yet. */
     tintSpace: SpaceModel? = space,
@@ -99,7 +103,7 @@ fun LandscapeSidebar(
     val ink = SidebarInk.of(KoanTheme.colors, tinted = shownTint != SpaceTint.Off)
     CompositionLocalProvider(LocalSidebarInk provides ink) {
         Panel(state, rememberPanelColor(tintSpace, shownTint)) {
-            Tools(state, host, onSearch, onMore)
+            Tools(state, host, space?.stack?.size ?: 0, onSearch, onTabs) { MoreButton(onMore, onTabs) }
             Box(Modifier.weight(1f).clipToBounds()) {
                 val list = rememberLazyListState()
                 TabList(state, list, space, activeId, onOpen, onNewTab, onCloseCurrent, Modifier.fillMaxSize())
@@ -169,9 +173,33 @@ private fun Pill(
     }
 }
 
-/** Top tools: the address pill and ⋯ in a row when expanded; a search circle over ⋯ when collapsed. */
+/** ⋯: the menu; a long press goes straight to the overview, as "Tabs overview" in it does. */
 @Composable
-private fun Tools(state: SidebarState, host: String, onSearch: () -> Unit, onMore: () -> Unit) {
+private fun MoreButton(onMore: () -> Unit, onTabs: () -> Unit) {
+    val view = LocalView.current
+    val hold = Modifier.holdPress(enabled = true) {
+        KoanHaptics.hold(view)
+        onTabs()
+    }
+    KoanIconButton(
+        KoanIcons.More, onMore, BarTokens.IconTouch, LandscapeTokens.Glyph, LocalSidebarInk.current.glyph, hold,
+        contentDescription = "More",
+    )
+}
+
+/**
+ * Top tools: the address pill (182dp), the tab counter and ⋯ ([more]) in a row when expanded; a
+ * search circle over ⋯ when collapsed.
+ */
+@Composable
+private fun Tools(
+    state: SidebarState,
+    host: String,
+    tabCount: Int,
+    onSearch: () -> Unit,
+    onTabs: () -> Unit,
+    more: @Composable () -> Unit,
+) {
     val palette = KoanTheme.colors
     val ink = LocalSidebarInk.current
     Box(Modifier.padding(top = LandscapeTokens.TopGap)) {
@@ -189,7 +217,8 @@ private fun Tools(state: SidebarState, host: String, onSearch: () -> Unit, onMor
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                KoanIconButton(KoanIcons.More, onMore, BarTokens.IconTouch, LandscapeTokens.Glyph, ink.glyph, contentDescription = "More")
+                TabsButton(tabCount, onTabs, onHold = null, tint = ink.glyph)
+                more()
             }
         }
         if (!state.expanded || state.moving) {
@@ -203,10 +232,7 @@ private fun Tools(state: SidebarState, host: String, onSearch: () -> Unit, onMor
                         modifier = Modifier.size(LandscapeTokens.SearchGlyph),
                     )
                 }
-                KoanIconButton(
-                    KoanIcons.More, onMore, BarTokens.IconTouch, LandscapeTokens.Glyph, ink.glyph,
-                    contentDescription = "More",
-                )
+                more()
             }
         }
     }

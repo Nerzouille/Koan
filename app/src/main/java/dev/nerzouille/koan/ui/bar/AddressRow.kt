@@ -1104,7 +1104,7 @@ private fun FindBar(find: FindUi, modifier: Modifier = Modifier) {
 
 /** The tab counter: tap = overview (and back); [onHold]: a long press opens its menu, with a tick. */
 @Composable
-private fun TabsButton(count: Int, onClick: () -> Unit, onHold: (() -> Unit)?) {
+internal fun TabsButton(count: Int, onClick: () -> Unit, onHold: (() -> Unit)?, tint: Color = KoanTheme.colors.Icon) {
     val view = LocalView.current
     Box(
         Modifier
@@ -1123,12 +1123,12 @@ private fun TabsButton(count: Int, onClick: () -> Unit, onHold: (() -> Unit)?) {
         Box(
             Modifier
                 .size(BarTokens.TabsBadge)
-                .border(BarTokens.TabsBadgeBorder, KoanTheme.colors.Icon, RoundedCornerShape(BarTokens.TabsBadgeRadius)),
+                .border(BarTokens.TabsBadgeBorder, tint, RoundedCornerShape(BarTokens.TabsBadgeRadius)),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = if (count > 99) "∞" else count.toString(),
-                color = KoanTheme.colors.Icon,
+                color = tint,
                 fontSize = BarTokens.TabsCountSize,
                 fontWeight = FontWeight.SemiBold,
             )

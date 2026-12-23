@@ -1167,6 +1167,7 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 - Essentials: expanded only, 4 per row, tiles 60dp tall with a 32dp favicon. One row of them takes about the place ⋯ leaves, so the tabs move by 16dp only, in the layer. Without Essentials they move up by 48dp, where ⋯ was.
 - One hairline, between the pinned tabs and the tabs. The list's top and bottom ones show only while something is scrolled under them.
 - Panel: 66dp collapsed, 300dp expanded, plus what the camera hole takes; nothing is drawn closer than 4dp to the hole's inset (`CutoutGap`).
+- Expanded, the tab counter sits between the pill and ⋯: the overview, there and back. The pill keeps 182dp (180 at least, `SidebarMotionTest`). Long press on ⋯, in both states: the overview too, as "Tabs overview" in its menu (landscape only).
 - Address pill (expanded) 48dp, host 17sp; search circle (collapsed) 40dp in a 48dp target, glyph 20dp. ⋯ and the chevron 27dp, plus 25dp, in both states. 4dp above the tools, 4dp under them, nothing between search and ⋯.
 
 **Sizes used:** card header 24dp (`CardTokens.Favicon`), placeholder 64dp (`CardTokens.PlaceholderFavicon`), essentials tile 26dp (`DrawerTokens.EssentialFavicon`).
@@ -1853,6 +1854,8 @@ between blocks:
      the address.
 2. Quick tiles row, 8dp gaps (`TileGap`): New tab (Plus), Bookmark / Bookmarked (Star /
    StarFilled), Share, Find. Tiles = `SheetTile`; all but New tab disabled without a page.
+   In landscape, over a page: "Tabs overview" (Spaces glyph), its own group, next (no dock, so no tab counter when the
+   sidebar is collapsed).
 3. "Open in [app]" (`OpenInAppRow`), its own group, only when an app opens the site.
 4. Page group: optional Translate page (chevron) · Desktop site (toggle) · Reader view / Leave
    reader view (only when available or active; value "On" while active) · Protections (private

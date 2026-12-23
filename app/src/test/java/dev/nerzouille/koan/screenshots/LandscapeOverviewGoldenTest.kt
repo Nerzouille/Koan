@@ -115,7 +115,7 @@ class LandscapeOverviewGoldenTest {
             LandscapeSidebar(
                 state = sidebar, space = models.first(), spaces = models, pager = pager, scrub = remember { SpaceScrub(scope) },
                 activeId = null, host = "",
-                onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onCloseCurrent = {}, tint = SpaceTint.Off,
+                onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onTabs = {}, onCloseCurrent = {}, tint = SpaceTint.Off,
             )
             SidebarShadow(sidebar)
         }
