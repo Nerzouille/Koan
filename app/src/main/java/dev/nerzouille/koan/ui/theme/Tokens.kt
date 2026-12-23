@@ -396,6 +396,8 @@ object LandscapeTokens {
     /** Screen-edge side: no touch target in the back-gesture zone. */
     val EdgeInset = 12.dp
     val SearchGlyph = 18.dp
+    /** Collapsed, search over ⋯ is this much taller than the expanded row. */
+    val StackedToolsExtra = BarTokens.IconTouch * 2 + BarTokens.RowGap - BarTokens.FieldHeight
     val PlusGlyph = 22.dp
     /** The favicon tile's slot in a row: 40, 4 from the row's start. */
     val TileWidth = 40.dp

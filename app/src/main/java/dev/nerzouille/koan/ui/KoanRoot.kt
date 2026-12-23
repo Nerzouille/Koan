@@ -8,6 +8,7 @@ import dev.nerzouille.koan.ui.landscape.SidebarPreview
 import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
 import dev.nerzouille.koan.ui.kit.DesignLab
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.LayoutDirection
 import android.content.res.Configuration
 import android.content.pm.ActivityInfo
 import android.app.Activity
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.runtime.Composable
@@ -260,6 +262,9 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     val sidebarOn = landscapeLab && config.orientation == Configuration.ORIENTATION_LANDSCAPE &&
         config.screenHeightDp < LandscapeTokens.MAX_HEIGHT_DP
     val sidebar = remember { SidebarState(scope) }
+    // Live: turning the phone from one landscape side to the other moves the hole, not the activity.
+    val cutoutLeft = WindowInsets.displayCutout.getLeft(LocalDensity.current, LayoutDirection.Ltr)
+    sidebar.cutout = with(LocalDensity.current) { cutoutLeft.toDp() }
     val sideScrub = remember { SpaceScrub(scope) }
     with(LocalDensity.current) {
         sideScrub.minStepPx = BarTokens.ScrubStepMin.toPx()
@@ -373,6 +378,9 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     // The page runs up to the top edge, with the status bar hidden over it (see below), while the
     // dock is away with "Hide on scroll" (DockState.statusHidden).
     val hideStatus = status == StatusBarMode.Scroll && dock.statusHidden
+    // Beside the landscape sidebar the status bar stays hidden, under sheets too (a swipe from the
+    // top edge shows it for a moment): it would sit on the sidebar's address pill.
+    val pageToTop = hideStatus || sidebarOn
     // The shown mode's current tab, for the tab swipe (it waits for the tab it lands on).
     val shownCurrent = remember { kotlinx.coroutines.flow.MutableStateFlow<String?>(null) }
     SideEffect { shownCurrent.value = activeTabId }
@@ -886,7 +894,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     // overview, the menu and other sheets, Settings, the tour…) brings the status bar back. The
     // page keeps its size meanwhile (BrowserScreen's toTop): the bar draws over its top row.
     val pageOnly = !overviewVisible && !covered && !editing
-    val fullScreen = rememberFullscreen(components, activeTabId, hideStatus && pageOnly, rest = restOrientation)
+    val fullScreen = rememberFullscreen(components, activeTabId, sidebarOn || (hideStatus && pageOnly), rest = restOrientation)
     val pipHost by components.pip.collectAsStateWithLifecycle()
     val noPip = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
     val inPip by (pipHost?.inPip ?: noPip).collectAsStateWithLifecycle()
@@ -909,10 +917,12 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         // Landscape draft: the page beside the sidebar, resized once per expand/collapse and
         // translated while the panel moves.
         val pageBox = if (sidebarOn && !fullScreen) {
+            // Read here, not in the layer: the inset and what the layer makes up for change together.
+            val inset = sidebar.pageInset
             Modifier
                 .fillMaxSize()
-                .padding(start = sidebar.pageInset)
-                .graphicsLayer { translationX = (sidebar.width() - sidebar.pageInset).toPx() }
+                .padding(start = inset)
+                .graphicsLayer { translationX = (sidebar.width() - inset).toPx() }
         } else {
             Modifier.fillMaxSize()
         }
@@ -923,13 +933,13 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 fullScreen = fullScreen,
                 findOpen = overlays.finding,
                 cover = cover,
-                toTop = hideStatus,
+                toTop = pageToTop,
                 statusScroll = status == StatusBarMode.Scroll,
                 swipe = tabSwipe,
                 docked = !sidebarOn,
             )
         }
-        closingShot?.let { ClosingPage(it, closingProgress, toTop = hideStatus) }
+        closingShot?.let { ClosingPage(it, closingProgress, toTop = pageToTop) }
         // A fullscreen video: Koan's own player in place of the site's (ui/player); YouTube keeps
         // its own (the extension leaves it out).
         if (fullScreen && !ownPlayer(activeTab?.url ?: components.store.state.findTab(activeTabId.orEmpty())?.content?.url)) {
@@ -1173,7 +1183,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             // The page behind, blurred; on the start page, its own content (no page to grab there).
             grab = if (startPage) null else activeTabId?.let { id -> { tabs.grabScreen(id, SearchCardTokens.GRAB_TIMEOUT_MS) } },
             shot = if (startPage) startShot::take else null,
-            toTop = hideStatus,
+            toTop = pageToTop,
             pick = { 1f - pickMorph.cardsAlpha() },
             actions = searchActions,
             essentials = if (startPage) startSpace?.essentials.orEmpty() else emptyList(),

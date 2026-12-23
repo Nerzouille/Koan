@@ -11,6 +11,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
@@ -42,10 +44,16 @@ class LandscapeGoldenTest {
         Frame(expanded = true)
     }
 
+    /** The camera hole on the sidebar's side: the content clears it, the background doesn't move. */
+    @Test
+    fun cutout() = compose.golden("landscape-cutout", listOf(Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
+        Frame(expanded = false, cutout = 36.dp)
+    }
+
     @Composable
-    private fun Frame(expanded: Boolean) {
+    private fun Frame(expanded: Boolean, cutout: Dp = 0.dp) {
         val scope = rememberCoroutineScope()
-        val state = remember { SidebarState(scope, startExpanded = expanded) }
+        val state = remember { SidebarState(scope, startExpanded = expanded).also { it.cutout = cutout } }
         val pager = remember { SpacePager(0, scope) }
         val spaces = Fakes.spaces()
         pager.count = spaces.size

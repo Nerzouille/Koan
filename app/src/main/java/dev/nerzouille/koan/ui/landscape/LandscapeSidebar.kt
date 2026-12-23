@@ -93,7 +93,7 @@ fun LandscapeSidebar(
     onCloseCurrent: () -> Unit,
 ) {
     val palette = KoanTheme.colors
-    val shown = if (state.expanded || state.moving) LandscapeTokens.ExpandedWidth else LandscapeTokens.CollapsedWidth
+    val shown = (if (state.expanded || state.moving) LandscapeTokens.ExpandedWidth else LandscapeTokens.CollapsedWidth) + state.cutoutExtra
     Box(
         Modifier
             .fillMaxHeight()
@@ -108,13 +108,18 @@ fun LandscapeSidebar(
         Column(
             Modifier
                 .wrapContentWidth(Alignment.Start, unbounded = true)
-                .requiredWidth(LandscapeTokens.ExpandedWidth)
+                .requiredWidth(LandscapeTokens.ExpandedWidth + state.cutoutExtra)
                 .fillMaxHeight()
-                .padding(start = LandscapeTokens.EdgeInset, end = BarTokens.RowPadding),
+                .padding(start = LandscapeTokens.EdgeInset + state.cutoutExtra, end = BarTokens.RowPadding),
         ) {
             Tools(state, host, onSearch, onMore)
-            KoanDivider()
-            TabList(state, space, activeId, onOpen, onNewTab, onCloseCurrent, Modifier.weight(1f))
+            Box(Modifier.weight(1f).clipToBounds()) {
+                val moving = state.moving
+                Column(Modifier.graphicsLayer { translationY = state.listShift(moving).toPx() }) {
+                    KoanDivider()
+                    TabList(state, space, activeId, onOpen, onNewTab, onCloseCurrent, Modifier.weight(1f))
+                }
+            }
             KoanDivider()
             SpaceRow(state, spaces, pager, scrub)
         }
@@ -154,7 +159,8 @@ private fun Tools(state: SidebarState, host: String, onSearch: () -> Unit, onMor
         }
         if (!state.expanded || state.moving) {
             Column(
-                Modifier.graphicsLayer { alpha = 1f - state.open },
+                // While moving, over the row and the list without taking room (SidebarState.listShift).
+                (if (state.moving) OverlayTools else Modifier).graphicsLayer { alpha = 1f - state.open },
                 verticalArrangement = Arrangement.spacedBy(BarTokens.RowGap),
             ) {
                 Box(

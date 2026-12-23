@@ -5,12 +5,17 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import dev.nerzouille.koan.ui.overview.CardModel
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import dev.nerzouille.koan.ui.theme.Motion
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -31,21 +36,44 @@ class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = f
     var preview by mutableStateOf<CardModel?>(null)
     var previewRowTop = 0f
 
+    /** The camera hole's inset on the sidebar's side (0 when it is on the other one), live. */
+    var cutout by mutableStateOf(0.dp)
+
+    /** What the hole adds to the panel: the content starts past it, the background runs under it. */
+    val cutoutExtra: Dp get() = (cutout - LandscapeTokens.EdgeInset).coerceAtLeast(0.dp)
+
+    private var motion: Job? = null
+
     fun toggle() {
         expanded = !expanded
-        scope.launch {
-            moving = true
-            try {
-                anim.animateTo(if (expanded) 1f else 0f, Motion.Overview)
-            } finally {
-                moving = false
-            }
+        // Set here, not in the coroutine: the first frame already has the motion's layout. A second
+        // toggle on the way cancels the first motion, which then leaves [moving] alone.
+        moving = true
+        motion?.cancel()
+        motion = scope.launch {
+            anim.animateTo(if (expanded) 1f else 0f, Motion.Overview)
+            moving = false
         }
     }
 
     /** The panel's width now. */
-    fun width(): Dp = lerp(LandscapeTokens.CollapsedWidth, LandscapeTokens.ExpandedWidth, open)
+    fun width(): Dp = lerp(LandscapeTokens.CollapsedWidth, LandscapeTokens.ExpandedWidth, open) + cutoutExtra
+
+    /**
+     * How far the tab list sits below its laid-out place: while moving, the tools have their
+     * expanded height (one row), and the list slides from under the two stacked buttons. So the
+     * layout changes only at the collapsed end, where both places are the same. [laidOutMoving]:
+     * [moving] as read by the composition that laid it out; read in the layer, it would change a
+     * frame before the layout does, and the list would jump for that frame.
+     */
+    fun listShift(laidOutMoving: Boolean): Dp = if (laidOutMoving) LandscapeTokens.StackedToolsExtra * (1f - open) else 0.dp
 
     /** The width the page leaves room for: the narrow one while moving, so it resizes once (at the start or end). */
-    val pageInset: Dp get() = if (expanded && !moving) LandscapeTokens.ExpandedWidth else LandscapeTokens.CollapsedWidth
+    val pageInset: Dp get() = (if (expanded && !moving) LandscapeTokens.ExpandedWidth else LandscapeTokens.CollapsedWidth) + cutoutExtra
+}
+
+/** Drawn in full, measured as nothing tall: the collapsed tools while moving ([SidebarState.listShift]). */
+internal val OverlayTools: Modifier = Modifier.layout { measurable, constraints ->
+    val p = measurable.measure(constraints)
+    layout(p.width, 0) { p.place(0, 0) }
 }
