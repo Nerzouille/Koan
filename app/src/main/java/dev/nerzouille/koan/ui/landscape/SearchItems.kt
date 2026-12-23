@@ -40,7 +40,8 @@ class SearchItemsInput(
 )
 
 /**
- * The portrait stack's cards ([buildStack], same order) as one flat list, what Enter does first.
+ * The portrait stack's cards ([buildStack]) as one flat list: what Enter does, the open tabs that
+ * match, then the rest in portrait's order (suggestions first). Only three show at once here.
  * "@": the engines and scopes to choose from.
  */
 internal fun searchItems(field: SearchField, input: SearchItemsInput, actions: SearchActions): List<SearchItem> {
@@ -52,7 +53,13 @@ internal fun searchItems(field: SearchField, input: SearchItemsInput, actions: S
             input.search.recent, input.copied?.url, input.copied?.host.orEmpty(), input.engine, field.text, input.continueTab,
         ),
     )
-    return stack.flatMap { items(it, parsed, input, actions) }.distinctBy { it.key }
+    return stack.sortedBy(::rowPlace).flatMap { items(it, parsed, input, actions) }.distinctBy { it.key }
+}
+
+private fun rowPlace(card: StackCard): Int = when {
+    card is TopHit -> 0
+    card is StackSection && card.kind == StackSection.Kind.Tabs -> 1
+    else -> 2
 }
 
 private fun items(card: StackCard, parsed: Parsed, input: SearchItemsInput, actions: SearchActions): List<SearchItem> = when (card) {

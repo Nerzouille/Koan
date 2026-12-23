@@ -27,9 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import dev.nerzouille.koan.ui.icons.KoanIcons
-import dev.nerzouille.koan.ui.kit.DesignLab
 import dev.nerzouille.koan.ui.overview.Favicon
 import dev.nerzouille.koan.ui.privacy.PrivateSearchNotice
 import dev.nerzouille.koan.ui.theme.KoanTheme
@@ -41,7 +41,13 @@ import dev.nerzouille.koan.ui.theme.SearchCardTokens
  * says, more scroll sideways. [private]: what Private search keeps comes last, as in portrait.
  */
 @Composable
-internal fun SearchCardRow(items: List<SearchItem>, enabled: Boolean, private: Boolean, modifier: Modifier = Modifier) {
+internal fun SearchCardRow(
+    items: List<SearchItem>,
+    enabled: Boolean,
+    private: Boolean,
+    modifier: Modifier = Modifier,
+    height: Dp = LandscapeTokens.SearchCardHeight,
+) {
     val gap = LandscapeTokens.SearchGap
     val list = rememberLazyListState()
     // New results show from the best one: a lazy row would stay on the card it had first.
@@ -51,13 +57,13 @@ internal fun SearchCardRow(items: List<SearchItem>, enabled: Boolean, private: B
         onDispose { }
     }
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val n = LandscapeTokens.SEARCH_CARDS + DesignLab.option(DesignLab.LANDSCAPE_CARDS)
+        val n = LandscapeTokens.SEARCH_CARDS
         val card = ((maxWidth - gap * (n + 1)) / n).coerceAtLeast(LandscapeTokens.SearchCardMinWidth)
         LazyRow(state = list, horizontalArrangement = Arrangement.spacedBy(gap), contentPadding = PaddingValues(horizontal = gap)) {
-            items(items, key = { it.key }) { ResultCard(it, enabled, Modifier.animateItem().size(card, LandscapeTokens.SearchCardHeight)) }
+            items(items, key = { it.key }) { ResultCard(it, enabled, Modifier.animateItem().size(card, height)) }
             if (private) {
                 item(key = "private") {
-                    PrivateSearchNotice(Modifier.animateItem().size(card * 2 + gap, LandscapeTokens.SearchCardHeight))
+                    PrivateSearchNotice(Modifier.animateItem().size(card * 2 + gap, height))
                 }
             }
         }

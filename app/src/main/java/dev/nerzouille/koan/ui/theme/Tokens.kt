@@ -471,6 +471,8 @@ object LandscapeTokens {
     const val HELD_FROM = 0.92f
     // Search, at the top of the screen: 144dp in all over Gboard on a 393dp tall one.
     val SearchCardHeight = 56.dp
+    /** Over a keyboard that leaves less: both lines still fit. */
+    val SearchCardMinHeight = 40.dp
     val SearchCardMinWidth = 176.dp
     const val SEARCH_CARDS = 3
     /** Around the field and between it and the cards. */

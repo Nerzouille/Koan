@@ -1752,11 +1752,12 @@ Night card #2B2848 edge #FFFFFF1A, scrims on #110F24; the Private notice stays t
 
 ### Landscape search (`ui/landscape/LandscapeSearch.kt`, `SearchItems.kt`, `SearchResults.kt`)
 
-The exception to the bottom-anchored rule: in landscape the field goes to the top, because the keyboard leaves 144dp (POCO X4 GT, 393dp tall, Gboard split: 248dp of keyboard; not split: not measured yet). Field, gap and cards take 130dp of them.
+The exception to the bottom-anchored rule: in landscape the field goes to the top, because the keyboard leaves 144dp (POCO X4 GT, 393dp tall, Gboard split: 248dp of keyboard). Field, gap and cards take 130dp of them.
 
 - **Motion:** the sidebar's pill (the search circle when collapsed) is the field at 0. Its shape grows into the field at the top (`AddressInput`'s `morph`, as portrait's), on `BarTokens.SearchMorph` (damping 1, no overshoot), and goes back the same way. The sidebar and its shadow fade out over the same value; the cards come in after 60% of it, never over the sidebar's text.
 - **Field:** 50dp, from edge to edge less `SearchGap` 8dp and the camera hole's inset, on the cards' surface.
-- **Results:** one row of cards under it, 56dp tall, 3 in view (`SEARCH_CARDS`; Design lab `landscape_cards` tries 4), the best on the left, more scroll sideways. Same results and order as in portrait, flattened. A search shows the query first, then its engine. New results always show from the first card.
+- **Results:** one row of cards under it, 56dp tall, 3 in view (`SEARCH_CARDS`), the best on the left, more scroll sideways. Portrait's results, flattened, in this order: what Enter does, the open tabs that match, web suggestions, the rest. Over a taller keyboard the cards shrink, to 40dp at least (`searchCardHeight`): field and cards fit from 114dp up. A search shows the query first, then its engine. New results always show from the first card.
+- **Camera column:** beside the hole, on either side, the panel's colour stays (tint included); only the sidebar's content goes. On the page's side it fades in with the search.
 - **Private:** the notice is the row's last card, two cards wide; with nothing typed it is the first thing there.
 - **Behind:** `SearchBackdrop` as in portrait, over the whole window. The page keeps its height under the keyboard (`keyboardOver`): it is covered, and resizing it back showed a blank half on close.
 - **Turning the phone** keeps the text, the focus and the search open (`ShownFields`, `AddressInputTurnTest`). The blurred page is grabbed again 700ms later (`TURN_SETTLE_MS`), once it has its new size.

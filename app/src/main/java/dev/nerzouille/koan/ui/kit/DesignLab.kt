@@ -22,8 +22,10 @@ object DesignLab {
     /** Every switch, in the order Settings shows them. Each lab branch adds its own entry here. */
     val switches: List<LabSwitch> = listOf(
         LabSwitch(LANDSCAPE, "Landscape", listOf("Off", "Sidebar")),
-        LabSwitch(SIDEBAR_TINT, "Sidebar space colour", listOf("Off", "On switch", "Always 24%", "Always 14%"), default = 1),
-        LabSwitch(LANDSCAPE_CARDS, "Landscape search cards", listOf("3", "4")),
+        LabSwitch(
+            SIDEBAR_TINT, "Sidebar space colour",
+            listOf("Off", "On switch", "Always, 24%", "Always, 16% light · 14% dark"), default = 1,
+        ),
     )
 
     /** LANDSCAPE_SPEC.md first draft: the phone may turn, and landscape swaps the dock for a sidebar. */
@@ -31,9 +33,6 @@ object DesignLab {
 
     /** The panel takes the space's colour: ui/landscape SpaceTint, same order. */
     const val SIDEBAR_TINT = "sidebar_tint"
-
-    /** How many results fit in landscape search's row, over LandscapeTokens.SEARCH_CARDS. */
-    const val LANDSCAPE_CARDS = "landscape_cards"
 
     private val chosen = mutableStateMapOf<String, Int>()
     private var prefs: android.content.SharedPreferences? = null
