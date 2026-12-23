@@ -101,8 +101,8 @@ class DesignSystemRulesTest {
     }
 
     /**
-     * One container around the field: what is behind the results is drawn by SearchSheet alone
-     * (LandscapeSearch takes its place beside the sidebar, never with it),
+     * One container around the field: what is behind the results is drawn once, by KoanRoot, under
+     * SearchSheet and LandscapeSearch both (turning the phone keeps it),
      * and the dock's tray by KoanBar alone (each declared in its own file), whatever the state.
      */
     @Test
@@ -110,8 +110,8 @@ class DesignSystemRulesTest {
         fun usedIn(call: String) = files.filter { Regex("""\b$call\s*\(""").containsMatchIn(it.code()) }.map { it.path.relative() }.toSet()
         val backdrops = usedIn("SearchBackdrop")
         assertTrue(
-            "SearchBackdrop is drawn by SearchSheet and LandscapeSearch only: $backdrops",
-            backdrops == setOf("ui/search/SearchBackdrop.kt", "ui/search/SearchSheet.kt", "ui/landscape/LandscapeSearch.kt"),
+            "SearchBackdrop is drawn by KoanRoot only: $backdrops",
+            backdrops == setOf("ui/search/SearchBackdrop.kt", "ui/KoanRoot.kt"),
         )
         val trays = usedIn("drawSearchTray")
         assertTrue("The search tray is drawn by KoanBar only: $trays", trays == setOf("ui/bar/TrayPaths.kt", "ui/bar/KoanBar.kt"))

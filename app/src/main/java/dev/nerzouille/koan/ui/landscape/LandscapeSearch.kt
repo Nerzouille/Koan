@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.Dp
 import dev.nerzouille.koan.ui.bar.AddressInput
 import dev.nerzouille.koan.ui.kit.Presence
 import dev.nerzouille.koan.ui.search.SearchActions
-import dev.nerzouille.koan.ui.search.SearchBackdrop
 import dev.nerzouille.koan.ui.search.SearchField
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
@@ -56,13 +55,11 @@ internal fun LandscapeSearch(
     actions: SearchActions,
     onSubmit: (String) -> Unit,
     onCancel: () -> Unit,
-    behind: BehindSearch,
     private: Boolean = false,
 ) {
     BackHandler(enabled = editing && !open, onBack = onCancel)
     if (!shown.composed) return
     Box(Modifier.fillMaxSize()) {
-        SearchBackdrop(open, { shown.progress }, behind.grab, behind.toTop, behind.shot)
         CameraColumns(sidebar.panel, sidebar.onRight) { shown.progress }
         if (open) Box(Modifier.fillMaxSize().pointerInput(actions) { detectTapGestures { actions.cancel() } })
         Column(

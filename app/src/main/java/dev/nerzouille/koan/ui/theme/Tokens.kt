@@ -1645,8 +1645,6 @@ object SearchCardTokens {
     val Edge = 1.dp
     /** The page grab for the blurred backdrop: given up after this. */
     const val GRAB_TIMEOUT_MS = 300L
-    /** The phone turned: the page is laid out and drawn at its new size after this. */
-    const val TURN_SETTLE_MS = 700L
     // Shadows (y, blur): the card on the field, the others.
     val TopShadowY = 4.dp
     val TopShadowBlur = 14.dp

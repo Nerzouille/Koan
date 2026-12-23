@@ -1774,7 +1774,7 @@ The exception to the bottom-anchored rule: in landscape the field goes to the to
 - **Camera column:** beside the hole, on either side, the panel's colour stays (tint included); only the sidebar's content goes. On the page's side it fades in with the search.
 - **Private:** the notice is the row's last card, two cards wide; with nothing typed it is the first thing there.
 - **Behind:** `SearchBackdrop` as in portrait, over the whole window. The page keeps its height under the keyboard (`keyboardOver`): it is covered, and resizing it back showed a blank half on close.
-- **Turning the phone** keeps the text, the focus and the search open (`ShownFields`, `AddressInputTurnTest`). The blurred page is grabbed again 700ms later (`TURN_SETTLE_MS`), once it has its new size.
+- **Turning the phone** keeps the text, the focus and the search open (`ShownFields`, `AddressInputTurnTest`). What is behind stays blurred all along: one `SearchBackdrop` for both orientations, under both searches (`KoanRoot.kt`), which keeps its picture and fills the new shape with it.
 - **Start page:** a tap beside the results closes the field back into the pill and leaves the start page usable; the pill opens it again, Back leaves. Leaving it goes back to the page's own space (`cancelSearch` in `KoanRoot.kt`).
 
 ### Search field (one for every editing state: SearchField, SearchState, AddressRow)

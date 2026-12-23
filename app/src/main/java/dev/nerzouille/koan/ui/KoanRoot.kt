@@ -108,7 +108,6 @@ import dev.nerzouille.koan.ui.downloads.visibleIn
 import dev.nerzouille.koan.ui.kit.KoanToastHost
 import dev.nerzouille.koan.ui.kit.Toast
 import dev.nerzouille.koan.ui.kit.ToastState
-import dev.nerzouille.koan.ui.landscape.BehindSearch
 import dev.nerzouille.koan.ui.landscape.FindInSidebar
 import dev.nerzouille.koan.ui.landscape.HeldTabCard
 import dev.nerzouille.koan.ui.landscape.LandscapeSearch
@@ -144,7 +143,9 @@ import dev.nerzouille.koan.ui.root.SidebarTabs
 import dev.nerzouille.koan.ui.root.ownPlayer
 import dev.nerzouille.koan.ui.root.rememberRootState
 import dev.nerzouille.koan.ui.root.standaloneActions
+import dev.nerzouille.koan.ui.search.BehindSearch
 import dev.nerzouille.koan.ui.search.SearchActions
+import dev.nerzouille.koan.ui.search.SearchBackdrop
 import dev.nerzouille.koan.ui.search.SearchField
 import dev.nerzouille.koan.ui.search.SearchSheet
 import dev.nerzouille.koan.ui.search.TabTarget
@@ -1205,17 +1206,15 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 }
             },
         )
-        // The page behind, blurred; on the start page, its own content (no page to grab there). The
-        // phone turned with the search open: not before the page has its new size.
-        val turnedAt = remember(sidebarOn) { android.os.SystemClock.uptimeMillis() }
+        // The page behind, blurred; on the start page, its own content (no page to grab there). Under
+        // both orientations' search, so that turning the phone doesn't start it again.
         val grabPage: (suspend () -> android.graphics.Bitmap?)? = if (startPage) null else activeTabId?.let { id ->
-            {
-                kotlinx.coroutines.delay(turnedAt + SearchCardTokens.TURN_SETTLE_MS - android.os.SystemClock.uptimeMillis())
-                tabs.grabScreen(id, SearchCardTokens.GRAB_TIMEOUT_MS)
-            }
+            { tabs.grabScreen(id, SearchCardTokens.GRAB_TIMEOUT_MS) }
         }
-        SearchSheet(
-            open = searchOpen && !sidebarOn,
+        val backdrop = dev.nerzouille.koan.ui.kit.rememberPresence(searchOpen, if (sidebarOn) BarTokens.SearchMorph else Motion.SearchScrim)
+        SearchBackdrop(searchOpen, backdrop, BehindSearch(grabPage, pageToTop, if (startPage) startShot::take else null))
+        if (!sidebarOn) SearchSheet(
+            open = searchOpen,
             field = searchField,
             search = search,
             engine = searchEngine,
@@ -1223,9 +1222,6 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             currentSpace = currentSpace,
             private = privateOn,
             copied = copied,
-            grab = grabPage,
-            shot = if (startPage) startShot::take else null,
-            toTop = pageToTop,
             pick = { 1f - pickMorph.cardsAlpha() },
             actions = searchActions,
             essentials = if (startPage) startSpace?.essentials.orEmpty() else emptyList(),
@@ -1309,7 +1305,6 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 actions = searchActions,
                 onSubmit = ::submitSearch,
                 onCancel = ::cancelSearch,
-                behind = BehindSearch(grabPage, pageToTop, if (startPage) startShot::take else null),
                 private = privateOn,
             )
         }

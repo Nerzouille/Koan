@@ -18,7 +18,6 @@ import dev.nerzouille.koan.search.Source
 import dev.nerzouille.koan.search.rank
 import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.kit.rememberPresence
-import dev.nerzouille.koan.ui.landscape.BehindSearch
 import dev.nerzouille.koan.ui.landscape.LandscapeSearch
 import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
 import dev.nerzouille.koan.ui.landscape.SearchItemsInput
@@ -26,7 +25,9 @@ import dev.nerzouille.koan.ui.landscape.SidebarShadow
 import dev.nerzouille.koan.ui.landscape.SidebarState
 import dev.nerzouille.koan.ui.landscape.besideSidebar
 import dev.nerzouille.koan.ui.overview.SpacePager
+import dev.nerzouille.koan.ui.search.BehindSearch
 import dev.nerzouille.koan.ui.search.SearchActions
+import dev.nerzouille.koan.ui.search.SearchBackdrop
 import dev.nerzouille.koan.ui.search.SearchField
 import dev.nerzouille.koan.ui.search.SearchState
 import dev.nerzouille.koan.ui.theme.BarTokens
@@ -75,6 +76,7 @@ class LandscapeSearchGoldenTest {
         LaunchedEffect(Unit) { if (typed.isNotEmpty()) field.set(typed) }
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.besideSidebar(sidebar).background(KoanTheme.colors.Card))
+            SearchBackdrop(true, shown, BehindSearch({ page() }, toTop = true, shot = null))
             LandscapeSidebar(
                 state = sidebar, space = spaces.first(), spaces = spaces, pager = pager, scrub = remember { SpaceScrub(scope) },
                 activeId = null, host = "example.com",
@@ -86,7 +88,7 @@ class LandscapeSearchGoldenTest {
                 input = SearchItemsInput(state, SearchEngine.DuckDuckGo, Shortcut.builtIns, copied = null, continueTab = null),
                 actions = SearchActions(open = {}, search = {}, pick = {}, cancel = {}),
                 onSubmit = {}, onCancel = {},
-                behind = BehindSearch({ page() }, toTop = true, shot = null), private = private,
+                private = private,
             )
         }
     }

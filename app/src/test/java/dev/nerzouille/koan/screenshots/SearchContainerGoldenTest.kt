@@ -32,9 +32,12 @@ import dev.nerzouille.koan.ui.bar.PageInfo
 import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.bar.barZone
 import dev.nerzouille.koan.ui.browser.TabSwipe
+import dev.nerzouille.koan.ui.kit.rememberPresence
 import dev.nerzouille.koan.ui.overview.SpacePager
+import dev.nerzouille.koan.ui.search.BehindSearch
 import dev.nerzouille.koan.ui.search.CopiedLink
 import dev.nerzouille.koan.ui.search.SearchActions
+import dev.nerzouille.koan.ui.search.SearchBackdrop
 import dev.nerzouille.koan.ui.search.SearchField
 import dev.nerzouille.koan.ui.search.SearchSheet
 import dev.nerzouille.koan.ui.search.SearchState
@@ -43,6 +46,7 @@ import dev.nerzouille.koan.ui.search.searchResultsOpen
 import dev.nerzouille.koan.ui.sheet.SheetState
 import dev.nerzouille.koan.ui.start.StartPage
 import dev.nerzouille.koan.ui.start.StartPageShot
+import dev.nerzouille.koan.ui.theme.Motion
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
@@ -156,6 +160,9 @@ class SearchContainerGoldenTest {
                 Behind.Page -> Image(stripes.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                 Behind.BlankTab -> Unit
             }
+            val grab = if (behind == Behind.Page) ({ stripes }) else null
+            val picture = BehindSearch(grab, toTop = false, shot = if (start) startShot::take else null)
+            SearchBackdrop(sheetOpen, rememberPresence(sheetOpen, Motion.SearchScrim), picture)
             SearchSheet(
                 open = sheetOpen,
                 field = field,
@@ -166,11 +173,9 @@ class SearchContainerGoldenTest {
                 actions = actions,
                 private = private,
                 copied = copied,
-                grab = if (behind == Behind.Page) ({ stripes }) else null,
                 // KoanRoot: the start page's essentials and the tab it covers.
                 essentials = spaces[0].essentials.takeIf { start }.orEmpty(),
                 continueTab = last.takeIf { start },
-                shot = if (start) startShot::take else null,
             )
             Bar(field, page = behind == Behind.Page, tray = if (sheetOpen) 1f else 0f, Modifier.align(Alignment.BottomCenter))
         }

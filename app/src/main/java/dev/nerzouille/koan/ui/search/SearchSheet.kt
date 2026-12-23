@@ -22,21 +22,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import dev.nerzouille.koan.search.Hit
 import dev.nerzouille.koan.search.Scope
 import dev.nerzouille.koan.search.SearchEngine
@@ -72,7 +67,7 @@ class SearchActions(
 )
 
 /**
- * The search sheet above the address field while typing (design 7a): the page dims behind it,
+ * The search sheet above the address field while typing (design 7a), over [SearchBackdrop]:
  * the results are laid out bottom-up from the field (the best match right above it, less relevant
  * groups further up), capped below the status bar (it scrolls inside). "@" shows the engines and
  * scopes instead (7d). A tap outside the results closes it. The keyboard and navigation bar are
@@ -93,22 +88,15 @@ fun SearchSheet(
     private: Boolean = false,
     /** A link just copied: offered first (right on the field) until something is typed. */
     copied: CopiedLink? = null,
-    /** The page's pixels for the blurred backdrop; null on the start page ([shot] there). */
-    grab: (suspend () -> android.graphics.Bitmap?)? = null,
-    /** The page runs under the status bar ("Hide status bar"). */
-    toTop: Boolean = false,
     /** 0 … 1, the cards fade out before the "@" picker comes in ([PickerMorph]). Read in a layer. */
     pick: () -> Float = { 0f },
     /** The start page: the space's essentials, furthest up while nothing is typed. */
     essentials: List<CardModel> = emptyList(),
     /** The start page: the tab it covers (Continue), while nothing is typed. */
     continueTab: Hit? = null,
-    /** The start page's own content, made small, for the blurred backdrop (no page to grab there). */
-    shot: (suspend (shrink: Int) -> androidx.compose.ui.graphics.ImageBitmap?)? = null,
 ) {
-    val fade = rememberPresence(open, Motion.SearchScrim)
+    val fade = rememberPresence(open, Motion.SearchScrim, startShown = true)
     if (!fade.composed) return
-    SearchBackdrop(open, { fade.progress }, grab, toTop, shot)
     Box(
         modifier
             .fillMaxSize()
