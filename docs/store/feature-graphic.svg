@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <!-- Koan feature graphic, proposal (docs/store/feature-graphic.md). 1024 x 500, Play's size.
+       Brand shapes from koan-identity §3: staggered capsules in pink, violet, blue, ink and glass,
+       with thin rings (r 120 / 166 / 212) cut through them, centred on the space kept for the
+       real 3D K render. The K itself is not drawn here: paste the render into the marked circle. -->
+  <defs>
+    <radialGradient id="glow" cx="760" cy="250" r="190" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#B46BFF" stop-opacity="0.45"/>
+      <stop offset="0.55" stop-color="#4F8DFF" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#4F8DFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background: dark Base -->
+  <rect width="1024" height="500" fill="#121214"/>
+
+  <!-- Glow behind the K (allowed use of the brand colours: koan-identity §1.3) -->
+  <circle cx="760" cy="250" r="190" fill="url(#glow)"/>
+
+  <!-- Capsule wall, staggered rows (height 76, radius 38, gap 18) -->
+  <g id="capsules">
+    <rect x="574" y="40"  width="250" height="76" rx="38" fill="#FF5FA2"/>
+    <rect x="840" y="40"  width="150" height="76" rx="38" fill="url(#glass)" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="1.5"/>
+
+    <rect x="508" y="134" width="138" height="76" rx="38" fill="#2C2C2E"/>
+    <rect x="662" y="134" width="320" height="76" rx="38" fill="#B46BFF"/>
+
+    <rect x="556" y="228" width="104" height="76" rx="38" fill="url(#glass)" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="1.5"/>
+    <rect x="676" y="228" width="300" height="76" rx="38" fill="#4F8DFF"/>
+
+    <rect x="590" y="322" width="214" height="76" rx="38" fill="#B46BFF"/>
+    <rect x="820" y="322" width="140" height="76" rx="38" fill="#2C2C2E"/>
+
+    <rect x="636" y="416" width="190" height="76" rx="38" fill="#FF5FA2"/>
+  </g>
+
+  <!-- Rings cut through the capsules: strokes in the background colour, centred on the K -->
+  <g id="ring-cuts" fill="none" stroke="#121214" stroke-width="5">
+    <circle cx="760" cy="250" r="120"/>
+    <circle cx="760" cy="250" r="166"/>
+    <circle cx="760" cy="250" r="212"/>
+  </g>
+
+  <!-- Space for the real 3D K render: a Base disc the render sits on -->
+  <circle cx="760" cy="250" r="96" fill="#121214"/>
+  <g id="k-placeholder">
+    <circle cx="760" cy="250" r="84" fill="none" stroke="#FFFFFF" stroke-opacity="0.35"
+            stroke-width="1.5" stroke-dasharray="6 6"/>
+    <text x="760" y="244" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.55"
+          font-family="system-ui, sans-serif" font-size="15">3D K render</text>
+    <text x="760" y="264" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.4"
+          font-family="system-ui, sans-serif" font-size="12">~150 px, goes here</text>
+  </g>
+
+  <!-- Wordmark and line (live text; convert to outlines in the final export) -->
+  <text x="64" y="270" fill="#FFFFFF"
+        font-family="'Google Sans Flex', 'Nunito', 'SF Pro Rounded', 'Varela Round', system-ui, sans-serif"
+        font-weight="800" font-size="150" letter-spacing="-6">Koan</text>
+  <text x="70" y="322" fill="#A1A1A6"
+        font-family="'Google Sans Flex', 'Nunito', system-ui, sans-serif"
+        font-weight="500" font-size="26" letter-spacing="-0.3">Tabs in a stack. Spaces in your pocket.</text>
+</svg>
