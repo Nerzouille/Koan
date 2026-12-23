@@ -74,6 +74,20 @@ class TourTurnTest {
         assertEquals(listOf(SCREEN_ORIENTATION_PORTRAIT, null), asked)
     }
 
+    /** Its natural side is landscape: held upright, its display is already turned by a quarter. */
+    @Test
+    fun `a tablet held upright stays upright after`() = runTest {
+        turn.autoRotate = false
+        phone(sideways = false)
+        launch { turn.upright(Surface.ROTATION_90) }
+        runCurrent()
+        assertTrue(turn.ready)
+        turn.closing()
+        launch { turn.back() }
+        runCurrent()
+        assertEquals(listOf(SCREEN_ORIENTATION_PORTRAIT, null), asked)
+    }
+
     @Test
     fun `a window that can't turn shows it anyway`() = runTest {
         phone(sideways = true)

@@ -71,10 +71,13 @@ internal class TourTurn(private val hold: (Int?) -> Unit) {
     private var open by mutableStateOf(false)
     private var before: Int? = null
 
-    /** [rotation]: the display's, now. A window that can't turn (split screen) goes on as it is. */
+    /**
+     * [rotation]: the display's, now; it only names a side when [sideways] (a tablet held upright is
+     * turned by a quarter). A window that can't turn (split screen) goes on as it is.
+     */
     suspend fun upright(rotation: Int) {
         open = true
-        before = sideOf(rotation)
+        before = if (sideways) sideOf(rotation) else null
         hold(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
         withTimeoutOrNull(TURN_MS) { snapshotFlow { sideways }.first { !it } }
         ready = true
