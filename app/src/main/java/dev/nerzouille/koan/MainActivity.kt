@@ -62,6 +62,12 @@ class MainActivity : FragmentActivity() {
             window.isStatusBarContrastEnforced = false
         }
 
+        // Turning the phone: the two layouts share nothing, so the old one spun over the new one was a
+        // double image. It fades out over the new one instead.
+        window.attributes = window.attributes.apply {
+            rotationAnimation = android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_CROSSFADE
+        }
+
         DeviceProfile.initialize(this)
         dev.nerzouille.koan.ui.overview.StackLab.load(this)
         dev.nerzouille.koan.ui.browser.PullLab.load(this)

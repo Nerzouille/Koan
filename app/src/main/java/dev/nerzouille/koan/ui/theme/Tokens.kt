@@ -413,6 +413,10 @@ object LandscapeTokens {
     val PillTextSize = 17.sp
     /** The search button's circle, collapsed, in its 48dp target. */
     val SearchCircle = 40.dp
+    /** On the way to expanded: the magnifier has left the pill, the address comes in. */
+    const val GLYPH_GONE = 0.4f
+    /** …and from here, the pill and ⋯ leave room for the tab counter between them. */
+    const val TABS_FROM = 0.75f
     val TitleSize = 17.sp
     /** A row's icon slot: the whole collapsed button, so an icon's centre never moves. */
     val IconSlot = 48.dp
@@ -1821,8 +1825,7 @@ object PagerTokens {
     val FlingVelocity = 500.dp // per second
     val PageGap = 40.dp
 
-    /** The incoming stack trails the header (0.8× speed) and grows from 0.94. */
-    const val PARALLAX = 0.2f
+    /** The incoming stack grows from 0.94. */
     const val INCOMING_SCALE = 0.06f
 
     /** A space's real page fading in over its ghost when it is composed on screen (after a landing). */
@@ -1867,6 +1870,12 @@ object PageTokens {
 
     /** Never cover a page longer than this, even if it never reports a paint. */
     const val COVER_MAX_MS = 2500L
+
+    /** The phone was turned (TurnCover): the page's wait for its new layout, how often it is looked at, then drawn. */
+    const val TURN_COVER_MAX_MS = 900L
+    const val TURN_CHECK_MS = 16L
+    const val TURN_DRAW_MAX_MS = 300L
+    const val TURN_PAINT_FRAMES = 3
 
     /** The dock always shows when the page is scrolled less than this from the top. */
     val DockNearTop = 48.dp

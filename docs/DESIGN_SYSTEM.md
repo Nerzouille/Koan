@@ -242,7 +242,7 @@ hole included. No gradient, glow or blur.
 |---|---|
 | Off | Neutral panel |
 | On switch (lab default) | A change of space tints the panel in 180ms; 1s after the switch it goes back to neutral in 420ms |
-| Always, 24% / Always, 16% light · 14% dark | The panel keeps the tint and fades from one space's to the next in 180ms |
+| Always, 24% / Always, 16% light · 14% dark | The panel keeps the tint. A swipe or a tap to another space crossfades the two colours with the pager's own place, 1:1 under the finger (`turningColor`); any other change of space fades in 180ms |
 
 - Strength on a switch: 24% dark, 16% light. Always compares 24% in both themes with 16% light, 14% dark. Lowest contrast over every colour: light 5.8:1 at 24%, 6.6:1 at 16%; dark 4.52:1 at 24%, 5.9:1 at 14% (a hint in a field).
 - One colour with one target, read while drawing only: a new switch starts from whatever shows. No
@@ -952,7 +952,7 @@ Status texts (`bar/SpaceDrawer.kt`; none signed out): "Syncing with Zen…", "Sy
 
 ### Code vs docs/UI_SPEC.md (code wins)
 
-- Space pager parallax: UI_SPEC "Bottom bar" says the stack trails at 0.85× and scales 0.96 → 1; code has `PagerTokens.PARALLAX = 0.2` (0.8×) and `INCOMING_SCALE = 0.06` (0.94 → 1). Not part of this export's components, noted for whoever documents the overview.
+- Space pager: UI_SPEC "Bottom bar" has the stack trailing at 0.85×; the parallax is gone since 2026-12-23 (see SpacePager).
 - UI_SPEC "One sheet everywhere" lists 32dp top corners for sheets over a page; that is `SheetTokens.TopRadius` for the ⋯ menu only. The drawer uses 28dp (`DrawerTokens.TopRadius`), as the drawer section of UI_SPEC also says.
 - Otherwise the dock, popups, drawer and switcher values in UI_SPEC match the code.
 
@@ -1172,6 +1172,8 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 - **Sideways swipe** on the expanded list: the next space, its list under the finger (`SidebarSwipe.kt`, the overview's pager), one space at a time. A space with no tab opens its overview.
 - **Hold a tab** (`RowReorder`, the same as Settings › Spaces): drag to move it (pins among pins, tabs among tabs; the list scrolls at its edges), or let go for its card (`HeldTabCard.kt`): the page's preview and Pin / Unpin, Add to Essentials, Close in one 372dp card, radius 24dp, beside the row, the page dimmed. All of it stays on the phone, Zen tabs included; what can't be done isn't shown (`tabActions`): a Zen pin has no Unpin, split views and private tabs only close, pins in a space with folders and private tabs keep their order.
 - **Load line:** the dock's, along the bottom edge of the screen, right of the sidebar (`PageLoadLine`).
+- **Expanding and collapsing** (`SidebarTools.kt`, `ToolsPlace.kt`): one pill and one ⋯ for both widths. The search circle grows into the address pill and back, the magnifier leaving over the first 40% and the address coming in after; ⋯ goes straight from under the circle to the end of the row, never over the pill; the tab counter comes in over the last quarter, once there is room.
+- **A closed tab** (`SidebarLeaving.kt`): its row slides up under the one above, cut at that one's edge, and every row below comes up with it (`Motion.CardSlot`, no overshoot). At the end of a scrolled list, the rows above come down instead. In the layers: the list is laid out at the start and at the end only.
 - Address pill (expanded) 48dp, host 17sp; search circle (collapsed) 40dp in a 48dp target, glyph 20dp. ⋯ and the chevron 27dp, plus 25dp, in both states. ✕ and the pin 24dp in 48dp targets. 4dp above the tools, 4dp under them (12dp under the expanded pill), nothing between search and ⋯.
 
 **Sizes used:** card header 24dp (`CardTokens.Favicon`), placeholder 64dp (`CardTokens.PlaceholderFavicon`), essentials tile 26dp (`DrawerTokens.EssentialFavicon`).
@@ -1192,17 +1194,19 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 
 ---
 
-### Overview screen (OverviewScreen + SpacePage + SpaceHeader)
+### Overview screen (OverviewScreen + SpacePage + OverviewHeader)
 
-**Purpose:** the space overview: one page per space with a compact header and the depth stack; the dock/bar is drawn over the bottom zone by KoanRoot.
+**Purpose:** the space overview: a compact header over one page per space, the depth stack; the dock/bar is drawn over the bottom zone by KoanRoot.
 
 **Anatomy** (`OV/OverviewScreen.kt`, `OV/SpacePage.kt`)
 - Full-screen background: flat `Base` (`OverviewScreen.kt`). **No gradient background per space**: the code paints only `Base` in both themes; the space gradient is used only to derive the small accent (`Theme.kt`). UI_SPEC agrees ("no space-colour wash anywhere").
 - Column: the space pages area (top safe-area padding, `topSafePadding`) then a bottom spacer of navigation-bar inset + (dock height − 24dp) so the stack runs 24dp under the dock (`OverviewScreen.kt`).
-- Per space page: `SpaceHeader`, optionally a compact Connect card (phone-only space, signed out, with tabs), then a box with the stack, the skeleton stack, the full Connect card or the empty state (`SpacePage.kt`).
+- `OverviewHeader`, over the pages.
+- Per space page: the header's place, optionally a compact Connect card (phone-only space, signed out, with tabs), then a box with the stack, the skeleton stack, the full Connect card or the empty state (`SpacePage.kt`).
 - **Essentials grid and pinned row are not on the overview**: they live in the bar's drawer (`SpacePage.kt`; drawer in `UI/bar/SpaceDrawer.kt`). The start page reuses the essentials grid (see Start page).
 
-**SpaceHeader** (`SpacePage.kt`)
+**OverviewHeader** (`OverviewHeader.kt`, `HeaderTitle.kt`)
+- One for all the pages: back and the Private toggle never move. Only the title (icon, name, sync dot) rolls, one row up to the next space and down to the previous one, fading, with the pager's place; Private's title too, during a flip. A space further away is one roll.
 - Height 52dp (`OverviewTokens.HeaderHeight`), padding start 6dp / end 10dp, row centred vertically. No meta line.
 - Back button: 44dp circular touch (`OverviewTokens.HeaderIcon`), back glyph 22dp (`OverviewTokens.HeaderGlyph`) `TextPrimary`, ripple via `clickable`.
 - Space icon box: 32dp (`OverviewTokens.SpaceIconBox`), corner 10dp (`OverviewTokens.SpaceIconRadius`), `Glass` fill, Zen icon 20dp (`OverviewTokens.SpaceIconGlyph`) tinted `TextPrimary`.
@@ -1224,6 +1228,7 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 **Beside the landscape sidebar** (`beside`, `EmptyPlace.kt`, `PrivateEmpty.kt`, `LandscapeTokens`)
 - The content starts at the sidebar's edge, collapsed or expanded, and stops before the camera hole when it is on the other side. Backgrounds run under the camera; content and toasts don't. No dock space at the bottom.
 - The zoom of the page ↔ overview transition stays centred on the window.
+- **Turning the phone** (`MainActivity`, `TurnCover.kt`): the system crossfades the old layout into the new one (it would spin it by default, over a layout that shares nothing with it). The engine needs up to half a second to lay the page out again: until it has, the page is covered in its own background colour (one point of its screenshot), then fades in.
 - The card stack, the Connect card and row and the empty states are at most 480dp wide (`OverviewTokens.MaxWidth`), centred in the page area. Nothing fills the sides. The cap is in `StackFrame`: the stack itself keeps the page's width, so a swiped card isn't cut.
 - The Connect card has two columns (`ConnectCardWide`): icon and title, then the text and Sign in. Empty states are centred and scroll when the page is too short for them. An empty space points to the sidebar, not the drawer.
 - Private's empty state has two columns: title and button, then the facts.
@@ -1231,21 +1236,21 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 
 ---
 
-### SpacePager (space switching + parallax)
+### SpacePager (space switching)
 
 **Purpose:** horizontal pager between spaces, driven only by the workspace switcher in the bottom bar (never by swipes in the card area).
 
 **Motion** (`OV/SpacePager.kt`, `OV/OverviewScreen.kt`, `SpacePage.kt`)
 - One page of travel = window width + `PageGap` 40dp (`KoanRoot.kt`); the finger drives it 1:1.
 - Each page: translationX = (i − pos) × (width + 40dp); alpha 0 once a full page away; a `Base` overlay at alpha abs(i − pos) fades it into the background as it leaves (`OverviewScreen.kt`).
-- A page fully away is parked twice as far. The parallax would otherwise leave its unseen stack over the current page's right edge, taking the touches meant for the card's ✕ (`OverviewEdgeTouchTest`).
-- Parallax of the stack inside the page: translationX = −f × width × 0.2 (`PARALLAX`) and scale = 1 − 0.06 × abs(f) (`INCOMING_SCALE`), f = page offset; the header moves with the page, so the stack trails it (0.8× speed) and grows from 0.94 to 1.
+- While it moves, a page is cut at its sides: nothing of it shows over the other one, and one page away it is out of the way of touches (`OverviewEdgeTouchTest`). No parallax (it drew one space's cards over the other's).
+- The stack inside the page: scale = 1 − 0.06 × abs(f) (`INCOMING_SCALE`), f = page offset, so it grows from 0.94 to 1.
 - The cards' own alpha also × (1 − abs(f)) (`SpacePage.kt`).
 - Rubber band at the first/last space: × 0.3 (`PagerTokens.RUBBER_BAND`; `SpacePager.kt`); never more than one page from the settled one.
 - Release: commits to the neighbour past 0.25 of a page (`COMMIT_FRACTION`) or on a fling > 500dp/s in the drag direction (`FlingVelocity`; `BarGestures.kt`); settle spring `Motion.PagerSettle` dampingRatio 0.86, stiffness 300, carrying the release velocity. A committed change gives a haptic tick (`BarGestures.kt`).
 - A page composed on landing fades in over its ghost in 160ms (`PAGE_APPEAR_MS`).
 
-**Screenshot needed:** mid-switch frame (about 40% between two spaces) showing the outgoing page fading and the incoming stack slightly smaller and trailing its header.
+**Screenshot needed:** mid-switch frame (about 40% between two spaces) showing the outgoing page fading and the incoming stack slightly smaller, the two titles mid-roll.
 
 ---
 
@@ -1253,7 +1258,7 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 
 **Purpose:** a cheap stand-in for a neighbour space's page before it is composed for real, so a swipe never pops a page in.
 
-**Anatomy** (`OV/GhostSpace.kt`): the real `SpaceHeader`, then one canvas drawing the stack at rest with the same frame: for each integer depth from min(focus, 8) down to −1 (−1 only if a card exists in front): card rect in `Card` × the depth alpha, scaled per `DepthCurve.scale`, corner 28dp × scale; the focused card's screenshot only if already in memory; header band `CardStrip` (44dp × scale); fade overlay (`DimColor`, the stack's fade × DimGain); 1dp `CardBorder` outline. No favicons, titles, blur or contact shadows. Hidden while the page ↔ overview hero is flying (`GhostSpace.kt`). Same parallax as the real page.
+**Anatomy** (`OV/GhostSpace.kt`): the header's place, then one canvas drawing the stack at rest with the same frame: for each integer depth from min(focus, 8) down to −1 (−1 only if a card exists in front): card rect in `Card` × the depth alpha, scaled per `DepthCurve.scale`, corner 28dp × scale; the focused card's screenshot only if already in memory; header band `CardStrip` (44dp × scale); fade overlay (`DimColor`, the stack's fade × DimGain); 1dp `CardBorder` outline. No favicons, titles, blur or contact shadows. Hidden while the page ↔ overview hero is flying (`GhostSpace.kt`). Same growth as the real page.
 
 **States:** shown, then faded out under the real page (160ms).
 
@@ -1501,7 +1506,7 @@ per install. Static at rest.
 
 **Transition** (`PrivateFlip`, owner's change 2026-11-11, replaces the spec's §6 mist): Private
 is one more page beside the space you were on, and a flip is the space pager's own motion between
-the two (`Motion.PagerSettle`, page + 40dp gap, same parallax and fade): into Private from the
+the two (`Motion.PagerSettle`, page + 40dp gap, same growth and fade, the title rolling in the still header): into Private from the
 right, back to normal from the left. The overview gets both modes' models; during a flip it draws
 only those two pages, each in its own palette. Both stay ready: the normal one stays composed
 while Private shows, and Private's page is composed off screen once the overview has settled, so

@@ -9,11 +9,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.overview.SpaceModel
+import dev.nerzouille.koan.ui.overview.SpacePager
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlin.math.floor
 
 /** The panel's colour under [tint] for a space's [accent]: opaque, flat. */
 internal fun tintedPanel(accent: Color, panel: Color, tint: SpaceTint, dark: Boolean): Color =
@@ -25,25 +29,46 @@ private class Panel(val color: Animatable<Color, AnimationVector4D>) {
 }
 
 /**
+ * The colour while [pager] turns, from one space's ([colors]) to the next: under the finger, 1:1. A
+ * space further away is reached straight from this one, without the colours in between.
+ */
+internal fun turningColor(pager: SpacePager, colors: List<Color>): Color {
+    val from = pager.settled
+    val to = pager.target
+    val a = if (abs(to - from) > 1) from else floor(pager.pos).toInt()
+    val b = if (abs(to - from) > 1) to else a + 1
+    val last = colors.lastIndex
+    return lerp(colors[a.coerceIn(0, last)], colors[b.coerceIn(0, last)], ((pager.pos - a) / (b - a)).coerceIn(0f, 1f))
+}
+
+/**
  * The panel's colour now, to read while drawing only. One colour, always on its way to one target:
  * a new switch starts from whatever shows, so fast ones never stack or flash. Only a change of space
  * while the sidebar is there animates: not the first one (app start, rotation: a new composition),
  * not a theme or lab change, nor a space whose own colour changes. [space] null: not known yet.
+ * With an Always tint, a [pager] turning through [spaces] gives the colour itself ([turningColor]).
  */
 @Composable
-internal fun rememberPanelColor(space: SpaceModel?, tint: SpaceTint): () -> Color {
+internal fun rememberPanelColor(
+    space: SpaceModel?,
+    tint: SpaceTint,
+    spaces: List<SpaceModel> = emptyList(),
+    pager: SpacePager? = null,
+): () -> Color {
     val palette = KoanTheme.colors
     val still = rememberAnimationsOff()
     val tinted = space?.takeIf { tint != SpaceTint.Off }?.let { tintedPanel(it.colors.accent, palette.Dock, tint, palette.isDark) }
     val rest = tinted?.takeIf { tint.always } ?: palette.Dock
     val panel = remember(palette, tint, space == null) { Panel(Animatable(rest)) }
+    val turn = pager.takeIf { tint.always && space != null }
+    val colors = remember(spaces, palette, tint) { spaces.map { tintedPanel(it.colors.accent, palette.Dock, tint, palette.isDark) } }
     LaunchedEffect(panel, space?.uuid, tinted) {
         val switched = panel.space != null && panel.space != space?.uuid
         panel.space = space?.uuid
         suspend fun to(color: Color, ms: Int) {
             if (still) panel.color.snapTo(color) else panel.color.animateTo(color, tween(ms))
         }
-        if (switched && tinted != null) {
+        if (switched && tinted != null && turn?.moving != true) {
             to(tinted, LandscapeTokens.TINT_IN_MS)
             if (tint.always) return@LaunchedEffect
             delay(LandscapeTokens.TINT_HOLD_MS)
@@ -52,5 +77,5 @@ internal fun rememberPanelColor(space: SpaceModel?, tint: SpaceTint): () -> Colo
             panel.color.snapTo(rest)
         }
     }
-    return { panel.color.value }
+    return { if (turn?.moving == true && colors.isNotEmpty()) turningColor(turn, colors) else panel.color.value }
 }

@@ -1,33 +1,19 @@
 package dev.nerzouille.koan.ui.landscape
 
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -35,9 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -45,35 +29,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.isSpecified
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isSpecified
 import dev.nerzouille.koan.ui.bar.SpaceScrub
-import dev.nerzouille.koan.ui.bar.TabsButton
 import dev.nerzouille.koan.ui.bar.WorkspaceSwitcher
-import dev.nerzouille.koan.ui.bar.holdPress
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.KoanIconButton
-import dev.nerzouille.koan.ui.overview.CardModel
 import dev.nerzouille.koan.ui.overview.SpaceModel
 import dev.nerzouille.koan.ui.overview.SpacePager
-import dev.nerzouille.koan.ui.overview.TabCard
 import dev.nerzouille.koan.ui.settings.glide
 import dev.nerzouille.koan.ui.theme.BarTokens
-import dev.nerzouille.koan.ui.theme.CardTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import dev.nerzouille.koan.ui.theme.LocalPrivateBrowsing
-import dev.nerzouille.koan.ui.theme.StackTokens
 
 /**
  * The full-height tab sidebar that replaces the dock on a phone in landscape. Laid out at its
@@ -106,10 +74,10 @@ fun LandscapeSidebar(
     val shownTint = if (LocalPrivateBrowsing.current) SpaceTint.Off else tint
     val ink = SidebarInk.of(KoanTheme.colors, tinted = shownTint != SpaceTint.Off)
     CompositionLocalProvider(LocalSidebarInk provides ink) {
-        val panel = rememberPanelColor(tintSpace, shownTint)
+        val panel = rememberPanelColor(tintSpace, shownTint, spaces, pager)
         state.panel = panel
         Panel(state, panel) {
-            Tools(state, host, space?.stack?.size ?: 0, onSearch, onTabs) { MoreButton(onMore, onTabs) }
+            Tools(state, host, space?.stack?.size ?: 0, onSearch, onMore, onTabs)
             val swipe = if (state.expanded && !state.moving && spaces.size > 1) {
                 val view = LocalView.current
                 Modifier.swipeSpaces(pager) { KoanHaptics.tick(view) }
@@ -162,109 +130,6 @@ private fun Panel(state: SidebarState, color: () -> Color, content: @Composable 
 private fun List<SpaceModel>.onTint(): List<SpaceModel> {
     val text = KoanTheme.colors.TextPrimary
     return remember(this, text) { map { it.copy(colors = it.colors.copy(ink = text)) } }
-}
-
-/**
- * [content] on a pill [height] tall, in the middle of a 48dp target. Its shape is drawn by the search
- * field from the first frame it moves ([SidebarState.search]), never twice; [placed]: where it is.
- */
-@Composable
-private fun Pill(
-    state: SidebarState,
-    placed: (LayoutCoordinates) -> Unit,
-    onClick: () -> Unit,
-    modifier: Modifier,
-    padding: Dp,
-    height: Dp,
-    width: Dp = Dp.Unspecified,
-    content: @Composable () -> Unit,
-) {
-    val touch = remember { MutableInteractionSource() }
-    val field = LocalSidebarInk.current.field
-    Box(modifier.height(BarTokens.IconTouch).clickable(touch, indication = null, onClick = onClick), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .then(if (width.isSpecified) Modifier.width(width) else Modifier.fillMaxWidth())
-                .height(height)
-                .onPlaced(placed)
-                .clip(CircleShape)
-                .drawBehind { if (state.search() == 0f) drawRect(field) }
-                .indication(touch, LocalIndication.current)
-                .padding(horizontal = padding),
-            contentAlignment = Alignment.Center,
-        ) { content() }
-    }
-}
-
-/** ⋯: the menu; a long press goes straight to the overview, as "Tabs overview" in it does. */
-@Composable
-private fun MoreButton(onMore: () -> Unit, onTabs: () -> Unit) {
-    val view = LocalView.current
-    val hold = Modifier.holdPress(enabled = true) {
-        KoanHaptics.hold(view)
-        onTabs()
-    }
-    KoanIconButton(
-        KoanIcons.More, onMore, BarTokens.IconTouch, LandscapeTokens.Glyph, LocalSidebarInk.current.glyph, hold,
-        contentDescription = "More",
-    )
-}
-
-/**
- * Top tools: the address pill (182dp), the tab counter and ⋯ ([more]) in a row when expanded; a
- * search circle over ⋯ when collapsed.
- */
-@Composable
-private fun Tools(
-    state: SidebarState,
-    host: String,
-    tabCount: Int,
-    onSearch: () -> Unit,
-    onTabs: () -> Unit,
-    more: @Composable () -> Unit,
-) {
-    val palette = KoanTheme.colors
-    val ink = LocalSidebarInk.current
-    Box(Modifier.padding(top = LandscapeTokens.TopGap)) {
-        if (state.expanded || state.moving) {
-            Row(
-                Modifier.padding(bottom = LandscapeTokens.PillGap).graphicsLayer { alpha = state.open },
-                horizontalArrangement = Arrangement.spacedBy(BarTokens.RowGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Pill(
-                    state, { state.expandedPill = it }, onSearch, Modifier.weight(1f), BarTokens.FieldPadding,
-                    LandscapeTokens.PillHeight,
-                ) {
-                    Text(
-                        host.ifEmpty { "Search or type URL" },
-                        color = if (host.isEmpty()) ink.hint else palette.TextPrimary,
-                        fontSize = LandscapeTokens.PillTextSize, fontWeight = FontWeight.Medium,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                TabsButton(tabCount, onTabs, onHold = null, tint = ink.glyph)
-                more()
-            }
-        }
-        if (!state.expanded || state.moving) {
-            Column(
-                // While moving, over the row and the list without taking room (SidebarState.listShift).
-                (if (state.moving) OverlayTools else Modifier).graphicsLayer { alpha = 1f - state.open },
-            ) {
-                Pill(
-                    state, { state.collapsedPill = it }, onSearch, Modifier.width(BarTokens.IconTouch), 0.dp,
-                    LandscapeTokens.SearchCircle, LandscapeTokens.SearchCircle,
-                ) {
-                    Icon(
-                        KoanIcons.Search, "Search", tint = ink.hint,
-                        modifier = Modifier.size(LandscapeTokens.SearchGlyph),
-                    )
-                }
-                more()
-            }
-        }
-    }
 }
 
 /**

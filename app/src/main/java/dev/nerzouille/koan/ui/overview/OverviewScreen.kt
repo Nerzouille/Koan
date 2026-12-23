@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.layout.onGloballyPositioned
 import dev.nerzouille.koan.ui.topSafePadding
@@ -35,6 +33,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import dev.nerzouille.koan.data.PinnedEntry
@@ -48,7 +47,6 @@ import dev.nerzouille.koan.ui.theme.OverviewTokens
 import dev.nerzouille.koan.ui.theme.SpaceColors
 import dev.nerzouille.koan.ui.theme.PagerTokens
 import dev.nerzouille.koan.ui.theme.StackTokens
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlin.math.abs
@@ -62,7 +60,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -317,18 +314,17 @@ fun OverviewScreen(
                         val motion = remember(offset) {
                             Modifier.graphicsLayer {
                                 val f = offset()
-                                val away = abs(f) >= 1f
-                                // Unseen, and twice as far: its stack trails it (stackParallax), so one page
-                                // away it would still lie over this page's edge and take the touches there.
-                                translationX = f * (size.width + PagerTokens.PageGap.toPx()) * (if (away) 2f else 1f)
-                                alpha = if (away) 0f else 1f
+                                translationX = f * (size.width + PagerTokens.PageGap.toPx())
+                                alpha = if (abs(f) >= 1f) 0f else 1f
                             }
                         }
                         val fade = remember(offset, pageBase) {
                             Modifier.drawWithContent {
-                                drawContent()
                                 val e = abs(offset()).coerceIn(0f, 1f)
-                                if (e > 0f) drawRect(pageBase, alpha = e)
+                                if (e == 0f) return@drawWithContent drawContent()
+                                // Cut at its sides while it moves: no shadow or card edge over the other page.
+                                clipRect(top = -size.height, bottom = 2f * size.height) { this@drawWithContent.drawContent() }
+                                drawRect(pageBase, alpha = e)
                             }
                         }
                         val newTabHere = remember(i) { { latestNewTab.value(i) } }
@@ -344,23 +340,19 @@ fun OverviewScreen(
                                     appear.animateTo(1f, tween(PagerTokens.PAGE_APPEAR_MS))
                                     ghostGone = true
                                 }
-                                if (!ghostGone) GhostSpace(space, sync.badge, currentIndex(space), offset, motion.then(fade))
+                                if (!ghostGone) GhostSpace(space, currentIndex(space), offset, motion.then(fade))
                                 SpacePage(
                                     space = space,
                                     stack = stackFor(space),
                                     active = page.active,
                                     sync = sync,
                                     pageOffset = offset,
-                                    onDismiss = onDismiss,
                                     onNewTab = newTabHere,
                                     onOpenTab = openTabHere,
                                     onCloseTab = onCloseTab,
                                     onReorder = onReorder,
-                                    onBadge = onBadge,
                                     onConnect = onConnect,
-                                    onEditSpace = { onEditSpace(space.uuid) },
                                     settled = settled,
-                                    private = private,
                                     privatePage = page.private,
                                     beside = beside != null,
                                     modifier = motion
@@ -372,32 +364,26 @@ fun OverviewScreen(
                                         .then(fade),
                                 )
                             } else {
-                                GhostSpace(space, sync.badge, currentIndex(space), offset, motion.then(fade))
+                                GhostSpace(space, currentIndex(space), offset, motion.then(fade))
                             }
                         }
                     }
                 }
-                // Mid-flip the headers slide with their pages: the toggle's place stays a toggle,
-                // so a tap there always switches (and turns the flip around).
-                if (flip != null && flipping && private != null) {
-                    val view = androidx.compose.ui.platform.LocalView.current
-                    Box(
-                        Modifier
-                            .align(androidx.compose.ui.Alignment.TopEnd)
-                            .padding(end = OverviewTokens.HeaderPaddingEnd)
-                            .height(OverviewTokens.HeaderHeight),
-                        contentAlignment = androidx.compose.ui.Alignment.Center,
-                    ) {
-                        Box(
-                            Modifier
-                                .size(PrivateTokens.ToggleTouchWidth, PrivateTokens.ToggleTouchHeight)
-                                .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
-                                    dev.nerzouille.koan.ui.kit.KoanHaptics.tick(view)
-                                    private.onToggle()
-                                },
+                // Over the pages, still: only its title turns with them. Mid-flip too, its toggle takes
+                // taps and turns the flip around.
+                val here = models.getOrNull(pager.settled)?.takeIf { !privateShown }
+                OverviewHeader(
+                    titles = when {
+                        flipping -> listOfNotNull(
+                            normalList.getOrNull(anchorIndex)?.let { HeaderTitle(it.uuid, it, anchoredFlip) },
+                            HeaderTitle(PRIVATE_TITLE, null, privateFlip),
                         )
-                    }
-                }
+                        privateShown -> listOf(HeaderTitle(PRIVATE_TITLE, null) { 0f })
+                        else -> spaceTitles(normalList, pager)
+                    },
+                    badge = sync.badge, onBack = onDismiss, onBadge = onBadge, private = private,
+                    onEdit = here?.let { { onEditSpace(it.uuid) } },
+                )
             }
             // The stack runs on under the dock's rounded top: the dock covers the cards, no gap.
             if (beside == null) Spacer(Modifier.navigationBarsPadding().height(dock - StackTokens.UnderDock))
@@ -413,6 +399,8 @@ fun OverviewScreen(
         }
     }
 }
+
+private const val PRIVATE_TITLE = "private"
 
 /** One page drawn by the overview: a space of either mode, where it sits and whether it takes taps. */
 private class Page(val space: SpaceModel, val index: Int, val private: Boolean, val offset: () -> Float, val real: Boolean, val active: Boolean)

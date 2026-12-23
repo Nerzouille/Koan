@@ -96,12 +96,6 @@ class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = f
     val pageInset: Dp get() = (if (expanded && !moving) LandscapeTokens.ExpandedWidth else LandscapeTokens.CollapsedWidth) + cutoutExtra
 }
 
-/** Drawn in full, measured as nothing tall: the collapsed tools while moving ([SidebarState.listShift]). */
-internal val OverlayTools: Modifier = Modifier.layout { measurable, constraints ->
-    val p = measurable.measure(constraints)
-    layout(p.width, 0) { p.place(0, 0) }
-}
-
 /** Measured [extra] taller than its place, which it keeps: the rest hangs below. */
 internal fun Modifier.tallerBy(extra: Dp): Modifier = layout { measurable, constraints ->
     val height = constraints.maxHeight + extra.roundToPx()

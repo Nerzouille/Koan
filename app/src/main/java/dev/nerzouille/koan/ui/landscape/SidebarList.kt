@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -30,9 +31,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Color
@@ -44,7 +42,6 @@ import dev.nerzouille.koan.ui.kit.RowReorder
 import dev.nerzouille.koan.ui.kit.rememberRowReorder
 import dev.nerzouille.koan.ui.kit.reorderDrag
 import dev.nerzouille.koan.ui.kit.reorderLift
-import androidx.compose.ui.unit.lerp
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanIconButton
 import dev.nerzouille.koan.ui.overview.CardModel
@@ -53,7 +50,6 @@ import dev.nerzouille.koan.ui.overview.SpaceModel
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.CardTokens
 import dev.nerzouille.koan.ui.theme.DrawerTokens
-import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import dev.nerzouille.koan.ui.theme.Motion
 
@@ -77,16 +73,19 @@ internal fun TabList(
     val above = remember(moving, essentials.size) {
         if (Snapshot.withoutReadObservation { list.firstVisibleItemIndex } == 0) essentialsHeight(essentials.size) else 0.dp
     }
-    // While it sits higher than laid out, the list is that much taller: its last row reaches the edge.
-    val shifted = modifier
-        .graphicsLayer { translationY = state.listShift(moving, above).toPx() }
-        .tallerBy(if (moving) (above - LandscapeTokens.StackedToolsExtra).coerceAtLeast(0.dp) else 0.dp)
     // A pin opened on the phone has a card in the stack too: here its pinned row is enough.
     val tabs = space?.stack.orEmpty().filter { tab -> pinned.none { it.id == tab.id } }
     // Folders keep the pins where they are.
     val folders = space?.pinned.orEmpty().any { it is DrawerRow.Folder }
     val pins = rememberTabGroup(list, pinned, "p:", tabActions.onReorderPins.takeUnless { folders })
     val stack = rememberTabGroup(list, tabs, "", tabActions.onReorderTabs)
+    val leaving = rememberLeavingRows(list)
+    val rows = leaving.shown(list, stack.cards, stack.prefix) { it.active || it.id == activeId }
+    // While it sits higher than laid out, the list is that much taller: its last row reaches the edge.
+    val higher = if (moving) (above - LandscapeTokens.StackedToolsExtra).coerceAtLeast(0.dp) else 0.dp
+    val shifted = modifier
+        .graphicsLayer { translationY = state.listShift(moving, above).toPx() }
+        .tallerBy(higher + leaving.underDp())
     LazyColumn(shifted, list, contentPadding = PaddingValues(vertical = LandscapeTokens.ListGap)) {
         // Always an item, empty when collapsed: the list holds on to its first one, so Essentials
         // added before it would open above the screen.
@@ -101,10 +100,17 @@ internal fun TabList(
         if (pinned.isNotEmpty()) {
             item(key = "pinned-line") { Box(Modifier.padding(vertical = LandscapeTokens.LineGap)) { Hairline() } }
         }
-        items(stack.cards, key = { stack.prefix + it.id }) {
-            TabRow(state, stack, it, it.active || it.id == activeId, onOpen, onCloseCurrent, tabActions)
+        itemsIndexed(rows, key = { _, card -> stack.prefix + card.id }) { i, card ->
+            val gone = leaving.rows.firstOrNull { it.card.id == card.id }
+            Box(Modifier.followUp(leaving.above(rows, i))) {
+                if (gone != null) {
+                    ClosedRow(state, gone)
+                } else {
+                    TabRow(state, stack, card, card.active || card.id == activeId, onOpen, onCloseCurrent, tabActions)
+                }
+            }
         }
-        item(key = "new") { NewTabRow(state, onNewTab) }
+        item(key = "new") { Box(Modifier.followUp(leaving.rows)) { NewTabRow(state, onNewTab) } }
     }
 }
 
@@ -173,17 +179,7 @@ private fun TabRow(
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(LandscapeTokens.IconSlot), contentAlignment = Alignment.Center) {
-            SidebarIcon(card, LandscapeTokens.IconCurrent, { iconSize(state.open, selected.value) })
-        }
-        Text(
-            card.title.ifBlank { card.url },
-            color = KoanTheme.colors.TextPrimary,
-            fontSize = LandscapeTokens.TitleSize, fontWeight = if (current) FontWeight.Medium else FontWeight.Normal,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).clearOfPanel(state),
-        )
-        Box(Modifier.graphicsLayer { alpha = state.open }) {
+        RowContent(state, card, current, { selected.value }) {
             when {
                 current && state.expanded -> RowButton(KoanIcons.Close, "Close tab", ink.close, onCloseCurrent)
                 card.pinned -> PinMark(card, tabActions)
@@ -208,14 +204,6 @@ private fun PinMark(card: CardModel, tabActions: SidebarTabActions) {
         }
     }
 }
-
-/** A title starts at the end of the icon's slot, inside the collapsed panel's edge: collapsed, it waits past it. */
-private fun Modifier.clearOfPanel(state: SidebarState) =
-    graphicsLayer { translationX = BarTokens.RowPadding.toPx() * (1f - state.open) }
-
-/** A row's icon now: 36dp, 44 the current tab when collapsed; [selected] 0..1, [open] 0..1. */
-internal fun iconSize(open: Float, selected: Float): Dp =
-    lerp(LandscapeTokens.TabIcon, LandscapeTokens.IconCurrent, selected * (1f - open))
 
 @Composable
 private fun NewTabRow(state: SidebarState, onNewTab: () -> Unit) {
