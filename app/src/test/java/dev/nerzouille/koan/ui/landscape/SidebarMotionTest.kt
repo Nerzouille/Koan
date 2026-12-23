@@ -187,4 +187,14 @@ class SidebarMotionTest {
         compose.runOnUiThread { state.cutout = 8.dp }
         assertEquals(plain.value, state.width().value, 0.01f)
     }
+
+    /** With the tab counter beside it, the address still has 180dp (the owner's condition for having one). */
+    @Test
+    fun `expanded, the address pill is at least 180dp wide`() {
+        show()
+        compose.runOnIdle { state.toggle() }
+        compose.waitForIdle()
+        val width = checkNotNull(state.pill()).size.width / compose.density.density
+        assertTrue("$width dp", width >= 180f)
+    }
 }

@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -717,12 +718,16 @@ internal fun AddressInput(
     morph: () -> Float = { 1f },
     /** The pill, where the field's shape grows from (null: not placed, the field's own bounds). */
     from: () -> androidx.compose.ui.layout.LayoutCoordinates? = { null },
+    /** What the field sits on, drawn under its shape as it leaves the pill (unspecified: the dock has it). */
+    surface: Color = Color.Unspecified,
 ) {
     // Editing starts on the page's address, all selected (set before the first frame).
-    remember { field.start(initial); true }
-    androidx.compose.runtime.DisposableEffect(field) { onDispose { field.end() } }
+    remember { field.shown.startIn(initial); true }
+    androidx.compose.runtime.DisposableEffect(field) {
+        field.shown.add()
+        onDispose { field.shown.remove() }
+    }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
-    LaunchedEffect(active) { if (!active) focusManager.clearFocus() }
     val own = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     // The pill's bounds in the field's own coordinates; the last known kept for its way back.
     val pillRect = remember { arrayOf<androidx.compose.ui.geometry.Rect?>(null) }
@@ -738,7 +743,12 @@ internal fun AddressInput(
     val focusRequester = remember { FocusRequester() }
     var hadFocus by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    // Cancelled from here, not from the focus event: the phone turning takes this field away for the
+    // other layout's, its focus with it, and the editing goes on (ShownFields).
+    var lostFocus by remember { mutableIntStateOf(0) }
+    LaunchedEffect(lostFocus) { if (lostFocus > 0) onCancel() }
+    // Opened again on its way back into the pill: it takes the focus again.
+    LaunchedEffect(active) { if (active) focusRequester.requestFocus() else focusManager.clearFocus() }
     // Back closes the search field, not just the keyboard.
     CloseWithKeyboard(focused = { focused }, onClose = onCancel, away = { field.keyboardAway })
     // The keyboard back all the way (a tap on the field): it follows the keyboard again.
@@ -777,6 +787,9 @@ internal fun AddressInput(
                     val t = morph()
                     val r = morphRect(pillIn(), size, t)
                     val radius = androidx.compose.ui.geometry.CornerRadius(r.height / 2f)
+                    if (surface.isSpecified) {
+                        drawRoundRect(surface, r.topLeft, r.size, radius, alpha = (t * SURFACE_IN).coerceIn(0f, 1f))
+                    }
                     drawRoundRect(palette.BarField, r.topLeft, r.size, radius)
                     val ring = SearchFieldTokens.Ring.toPx()
                     if (t < 1f && focused) {
@@ -912,7 +925,7 @@ internal fun AddressInput(
                     .onFocusChanged {
                         focused = it.isFocused
                         // Losing focus (keyboard dismissed, tap elsewhere) cancels the edit.
-                        if (it.isFocused) hadFocus = true else if (hadFocus) onCancel()
+                        if (it.isFocused) hadFocus = true else if (hadFocus) lostFocus++
                     },
             )
             // The ✕ is the field's trailing icon (it comes in with the text): it empties the field
@@ -924,6 +937,9 @@ internal fun AddressInput(
     }
     BackHandler(enabled = active, onBack = onCancel)
 }
+
+/** The surface is whole a tenth of the way in: the pill's own colour hands over to it, then nothing shows through. */
+private const val SURFACE_IN = 10f
 
 /** The field's search shortcut as a chip: the engine's icon and name; [onClick] switches engine. */
 @Composable

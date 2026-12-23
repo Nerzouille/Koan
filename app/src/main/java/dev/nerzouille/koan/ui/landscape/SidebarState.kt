@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
@@ -42,6 +43,16 @@ class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = f
     /** What the hole adds to the panel: the content starts past it, the background runs under it. */
     val cutoutExtra: Dp get() =
         if (cutout == 0.dp) 0.dp else (cutout + LandscapeTokens.CutoutGap - LandscapeTokens.EdgeInset).coerceAtLeast(0.dp)
+
+    /** Search, 0 closed … 1 open (LandscapeSearch): the panel is gone while it is open, and the pill is its field. */
+    var search: () -> Float = { 0f }
+
+    // The address pill and the collapsed search circle, where they are on the screen.
+    internal var expandedPill: LayoutCoordinates? = null
+    internal var collapsedPill: LayoutCoordinates? = null
+
+    /** What the search field grows from. */
+    fun pill(): LayoutCoordinates? = (if (expanded) expandedPill else collapsedPill)?.takeIf { it.isAttached }
 
     private var motion: Job? = null
 

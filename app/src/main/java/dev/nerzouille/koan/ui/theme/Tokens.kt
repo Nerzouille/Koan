@@ -464,15 +464,12 @@ object LandscapeTokens {
     val PreviewGap = 16.dp
     val PreviewAbove = 70.dp
     val PreviewMargin = 12.dp
-    // Search above the keyboard: 144dp in all with Gboard on a 393dp tall screen.
-    /** A result as a card (the row above the field) and as a row of the list. */
+    // Search, at the top of the screen: 144dp in all over Gboard on a 393dp tall one.
     val SearchCardHeight = 56.dp
     val SearchCardMinWidth = 176.dp
     const val SEARCH_CARDS = 3
-    val SearchRowHeight = 48.dp
-    val SearchRowGap = 8.dp
-    /** The field's share of the page's width, the list beside it. */
-    const val SEARCH_FIELD_SHARE = 0.46f
+    /** Around the field and between it and the cards. */
+    val SearchGap = 8.dp
 
     /** The overview's empty states on a short page: above and below them. */
     val EmptyMargin = 12.dp
@@ -1622,6 +1619,8 @@ object SearchCardTokens {
     val Edge = 1.dp
     /** The page grab for the blurred backdrop: given up after this. */
     const val GRAB_TIMEOUT_MS = 300L
+    /** The phone turned: the page is laid out and drawn at its new size after this. */
+    const val TURN_SETTLE_MS = 700L
     // Shadows (y, blur): the card on the field, the others.
     val TopShadowY = 4.dp
     val TopShadowBlur = 14.dp

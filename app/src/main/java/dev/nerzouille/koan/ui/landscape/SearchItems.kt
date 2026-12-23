@@ -27,8 +27,6 @@ internal class SearchItem(
     val detail: String,
     /** The site whose favicon shows; null = the search glyph. */
     val site: String?,
-    /** An engine's suggestion: the arrow that puts it in the field. */
-    val fill: (() -> Unit)? = null,
     val open: () -> Unit,
 )
 
@@ -87,7 +85,6 @@ private fun suggestionItem(text: String, shortcut: Shortcut?, engine: SearchEngi
     title = text,
     detail = "",
     site = null,
-    fill = { actions.fill(if (shortcut != null) "@${shortcut.key} $text " else "$text ") },
 ) { actions.search(shortcut?.searchUrl(text) ?: engine.searchUrl(text)) }
 
 private fun pickerItems(typed: String, shortcuts: List<Shortcut>, actions: SearchActions): List<SearchItem> {

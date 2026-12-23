@@ -950,6 +950,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 statusScroll = status == StatusBarMode.Scroll,
                 swipe = tabSwipe,
                 docked = !sidebarOn,
+                keyboardOver = sidebarOn && editing,
             )
         }
         closingShot?.let { ClosingPage(it, closingProgress, toTop = pageToTop) }
@@ -1184,9 +1185,15 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 }
             },
         )
-        // The page behind, blurred; on the start page, its own content (no page to grab there).
-        val grabPage: (suspend () -> android.graphics.Bitmap?)? =
-            if (startPage) null else activeTabId?.let { id -> { tabs.grabScreen(id, SearchCardTokens.GRAB_TIMEOUT_MS) } }
+        // The page behind, blurred; on the start page, its own content (no page to grab there). The
+        // phone turned with the search open: not before the page has its new size.
+        val turnedAt = remember(sidebarOn) { android.os.SystemClock.uptimeMillis() }
+        val grabPage: (suspend () -> android.graphics.Bitmap?)? = if (startPage) null else activeTabId?.let { id ->
+            {
+                kotlinx.coroutines.delay(turnedAt + SearchCardTokens.TURN_SETTLE_MS - android.os.SystemClock.uptimeMillis())
+                tabs.grabScreen(id, SearchCardTokens.GRAB_TIMEOUT_MS)
+            }
+        }
         SearchSheet(
             open = searchOpen && !sidebarOn,
             field = searchField,
@@ -1230,6 +1237,9 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         // Opening Settings (from the gear or ⋯'s long press) takes the gear's dot away for that version.
         LaunchedEffect(overlays.settingsOpen) { if (overlays.settingsOpen) components.updates.settingsOpened() }
         if (sidebarOn && !fullScreen) {
+            // Turned with the search open: it is there at once, the pill doesn't grow again.
+            val searchShown = dev.nerzouille.koan.ui.kit.rememberPresence(searchOpen, BarTokens.SearchMorph, startShown = true)
+            sidebar.search = { searchShown.progress }
             LandscapeSidebar(
                 state = sidebar,
                 space = models.getOrNull(currentSpace),
@@ -1240,7 +1250,12 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 host = if (startPage) "" else displayHost(currentPage.url),
                 onOpen = { id -> spaces.getOrNull(currentSpace)?.findTab(id)?.let { openTab(currentSpace, it) } },
                 onNewTab = { newTab(currentSpace) },
-                onSearch = { editing = true },
+                onSearch = {
+                    // As in portrait: from the overview it is a new tab's; on the start page, the
+                    // field put away comes back.
+                    searchField.keyboardAway = false
+                    if (overviewOpen) newTab(pager.settled) else editing = true
+                },
                 onMore = { overlays.menu.animateTo(Detent.Compact) },
                 onTabs = { if (overviewOpen) dismissOverview() else openOverview() },
                 onCloseCurrent = ::closeCurrentTab,
@@ -1248,9 +1263,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             )
             SidebarShadow(sidebar)
             sidebar.preview?.let { SidebarPreview(sidebar, it) }
-        }
-        if (sidebarOn && !fullScreen) {
             LandscapeSearch(
+                shown = searchShown,
                 editing = editing,
                 open = searchOpen,
                 address = if (startPage) "" else currentPage.url,
@@ -1261,6 +1275,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 onSubmit = ::submitSearch,
                 onCancel = ::cancelSearch,
                 behind = BehindSearch(grabPage, pageToTop, if (startPage) startShot::take else null),
+                private = privateOn,
             )
         }
         // Fullscreen: the page alone. Landscape draft: no dock (LandscapeSearch has the field).

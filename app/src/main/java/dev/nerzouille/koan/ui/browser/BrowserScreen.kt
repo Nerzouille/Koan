@@ -93,6 +93,8 @@ fun BrowserScreen(
     swipe: TabSwipe,
     /** Landscape draft (Design lab): false = no dock under the page (the sidebar is beside it). */
     docked: Boolean = true,
+    /** The keyboard is for Koan's own search, which covers the page: the page keeps its height under it. */
+    keyboardOver: Boolean = false,
 ) {
     val hero = LocalCardHero.current
     val context = LocalContext.current
@@ -165,9 +167,10 @@ fun BrowserScreen(
     val ime = WindowInsets.ime
     val imeTarget = WindowInsets.imeAnimationTarget
     var keyboardPx by remember { mutableIntStateOf(0) }
+    val over by rememberUpdatedState(keyboardOver)
     LaunchedEffect(density) {
         snapshotFlow { ime.getBottom(density) to imeTarget.getBottom(density) }.collect { (now, target) ->
-            if (target <= now) keyboardPx = target
+            if (target <= now) keyboardPx = if (over) 0 else target
         }
     }
     val dockZonePx = with(density) { barZone(overview = false).roundToPx() }

@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -46,6 +47,8 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -123,6 +126,7 @@ private fun Panel(state: SidebarState, color: () -> Color, content: @Composable 
         Modifier
             .fillMaxHeight()
             .width(shown)
+            .graphicsLayer { alpha = 1f - state.search() }
             .clipToBounds()
             .drawWithContent {
                 val w = state.width().toPx()
@@ -148,9 +152,14 @@ private fun List<SpaceModel>.onTint(): List<SpaceModel> {
     return remember(this, text) { map { it.copy(colors = it.colors.copy(ink = text)) } }
 }
 
-/** [content] on a pill [height] tall, in the middle of a 48dp target. */
+/**
+ * [content] on a pill [height] tall, in the middle of a 48dp target. Its shape is drawn by the search
+ * field from the first frame it moves ([SidebarState.search]), never twice; [placed]: where it is.
+ */
 @Composable
 private fun Pill(
+    state: SidebarState,
+    placed: (LayoutCoordinates) -> Unit,
     onClick: () -> Unit,
     modifier: Modifier,
     padding: Dp,
@@ -159,13 +168,15 @@ private fun Pill(
     content: @Composable () -> Unit,
 ) {
     val touch = remember { MutableInteractionSource() }
+    val field = LocalSidebarInk.current.field
     Box(modifier.height(BarTokens.IconTouch).clickable(touch, indication = null, onClick = onClick), contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .then(if (width.isSpecified) Modifier.width(width) else Modifier.fillMaxWidth())
                 .height(height)
+                .onPlaced(placed)
                 .clip(CircleShape)
-                .background(LocalSidebarInk.current.field)
+                .drawBehind { if (state.search() == 0f) drawRect(field) }
                 .indication(touch, LocalIndication.current)
                 .padding(horizontal = padding),
             contentAlignment = Alignment.Center,
@@ -209,7 +220,10 @@ private fun Tools(
                 horizontalArrangement = Arrangement.spacedBy(BarTokens.RowGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Pill(onSearch, Modifier.weight(1f), BarTokens.FieldPadding, LandscapeTokens.PillHeight) {
+                Pill(
+                    state, { state.expandedPill = it }, onSearch, Modifier.weight(1f), BarTokens.FieldPadding,
+                    LandscapeTokens.PillHeight,
+                ) {
                     Text(
                         host.ifEmpty { "Search or type URL" },
                         color = if (host.isEmpty()) ink.hint else palette.TextPrimary,
@@ -226,7 +240,10 @@ private fun Tools(
                 // While moving, over the row and the list without taking room (SidebarState.listShift).
                 (if (state.moving) OverlayTools else Modifier).graphicsLayer { alpha = 1f - state.open },
             ) {
-                Pill(onSearch, Modifier.width(BarTokens.IconTouch), 0.dp, LandscapeTokens.SearchCircle, LandscapeTokens.SearchCircle) {
+                Pill(
+                    state, { state.collapsedPill = it }, onSearch, Modifier.width(BarTokens.IconTouch), 0.dp,
+                    LandscapeTokens.SearchCircle, LandscapeTokens.SearchCircle,
+                ) {
                     Icon(
                         KoanIcons.Search, "Search", tint = ink.hint,
                         modifier = Modifier.size(LandscapeTokens.SearchGlyph),
@@ -294,7 +311,10 @@ fun SidebarShadow(state: SidebarState) {
         Modifier
             .fillMaxHeight()
             .width(BarTokens.DockShadowHeight)
-            .graphicsLayer { translationX = state.width().toPx() }
+            .graphicsLayer {
+                translationX = state.width().toPx()
+                alpha = 1f - state.search()
+            }
             .background(Brush.horizontalGradient(listOf(palette.DockShadow, Color.Transparent))),
     )
 }
