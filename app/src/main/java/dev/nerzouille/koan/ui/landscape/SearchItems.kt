@@ -1,0 +1,99 @@
+package dev.nerzouille.koan.ui.landscape
+
+import dev.nerzouille.koan.search.displayHost
+import dev.nerzouille.koan.search.Hit
+import dev.nerzouille.koan.search.Parsed
+import dev.nerzouille.koan.search.Scope
+import dev.nerzouille.koan.search.SearchEngine
+import dev.nerzouille.koan.search.Shortcut
+import dev.nerzouille.koan.search.StackCard
+import dev.nerzouille.koan.search.StackInput
+import dev.nerzouille.koan.search.StackSection
+import dev.nerzouille.koan.search.TopHit
+import dev.nerzouille.koan.search.buildStack
+import dev.nerzouille.koan.search.parseQuery
+import dev.nerzouille.koan.search.queryKind
+import dev.nerzouille.koan.ui.search.CopiedLink
+import dev.nerzouille.koan.ui.search.SearchActions
+import dev.nerzouille.koan.ui.search.SearchField
+import dev.nerzouille.koan.ui.search.SearchState
+import dev.nerzouille.koan.ui.search.pickMatch
+import dev.nerzouille.koan.ui.search.pickerTyped
+
+/** One result in landscape search: no groups or headers, there is no height for them. */
+internal class SearchItem(
+    val key: String,
+    val title: String,
+    val detail: String,
+    /** The site whose favicon shows; null = the search glyph. */
+    val site: String?,
+    /** An engine's suggestion: the arrow that puts it in the field. */
+    val fill: (() -> Unit)? = null,
+    val open: () -> Unit,
+)
+
+/** What the items are made from, besides the field. */
+class SearchItemsInput(
+    val search: SearchState,
+    val engine: SearchEngine,
+    val shortcuts: List<Shortcut>,
+    val copied: CopiedLink?,
+    val continueTab: Hit?,
+)
+
+/**
+ * The portrait stack's cards ([buildStack], same order) as one flat list, what Enter does first.
+ * "@": the engines and scopes to choose from.
+ */
+internal fun searchItems(field: SearchField, input: SearchItemsInput, actions: SearchActions): List<SearchItem> {
+    pickerTyped(field, input.shortcuts)?.let { return pickerItems(it, input.shortcuts, actions) }
+    val parsed = parseQuery(field.typed, input.shortcuts)
+    val stack = buildStack(
+        StackInput(
+            queryKind(field.typed, field.edited, parsed), field.typed, parsed, input.search.results, input.search.suggestions,
+            input.search.recent, input.copied?.url, input.copied?.host.orEmpty(), input.engine, field.text, input.continueTab,
+        ),
+    )
+    return stack.flatMap { items(it, parsed, input, actions) }.distinctBy { it.key }
+}
+
+private fun items(card: StackCard, parsed: Parsed, input: SearchItemsInput, actions: SearchActions): List<SearchItem> = when (card) {
+    is TopHit -> listOf(topItem(card, parsed.rest.trim(), actions))
+    is StackSection -> card.hits.map { pageItem(it, actions) } +
+        card.suggestions.map { suggestionItem(it, parsed.shortcut, input.engine, actions) }
+    // The sidebar has them.
+    else -> emptyList()
+}
+
+/** A search shows what is searched first: "Search DuckDuckGo for “…" would leave no room for it in a card. */
+private fun topItem(top: TopHit, query: String, actions: SearchActions): SearchItem {
+    val search = top.kind == TopHit.Kind.Search
+    return SearchItem("top", if (search) query else top.title, if (search) "Search ${top.subtitle}" else top.subtitle, top.icon) {
+        val hit = top.hit.takeIf { top.kind == TopHit.Kind.Page }
+        when {
+            hit != null -> actions.open(hit)
+            top.kind != TopHit.Kind.Prompt -> actions.search(top.url)
+        }
+    }
+}
+
+private fun pageItem(hit: Hit, actions: SearchActions): SearchItem {
+    val host = displayHost(hit.url)
+    return SearchItem("${hit.source}:${hit.url}", hit.title.ifBlank { host }, host, hit.url) { actions.open(hit) }
+}
+
+private fun suggestionItem(text: String, shortcut: Shortcut?, engine: SearchEngine, actions: SearchActions) = SearchItem(
+    key = "suggestion:$text",
+    title = text,
+    detail = "",
+    site = null,
+    fill = { actions.fill(if (shortcut != null) "@${shortcut.key} $text " else "$text ") },
+) { actions.search(shortcut?.searchUrl(text) ?: engine.searchUrl(text)) }
+
+private fun pickerItems(typed: String, shortcuts: List<Shortcut>, actions: SearchActions): List<SearchItem> {
+    val engines = shortcuts.filter { pickMatch(typed, it.key, it.label) }
+        .map { s -> SearchItem("@${s.key}", s.label, "@${s.key}", s.home) { actions.pick("@${s.key} ") } }
+    val scopes = Scope.entries.filter { pickMatch(typed, it.key, it.label) }
+        .map { s -> SearchItem("@${s.key}", s.label, "@${s.key}", null) { actions.pick("@${s.key} ") } }
+    return engines + scopes
+}

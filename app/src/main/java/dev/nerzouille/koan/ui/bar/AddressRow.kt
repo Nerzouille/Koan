@@ -701,8 +701,9 @@ private fun FieldText(text: String, primary: Boolean, modifier: Modifier) {
     )
 }
 
+/** The address being typed, in the dock or (landscape) wherever LandscapeSearch puts it. */
 @Composable
-private fun AddressInput(
+internal fun AddressInput(
     initial: String,
     field: SearchField,
     complete: (String) -> String?,

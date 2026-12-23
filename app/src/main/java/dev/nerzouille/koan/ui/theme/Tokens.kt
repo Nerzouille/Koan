@@ -464,6 +464,15 @@ object LandscapeTokens {
     val PreviewGap = 16.dp
     val PreviewAbove = 70.dp
     val PreviewMargin = 12.dp
+    // Search above the keyboard: 144dp in all with Gboard on a 393dp tall screen.
+    /** A result as a card (the row above the field) and as a row of the list. */
+    val SearchCardHeight = 56.dp
+    val SearchCardMinWidth = 176.dp
+    const val SEARCH_CARDS = 3
+    val SearchRowHeight = 48.dp
+    val SearchRowGap = 8.dp
+    /** The field's share of the page's width, the list beside it. */
+    const val SEARCH_FIELD_SHARE = 0.46f
 
     /** The overview's Connect card and row, no wider than this beside the sidebar. */
     val ConnectWidth = 440.dp

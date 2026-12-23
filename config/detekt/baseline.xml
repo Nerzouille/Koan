@@ -83,7 +83,7 @@
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val TextDisabled: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val TextPrimary: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val TextSecondary: Color</ID>
-    <ID>CyclomaticComplexMethod:AddressRow.kt:@Composable private fun AddressInput</ID>
+    <ID>CyclomaticComplexMethod:AddressRow.kt:@Composable internal fun AddressInput</ID>
     <ID>CyclomaticComplexMethod:BarGestures.kt:fun Modifier.barGestures: Modifier</ID>
     <ID>CyclomaticComplexMethod:BrowserMenu.kt:@Composable fun MenuRoot</ID>
     <ID>CyclomaticComplexMethod:BrowserScreen.kt:@OptIn(ExperimentalLayoutApi::class) @Composable fun BrowserScreen</ID>

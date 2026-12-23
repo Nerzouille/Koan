@@ -1744,6 +1744,21 @@ further up. Reference screen 412 × 892dp.
 Private (Dusk / Night) uses derived values: Dusk card #FFFFFF edge #CFCAE8, scrims on #DEDAF0;
 Night card #2B2848 edge #FFFFFF1A, scrims on #110F24; the Private notice stays the furthest card.
 
+### Landscape search (`ui/landscape/LandscapeSearch.kt`, `SearchItems.kt`, `SearchResults.kt`)
+
+**Not decided:** three layouts under test, Design lab `landscape_search`. A release build shows the first.
+
+Measured on the POCO X4 GT (393dp tall), Gboard split: the keyboard takes 248dp and leaves 144dp. The portrait card stack doesn't fit there. Gboard not split: not measured yet.
+
+| Option | Field | Results |
+|---|---|---|
+| Row above the field | On the keyboard, full width | One row of cards, 56dp tall, 3 in view, scrolls sideways |
+| Field beside the list | On the keyboard, left 46% | List on the right, 48dp rows, best match at the bottom |
+| Field in the sidebar | Over the sidebar's search pill (the sidebar expands for it) | List over the page, 48dp rows, best match at the top |
+
+- Same results and order as in portrait, flattened to single rows. A search shows the query first, then its engine.
+- Always clear of the sidebar and of the camera hole.
+
 ### Search field (one for every editing state: SearchField, SearchState, AddressRow)
 
 **Purpose:** the address field while editing, on a page, on the start page (new page) and from

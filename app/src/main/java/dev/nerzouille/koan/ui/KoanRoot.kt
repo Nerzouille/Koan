@@ -3,7 +3,10 @@ package dev.nerzouille.koan.ui
 import dev.nerzouille.koan.ui.overview.StackLab
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import dev.nerzouille.koan.ui.landscape.SidebarState
+import dev.nerzouille.koan.ui.landscape.LandscapeSearch
+import dev.nerzouille.koan.ui.landscape.SearchItemsInput
 import dev.nerzouille.koan.ui.landscape.besideSidebar
+import dev.nerzouille.koan.ui.landscape.BehindSearch
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
 import dev.nerzouille.koan.ui.landscape.SidebarPreview
 import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
@@ -1168,8 +1171,11 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 }
             },
         )
+        // The page behind, blurred; on the start page, its own content (no page to grab there).
+        val grabPage: (suspend () -> android.graphics.Bitmap?)? =
+            if (startPage) null else activeTabId?.let { id -> { tabs.grabScreen(id, SearchCardTokens.GRAB_TIMEOUT_MS) } }
         SearchSheet(
-            open = searchOpen,
+            open = searchOpen && !sidebarOn,
             field = searchField,
             search = search,
             engine = searchEngine,
@@ -1177,8 +1183,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             currentSpace = currentSpace,
             private = privateOn,
             copied = copied,
-            // The page behind, blurred; on the start page, its own content (no page to grab there).
-            grab = if (startPage) null else activeTabId?.let { id -> { tabs.grabScreen(id, SearchCardTokens.GRAB_TIMEOUT_MS) } },
+            grab = grabPage,
             shot = if (startPage) startShot::take else null,
             toTop = pageToTop,
             pick = { 1f - pickMorph.cardsAlpha() },
@@ -1230,8 +1235,25 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             SidebarShadow(sidebar)
             sidebar.preview?.let { SidebarPreview(sidebar, it) }
         }
-        // Fullscreen: the page alone. Landscape draft: the dock only while searching (the search container as it is).
-        if (!fullScreen && (!sidebarOn || editing)) KoanBar(
+        if (sidebarOn && !fullScreen) {
+            LandscapeSearch(
+                editing = editing,
+                open = searchOpen,
+                address = if (startPage) "" else currentPage.url,
+                sidebar = sidebar,
+                field = searchField,
+                input = SearchItemsInput(search, searchEngine, shortcuts, copied, continueTab),
+                actions = searchActions,
+                onSubmit = ::submitSearch,
+                onCancel = {
+                    editing = false
+                    tabs.cancelBlank()
+                },
+                behind = BehindSearch(grabPage, pageToTop, if (startPage) startShot::take else null),
+            )
+        }
+        // Fullscreen: the page alone. Landscape draft: no dock (LandscapeSearch has the field).
+        if (!fullScreen && !sidebarOn) KoanBar(
             overviewOpen = overviewOpen,
             overview = { motion.progress },
             bar = bar,
@@ -1340,7 +1362,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             stripOpen = stripOpen,
         )
         // "@": the engine picker's content on the grown tray, above the bar.
-        dev.nerzouille.koan.ui.search.SearchPicker(searchOpen, pickMorph, searchField, searchEngine, shortcuts, searchActions)
+        dev.nerzouille.koan.ui.search.SearchPicker(searchOpen && !sidebarOn, pickMorph, searchField, searchEngine, shortcuts, searchActions)
 
         // Settings, History, Downloads and the ⋯ sheet keep the normal palette in Private.
         KoanNormalTheme { KoanOverlays(
