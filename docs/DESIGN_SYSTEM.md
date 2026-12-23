@@ -1095,6 +1095,7 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 **Motion** (`OV/SpacePager.kt`, `OV/OverviewScreen.kt`, `SpacePage.kt`)
 - One page of travel = window width + `PageGap` 40dp (`KoanRoot.kt`); the finger drives it 1:1.
 - Each page: translationX = (i − pos) × (width + 40dp); alpha 0 once a full page away; a `Base` overlay at alpha abs(i − pos) fades it into the background as it leaves (`OverviewScreen.kt`).
+- A page fully away is parked twice as far. The parallax would otherwise leave its unseen stack over the current page's right edge, taking the touches meant for the card's ✕ (`OverviewEdgeTouchTest`).
 - Parallax of the stack inside the page: translationX = −f × width × 0.2 (`PARALLAX`) and scale = 1 − 0.06 × abs(f) (`INCOMING_SCALE`), f = page offset; the header moves with the page, so the stack trails it (0.8× speed) and grows from 0.94 to 1.
 - The cards' own alpha also × (1 − abs(f)) (`SpacePage.kt`).
 - Rubber band at the first/last space: × 0.3 (`PagerTokens.RUBBER_BAND`; `SpacePager.kt`); never more than one page from the settled one.
