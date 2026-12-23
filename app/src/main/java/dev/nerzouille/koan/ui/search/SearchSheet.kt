@@ -44,6 +44,7 @@ import dev.nerzouille.koan.search.Shortcut
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanChip
 import dev.nerzouille.koan.ui.kit.rememberPresence
+import dev.nerzouille.koan.ui.overview.CardModel
 import dev.nerzouille.koan.ui.overview.Favicon
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.Motion
@@ -66,6 +67,8 @@ class SearchActions(
     val cancel: () -> Unit,
     /** A suggestion's arrow: the field's new text (the suggestion, "@yt " kept), to go on typing. */
     val fill: (String) -> Unit = pick,
+    /** One of the start page's essentials (its tab id). */
+    val openTab: (String) -> Unit = {},
 )
 
 /**
@@ -90,16 +93,22 @@ fun SearchSheet(
     private: Boolean = false,
     /** A link just copied: offered first (right on the field) until something is typed. */
     copied: CopiedLink? = null,
-    /** The page's pixels for the blurred backdrop; null on the start page. */
+    /** The page's pixels for the blurred backdrop; null on the start page ([shot] there). */
     grab: (suspend () -> android.graphics.Bitmap?)? = null,
     /** The page runs under the status bar ("Hide status bar"). */
     toTop: Boolean = false,
     /** 0 … 1, the cards fade out before the "@" picker comes in ([PickerMorph]). Read in a layer. */
     pick: () -> Float = { 0f },
+    /** The start page: the space's essentials, furthest up while nothing is typed. */
+    essentials: List<CardModel> = emptyList(),
+    /** The start page: the tab it covers (Continue), while nothing is typed. */
+    continueTab: Hit? = null,
+    /** The start page's own content, made small, for the blurred backdrop (no page to grab there). */
+    shot: (suspend (shrink: Int) -> androidx.compose.ui.graphics.ImageBitmap?)? = null,
 ) {
     val fade = rememberPresence(open, Motion.SearchScrim)
     if (!fade.composed) return
-    SearchBackdrop(open, { fade.progress }, grab, toTop)
+    SearchBackdrop(open, { fade.progress }, grab, toTop, shot)
     Box(
         modifier
             .fillMaxSize()
@@ -115,11 +124,19 @@ fun SearchSheet(
                     .then(if (open) Modifier else Modifier.pointerInput(Unit) { swallowTouches() }),
             ) {
                 val link = copied?.takeIf { !field.edited }
-                CardStack(field, search, engine, shortcuts, currentSpace, actions, private, link, pick)
+                CardStack(field, search, engine, shortcuts, currentSpace, actions, private, link, pick, essentials, continueTab)
             }
         }
     }
 }
+
+/**
+ * Whether the results (and the dock's tray) show: as soon as the field is being edited, typed in
+ * or not. On the start page, putting the keyboard away closes them, so its essentials can be
+ * used; a tap on the field brings the keyboard and the results back.
+ */
+fun searchResultsOpen(editing: Boolean, startPage: Boolean, keyboardAway: Boolean): Boolean =
+    editing && !(startPage && keyboardAway)
 
 /** Every touch stops here (the results fading out can't be tapped). */
 private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.swallowTouches() {

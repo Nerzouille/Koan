@@ -1138,7 +1138,7 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 - Real favicon: fitted in the same rounded square; fades in over the letter tile in 140ms (`Favicon.kt`). An icon already in memory draws in the first frame without a fade.
 - Dark: an icon detected as dark is placed on an `IconBacking` tile (#E9E9EE) at 72% of the size (`Favicon.kt`). Light: no backing (`IconBacking` = Unspecified).
 
-**Sizes used:** card header 24dp (`CardTokens.Favicon`), placeholder 64dp (`CardTokens.PlaceholderFavicon`), Continue card 24dp (`StartPageTokens.ContinueFavicon`), essentials tile 26dp (`DrawerTokens.EssentialFavicon`).
+**Sizes used:** card header 24dp (`CardTokens.Favicon`), placeholder 64dp (`CardTokens.PlaceholderFavicon`), essentials tile 26dp (`DrawerTokens.EssentialFavicon`).
 
 **States:** letter tile → fading → real icon; backed (dark icon in Dark theme). No pressed/disabled.
 
@@ -1276,7 +1276,7 @@ off the overview. A tab opened by another app goes back to that app instead (no 
 
 ### Start page
 
-**Purpose:** what Koan shows when it comes back after a while unused: the current space's essentials and a "Continue" card for the last tab, above the dock whose search field is focused. Not a tab.
+**Purpose:** what Koan shows when it comes back after a while unused (or from New page): the current space's name and essentials above the dock, whose search field is focused. Not a tab. While the keyboard is up, the search sheet covers it (results and tray on focus, as everywhere): with nothing typed its cards are the essentials, Continue (the last tab), recent tabs and the copied link (see "Search sheet, card stack"). The start page itself shows once the keyboard is put away.
 
 **Anatomy** (`UI/start/StartPage.kt`)
 - Full-screen `Base` background.
@@ -1284,16 +1284,16 @@ off the overview. A tab opened by another app goes back to that app instead (no 
 - Space row: icon box 32dp, 10dp corners, `Glass`, Zen icon 20dp `TextPrimary`; 10dp gap; space name 20sp Bold `TextPrimary`, 1 line, ellipsis (same tokens as the overview header).
 - 14dp gap (`StartPageTokens.TitleGap`).
 - Essentials grid (`UI/bar/SpaceDrawer.kt`): 4 per row, 8dp between tiles (`DrawerTokens.EssentialGap`), 10dp between rows (`DrawerTokens.Gap`); tile height 52dp (`DrawerTokens.EssentialHeight`), corner 14dp (`DrawerTokens.EssentialRadius`), `Glass` fill, favicon 26dp (`DrawerTokens.EssentialFavicon`) centred; empty slots in the last row are blank. Tap opens the tab (ripple). Empty: "No essentials in {space}" 15sp (`DrawerTokens.PinnedTitleSize`) `TextSecondary`.
-- Continue card (only if the last tab still exists): 20dp above (`StartPageTokens.ContinueTop`); label "Continue" 13sp (`StartPageTokens.LabelSize`) Medium `TextSecondary`; 8dp (`StartPageTokens.ContinueLabelGap`); row: corner 16dp (`StartPageTokens.ContinueRadius`), `Glass` fill, padding 12dp (`StartPageTokens.ContinuePadding`); a 40dp tile (`StartPageTokens.ContinueTile`), 10dp corners (`StartPageTokens.ContinueTileRadius`), `Base` fill, holding the favicon 24dp (`StartPageTokens.ContinueFavicon`); 12dp gap (`StartPageTokens.ContinueGap`); title 15sp (`StartPageTokens.ContinueTitleSize`) Medium `TextPrimary` (falls back to the host), host 13sp (`StartPageTokens.ContinueSubtitleSize`) `TextSecondary`, both 1 line ellipsis. Tap = back to that tab (same as Back).
 
 **States / motion**
 - Open: appears at once (alpha snaps to 1); closing fades out in 180ms (`StartPageTokens.FADE_OUT_MS`) and is not interactive while fading.
-- Swipe down > 64dp anywhere on it (`StartPageTokens.SwipeDownToDismiss`), Back, or the field's ✕ dismisses it to the last tab.
-- No essentials / no last tab variants.
+- Keyboard up: the search sheet over it. A tap beside the results puts the keyboard away (`SearchField.keyboardAway`), which closes the sheet and the tray (`searchResultsOpen`); a tap on the field brings both back.
+- Keyboard away: swipe down > 64dp anywhere on it (`StartPageTokens.SwipeDownToDismiss`), Back, or the field's ✕ dismisses it to the last tab.
+- No essentials variant.
 
 **Light vs dark:** palette tokens only (Base, Glass, TextPrimary, TextSecondary).
 
-**Screenshot needed:** start page over a fake space with 4–8 fake essentials and a Continue card for an example.com tab, keyboard up with the dock's field focused. Light and Dark. Also the "No essentials" variant.
+**Goldens:** `SearchContainerGoldenTest` (`container-start-empty`, `container-start-typed`, `container-start-away`, light and dark). Still missing: the "No essentials" variant.
 
 ---
 
@@ -1674,7 +1674,7 @@ the field is always the best result, the one Enter opens; cards stack upward, le
 further up. Reference screen 412 × 892dp.
 
 **Order** (`search/SearchStack.kt` `buildStack`, nearest the field first; tested in `SearchStackTest`):
-- Empty (not edited or blank): copied link ("Open") → Recent tabs (2); two tabs on the same page in one space show once (the most recent, `onePerPage`, also for Open tabs), the same page in another space keeps its space chip.
+- Empty (not edited or blank): copied link ("Open"; left out when it is the Continue tab, and each link is offered once) → Recent tabs (2) → on the start page, Continue (the tab it covers, one row; not also a recent tab; a tap goes back to it) → Essentials (the drawer's `EssentialsGrid` in a card under an "Essentials" header, 16dp sides; a tap opens the tab), furthest up; two tabs on the same page in one space show once (the most recent, `onePerPage`, also for Open tabs), the same page in another space keeps its space chip.
 - Word: completed page (`Results.top`, only while the field shows its completion: the same test
   as Go in `submitSearch`, recomputed on every key) else "Search <engine> for …"
   → engine suggestions (3) → Open tabs (2) → History (2) → Bookmarks (2). The top page leaves its group.
@@ -1697,7 +1697,7 @@ further up. Reference screen 412 × 892dp.
 
 | Part | Value (light / dark) |
 |---|---|
-| Backdrop, Android 12+ | page grabbed once on open (`grabScreen`, 300ms), shrunk ×4, blurred 32dp once (`bakeBlur`, CSS sigma, `SearchCardTokens.BlurRadius`), under `blurScrim` #F5F5F7 62% / #0B0B0D 68% (owner's pick of three presets, 2026-12-04). Private: Dusk #DEDAF0 62% / Night #110F24 68%. Start page and Android 11: `flatScrim` #F5F5F7F0 / #121214E0 |
+| Backdrop, Android 12+ | page grabbed once on open (`grabScreen`, 300ms), shrunk ×4, blurred 32dp once (`bakeBlur`, CSS sigma, `SearchCardTokens.BlurRadius`), under `blurScrim` #F5F5F7 62% / #0B0B0D 68% (owner's pick of three presets, 2026-12-04). Private: Dusk #DEDAF0 62% / Night #110F24 68%. Start page: its own content instead of a page grab (`StartPageShot`: it draws through a `GraphicsLayer`, a quarter-size copy is recorded once when the sheet opens), then the same blur and scrim, drawn from the top. A new blank tab (overview), Android 11, or until the pixels arrive: `flatScrim` #F5F5F7F0 / #121214E0 |
 | Card | `card` #FFFFFF / #38383B, 1dp `edge` #E4E4EA / #FFFFFF1A, radius 20, 8dp apart, 8dp sides, 8dp above the field row |
 | Shadow | top hit 0 4 14 black 8% / 40%; others none / 0 2 8 black 30% (`dropShadow`) |
 | Top hit | 68dp; 36dp tile (radius 10, `GroupedRow`) with a 22dp favicon / link glyph; 12dp gap; title 17/22 SemiBold; subtitle 13/17 `TextSecondary`; "Enter" hint 28dp, 1dp `edge` border, radius 8, 12sp; copied link: "Open" pill 32dp `Primary` / `OnPrimary` 14sp SemiBold |
@@ -1705,7 +1705,7 @@ further up. Reference screen 412 × 892dp.
 | Suggestion row | 48dp, search glyph 18 in the 28dp slot, text 16/22 (untyped part SemiBold), fill-in arrow (`KoanIcons.FillIn`) 18dp in a 44dp button |
 | Section header | 32dp, glyph 14 (or the engine's favicon) + 6dp + label 12/16 SemiBold tracking 0.4 `label` (#66666B / #FFFFFF9E); 16dp sides; card ends with 4dp |
 | Max height | up to the status bar's height (even while hidden, `statusBarsIgnoringVisibility` ∪ cutout) + 12dp, then the stack scrolls inside. The `LazyColumn(reverseLayout)` is a fixed viewport (fills the space from the field to the limit, sized from the insets in the same layout pass), cards stack from its bottom; when the cards change it is kept on its bottom (`requestScrollToItem(0)`, applied before that frame), so new cards show up above the others. Its top edge fades over 24dp only while more cards are above (`topFade`, drawn, offscreen only then). A tap on the empty space or between cards closes, as the dim does |
-| Field tray (`FieldLayout`) | while the sheet is open (page view) the dock fades (with the dim, `Motion.SearchScrim`) into a tray on the keyboard: the field row drops by `Drop` so the field ends `FieldGap` (8dp) above the keyboard, 8dp from the tray's sides and top, the ✕ inside the field (trailing); tray top corners concentric with the pill (25 + 8 = 33dp), `card` fill, 1dp `edge` on the top and sides, the top hit's shadow cast upward; the cards end `AboveField` over the tray. All from tokens |
+| Field tray (`FieldLayout`) | while the sheet is open (as soon as the field is focused, in every state, the start page included: `searchResultsOpen`) the dock fades (with the dim, `Motion.SearchScrim`) into a tray on the keyboard: the field row drops by `Drop` so the field ends `FieldGap` (8dp) above the keyboard, 8dp from the tray's sides and top, the ✕ inside the field (trailing); tray top corners concentric with the pill (25 + 8 = 33dp), `card` fill, 1dp `edge` on the top and sides, the top hit's shadow cast upward; the cards end `AboveField` over the tray. All from tokens |
 | "@" picker (`PickerMorph`, `SearchPicker`, `drawSearchTray`) | one element over three states (0 the cards, 1 the picker on the tray, 2 an engine chosen), 360ms per step (`PICK_MS`) on one LinearOutSlowIn time curve, every shape a plain function of it: no stop on the way, played backwards to undo from wherever it is; at once with animations off. **0 → 1** ("@"): the cards fade out (gone by 30%, then can't be tapped, a tap there closes); the picker comes in from 22% (as they are almost gone: no blank frame) as a full-width card (33dp corners all round, 8dp above the tray, 8dp inner gaps, labels 16dp in), travelling down from 16dp higher and landing on the tray at 95% (still moving, no creep), the corners where they meet squaring and their two edges fading as it lands: then one shape (one fill, one edge, one shadow). **Filtering** ("@" → "@yt"): its height animates (220ms FastOutSlowIn), the label on the top edge. **1 → 2** (an engine picked, "@yt " or a tap): it lifts off the tray and becomes the "Search …" top-hit card: its sides in to 8dp, its height down to the top row, its corners 33 → 20dp, its shadow turning from up to down; the engine's tile (background and favicon) moves and shrinks into the top hit's icon (done by 60%), under the picker's content (the tile's own two lines stay laid out in place and fade with the rest: nothing pops in or resizes) and under the title, which cross-fades in over the picker's content. At 2 the stack's own top hit takes over, drawn the same. **2 → 1** (the chip tapped): the same backwards. Typing with the picker open from the chip closes it (1 → 0, `SearchField.onChange` clears `choosingEngine`) onto that engine's cards; the picker becomes the "Search …" prompt (2) only with nothing typed after the chip. Straight 0 ↔ 2 (backspace on the chip): no morph, the stack's own animations. Built as soon as the sheet opens (off screen), so "@" only moves things. Content above the bar, the surfaces drawn by the dock |
 | Field ring | 1.5dp `ring` #B4B4BA / #FFFFFF47; "@" mode 2dp brand gradient (unchanged) |
 | Motion | `animateItem`: fade in 160ms, fade out 120ms, placement spring (damping 1, stiffness 500) while the stack fits; at full height (it scrolls) no placement slide, only the fades |

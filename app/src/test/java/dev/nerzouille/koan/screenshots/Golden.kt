@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.dropbox.differ.SimpleImageComparator
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.nerzouille.koan.favicon.IconStore
 import dev.nerzouille.koan.ui.theme.KoanPrivateTheme
 import dev.nerzouille.koan.ui.theme.KoanTheme
 
@@ -39,6 +40,10 @@ fun ComposeContentTestRule.golden(
     // The look the content was last composed in: each capture checks it is the one asked for.
     var composed: Look? = null
     mainClock.autoAdvance = false
+    // No icon fetched from the network: whether a site's icon arrived before the capture made
+    // images flaky (and tests reached real sites). Every page counts as private for IconStore, so
+    // icons come only from the phone's cache, which tests don't have: letter tiles, always.
+    IconStore.isPrivatePage = { true }
     setContent {
         key(current) {
             KoanTheme(dark = current.dark) {

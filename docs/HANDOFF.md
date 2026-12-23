@@ -10,6 +10,13 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
   `fix/security` (5 fixes from an audit), `deps/night` (#31, #27, #25, dependabot.yml),
   `deps/gecko-162` (AC 162.0.1 / GV 162, not phone-tested). Report, test list and merge commands:
   `docs/plans/NIGHT_PLAN.md` › Night report. Koan Test on the POCO runs the night build.
+- **`feat/search-container` (2026-12-18, on `night/refactor`, unmerged):** one container around
+  the search field in every state: results and tray on focus (the start page too), the start
+  page blurred behind them, its essentials / Continue / copied link as result cards. Checked on
+  the Xiaomi (Koan Test), two fixes after it (start page blur, copied link vs Continue): see
+  `docs/plans/SEARCH_CONTAINER_PLAN.md` › Report. Still to do (next night run): the full suite
+  on this branch, and on the POCO, whether Koan prev (beta.3) also comes back on the tab under
+  the start page after process death (never install Koan prev on the Xiaomi).
 - **Latest release: v1.0.0-beta.3**, published 2026-12-11 as a GitHub pre-release. Tag on `main`
   at `1db86a6`; versionName `1.0.0-beta.3`, versionCode **12** (the next release needs ≥ 13).
   APK 228,076,043 bytes, SHA-256 `15d074ce…eadc38`, same signing cert as beta.2; the APK and the
