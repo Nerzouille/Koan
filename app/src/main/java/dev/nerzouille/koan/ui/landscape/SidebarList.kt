@@ -133,7 +133,7 @@ private fun Essential(card: CardModel, modifier: Modifier, onOpen: () -> Unit) {
             .then(if (light) Modifier.drawBehind { drawRect(palette.IconBacking, alpha = loaded.reveal.value) } else Modifier)
             .combinedClickable(onClick = onOpen),
         contentAlignment = Alignment.Center,
-    ) { SidebarIcon(card, LandscapeTokens.EssentialIcon, { LandscapeTokens.EssentialIcon }, loaded, backing = false) }
+    ) { SidebarIcon(card, LandscapeTokens.EssentialIcon, { LandscapeTokens.EssentialIcon }, loaded, backing = false, exact = true) }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

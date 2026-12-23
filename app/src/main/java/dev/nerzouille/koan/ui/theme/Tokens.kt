@@ -444,7 +444,7 @@ object LandscapeTokens {
     /** The current tab's highlight, expanded. */
     val RowRadius = 12.dp
     val EssentialRadius = 10.dp
-    val EssentialHeight = 60.dp
+    val EssentialHeight = 48.dp
     val EssentialIcon = 32.dp
     /** The list's edge lines, shown only while something is scrolled under them. */
     const val EDGE_LINE_MS = 140

@@ -32,7 +32,12 @@ object IconStore {
      * A decoded icon. [dark] = mostly dark pixels (GitHub's black octocat…): it would vanish on
      * Koan's dark surfaces, so it is drawn on a light backing.
      */
-    class Icon(val image: ImageBitmap, val dark: Boolean) {
+    class Icon(
+        val image: ImageBitmap,
+        val dark: Boolean,
+        /** How much of the image its visible part spans (its longer side): under 1, the source has a see-through margin. */
+        val visible: Float = 1f,
+    ) {
         /** The source's own size, never scaled up: how large it can be drawn and stay sharp. */
         val px: Int get() = maxOf(image.width, image.height)
     }
@@ -74,7 +79,7 @@ object IconStore {
                 val bitmap = key.takeIf { it.startsWith(ZenRoomMapper.INLINE_ICON_PREFIX) }
                     ?.let(::storedInline)
                     ?: FaviconLoader.cachedOnly(url)?.let(::normalized)
-                bitmap?.let { Icon(it.asImageBitmap(), isDark(it)) }
+                bitmap?.let(::iconOf)
             }
         }
         return withContext(Dispatchers.IO) {
@@ -92,7 +97,7 @@ object IconStore {
             } else {
                 FaviconLoader.image(url)?.let(::normalized)
             }
-            bitmap?.let { Icon(it.asImageBitmap(), isDark(it)) }?.also { memory.put(key, it) }
+            bitmap?.let(::iconOf)?.also { memory.put(key, it) }
         }
     }
 
@@ -200,3 +205,5 @@ object IconStore {
         return n > 0 && sum / n < 0.25 && !drawnSquare
     }
 }
+
+private fun iconOf(bitmap: Bitmap) = IconStore.Icon(bitmap.asImageBitmap(), IconStore.isDark(bitmap), bitmap.visibleShare())

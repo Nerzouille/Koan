@@ -73,4 +73,13 @@ class LargeIconsTest {
         assertFalse(IconStore.isDark(tile))
         assertTrue(IconStore.isDark(drawing))
     }
+
+    @Test
+    fun `an icon's see-through margin is known, so what shows can be drawn at full size`() {
+        val padded = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+        for (x in 10 until 90) for (y in 20 until 80) padded.setPixel(x, y, Color.RED)
+        assertEquals(0.8f, padded.visibleShare(), 0.001f)
+        padded.eraseColor(Color.RED)
+        assertEquals(1f, padded.visibleShare(), 0.001f)
+    }
 }

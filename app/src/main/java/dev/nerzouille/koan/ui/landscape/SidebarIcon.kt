@@ -52,6 +52,8 @@ internal fun SidebarIcon(
     size: () -> Dp,
     loaded: LoadedIcon = rememberIcon(card.url, card.icon.takeUnless { card.staticIcon }),
     backing: Boolean = true,
+    /** What can be seen of the icon measures [size]: its see-through margin is let out, a small source scaled up. */
+    exact: Boolean = false,
 ) {
     val full = Modifier.graphicsLayer {
         val s = size() / box
@@ -77,7 +79,12 @@ internal fun SidebarIcon(
                     alpha = reveal.value
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                     // On its light square, the square keeps the full size and the icon shrinks in it.
-                    val s = (if (fill != null) size() else sharpSize(size(), icon.px, density)) / box
+                    val drawn = when {
+                        fill != null -> size()
+                        exact -> size() / icon.visible
+                        else -> sharpSize(size(), icon.px, density)
+                    }
+                    val s = drawn / box
                     scaleX = s
                     scaleY = s
                 }
