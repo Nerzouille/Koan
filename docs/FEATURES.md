@@ -405,7 +405,8 @@ History shows without scrolling when the menu opens at half height.
   keyboard and keep using ↑ / ↓.
 - The page ends above the find bar while it's open, so a match on the last line still shows.
 - In landscape with the sidebar, find is at the top of the sidebar, with the arrows beside it. A
-  collapsed sidebar opens for it, and collapses again when you close find.
+  collapsed sidebar opens for it, and collapses again when you close find. While you type, the rest
+  of the sidebar is hidden; it comes back with the keyboard closed, and opening a tab ends the find.
 - ✕ or Back closes it.
 
 ### Reader view

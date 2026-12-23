@@ -91,6 +91,12 @@ class LandscapeGoldenTest {
         Frame(expanded = true, tint = SidebarTint.Always, find = FindUi("moon", "2/14", {}, {}, {}))
     }
 
+    /** While the keyboard is up: the panel's colour alone under the field. */
+    @Test
+    fun findTyping() = compose.golden("landscape-find-typing", listOf(Look.Light, Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
+        Frame(expanded = true, tint = SidebarTint.Always, find = FindUi("moon", "2/14", {}, {}, {}), keyboard = true)
+    }
+
     @Composable
     private fun Frame(
         expanded: Boolean,
@@ -100,6 +106,7 @@ class LandscapeGoldenTest {
         held: Boolean = false,
         side: SidebarSide = SidebarSide.Left,
         find: FindUi? = null,
+        keyboard: Boolean = false,
     ) {
         val scope = rememberCoroutineScope()
         val state = remember {
@@ -119,7 +126,7 @@ class LandscapeGoldenTest {
             LandscapeSidebar(
                 state = state, space = spaces.first(), spaces = spaces, pager = pager, scrub = remember { SpaceScrub(scope) },
                 activeId = "tab-12", host = "example.com",
-                onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onTabs = {}, onCloseCurrent = {}, tint = tint, find = find,
+                onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onTabs = {}, onCloseCurrent = {}, tint = tint, find = find, keyboard = keyboard,
             )
             SidebarShadow(state)
             if (held) {

@@ -10,6 +10,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -44,6 +48,8 @@ class SidebarFindTest {
 
     private lateinit var state: SidebarState
     private var finding by mutableStateOf(false)
+    private var keyboard by mutableStateOf(false)
+    private val opened = mutableListOf<String>()
     private var query by mutableStateOf("")
     private val steps = mutableListOf<Boolean>()
 
@@ -58,7 +64,8 @@ class SidebarFindTest {
                     LandscapeSidebar(
                         state, spaces.first(), spaces, remember { SpacePager(0, scope) }, remember { SpaceScrub(scope) },
                         activeId = null, host = "example.com",
-                        onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onTabs = {}, onCloseCurrent = {}, find = find,
+                        onOpen = { opened += it }, onNewTab = {}, onSearch = {}, onMore = {}, onTabs = {}, onCloseCurrent = {},
+                        find = find, keyboard = keyboard,
                     )
                     FindInSidebar(state, find)
                 }
@@ -95,6 +102,28 @@ class SidebarFindTest {
         compose.waitForIdle()
         assertFalse(state.expanded)
         assertFalse(state.moving)
+    }
+
+    @Test
+    fun `only the field is left while the keyboard is up, and the rest comes back after`() {
+        show(expanded = true)
+        val row = compose.onNodeWithText("Example page 12")
+        val place = row.getUnclippedBoundsInRoot()
+        compose.runOnIdle { keyboard = true }
+        compose.waitForIdle()
+        for (label in listOf("Collapse sidebar", "New tab")) {
+            assertEquals(label, 0, compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes().size)
+        }
+        row.assertDoesNotExist()
+        compose.onNodeWithContentDescription("Next match").assertIsDisplayed()
+        compose.onRoot().performTouchInput { click(Offset(place.left.toPx() + 40.dp.toPx(), place.top.toPx() + 20.dp.toPx())) }
+        compose.waitForIdle()
+        assertTrue("$opened", opened.isEmpty())
+        compose.runOnIdle { keyboard = false }
+        compose.waitForIdle()
+        assertEquals("the list kept its place", place, row.getUnclippedBoundsInRoot())
+        row.performClick()
+        assertEquals(1, opened.size)
     }
 
     @Test

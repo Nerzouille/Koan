@@ -455,6 +455,8 @@ object LandscapeTokens {
     val EssentialIcon = 36.dp
     /** The list's edge lines, shown only while something is scrolled under them. */
     const val EDGE_LINE_MS = 140
+    /** The tabs and the space row leave for find's keyboard, and come back. */
+    const val FIND_FADE_MS = 160
     val LineGap = 5.dp
     const val ESSENTIAL_COLUMNS = 4
     val EssentialRowGap = 8.dp

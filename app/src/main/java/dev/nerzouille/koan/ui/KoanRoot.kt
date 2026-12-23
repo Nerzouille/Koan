@@ -1277,8 +1277,15 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 scrub = sideScrub,
                 activeId = activeTabId,
                 host = if (startPage) "" else displayHost(currentPage.url),
-                onOpen = { id -> spaces.getOrNull(currentSpace)?.findTab(id)?.let { openTab(currentSpace, it) } },
-                onNewTab = { newTab(currentSpace) },
+                onOpen = { id ->
+                    // The current tab too: a tap on it ends the find.
+                    findUi?.onClose?.invoke()
+                    spaces.getOrNull(currentSpace)?.findTab(id)?.let { openTab(currentSpace, it) }
+                },
+                onNewTab = {
+                    findUi?.onClose?.invoke()
+                    newTab(currentSpace)
+                },
                 onSearch = {
                     // As in portrait: from the overview it is a new tab's; on the start page, the
                     // field put away comes back.

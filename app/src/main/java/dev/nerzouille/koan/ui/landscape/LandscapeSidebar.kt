@@ -77,6 +77,8 @@ fun LandscapeSidebar(
     tint: SidebarTint = SidebarTint.OnSwitch,
     tabActions: SidebarTabActions = SidebarTabActions.None,
     find: FindUi? = null,
+    /** The keyboard is up, or on its way: find then has the panel to itself. */
+    keyboard: Boolean = keyboardComing(),
     /** A space's current tab while another space is shown (its card's id). */
     currentOf: (SpaceModel) -> String? = { null },
 ) {
@@ -88,23 +90,25 @@ fun LandscapeSidebar(
         state.panel = panel
         Panel(state, panel) {
             Tools(state, host, space?.stack?.size ?: 0, onSearch, onMore, onTabs, find)
-            val swipe = if (state.expanded && !state.moving && spaces.size > 1) {
-                val view = LocalView.current
-                Modifier.swipeSpaces(pager, LandscapeTokens.SpaceGap) { KoanHaptics.tick(view) }
-            } else {
-                Modifier
-            }
-            Box(Modifier.weight(1f).clipToBounds().then(swipe)) {
-                SpaceStrip(space, spaces, pager, narrow = !state.expanded && !state.moving) { shown ->
-                    val list = state.list(shown?.uuid)
-                    val current = shown?.shows(activeId, currentOf)
-                    TabList(state, list, shown, activeId, current, onOpen, onNewTab, onCloseCurrent, tabActions, Modifier.fillMaxSize())
+            GoneWhile(find != null && keyboard, Modifier.weight(1f)) {
+                val swipe = if (state.expanded && !state.moving && spaces.size > 1) {
+                    val view = LocalView.current
+                    Modifier.swipeSpaces(pager, LandscapeTokens.SpaceGap) { KoanHaptics.tick(view) }
+                } else {
+                    Modifier
                 }
-                val list = state.list(space?.uuid)
-                EdgeLine({ list.canScrollBackward }, Modifier.align(Alignment.TopCenter))
-                EdgeLine({ list.canScrollForward }, Modifier.align(Alignment.BottomCenter))
+                Box(Modifier.weight(1f).clipToBounds().then(swipe)) {
+                    SpaceStrip(space, spaces, pager, narrow = !state.expanded && !state.moving) { shown ->
+                        val list = state.list(shown?.uuid)
+                        val current = shown?.shows(activeId, currentOf)
+                        TabList(state, list, shown, activeId, current, onOpen, onNewTab, onCloseCurrent, tabActions, Modifier.fillMaxSize())
+                    }
+                    val list = state.list(space?.uuid)
+                    EdgeLine({ list.canScrollBackward }, Modifier.align(Alignment.TopCenter))
+                    EdgeLine({ list.canScrollForward }, Modifier.align(Alignment.BottomCenter))
+                }
+                SpaceRow(state, if (shownTint == null) spaces else spaces.onTint(), pager, scrub)
             }
-            SpaceRow(state, if (shownTint == null) spaces else spaces.onTint(), pager, scrub)
         }
     }
 }

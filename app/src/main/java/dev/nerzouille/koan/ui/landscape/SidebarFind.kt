@@ -1,8 +1,16 @@
 package dev.nerzouille.koan.ui.landscape
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -14,12 +22,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import dev.nerzouille.koan.ui.bar.FindCount
 import dev.nerzouille.koan.ui.bar.FindInput
 import dev.nerzouille.koan.ui.bar.FindUi
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanIconButton
+import dev.nerzouille.koan.ui.kit.blockTouches
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import kotlinx.coroutines.flow.first
@@ -67,6 +78,27 @@ private fun Step(state: SidebarState, icon: ImageVector, label: String, x: (Floa
             icon, onClick, BarTokens.IconTouch, LandscapeTokens.Glyph, LocalSidebarInk.current.glyph,
             contentDescription = label,
         )
+    }
+}
+
+/** The keyboard is up or on its way up; false as soon as it starts going down. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun keyboardComing(): Boolean = WindowInsets.imeAnimationTarget.getBottom(LocalDensity.current) > 0
+
+/**
+ * What is under find's field (the tabs, the space row): faded out while [gone], so only the panel's
+ * colour is left, and back after. It stays composed, and keeps its scroll; it can't be touched.
+ */
+@Composable
+internal fun GoneWhile(gone: Boolean, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shown = animateFloatAsState(if (gone) 0f else 1f, tween(LandscapeTokens.FIND_FADE_MS), label = "under find")
+    Box(modifier) {
+        Column(
+            Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.then(if (gone) Modifier.clearAndSetSemantics { } else Modifier),
+            content = content,
+        )
+        if (gone) Box(Modifier.matchParentSize().blockTouches())
     }
 }
 
