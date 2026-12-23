@@ -25,7 +25,7 @@ Relation to Nerzouille's personal taste skill (local only, if installed): it des
 - Light: Base `#F5F5F7`, Card/Dock/sheets white, text `#1C1C1E`. Dark: Base `#121214`, Card `#2C2C2E`, Dock `#232326`, white text.
 - Text levels: TextPrimary → TextSecondary → FieldHint → TextDisabled.
 - Primary action: black pill on light, white pill on dark (50dp). Destructive = red **text** on a grey pill, never a red fill. Quiet sync problems = amber `Attention`, never red.
-- Space colours only mark the space icon and the active switcher pill (accent clamped, see Tokens.kt).
+- Space colours only mark the space icon and the active switcher pill (accent clamped, see Tokens.kt). One exception: the landscape sidebar's panel may take the space's accent as a **flat** tint (on a switch, or always), never in Private. No gradient, glow or blur, and text on it stays ≥ 4.5:1. Nowhere else: not the dock, sheets, cards or headers.
 
 ## 3. Shape
 - Pills for fields, buttons, chips, toggles. Big surfaces are generously rounded (cards 28, sheet tops 32 today).
