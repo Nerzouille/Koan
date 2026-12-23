@@ -78,6 +78,11 @@ Besides the sites you open, Koan connects to these:
 | Mozilla Add-ons (`addons.mozilla.org`) | On first start, to install uBlock Origin (or when you install it from Settings) | A normal download request. |
 | Mozilla's DNS over HTTPS resolver (`mozilla.cloudflare-dns.com`, run by Cloudflare) | Only if you turn on Settings › DNS over HTTPS (off by default) | The names of the sites Koan looks up (instead of your network's DNS server). |
 
+When a site's name can't be found, Koan looks up one other name, `accounts.firefox.com` (or
+`github.com` if the site was Mozilla's), to tell a wrong address from a network that doesn't work.
+It asks your phone's usual DNS server for that name and nothing else: it doesn't connect to either
+site, and the site you tried isn't mentioned.
+
 A link to a video file (`…/clip.mp4`) that another app opens with Koan first gets a short `HEAD`
 request to that same address, to ask whether it really is a video (Koan's player) or a page (a
 tab). It goes to the site you opened, nowhere else. The video player's **Download video**, on a

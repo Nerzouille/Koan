@@ -33,6 +33,7 @@ class ErrorPages(
     goBack: (String) -> Unit,
     /** Where normal tabs' stand-ins survive a restart (private tabs' never do); null = nowhere. */
     private val prefs: SharedPreferences?,
+    internet: InternetCheck = InternetCheck(SystemNameLookup()),
 ) {
     /** Koan's own stand-in loads, token-checked ([StandIns]). */
     private val standIns = StandIns(newToken = {
@@ -40,6 +41,7 @@ class ErrorPages(
     })
     private val tabs = ErrorTabs(store)
     private val watch = ErrorWatch(store, net, scope, tabs, standIns, reload, load, stop, goBack)
+    private val names = NameCheck(store, internet, scope, tabs, standIns, load)
 
     /** Tabs whose error page waits (grace): Koan's load line keeps going for them. */
     val waiting: StateFlow<Set<String>> = tabs.waiting
@@ -78,7 +80,7 @@ class ErrorPages(
         val standInTab = tab?.takeIf { url.startsWith(ErrorPageUrl.STAND_IN_BASE) }
         val outcome = standInTab?.let { standIns.onError(it.id, url, refused = type == ErrorType.ERROR_CONNECTION_REFUSED) }
         return when (outcome) {
-            is StandIns.Outcome.Offline -> standInTab?.let { offlineStandIn(it, url, outcome.failed) }
+            is StandIns.Outcome.Offline -> standInTab?.let { offlineStandIn(it, url, outcome) }
             StandIns.Outcome.Abandon -> {
                 errorLog("stand-in failed with $type, not refused: abandoned, the page stays")
                 standInTab?.let { tabs.shown.remove(it.id) }
@@ -89,12 +91,12 @@ class ErrorPages(
         }
     }
 
-    private fun offlineStandIn(tab: SessionState, page: String, failed: String): RequestInterceptor.ErrorResponse {
+    private fun offlineStandIn(tab: SessionState, page: String, of: StandIns.Outcome.Offline): RequestInterceptor.ErrorResponse {
         if (tabs.shown[tab.id]?.page != page) {
-            tabs.shown[tab.id] = ErrorTabs.Shown(ErrorKind.Offline, failed, SystemClock.elapsedRealtime(), page)
+            tabs.shown[tab.id] = ErrorTabs.Shown(of.kind, of.failed, SystemClock.elapsedRealtime(), page)
         }
-        errorLog("offline page for a stopped load")
-        return RequestInterceptor.ErrorResponse(ErrorPageUrl.build(ErrorKind.Offline, failed, tab.content.private, 0, standalone = true))
+        errorLog("${of.kind} page through the stand-in")
+        return RequestInterceptor.ErrorResponse(ErrorPageUrl.build(of.kind, of.failed, tab.content.private, 0, standalone = true))
     }
 
     private fun errorPage(tab: SessionState?, type: ErrorType, url: String): RequestInterceptor.ErrorResponse? {
@@ -102,24 +104,32 @@ class ErrorPages(
         val now = SystemClock.elapsedRealtime()
         val mark = id?.let { tabs.reloadingLoaded.remove(it) }
         val reloadOfLoaded = mark != null && mark.first == url && now - mark.second < RELOAD_MARK_MS
-        val online = net.state.value.online
+        val (online, _, validated) = net.state.value
         val autoReloads = id?.let { tabs.autoReloads[it] } ?: 0
-        val kind = errorPreview(url) ?: ErrorRules.kindOf(type)
-        val decision = ErrorRules.decide(kind, online, net.sinceChangeMs(), autoReloads, reloadOfLoaded)
-        errorLog("error $type online=$online since=${net.sinceChangeMs()} → $decision")
+        val preview = errorPreview(url)
+        val kind = preview ?: ErrorRules.kindOf(type)
+        val decision = ErrorRules.decide(kind, online, validated, net.sinceChangeMs(), autoReloads, reloadOfLoaded)
+        errorLog("error $type online=$online validated=$validated since=${net.sinceChangeMs()} → $decision")
         return when (decision) {
             is ErrorDecision.Keep -> {
-                tabs.messages.tryEmit(decision.message)
+                if (decision.check) names.checkReload(url) else tabs.messages.tryEmit(decision.message)
                 null
             }
             is ErrorDecision.Show -> {
-                if (id != null) {
-                    tabs.shown[id] = ErrorTabs.Shown(decision.kind, url, now)
-                    if (decision.waitMs > 0) watch.wait(id, url, decision)
-                }
-                val private = tab?.content?.private == true || (errorPreview(url) != null && "koan_error_private=1" in url)
+                if (id != null) show(id, url, decision, now)
+                val private = tab?.content?.private == true || (preview != null && "koan_error_private=1" in url)
                 RequestInterceptor.ErrorResponse(ErrorPageUrl.build(decision.kind, url, private, decision.waitMs))
             }
+        }
+    }
+
+    /** Tab [id] gets the error page of [decision]; what its content waits for starts. */
+    private fun show(id: String, url: String, decision: ErrorDecision.Show, now: Long) {
+        tabs.shown[id] = ErrorTabs.Shown(decision.kind, url, now)
+        if (decision.check) {
+            names.checkNotFound(id, url)
+        } else if (decision.waitMs > 0) {
+            watch.wait(id, url, decision)
         }
     }
 
@@ -172,8 +182,10 @@ class ErrorPages(
 
 private fun loadStandIns(prefs: SharedPreferences?): Map<String, StandIns.Entry> = runCatching {
     prefs?.all.orEmpty().mapNotNull { (id, v) ->
-        val parts = (v as? String)?.split('\n')?.takeIf { it.size == 3 } ?: return@mapNotNull null
-        id to StandIns.Entry(parts[1], parts[2], StandIns.State.valueOf(parts[0]), private = false)
+        val parts = (v as? String)?.split('\n')?.takeIf { it.size in 3..4 } ?: return@mapNotNull null
+        // Saved before [ErrorKind.NoInternet] existed (no fourth part): the offline page.
+        val kind = ErrorKind.entries.firstOrNull { it.key == parts.last() } ?: ErrorKind.Offline
+        id to StandIns.Entry(parts[1], parts[2], StandIns.State.valueOf(parts[0]), private = false, kind)
     }.toMap()
 }.getOrDefault(emptyMap())
 
@@ -181,6 +193,6 @@ private fun saveStandIns(prefs: SharedPreferences?, entries: Map<String, StandIn
     val p = prefs ?: return
     p.edit {
         clear()
-        entries.forEach { (id, e) -> putString(id, "${e.state}\n${e.url}\n${e.failed}") }
+        entries.forEach { (id, e) -> putString(id, "${e.state}\n${e.url}\n${e.failed}\n${e.kind.key}") }
     }
 }

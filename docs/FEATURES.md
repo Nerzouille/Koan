@@ -485,6 +485,9 @@ Koan shows its own calm page: an icon, one sentence, the site's name and a hint,
 - **Offline, site not found, too slow, connection refused or cut, couldn't load:** Try again (or
   pull down). When the network comes back, the page in front reloads by itself; a tab with the
   offline page reloads when you switch to it.
+- **Connected, but nothing answers** (a Wi-Fi with no internet behind it, a network whose lookups
+  fail): "Koan can't reach the internet". "Check the address" shows only when the network works and
+  just that site isn't found.
 - Offline, a page that is still loading shows the offline page after about 4 seconds, even when
   a VPN app stays on and would make the engine wait much longer.
 - **Certificate problems, Private's "no secure version", blocked pages:** Go back (or Close tab

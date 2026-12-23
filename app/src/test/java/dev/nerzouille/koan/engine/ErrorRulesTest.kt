@@ -45,35 +45,97 @@ class ErrorRulesTest {
 
     @Test
     fun `a network error while offline shows the offline page`() {
-        val d = ErrorRules.decide(ErrorKind.NotFound, online = false, sinceChangeMs = long, autoReloads = 0, reloadOfLoaded = false)
+        val d = decide(ErrorKind.NotFound, online = false, sinceChangeMs = long, autoReloads = 0, reloadOfLoaded = false)
         assertEquals(ErrorDecision.Show(ErrorKind.Offline, 0, false), d)
         // A site's own failure stays itself.
-        val cert = ErrorRules.decide(ErrorKind.Cert, online = false, sinceChangeMs = long, autoReloads = 0, reloadOfLoaded = false)
+        val cert = decide(ErrorKind.Cert, online = false, sinceChangeMs = long, autoReloads = 0, reloadOfLoaded = false)
         assertEquals(ErrorKind.Cert, (cert as ErrorDecision.Show).kind)
+    }
+
+    /** On a network that works. */
+    private fun decide(kind: ErrorKind, online: Boolean, sinceChangeMs: Long, autoReloads: Int, reloadOfLoaded: Boolean) =
+        ErrorRules.decide(kind, online, validated = true, sinceChangeMs, autoReloads, reloadOfLoaded)
+
+    private fun notFound(online: Boolean, validated: Boolean, reload: Boolean = false, sinceChangeMs: Long = long) =
+        ErrorRules.decide(ErrorKind.NotFound, online, validated, sinceChangeMs, autoReloads = 0, reloadOfLoaded = reload)
+
+    @Test
+    fun `name not found, no network - offline, nothing to check`() {
+        assertEquals(ErrorDecision.Show(ErrorKind.Offline, 0, false), notFound(online = false, validated = false))
+    }
+
+    @Test
+    fun `name not found, a network Android hasn't seen the internet through - can't reach the internet`() {
+        assertEquals(ErrorDecision.Show(ErrorKind.NoInternet, 0, false), notFound(online = true, validated = false))
+        assertEquals(
+            ErrorDecision.Keep("Couldn't reload: Koan can't reach the internet"),
+            notFound(online = true, validated = false, reload = true),
+        )
+    }
+
+    @Test
+    fun `name not found, the network looks fine - checked before it may say misspelled`() {
+        val checked = ErrorDecision.Show(ErrorKind.NotFound, ErrorRules.CHECK_WAIT_MS, false, check = true)
+        assertEquals(checked, notFound(online = true, validated = true))
+        assertTrue((notFound(online = true, validated = true, reload = true) as ErrorDecision.Keep).check)
+        // The other name fails too: the network. It is found: just this site.
+        assertEquals(ErrorKind.NoInternet, ErrorRules.afterCheck(answers = false))
+        assertEquals(ErrorKind.NotFound, ErrorRules.afterCheck(answers = true))
+        // During a network switch the grace's own retry comes first.
+        val grace = notFound(online = true, validated = true, sinceChangeMs = 1000)
+        assertEquals(ErrorDecision.Show(ErrorKind.NotFound, 3000, true), grace)
+    }
+
+    @Test
+    fun `only a name that wasn't found asks whether the network is validated`() {
+        listOf(ErrorKind.Timeout, ErrorKind.Refused, ErrorKind.Cut, ErrorKind.Cert).forEach {
+            val d = ErrorRules.decide(it, online = true, validated = false, long, autoReloads = 0, reloadOfLoaded = false)
+            assertEquals(ErrorDecision.Show(it, 0, false), d)
+        }
+    }
+
+    @Test
+    fun `Android seeing the internet at last reloads only can't reach the internet`() {
+        val before = NetworkWatch.Net(online = true, changedAt = 5, validated = false)
+        val after = before.copy(validated = true)
+        assertEquals(AutoReloadTrigger.NetworkBack, ErrorRules.trigger(before, after, tabChanged = false, ErrorKind.NoInternet))
+        assertEquals(null, ErrorRules.trigger(before, after, tabChanged = false, ErrorKind.NotFound))
+        assertEquals(null, ErrorRules.trigger(after, before, tabChanged = false, ErrorKind.NoInternet))
+        val switched = before.copy(changedAt = 9)
+        assertEquals(AutoReloadTrigger.NetworkBack, ErrorRules.trigger(before, switched, tabChanged = false, ErrorKind.Timeout))
+        assertEquals(AutoReloadTrigger.TabShown, ErrorRules.trigger(before, before, tabChanged = true, ErrorKind.Offline))
+    }
+
+    @Test
+    fun `a stand-in keeps which page it stands for`() {
+        val s = standIns()
+        val url = s.start("tab1", failed, private = false, kind = ErrorKind.NoInternet)
+        assertEquals(StandIns.Outcome.Offline(failed, ErrorKind.NoInternet), s.onError("tab1", url, refused = true))
+        assertEquals(failed, s.shown("tab1", url))
     }
 
     @Test
     fun `a failed reload of a loaded page keeps the page`() {
-        val d = ErrorRules.decide(ErrorKind.Timeout, online = true, sinceChangeMs = long, autoReloads = 0, reloadOfLoaded = true)
+        val d = decide(ErrorKind.Timeout, online = true, sinceChangeMs = long, autoReloads = 0, reloadOfLoaded = true)
         assertTrue(d is ErrorDecision.Keep)
-        val off = ErrorRules.decide(ErrorKind.NotFound, online = false, sinceChangeMs = long, autoReloads = 0, reloadOfLoaded = true)
+        val off = decide(ErrorKind.NotFound, online = false, sinceChangeMs = long, autoReloads = 0, reloadOfLoaded = true)
         assertEquals(ErrorDecision.Keep(ErrorRules.OFFLINE_KEEP), off)
     }
 
     @Test
     fun `a network switch gets the rest of the grace, then one retry when online`() {
-        val online = ErrorRules.decide(ErrorKind.Cut, online = true, sinceChangeMs = 1000, autoReloads = 0, reloadOfLoaded = false)
+        val online = decide(ErrorKind.Cut, online = true, sinceChangeMs = 1000, autoReloads = 0, reloadOfLoaded = false)
         assertEquals(ErrorDecision.Show(ErrorKind.Cut, 3000, true), online)
-        val offline = ErrorRules.decide(ErrorKind.NotFound, online = false, sinceChangeMs = 500, autoReloads = 0, reloadOfLoaded = false)
+        val offline = decide(ErrorKind.NotFound, online = false, sinceChangeMs = 500, autoReloads = 0, reloadOfLoaded = false)
         assertEquals(ErrorDecision.Show(ErrorKind.Offline, 3500, false), offline)
     }
 
     @Test
     fun `no grace when the network is settled, for a site's own error, or after the automatic reloads`() {
-        assertEquals(0L, (ErrorRules.decide(ErrorKind.Timeout, true, long, 0, false) as ErrorDecision.Show).waitMs)
-        assertEquals(0L, (ErrorRules.decide(ErrorKind.Cert, true, 100, 0, false) as ErrorDecision.Show).waitMs)
-        assertEquals(0L, (ErrorRules.decide(ErrorKind.Refused, true, 100, 0, false) as ErrorDecision.Show).waitMs)
-        assertEquals(0L, (ErrorRules.decide(ErrorKind.Cut, true, 100, ErrorRules.MAX_AUTO_RELOADS, false) as ErrorDecision.Show).waitMs)
+        assertEquals(0L, (decide(ErrorKind.Timeout, true, long, 0, false) as ErrorDecision.Show).waitMs)
+        assertEquals(0L, (decide(ErrorKind.Cert, true, 100, 0, false) as ErrorDecision.Show).waitMs)
+        assertEquals(0L, (decide(ErrorKind.Refused, true, 100, 0, false) as ErrorDecision.Show).waitMs)
+        assertEquals(0L, (decide(ErrorKind.Cut, true, 100, ErrorRules.MAX_AUTO_RELOADS, false) as ErrorDecision.Show).waitMs)
     }
 
     @Test
