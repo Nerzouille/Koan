@@ -1,7 +1,6 @@
 package dev.nerzouille.koan.baselineprofile
 
 import android.content.Intent
-import android.net.Uri
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -16,6 +15,10 @@ import org.junit.runner.RunWith
  * Koan's hot paths for the baseline profile: start, the tab stack, a page, the search sheet, the
  * ⋯ menu and Settings. Runs on a fresh copy (no account, one local space); pages come from a demo
  * server on the computer through `adb reverse tcp:8765 tcp:8765`, never from the internet.
+ * The server: two static pages, page1.html and page2.html, in a folder of their own, with
+ * `python3 -m http.server 8765 --bind 127.0.0.1` running there. If it gets no request during the
+ * run, the profile is missing the page, stack, menu and Settings paths: don't keep it.
+ * On MIUI / HyperOS, a first install over USB asks on the phone, and gives up after 12 seconds.
  * Every step is best effort: a missed tap only leaves that path out of the profile.
  */
 @RunWith(AndroidJUnit4::class)
@@ -43,9 +46,12 @@ class BaselineProfileGenerator {
         }
     }
 
+    /**
+     * Through the shell, not startActivity from this test app: MIUI / HyperOS silently drops an
+     * activity started by an app in the background, and the page would never open.
+     */
     private fun openPage(device: UiDevice, pkg: String, url: String) {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        InstrumentationRegistry.getInstrumentation().context.startActivity(intent)
+        device.executeShellCommand("am start -a ${Intent.ACTION_VIEW} -d $url -p $pkg")
         device.waitForIdle()
         Thread.sleep(PAGE_MS)
     }
@@ -95,8 +101,11 @@ private fun UiDevice.search() {
     pause()
     pressBack()
     pause()
-    pressBack()
-    pause()
+    // Only if the first Back just hid the keyboard: one too many leaves the page, and the app.
+    if (hasObject(By.clazz("android.widget.EditText").focused(true))) {
+        pressBack()
+        pause()
+    }
 }
 
 /** ⋯ in the dock: the menu sheet. */
