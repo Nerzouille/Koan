@@ -518,6 +518,8 @@ object SpacesTokens {
     /** Long-press reorder: the lifted row grows this much and casts this shadow (the stack's lift). */
     const val LIFT_SCALE = 0.02f
     val LiftShadow = 12.dp
+    /** A long list scrolls by this much a frame while the lifted row is held against its edge. */
+    val LiftScrollStep = 5.dp
 }
 
 /**
