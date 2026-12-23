@@ -70,7 +70,7 @@ fun LandscapeSidebar(
     onMore: () -> Unit,
     /** A long press on ⋯, as on the dock. */
     onSettings: () -> Unit,
-    /** The overview, there and back: the tab counter. */
+    /** The overview, there and back: the tab counter, and a long press on the address pill or the search circle. */
     onTabs: () -> Unit,
     onCloseCurrent: () -> Unit,
     /** The space whose colour tints the panel: [space], or null while the saved one isn't back yet. */

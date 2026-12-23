@@ -20,12 +20,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import dev.nerzouille.koan.ui.bar.BarIcon
 import dev.nerzouille.koan.ui.bar.FindUi
 import dev.nerzouille.koan.ui.bar.TabsButton
+import dev.nerzouille.koan.ui.bar.holdPress
 import dev.nerzouille.koan.ui.icons.KoanIcons
+import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
@@ -56,7 +59,7 @@ internal fun Tools(
             FindTools(state, find)
             return@Box
         }
-        SearchPill(state, host, onSearch)
+        SearchPill(state, host, onSearch, onTabs)
         if (row) {
             Box(
                 Modifier.graphicsLayer {
@@ -94,10 +97,11 @@ private fun PillPlaces(state: SidebarState) {
 
 /**
  * The search circle that is also the address pill. Its shape is drawn by the search field from the
- * first frame that one moves ([SidebarState.search]), never twice.
+ * first frame that one moves ([SidebarState.search]), never twice. A long press opens the overview.
  */
 @Composable
-private fun SearchPill(state: SidebarState, host: String, onClick: () -> Unit) {
+private fun SearchPill(state: SidebarState, host: String, onClick: () -> Unit, onHold: () -> Unit) {
+    val view = LocalView.current
     val ink = LocalSidebarInk.current
     val touch = remember { MutableInteractionSource() }
     val row = state.expanded || state.moving
@@ -105,6 +109,10 @@ private fun SearchPill(state: SidebarState, host: String, onClick: () -> Unit) {
     Box(
         Modifier
             .size(width, BarTokens.IconTouch)
+            .holdPress(enabled = true) {
+                KoanHaptics.hold(view)
+                onHold()
+            }
             .clickable(touch, indication = null, onClick = onClick)
             .graphicsLayer {
                 shape = PillShape(state.open)

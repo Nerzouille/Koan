@@ -189,6 +189,22 @@ class SidebarTouchTest {
     }
 
     @Test
+    fun `a long press on the address pill or the search circle opens the overview, and no search`() {
+        show()
+        compose.onNodeWithText("example.com").performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertEquals(listOf("overview"), tools)
+        compose.runOnIdle { state.toggle() }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Search").performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertEquals(listOf("overview", "overview"), tools)
+        compose.onNodeWithContentDescription("Search").performTouchInput { click() }
+        compose.waitForIdle()
+        assertEquals("search", tools.last())
+    }
+
+    @Test
     fun `the collapse button stays where it is`() {
         show(expanded = false)
         val closed = compose.onNodeWithContentDescription("Expand sidebar").getUnclippedBoundsInRoot()
