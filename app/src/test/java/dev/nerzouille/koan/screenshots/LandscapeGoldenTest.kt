@@ -13,7 +13,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.bar.SpaceScrub
-import dev.nerzouille.koan.ui.landscape.CutoutStrip
 import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
 import dev.nerzouille.koan.ui.landscape.besideSidebar
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
@@ -51,19 +50,12 @@ class LandscapeGoldenTest {
         Frame(expanded = false, cutout = 36.dp)
     }
 
-    /** The hole on the page's side: the page stops before it, the strip is Base. */
-    @Test
-    fun pageCutout() = compose.golden("landscape-page-cutout", Look.entries, width = PHONE_HEIGHT, height = PHONE_WIDTH) {
-        Frame(expanded = false, pageCutout = 36.dp)
-    }
-
     @Composable
-    private fun Frame(expanded: Boolean, cutout: Dp = 0.dp, pageCutout: Dp = 0.dp) {
+    private fun Frame(expanded: Boolean, cutout: Dp = 0.dp) {
         val scope = rememberCoroutineScope()
         val state = remember {
             SidebarState(scope, startExpanded = expanded).also {
                 it.cutout = cutout
-                it.pageCutout = pageCutout
             }
         }
         val pager = remember { SpacePager(0, scope) }
@@ -74,7 +66,6 @@ class LandscapeGoldenTest {
             Box(page, contentAlignment = Alignment.Center) {
                 Text("example.com", color = KoanTheme.colors.TextSecondary)
             }
-            CutoutStrip(state, Modifier.align(Alignment.CenterEnd))
             LandscapeSidebar(
                 state = state, space = spaces.first(), spaces = spaces, pager = pager, scrub = remember { SpaceScrub(scope) },
                 activeId = "tab-12", host = "example.com",

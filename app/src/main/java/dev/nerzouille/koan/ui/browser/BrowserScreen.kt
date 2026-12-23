@@ -147,6 +147,7 @@ fun BrowserScreen(
         if (gecko?.isAttachedToWindow == true) dropKeyboard()
         onDispose { gecko?.removeOnAttachStateChangeListener(onAttach) }
     }
+    SafeAreaRelay(engineView.getChildAt(0) as? org.mozilla.geckoview.GeckoView, store, on = !docked)
     // A fullscreen video turning (portrait ↔ landscape): Gecko clears its resized surface with its
     // clear colour, white by default, which flashed. Black while fullscreen, Gecko's white after.
     LaunchedEffect(fullScreen) {
@@ -185,8 +186,9 @@ fun BrowserScreen(
     // is open (a plain bar the page ends above; as a dynamic toolbar, the page's last lines would
     // only show once it hides).
     // A short page keeps its dock (PageFit): no dynamic toolbar, the page view stops above the dock.
+    // No dock (landscape): nothing to make room for.
     val fit = remember { PageFit() }
-    val shortPage = fit.short && !typingInPage
+    val shortPage = docked && fit.short && !typingInPage
     val plainBar = fullScreen || !docked || findOpen || shortPage
     val toolbarPx = if (plainBar || (typingInPage && keyboardPx > navPx)) 0 else dockZonePx
     LaunchedEffect(toolbarPx) {
@@ -202,7 +204,7 @@ fun BrowserScreen(
     LaunchedEffect(fit.short) { if (fit.short) dock.show() }
     // Judge the page on screen: once its load has settled (loaded, height unchanged for a while),
     // with no finger down and the page still, never mid-gesture or mid-fling.
-    val canJudge by rememberUpdatedState(!fullScreen && !findOpen && !typingInPage)
+    val canJudge by rememberUpdatedState(docked && !fullScreen && !findOpen && !typingInPage)
     val shortPadPx by rememberUpdatedState(dockZonePx)
     LaunchedEffect(engineView) {
         var lastY = Float.NaN

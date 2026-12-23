@@ -2,7 +2,6 @@ package dev.nerzouille.koan.ui
 
 import dev.nerzouille.koan.ui.overview.StackLab
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
-import dev.nerzouille.koan.ui.landscape.CutoutStrip
 import dev.nerzouille.koan.ui.landscape.SidebarState
 import dev.nerzouille.koan.ui.landscape.besideSidebar
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
@@ -266,9 +265,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         config.screenHeightDp < LandscapeTokens.MAX_HEIGHT_DP
     val sidebar = remember { SidebarState(scope) }
     // Live: turning the phone from one landscape side to the other moves the hole, not the activity.
-    val cutout = WindowInsets.displayCutout.asPaddingValues()
-    sidebar.cutout = cutout.calculateLeftPadding(LayoutDirection.Ltr)
-    sidebar.pageCutout = cutout.calculateRightPadding(LayoutDirection.Ltr)
+    sidebar.cutout = WindowInsets.displayCutout.asPaddingValues().calculateLeftPadding(LayoutDirection.Ltr)
     val sideScrub = remember { SpaceScrub(scope) }
     with(LocalDensity.current) {
         sideScrub.minStepPx = BarTokens.ScrubStepMin.toPx()
@@ -933,7 +930,6 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             )
         }
         closingShot?.let { ClosingPage(it, closingProgress, toTop = pageToTop) }
-        if (beside) CutoutStrip(sidebar, Modifier.align(Alignment.CenterEnd))
         // A fullscreen video: Koan's own player in place of the site's (ui/player); YouTube keeps
         // its own (the extension leaves it out).
         if (fullScreen && !ownPlayer(activeTab?.url ?: components.store.state.findTab(activeTabId.orEmpty())?.content?.url)) {

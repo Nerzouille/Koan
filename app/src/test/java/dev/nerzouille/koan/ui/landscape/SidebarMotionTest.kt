@@ -10,6 +10,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.screenshots.Fakes
 import dev.nerzouille.koan.ui.bar.SpaceScrub
@@ -85,22 +86,17 @@ class SidebarMotionTest {
     }
 
     @Test
-    fun `the page stops before the hole on its side, live, and the sidebar stays`() {
+    fun `the page runs to the screen's edge, whichever side the hole is on`() {
         show()
         compose.waitForIdle()
         fun page() = compose.onNodeWithTag("page").getUnclippedBoundsInRoot()
+        val screen = compose.onRoot().getUnclippedBoundsInRoot()
         val plain = page()
-        compose.runOnUiThread { state.pageCutout = 36.dp }
+        assertEquals(screen.right.value, plain.right.value, 0.7f)
+        // Turned: the hole on the sidebar's side moves its content, so the page starts further in.
+        compose.runOnUiThread { state.cutout = 36.dp }
         compose.waitForIdle()
-        assertEquals((plain.right - 36.dp).value, page().right.value, 0.7f)
-        assertEquals(plain.left.value, page().left.value, 0.7f)
-        // Turned to the other side: the page gets the strip back, the sidebar's content moves.
-        compose.runOnUiThread {
-            state.pageCutout = 0.dp
-            state.cutout = 36.dp
-        }
-        compose.waitForIdle()
-        assertEquals(plain.right.value, page().right.value, 0.7f)
+        assertEquals(screen.right.value, page().right.value, 0.7f)
         assertEquals((plain.left + 24.dp).value, page().left.value, 0.7f)
     }
 
