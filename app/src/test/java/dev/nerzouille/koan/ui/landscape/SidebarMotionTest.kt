@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.screenshots.Fakes
 import dev.nerzouille.koan.ui.bar.SpaceScrub
@@ -39,6 +41,7 @@ class SidebarMotionTest {
             val spaces = Fakes.spaces().map { it.copy(essentials = emptyList(), pinned = emptyList(), stack = it.stack.take(1)) }
             val pager = remember { SpacePager(0, scope) }
             Box(Modifier.fillMaxSize()) {
+                Box(Modifier.besideSidebar(state).testTag("page"))
                 LandscapeSidebar(
                     state, spaces.first(), spaces, pager, remember { SpaceScrub(scope) }, activeId = null, host = "example.com",
                     onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onCloseCurrent = {},
@@ -79,6 +82,26 @@ class SidebarMotionTest {
             assertTrue("jumps ${end}dp at the end: $path", end < 1f)
             assertTrue("jumps ${most}dp in one frame: $path", most < extra / 2)
         }
+    }
+
+    @Test
+    fun `the page stops before the hole on its side, live, and the sidebar stays`() {
+        show()
+        compose.waitForIdle()
+        fun page() = compose.onNodeWithTag("page").getUnclippedBoundsInRoot()
+        val plain = page()
+        compose.runOnUiThread { state.pageCutout = 36.dp }
+        compose.waitForIdle()
+        assertEquals((plain.right - 36.dp).value, page().right.value, 0.7f)
+        assertEquals(plain.left.value, page().left.value, 0.7f)
+        // Turned to the other side: the page gets the strip back, the sidebar's content moves.
+        compose.runOnUiThread {
+            state.pageCutout = 0.dp
+            state.cutout = 36.dp
+        }
+        compose.waitForIdle()
+        assertEquals(plain.right.value, page().right.value, 0.7f)
+        assertEquals((plain.left + 24.dp).value, page().left.value, 0.7f)
     }
 
     @Test

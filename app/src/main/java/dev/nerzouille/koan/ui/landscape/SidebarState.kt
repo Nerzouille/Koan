@@ -39,6 +39,9 @@ class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = f
     /** The camera hole's inset on the sidebar's side (0 when it is on the other one), live. */
     var cutout by mutableStateOf(0.dp)
 
+    /** Its inset on the page's side: the page stops before it ([besideSidebar], [CutoutStrip]). */
+    var pageCutout by mutableStateOf(0.dp)
+
     /** What the hole adds to the panel: the content starts past it, the background runs under it. */
     val cutoutExtra: Dp get() = (cutout - LandscapeTokens.EdgeInset).coerceAtLeast(0.dp)
 

@@ -2,7 +2,9 @@ package dev.nerzouille.koan.ui
 
 import dev.nerzouille.koan.ui.overview.StackLab
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
+import dev.nerzouille.koan.ui.landscape.CutoutStrip
 import dev.nerzouille.koan.ui.landscape.SidebarState
+import dev.nerzouille.koan.ui.landscape.besideSidebar
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
 import dev.nerzouille.koan.ui.landscape.SidebarPreview
 import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
@@ -263,8 +266,9 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         config.screenHeightDp < LandscapeTokens.MAX_HEIGHT_DP
     val sidebar = remember { SidebarState(scope) }
     // Live: turning the phone from one landscape side to the other moves the hole, not the activity.
-    val cutoutLeft = WindowInsets.displayCutout.getLeft(LocalDensity.current, LayoutDirection.Ltr)
-    sidebar.cutout = with(LocalDensity.current) { cutoutLeft.toDp() }
+    val cutout = WindowInsets.displayCutout.asPaddingValues()
+    sidebar.cutout = cutout.calculateLeftPadding(LayoutDirection.Ltr)
+    sidebar.pageCutout = cutout.calculateRightPadding(LayoutDirection.Ltr)
     val sideScrub = remember { SpaceScrub(scope) }
     with(LocalDensity.current) {
         sideScrub.minStepPx = BarTokens.ScrubStepMin.toPx()
@@ -914,19 +918,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 else -> CoverTarget(id, "", null, false, null, blank = false)
             }
         }
-        // Landscape draft: the page beside the sidebar, resized once per expand/collapse and
-        // translated while the panel moves.
-        val pageBox = if (sidebarOn && !fullScreen) {
-            // Read here, not in the layer: the inset and what the layer makes up for change together.
-            val inset = sidebar.pageInset
-            Modifier
-                .fillMaxSize()
-                .padding(start = inset)
-                .graphicsLayer { translationX = (sidebar.width() - inset).toPx() }
-        } else {
-            Modifier.fillMaxSize()
-        }
-        Box(pageBox) {
+        val beside = sidebarOn && !fullScreen
+        Box(if (beside) Modifier.besideSidebar(sidebar) else Modifier.fillMaxSize()) {
             BrowserScreen(
                 components = components,
                 dock = dock,
@@ -940,6 +933,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             )
         }
         closingShot?.let { ClosingPage(it, closingProgress, toTop = pageToTop) }
+        if (beside) CutoutStrip(sidebar, Modifier.align(Alignment.CenterEnd))
         // A fullscreen video: Koan's own player in place of the site's (ui/player); YouTube keeps
         // its own (the extension leaves it out).
         if (fullScreen && !ownPlayer(activeTab?.url ?: components.store.state.findTab(activeTabId.orEmpty())?.content?.url)) {
