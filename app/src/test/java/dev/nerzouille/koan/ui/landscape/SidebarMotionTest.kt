@@ -7,15 +7,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.screenshots.Fakes
 import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.overview.SpacePager
 import dev.nerzouille.koan.ui.theme.KoanTheme
+import dev.nerzouille.koan.ui.theme.LandscapeTokens
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -23,7 +29,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.math.abs
 
 /** The tab list never jumps while the sidebar opens or closes (it did at the end, 2026-12-23). */
 @RunWith(RobolectricTestRunner::class)
@@ -34,12 +39,17 @@ class SidebarMotionTest {
 
     private lateinit var state: SidebarState
 
-    private fun show() = compose.setContent {
+    private fun show(essentials: Int = 0, tabs: Int = 1) = compose.setContent {
         KoanTheme(true) {
             val scope = rememberCoroutineScope()
             state = remember { SidebarState(scope) }
-            // No Essentials: they come and go with the expanded list on purpose.
-            val spaces = Fakes.spaces().map { it.copy(essentials = emptyList(), pinned = emptyList(), stack = it.stack.take(1)) }
+            val spaces = Fakes.spaces().map { space ->
+                val card = space.stack.first()
+                space.copy(
+                    essentials = List(essentials) { card.copy(id = "essential-$it") }, pinned = emptyList(),
+                    stack = List(tabs) { card.copy(id = "tab-$it", title = "Tab $it", active = false) },
+                )
+            }
             val pager = remember { SpacePager(0, scope) }
             Box(Modifier.fillMaxSize()) {
                 Box(Modifier.besideSidebar(state).testTag("page"))
@@ -51,7 +61,13 @@ class SidebarMotionTest {
         }
     }
 
-    private fun top() = compose.onNodeWithContentDescription("New tab").getUnclippedBoundsInRoot().top.value
+    private fun top(): Float {
+        val row = if (follow == null) compose.onNodeWithContentDescription("New tab") else compose.onNodeWithText(follow!!)
+        return row.getUnclippedBoundsInRoot().top.value
+    }
+
+    /** The row watched: a tab's title, or New tab. */
+    private var follow: String? = null
 
     /** The list's place on every frame of one toggle, until it has settled. */
     private fun tops(): List<Float> {
@@ -72,7 +88,7 @@ class SidebarMotionTest {
         show()
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
-        val extra = dev.nerzouille.koan.ui.theme.LandscapeTokens.StackedToolsExtra.value
+        val extra = LandscapeTokens.StackedToolsExtra.value
         val open = tops()
         val close = tops()
         assertEquals("opening moves the list up by the stacked button", extra, open.first() - open.last(), 0.7f)
@@ -83,6 +99,51 @@ class SidebarMotionTest {
             assertTrue("jumps ${end}dp at the end: $path", end < 1f)
             assertTrue("jumps ${most}dp in one frame: $path", most < extra / 2)
         }
+    }
+
+    private fun assertSmooth(path: List<Float>, travel: Float) {
+        assertEquals("$path", travel, path.last() - path.first(), 0.7f)
+        val most = path.zipWithNext { a, b -> abs(a - b) }.max()
+        assertTrue("jumps ${most}dp in one frame: $path", most < maxOf(abs(travel) / 2, 1f))
+    }
+
+    @Test
+    fun `with Essentials the rows slide by the little that is left, both ways`() {
+        follow = "Tab 0"
+        show(essentials = 4)
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        val travel = (essentialsHeight(4) - LandscapeTokens.StackedToolsExtra).value
+        assertTrue("$travel", travel in 0f..16f)
+        assertSmooth(tops(), travel)
+        // On screen, not opened above the list's edge.
+        assertTrue(top() > (LandscapeTokens.TopGap + LandscapeTokens.PillHeight + LandscapeTokens.EssentialHeight).value)
+        assertSmooth(tops(), -travel)
+    }
+
+    /** The row cut by the list's bottom edge used to pop in once the sidebar was closed. */
+    @Test
+    fun `the list reaches its bottom edge all the way`() {
+        show(essentials = 4, tabs = 14)
+        compose.waitForIdle()
+        fun rows() = (0 until 14).count { compose.onAllNodesWithText("Tab $it").fetchSemanticsNodes().isNotEmpty() }
+        val closed = rows()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { state.toggle() }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(closed, rows())
+    }
+
+    @Test
+    fun `a scrolled list only slides by the stacked button`() {
+        follow = "Tab 9"
+        show(essentials = 4, tabs = 14)
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(8)
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        assertSmooth(tops(), -LandscapeTokens.StackedToolsExtra.value)
+        assertSmooth(tops(), LandscapeTokens.StackedToolsExtra.value)
     }
 
     @Test
@@ -97,7 +158,7 @@ class SidebarMotionTest {
         compose.runOnUiThread { state.cutout = 36.dp }
         compose.waitForIdle()
         assertEquals(screen.right.value, page().right.value, 0.7f)
-        assertEquals((plain.left + 24.dp).value, page().left.value, 0.7f)
+        assertEquals((plain.left + 28.dp).value, page().left.value, 0.7f)
     }
 
     @Test
@@ -121,7 +182,7 @@ class SidebarMotionTest {
         compose.waitForIdle()
         val plain = state.width()
         compose.runOnUiThread { state.cutout = 36.dp }
-        assertEquals((plain + 24.dp).value, state.width().value, 0.01f)
+        assertEquals((plain + 28.dp).value, state.width().value, 0.01f)
         assertEquals(state.width().value, state.pageInset.value, 0.01f)
         compose.runOnUiThread { state.cutout = 8.dp }
         assertEquals(plain.value, state.width().value, 0.01f)

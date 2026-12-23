@@ -31,7 +31,6 @@ fun KoanIconButton(
     disabledTint: Color = tint,
     alignment: Alignment = Alignment.Center,
     contentDescription: String? = null,
-    glyphModifier: Modifier = Modifier,
 ) {
     Box(
         modifier
@@ -40,6 +39,6 @@ fun KoanIconButton(
             .then(if (enabled && interactive) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = alignment,
     ) {
-        Icon(icon, contentDescription, tint = if (enabled) tint else disabledTint, modifier = Modifier.size(glyph).then(glyphModifier))
+        Icon(icon, contentDescription, tint = if (enabled) tint else disabledTint, modifier = Modifier.size(glyph))
     }
 }

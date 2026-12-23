@@ -6,10 +6,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import dev.nerzouille.koan.ui.kit.DesignLab
 import dev.nerzouille.koan.ui.theme.KoanPalette
-import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
-import dev.nerzouille.koan.ui.theme.LocalPrivateBrowsing
-import dev.nerzouille.koan.ui.theme.SidebarDensity
 
 /** The sidebar's space colour (Design lab `sidebar_tint`), in the lab's order; [strong]: 24% in dark, else 14%. */
 enum class SpaceTint(val strong: Boolean) {
@@ -30,17 +27,9 @@ enum class SpaceTint(val strong: Boolean) {
     }
 }
 
-@Immutable
-data class SidebarLook(val tint: SpaceTint, val density: SidebarDensity) {
-    companion object {
-        /** What the lab has picked. */
-        @Composable
-        fun fromLab() = SidebarLook(
-            SpaceTint.entries[DesignLab.option(DesignLab.SIDEBAR_TINT)],
-            SidebarDensity.entries[DesignLab.option(DesignLab.SIDEBAR_DENSITY)],
-        )
-    }
-}
+/** What the lab has picked. */
+@Composable
+internal fun labTint(): SpaceTint = SpaceTint.entries[DesignLab.option(DesignLab.SIDEBAR_TINT)]
 
 /**
  * The colours drawn on the panel. The palette's greys are too weak on a tint (glyphs at 2.6:1 in
@@ -76,15 +65,4 @@ data class SidebarInk(
 }
 
 /** What the sidebar's parts draw with; set by [LandscapeSidebar]. */
-@Immutable
-class SidebarStyle(val density: SidebarDensity, val ink: SidebarInk)
-
-val LocalSidebarStyle = staticCompositionLocalOf<SidebarStyle> { error("only inside LandscapeSidebar") }
-
-/** Private keeps its own violet panel: it is no space, and shows none's colour. */
-@Composable
-internal fun SidebarLook.shownTint(): SpaceTint = if (LocalPrivateBrowsing.current) SpaceTint.Off else tint
-
-@Composable
-internal fun SidebarLook.style(): SidebarStyle =
-    SidebarStyle(density, SidebarInk.of(KoanTheme.colors, tinted = shownTint() != SpaceTint.Off))
+val LocalSidebarInk = staticCompositionLocalOf<SidebarInk> { error("only inside LandscapeSidebar") }

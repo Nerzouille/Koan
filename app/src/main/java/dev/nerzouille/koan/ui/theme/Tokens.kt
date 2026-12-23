@@ -392,19 +392,32 @@ class KoanPalette(
  */
 object LandscapeTokens {
     val CollapsedWidth = 66.dp
-    val ExpandedWidth = 272.dp
+    val ExpandedWidth = 300.dp
     /** Screen-edge side: no touch target in the back-gesture zone. */
     val EdgeInset = 12.dp
-    val SearchGlyph = 18.dp
-    /** Collapsed, search over ⋯ is this much taller than the expanded row. */
-    val StackedToolsExtra = BarTokens.IconTouch + BarTokens.RowGap
-    /** The address pill and the collapsed search circle, in their 48dp targets. */
-    val PillHeight = 40.dp
-    val PillTextSize = 15.sp
-    val PlusGlyph = 22.dp
+    /** Between the camera hole and anything drawn beside it. */
+    val CutoutGap = 4.dp
+    /** Above the tools, and between them and the list (or the Essentials). */
+    val TopGap = 4.dp
+    val ListGap = 4.dp
+    val SearchGlyph = 20.dp
+    /** ⋯ and the chevron, in both states. */
+    val Glyph = 27.dp
+    val PlusGlyph = 25.dp
+    /** Collapsed, ⋯ sits under search: the tools are this much taller than the expanded row. */
+    val StackedToolsExtra = BarTokens.IconTouch
+    /** The address pill, expanded. */
+    val PillHeight = 48.dp
+    val PillTextSize = 17.sp
+    /** The search button's circle, collapsed, in its 48dp target. */
+    val SearchCircle = 40.dp
+    val TitleSize = 17.sp
     /** A row's icon slot: the whole collapsed button, so an icon's centre never moves. */
     val IconSlot = 48.dp
-    val IconExpanded = 22.dp
+    val IconCollapsed = 36.dp
+    /** The current tab, collapsed. */
+    val IconCurrent = 44.dp
+    val IconExpanded = 32.dp
     /** Of the icon's size: 8dp at 32. */
     const val ICON_CORNER = 0.25f
     /** A small source is drawn at its own size, down to this share of the icon's (20dp of 32). */
@@ -431,12 +444,14 @@ object LandscapeTokens {
     /** The current tab's highlight, expanded. */
     val RowRadius = 12.dp
     val EssentialRadius = 10.dp
+    val EssentialHeight = 60.dp
+    val EssentialIcon = 32.dp
     /** The list's edge lines, shown only while something is scrolled under them. */
     const val EDGE_LINE_MS = 140
     val LineGap = 5.dp
     const val ESSENTIAL_COLUMNS = 4
-    val EssentialRowGap = 10.dp
-    val EssentialsBottom = 10.dp
+    val EssentialRowGap = 8.dp
+    val EssentialsBottom = 4.dp
     val SpaceRowHeight = 60.dp
     /** Lifts the dock's switcher (built for the dock's bottom edge) to the row's middle. */
     val SwitcherLift = 8.dp
@@ -451,17 +466,6 @@ object LandscapeTokens {
     val PreviewMargin = 12.dp
     /** Compact window height: under this, landscape gets the sidebar. */
     const val MAX_HEIGHT_DP = 480
-}
-
-/**
- * Icon sizes of the collapsed sidebar (Design lab `sidebar_density`), in the lab's order. A row is
- * 48dp whatever the icon; [rowGap] is what it adds between two rows, so the space between two icons
- * is 48 + [rowGap] − [icon]. [glyphs] scales the search, ⋯, chevron and plus glyphs.
- */
-enum class SidebarDensity(val icon: Dp, val current: Dp, val rowGap: Dp, val glyphs: Float) {
-    Current(32.dp, 40.dp, 2.dp, glyphs = 1f),
-    Medium(36.dp, 44.dp, 0.dp, glyphs = 1.125f),
-    Large(40.dp, 48.dp, 0.dp, glyphs = 1.25f),
 }
 
 object SharedTokens {

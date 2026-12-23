@@ -23,7 +23,6 @@ object DesignLab {
     val switches: List<LabSwitch> = listOf(
         LabSwitch(LANDSCAPE, "Landscape", listOf("Off", "Sidebar")),
         LabSwitch(SIDEBAR_TINT, "Sidebar space colour", listOf("Off", "On switch", "Always 24%", "Always 14%"), default = 1),
-        LabSwitch(SIDEBAR_DENSITY, "Collapsed sidebar icons", listOf("Current", "Medium", "Large"), default = 1),
     )
 
     /** LANDSCAPE_SPEC.md first draft: the phone may turn, and landscape swaps the dock for a sidebar. */
@@ -31,9 +30,6 @@ object DesignLab {
 
     /** The panel takes the space's colour: ui/landscape SpaceTint, same order. */
     const val SIDEBAR_TINT = "sidebar_tint"
-
-    /** Icon sizes in the collapsed sidebar: ui/landscape SidebarDensity, same order. */
-    const val SIDEBAR_DENSITY = "sidebar_density"
 
     private val chosen = mutableStateMapOf<String, Int>()
     private var prefs: android.content.SharedPreferences? = null

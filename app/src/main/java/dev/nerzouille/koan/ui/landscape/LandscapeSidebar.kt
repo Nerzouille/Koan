@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -66,6 +67,7 @@ import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.CardTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
+import dev.nerzouille.koan.ui.theme.LocalPrivateBrowsing
 import dev.nerzouille.koan.ui.theme.StackTokens
 
 /**
@@ -90,9 +92,28 @@ fun LandscapeSidebar(
     onCloseCurrent: () -> Unit,
     /** The space whose colour tints the panel: [space], or null while the saved one isn't back yet. */
     tintSpace: SpaceModel? = space,
-    look: SidebarLook = SidebarLook.fromLab(),
-) = CompositionLocalProvider(LocalSidebarStyle provides look.style()) {
-    val panel = rememberPanelColor(tintSpace, look.shownTint())
+    tint: SpaceTint = labTint(),
+) {
+    // Private keeps its own violet panel: it is no space, and shows none's colour.
+    val shownTint = if (LocalPrivateBrowsing.current) SpaceTint.Off else tint
+    val ink = SidebarInk.of(KoanTheme.colors, tinted = shownTint != SpaceTint.Off)
+    CompositionLocalProvider(LocalSidebarInk provides ink) {
+        Panel(state, rememberPanelColor(tintSpace, shownTint)) {
+            Tools(state, host, onSearch, onMore)
+            Box(Modifier.weight(1f).clipToBounds()) {
+                val list = rememberLazyListState()
+                TabList(state, list, space, activeId, onOpen, onNewTab, onCloseCurrent, Modifier.fillMaxSize())
+                EdgeLine({ list.canScrollBackward }, Modifier.align(Alignment.TopCenter))
+                EdgeLine({ list.canScrollForward }, Modifier.align(Alignment.BottomCenter))
+            }
+            SpaceRow(state, if (shownTint == SpaceTint.Off) spaces else spaces.onTint(), pager, scrub)
+        }
+    }
+}
+
+/** The panel in [color], as wide as [state] says; [content] always laid out at the expanded width. */
+@Composable
+private fun Panel(state: SidebarState, color: () -> Color, content: @Composable ColumnScope.() -> Unit) {
     val shown = (if (state.expanded || state.moving) LandscapeTokens.ExpandedWidth else LandscapeTokens.CollapsedWidth) + state.cutoutExtra
     Box(
         Modifier
@@ -101,7 +122,7 @@ fun LandscapeSidebar(
             .clipToBounds()
             .drawWithContent {
                 val w = state.width().toPx()
-                drawRect(panel(), size = size.copy(width = w))
+                drawRect(color(), size = size.copy(width = w))
                 clipRect(right = w) { this@drawWithContent.drawContent() }
             },
     ) {
@@ -111,20 +132,8 @@ fun LandscapeSidebar(
                 .requiredWidth(LandscapeTokens.ExpandedWidth + state.cutoutExtra)
                 .fillMaxHeight()
                 .padding(start = LandscapeTokens.EdgeInset + state.cutoutExtra, end = BarTokens.RowPadding),
-        ) {
-            Tools(state, host, onSearch, onMore)
-            Box(Modifier.weight(1f).clipToBounds()) {
-                val moving = state.moving
-                val list = rememberLazyListState()
-                TabList(
-                    state, list, space, activeId, onOpen, onNewTab, onCloseCurrent,
-                    Modifier.fillMaxSize().graphicsLayer { translationY = state.listShift(moving).toPx() },
-                )
-                EdgeLine({ list.canScrollBackward }, Modifier.align(Alignment.TopCenter))
-                EdgeLine({ list.canScrollForward }, Modifier.align(Alignment.BottomCenter))
-            }
-            SpaceRow(state, if (look.shownTint() == SpaceTint.Off) spaces else spaces.onTint(), pager, scrub)
-        }
+            content = content,
+        )
     }
 }
 
@@ -135,17 +144,24 @@ private fun List<SpaceModel>.onTint(): List<SpaceModel> {
     return remember(this, text) { map { it.copy(colors = it.colors.copy(ink = text)) } }
 }
 
-/** [content] on a [LandscapeTokens.PillHeight] tall pill, in the middle of a 48dp target. */
+/** [content] on a pill [height] tall, in the middle of a 48dp target. */
 @Composable
-private fun Pill(onClick: () -> Unit, modifier: Modifier, padding: Dp, width: Dp = Dp.Unspecified, content: @Composable () -> Unit) {
+private fun Pill(
+    onClick: () -> Unit,
+    modifier: Modifier,
+    padding: Dp,
+    height: Dp,
+    width: Dp = Dp.Unspecified,
+    content: @Composable () -> Unit,
+) {
     val touch = remember { MutableInteractionSource() }
     Box(modifier.height(BarTokens.IconTouch).clickable(touch, indication = null, onClick = onClick), contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .then(if (width.isSpecified) Modifier.width(width) else Modifier.fillMaxWidth())
-                .height(LandscapeTokens.PillHeight)
+                .height(height)
                 .clip(CircleShape)
-                .background(LocalSidebarStyle.current.ink.field)
+                .background(LocalSidebarInk.current.field)
                 .indication(touch, LocalIndication.current)
                 .padding(horizontal = padding),
             contentAlignment = Alignment.Center,
@@ -157,15 +173,15 @@ private fun Pill(onClick: () -> Unit, modifier: Modifier, padding: Dp, width: Dp
 @Composable
 private fun Tools(state: SidebarState, host: String, onSearch: () -> Unit, onMore: () -> Unit) {
     val palette = KoanTheme.colors
-    val (density, ink) = LocalSidebarStyle.current.let { it.density to it.ink }
-    Box(Modifier.padding(vertical = BarTokens.RowPadding)) {
+    val ink = LocalSidebarInk.current
+    Box(Modifier.padding(top = LandscapeTokens.TopGap)) {
         if (state.expanded || state.moving) {
             Row(
                 Modifier.graphicsLayer { alpha = state.open },
                 horizontalArrangement = Arrangement.spacedBy(BarTokens.RowGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Pill(onSearch, Modifier.weight(1f), BarTokens.FieldPadding) {
+                Pill(onSearch, Modifier.weight(1f), BarTokens.FieldPadding, LandscapeTokens.PillHeight) {
                     Text(
                         host.ifEmpty { "Search or type URL" },
                         color = if (host.isEmpty()) ink.hint else palette.TextPrimary,
@@ -173,23 +189,22 @@ private fun Tools(state: SidebarState, host: String, onSearch: () -> Unit, onMor
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                KoanIconButton(KoanIcons.More, onMore, BarTokens.IconTouch, BarTokens.Icon, ink.glyph, contentDescription = "More")
+                KoanIconButton(KoanIcons.More, onMore, BarTokens.IconTouch, LandscapeTokens.Glyph, ink.glyph, contentDescription = "More")
             }
         }
         if (!state.expanded || state.moving) {
             Column(
                 // While moving, over the row and the list without taking room (SidebarState.listShift).
                 (if (state.moving) OverlayTools else Modifier).graphicsLayer { alpha = 1f - state.open },
-                verticalArrangement = Arrangement.spacedBy(BarTokens.RowGap),
             ) {
-                Pill(onSearch, Modifier.width(BarTokens.IconTouch), 0.dp, LandscapeTokens.PillHeight) {
+                Pill(onSearch, Modifier.width(BarTokens.IconTouch), 0.dp, LandscapeTokens.SearchCircle, LandscapeTokens.SearchCircle) {
                     Icon(
                         KoanIcons.Search, "Search", tint = ink.hint,
-                        modifier = Modifier.size(LandscapeTokens.SearchGlyph * density.glyphs),
+                        modifier = Modifier.size(LandscapeTokens.SearchGlyph),
                     )
                 }
                 KoanIconButton(
-                    KoanIcons.More, onMore, BarTokens.IconTouch, BarTokens.Icon * density.glyphs, ink.glyph,
+                    KoanIcons.More, onMore, BarTokens.IconTouch, LandscapeTokens.Glyph, ink.glyph,
                     contentDescription = "More",
                 )
             }
@@ -200,7 +215,7 @@ private fun Tools(state: SidebarState, host: String, onSearch: () -> Unit, onMor
 /** The dock's space row (taps and the scrub), with the collapse button at its end; the button alone when collapsed. */
 @Composable
 private fun SpaceRow(state: SidebarState, spaces: List<SpaceModel>, pager: SpacePager, scrub: SpaceScrub) {
-    val (density, ink) = LocalSidebarStyle.current.let { it.density to it.ink }
+    val ink = LocalSidebarInk.current
     val view = LocalView.current
     Row(Modifier.fillMaxWidth().height(LandscapeTokens.SpaceRowHeight), verticalAlignment = Alignment.CenterVertically) {
         val many = spaces.size > 1
@@ -226,9 +241,8 @@ private fun SpaceRow(state: SidebarState, spaces: List<SpaceModel>, pager: Space
         // Back glyph, mirrored when it points out (collapsed: expand).
         Box(Modifier.scale(scaleX = if (state.expanded) 1f else -1f, scaleY = 1f)) {
             KoanIconButton(
-                KoanIcons.Back, state::toggle, BarTokens.IconTouch, BarTokens.Icon * density.glyphs, ink.glyph,
+                KoanIcons.Back, state::toggle, BarTokens.IconTouch, LandscapeTokens.Glyph, ink.glyph,
                 contentDescription = if (state.expanded) "Collapse sidebar" else "Expand sidebar",
-                glyphModifier = Modifier.glyphScale(state, density),
             )
         }
     }

@@ -1161,11 +1161,13 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 - Icons are kept at up to 192px (48dp at 4px per dp) and never stored scaled up; `IconStore.Icon.px` is the real size.
 
 **In the landscape sidebar** (`ui/landscape/SidebarIcon.kt`, `LandscapeTokens`; Design lab). Rule: never more than one shape around a favicon.
-- Bare, square with a corner of 25% (8dp at 32), laid out once at the current tab's size and scaled in the layer; expanded 22dp for all. Collapsed (`SidebarDensity`, Design lab `sidebar_density`), in 48dp slots: Current 32dp, 40 the current tab, 18dp between icons; Medium (lab default) 36, 44, 12dp; Large 40, 48, 8dp. The search, ⋯, chevron and plus glyphs grow with them (×1.125, ×1.25). The letter is the same square.
+- Bare, square with a corner of 25% (9dp at 36), laid out once at the current tab's size and scaled in the layer: 36dp collapsed, 44 the current tab, 32dp expanded for all. The letter is the same square. Rows are 48dp in both states and the icon's 48dp slot stays in the same column: expanding adds labels (17sp), it doesn't change the scale.
 - A source under 64px is drawn at its own size, down to 62.5% of the icon's (20dp of 32): only past that is it scaled up. From 64px up it fills the icon to 32dp, and past 32dp is scaled up 1.4 times at most.
 - Expanded, the current tab has one highlight: `BarField`, radius 12dp. Only the Essentials have tiles (radius 10dp, `Glass`; the tile itself turns `IconBacking` for a dark icon in dark theme).
+- Essentials: expanded only, 4 per row, tiles 60dp tall with a 32dp favicon. One row of them takes about the place ⋯ leaves, so the tabs move by 16dp only, in the layer. Without Essentials they move up by 48dp, where ⋯ was.
 - One hairline, between the pinned tabs and the tabs. The list's top and bottom ones show only while something is scrolled under them.
-- Address pill (expanded) and search circle (collapsed): 40dp in a 48dp target, host 15sp.
+- Panel: 66dp collapsed, 300dp expanded, plus what the camera hole takes; nothing is drawn closer than 4dp to the hole's inset (`CutoutGap`).
+- Address pill (expanded) 48dp, host 17sp; search circle (collapsed) 40dp in a 48dp target, glyph 20dp. ⋯ and the chevron 27dp, plus 25dp, in both states. 4dp above the tools, 4dp under them, nothing between search and ⋯.
 
 **Sizes used:** card header 24dp (`CardTokens.Favicon`), placeholder 64dp (`CardTokens.PlaceholderFavicon`), essentials tile 26dp (`DrawerTokens.EssentialFavicon`).
 

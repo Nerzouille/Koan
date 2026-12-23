@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Landscape draft (Design lab `landscape`, docs/design/LANDSCAPE_SPEC.md): the sidebar's state.
- * [open] 0 = collapsed (66dp), 1 = expanded (272dp), on the dock's bar morph spring; read in
+ * [open] 0 = collapsed (66dp), 1 = expanded (300dp), on the dock's bar morph spring; read in
  * layers and draw only. [moving] is true for the whole motion, so the page resizes once.
  */
 @Stable
@@ -40,7 +40,8 @@ class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = f
     var cutout by mutableStateOf(0.dp)
 
     /** What the hole adds to the panel: the content starts past it, the background runs under it. */
-    val cutoutExtra: Dp get() = (cutout - LandscapeTokens.EdgeInset).coerceAtLeast(0.dp)
+    val cutoutExtra: Dp get() =
+        if (cutout == 0.dp) 0.dp else (cutout + LandscapeTokens.CutoutGap - LandscapeTokens.EdgeInset).coerceAtLeast(0.dp)
 
     private var motion: Job? = null
 
@@ -64,9 +65,12 @@ class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = f
      * expanded height (one row), and the list slides from under the two stacked buttons. So the
      * layout changes only at the collapsed end, where both places are the same. [laidOutMoving]:
      * [moving] as read by the composition that laid it out; read in the layer, it would change a
-     * frame before the layout does, and the list would jump for that frame.
+     * frame before the layout does, and the list would jump for that frame. [essentials]: what they
+     * add above the rows, when they are on screen; they take about the place ⋯ leaves, so the rows
+     * hardly move.
      */
-    fun listShift(laidOutMoving: Boolean): Dp = if (laidOutMoving) LandscapeTokens.StackedToolsExtra * (1f - open) else 0.dp
+    fun listShift(laidOutMoving: Boolean, essentials: Dp = 0.dp): Dp =
+        if (laidOutMoving) (LandscapeTokens.StackedToolsExtra - essentials) * (1f - open) else 0.dp
 
     /** The width the page leaves room for: the narrow one while moving, so it resizes once (at the start or end). */
     val pageInset: Dp get() = (if (expanded && !moving) LandscapeTokens.ExpandedWidth else LandscapeTokens.CollapsedWidth) + cutoutExtra
@@ -76,4 +80,11 @@ class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = f
 internal val OverlayTools: Modifier = Modifier.layout { measurable, constraints ->
     val p = measurable.measure(constraints)
     layout(p.width, 0) { p.place(0, 0) }
+}
+
+/** Measured [extra] taller than its place, which it keeps: the rest hangs below. */
+internal fun Modifier.tallerBy(extra: Dp): Modifier = layout { measurable, constraints ->
+    val height = constraints.maxHeight + extra.roundToPx()
+    val p = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+    layout(p.width, constraints.maxHeight) { p.place(0, 0) }
 }

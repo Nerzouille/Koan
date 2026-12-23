@@ -2,18 +2,17 @@ package dev.nerzouille.koan.ui.landscape
 
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
-import dev.nerzouille.koan.ui.theme.SidebarDensity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SidebarIconTest {
     @Test
-    fun `32 collapsed, 40 the current tab, 22 expanded for both`() {
-        assertEquals(32f, iconSize(SidebarDensity.Current, open = 0f, selected = 0f).value, 0.01f)
-        assertEquals(40f, iconSize(SidebarDensity.Current, open = 0f, selected = 1f).value, 0.01f)
-        assertEquals(22f, iconSize(SidebarDensity.Current, open = 1f, selected = 0f).value, 0.01f)
-        assertEquals(22f, iconSize(SidebarDensity.Current, open = 1f, selected = 1f).value, 0.01f)
+    fun `36 collapsed, 44 the current tab, 32 expanded for both`() {
+        assertEquals(36f, iconSize(open = 0f, selected = 0f).value, 0.01f)
+        assertEquals(44f, iconSize(open = 0f, selected = 1f).value, 0.01f)
+        assertEquals(32f, iconSize(open = 1f, selected = 0f).value, 0.01f)
+        assertEquals(32f, iconSize(open = 1f, selected = 1f).value, 0.01f)
     }
 
     @Test
@@ -33,11 +32,8 @@ class SidebarIconTest {
     }
 
     @Test
-    fun `every density fits its 48dp row, and the row the collapsed panel`() {
-        for (d in SidebarDensity.entries) assertTrue("$d", d.current <= LandscapeTokens.IconSlot)
+    fun `the current icon fits its 48dp slot, and the slot the collapsed panel`() {
+        assertTrue(LandscapeTokens.IconCurrent <= LandscapeTokens.IconSlot)
         assertTrue(LandscapeTokens.EdgeInset + LandscapeTokens.IconSlot <= LandscapeTokens.CollapsedWidth)
-        fun gap(d: SidebarDensity) = LandscapeTokens.IconSlot + d.rowGap - d.icon
-        assertEquals(12.dp, gap(SidebarDensity.Medium))
-        assertEquals(8.dp, gap(SidebarDensity.Large))
     }
 }

@@ -15,13 +15,11 @@ import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
 import dev.nerzouille.koan.ui.landscape.besideSidebar
-import dev.nerzouille.koan.ui.landscape.SidebarLook
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
 import dev.nerzouille.koan.ui.landscape.SidebarState
 import dev.nerzouille.koan.ui.landscape.SpaceTint
 import dev.nerzouille.koan.ui.overview.SpacePager
 import dev.nerzouille.koan.ui.theme.KoanTheme
-import dev.nerzouille.koan.ui.theme.SidebarDensity
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,15 +45,15 @@ class LandscapeGoldenTest {
         Frame(expanded = true)
     }
 
-    /** The space's colour, always on, at the lab's default icon size. */
+    /** The space's colour, always on. */
     @Test
     fun tinted() = compose.golden("landscape-tint", listOf(Look.Light, Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
-        Frame(expanded = true, look = SidebarLook(SpaceTint.Always, SidebarDensity.Medium))
+        Frame(expanded = true, tint = SpaceTint.Always)
     }
 
     @Test
-    fun medium() = compose.golden("landscape-medium", listOf(Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
-        Frame(expanded = false, cutout = 36.dp, look = SidebarLook(SpaceTint.Always, SidebarDensity.Medium))
+    fun tintedCutout() = compose.golden("landscape-tint-cutout", listOf(Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
+        Frame(expanded = false, cutout = 36.dp, tint = SpaceTint.Always)
     }
 
     /** The camera hole on the sidebar's side: the content clears it, the background doesn't move. */
@@ -64,10 +62,8 @@ class LandscapeGoldenTest {
         Frame(expanded = false, cutout = 36.dp, all = true)
     }
 
-    private val plain = SidebarLook(SpaceTint.Off, SidebarDensity.Current)
-
     @Composable
-    private fun Frame(expanded: Boolean, cutout: Dp = 0.dp, all: Boolean = false, look: SidebarLook = plain) {
+    private fun Frame(expanded: Boolean, cutout: Dp = 0.dp, all: Boolean = false, tint: SpaceTint = SpaceTint.Off) {
         val scope = rememberCoroutineScope()
         val state = remember {
             SidebarState(scope, startExpanded = expanded).also {
@@ -86,7 +82,7 @@ class LandscapeGoldenTest {
             LandscapeSidebar(
                 state = state, space = spaces.first(), spaces = spaces, pager = pager, scrub = remember { SpaceScrub(scope) },
                 activeId = "tab-12", host = "example.com",
-                onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onCloseCurrent = {}, look = look,
+                onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onCloseCurrent = {}, tint = tint,
             )
             SidebarShadow(state)
         }
