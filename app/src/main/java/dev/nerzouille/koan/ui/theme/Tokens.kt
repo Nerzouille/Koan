@@ -1885,14 +1885,8 @@ object PageTokens {
     /** Never cover a page longer than this, even if it never reports a paint. */
     const val COVER_MAX_MS = 2500L
 
-    /** The phone was turned (TurnCover): the page's wait for its new layout, how often it is looked at, then drawn. */
-    const val TURN_COVER_MAX_MS = 900L
-    const val TURN_CHECK_MS = 16L
-    const val TURN_DRAW_MAX_MS = 300L
-
     /** After a fullscreen video, how long the screen may take to turn back; it stays black meanwhile. */
     const val TURN_BACK_MAX_MS = 800L
-    const val TURN_PAINT_FRAMES = 3
 
     /** The dock always shows when the page is scrolled less than this from the top. */
     val DockNearTop = 48.dp

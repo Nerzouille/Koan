@@ -412,10 +412,6 @@ fun BrowserScreen(
         ) {
             AndroidView(factory = { pageView }, modifier = Modifier.fillMaxSize())
             PageCover(cover, store)
-            TurnCover(
-                engineView.getChildAt(0) as? org.mozilla.geckoview.GeckoView, cover?.thumb, on = !fullScreen,
-                laidOutAt = { components.pageHeights.changedAt(cover?.id) },
-            )
             if (!pullStyle.slides) PullIndicator(pull, Modifier.align(Alignment.TopCenter))
         }
         // Pull to refresh, Arc: what the page uncovers as it slides down, fixed to the screen and
