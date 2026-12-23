@@ -72,12 +72,13 @@ fun Favicon(url: String, size: Dp, modifier: Modifier = Modifier, icon: String? 
     var image by remember(key) { mutableStateOf(initial) }
     // 1 when the icon was in memory already: no fade, nothing to animate.
     val reveal = remember(key) { Animatable(if (initial != null) 1f else 0f) }
-    if (image == null && key != null) {
-        LaunchedEffect(key, private) {
-            IconStore.load(url, icon, private)?.let {
-                image = it
-                reveal.animateTo(1f, tween(FADE_MS))
-            }
+    // Always there, never under a condition on the icon: setting it would drop the effect, and with
+    // it the fade it still has to run (the letter then stays over a loaded icon).
+    LaunchedEffect(key, private) {
+        if (image != null || key == null) return@LaunchedEffect
+        IconStore.load(url, icon, private)?.let {
+            image = it
+            reveal.animateTo(1f, tween(FADE_MS))
         }
     }
     val shape = RoundedCornerShape(size * 0.28f)
