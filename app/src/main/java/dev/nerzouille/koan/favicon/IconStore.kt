@@ -23,13 +23,18 @@ import java.io.File
  */
 object IconStore {
     const val MAX_PX = 128
-    private const val FILE_VERSION = 2
+    private const val FILE_VERSION = 3
+    /** Files up to this version were scaled up to [MAX_PX]; shown until the next sync writes them again. */
+    private const val UPSCALED_VERSION = 2
 
     /**
      * A decoded icon. [dark] = mostly dark pixels (GitHub's black octocat…): it would vanish on
      * Koan's dark surfaces, so it is drawn on a light backing.
      */
-    class Icon(val image: ImageBitmap, val dark: Boolean)
+    class Icon(val image: ImageBitmap, val dark: Boolean) {
+        /** The source's own size, never scaled up: how large it can be drawn and stay sharp. */
+        val px: Int get() = maxOf(image.width, image.height)
+    }
 
     private var dir: File? = null
 
@@ -66,22 +71,34 @@ object IconStore {
         if (private || isPrivatePage(url)) {
             return withContext(Dispatchers.IO) {
                 val bitmap = key.takeIf { it.startsWith(ZenRoomMapper.INLINE_ICON_PREFIX) }
-                    ?.let { fileFor(it) }?.takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
+                    ?.let(::storedInline)
                     ?: FaviconLoader.cachedOnly(url)?.let(::normalized)
                 bitmap?.let { Icon(it.asImageBitmap(), isDark(it)) }
             }
         }
         return withContext(Dispatchers.IO) {
             val bitmap = if (key.startsWith(ZenRoomMapper.INLINE_ICON_PREFIX)) {
-                fileFor(key)?.takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
+                val inline = storedInline(key)
+                when {
                     // Synced inline icon not on disk (cleared storage): try the site instead.
-                    ?: FaviconLoader.image(url)?.let(::normalized)
+                    inline == null -> FaviconLoader.image(url)?.let(::normalized)
+                    // Zen's are often 16 or 32px: the site's own larger one if the phone already
+                    // has it. Never fetched for this: a synced tab must not contact its site.
+                    maxOf(inline.width, inline.height) < LARGE_ICON_PX ->
+                        FaviconLoader.cachedOnly(url)?.let(::normalized)?.takeIf { it.width > inline.width } ?: inline
+                    else -> inline
+                }
             } else {
                 FaviconLoader.image(url)?.let(::normalized)
             }
             bitmap?.let { Icon(it.asImageBitmap(), isDark(it)) }?.also { memory.put(key, it) }
         }
     }
+
+    /** A square icon, rounded corners allowed for. */
+    private const val FULL_SHARE = 0.9
+    private const val LIGHT_SHARE = 0.03
+    private const val LIGHT = 0.5
 
     /** Decodes [refs] (url to icon) into memory ahead of time, e.g. right after startup or a sync. */
     suspend fun prewarm(refs: List<Pair<String, String?>>) {
@@ -113,12 +130,17 @@ object IconStore {
         folder.listFiles()?.forEach { if (it.name !in keep) it.delete() }
     }
 
-    private fun fileFor(key: String): File? {
+    private fun storedInline(key: String): Bitmap? =
+        listOf(FILE_VERSION, UPSCALED_VERSION).firstNotNullOfOrNull { version ->
+            fileFor(key, version)?.takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
+        }
+
+    private fun fileFor(key: String, version: Int = FILE_VERSION): File? {
         val folder = dir ?: return null
         val hash = key.removePrefix(ZenRoomMapper.INLINE_ICON_PREFIX).takeIf { h -> h.isNotEmpty() && h.all { it.isLetterOrDigit() } }
             ?: return null
         // The version changes whenever stored icons are processed differently, so they get rebuilt.
-        return File(folder, "$hash.$FILE_VERSION.png")
+        return File(folder, "$hash.$version.png")
     }
 
     private fun decodeDataUrl(dataUrl: String): Bitmap? {
@@ -131,9 +153,10 @@ object IconStore {
 
     /**
      * Crops an icon whose visible part fills less than half its canvas (padded or mis-sized
-     * favicons would otherwise show as a speck), then caps it at [MAX_PX].
+     * favicons would otherwise show as a speck), then caps it at [MAX_PX]. Never scaled up: the
+     * drawing knows the real size ([Icon.px]).
      */
-    private fun normalized(bitmap: Bitmap): Bitmap {
+    internal fun normalized(bitmap: Bitmap): Bitmap {
         val content = opaqueBounds(bitmap.argbPixels(), bitmap.width, bitmap.height)
         val cropped = if (content != null && content.width < bitmap.width / 2 && content.height < bitmap.height / 2) {
             val pad = (maxOf(content.width, content.height) * 0.08f).toInt()
@@ -146,26 +169,33 @@ object IconStore {
             bitmap
         }
         val longest = maxOf(cropped.width, cropped.height)
-        if (longest == MAX_PX) return cropped
+        if (longest <= MAX_PX) return cropped
         val f = MAX_PX.toFloat() / longest
         return Bitmap.createScaledBitmap(cropped, (cropped.width * f).toInt().coerceAtLeast(1), (cropped.height * f).toInt().coerceAtLeast(1), true)
     }
 
-    /** Mostly-dark visible pixels: average luminance of the opaque ones below ~0.25. */
-    private fun isDark(bitmap: Bitmap): Boolean {
+    /**
+     * Mostly-dark visible pixels: average luminance of the opaque ones below ~0.25. Not a full dark
+     * square with something light drawn on it (most touch icons): that one shows by itself.
+     */
+    internal fun isDark(bitmap: Bitmap): Boolean {
         val w = bitmap.width
         val h = bitmap.height
         val px = IntArray(w * h).also { bitmap.getPixels(it, 0, w, 0, 0, w, h) }
         var sum = 0.0
         var n = 0
+        var light = 0
         for (c in px) {
             if ((c ushr 24) < 128) continue
             val r = (c shr 16) and 0xFF
             val g = (c shr 8) and 0xFF
             val bl = c and 0xFF
-            sum += (0.2126 * r + 0.7152 * g + 0.0722 * bl) / 255.0
+            val l = (0.2126 * r + 0.7152 * g + 0.0722 * bl) / 255.0
+            sum += l
+            if (l > LIGHT) light++
             n++
         }
-        return n > 0 && sum / n < 0.25
+        val drawnSquare = n >= px.size * FULL_SHARE && light >= n * LIGHT_SHARE
+        return n > 0 && sum / n < 0.25 && !drawnSquare
     }
 }

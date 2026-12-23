@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +55,35 @@ fun faviconLook(url: String): FaviconLook {
 }
 
 /**
+ * A site's icon as it loads: [icon] null while the letter tile stands in, [reveal] its fade over it;
+ * [instant] = it was in memory already, so there is no letter and nothing to animate.
+ */
+@Stable
+class LoadedIcon(initial: IconStore.Icon?) {
+    val instant = initial != null
+    var icon by mutableStateOf(initial)
+        internal set
+    val reveal = Animatable(if (instant) 1f else 0f)
+}
+
+@Composable
+fun rememberIcon(url: String, icon: String?): LoadedIcon {
+    val private = LocalPrivateBrowsing.current
+    val key = remember(url, icon) { IconStore.keyFor(url, icon) }
+    val loaded = remember(key) { LoadedIcon(key?.let { IconStore.cached(it) }) }
+    // Always there, never under a condition on the icon: setting it would drop the effect, and with
+    // it the fade it still has to run (the letter then stays over a loaded icon).
+    LaunchedEffect(key, private) {
+        if (loaded.icon != null || key == null) return@LaunchedEffect
+        IconStore.load(url, icon, private)?.let {
+            loaded.icon = it
+            loaded.reveal.animateTo(1f, tween(FADE_MS))
+        }
+    }
+    return loaded
+}
+
+/**
  * A tab's icon: the Zen static icon if it has one, else the real favicon (synced inline by Zen or
  * fetched from the site), else a letter tile. An icon already in memory draws in the first frame;
  * one that has to load fades in over the letter tile, so cards never flash empty.
@@ -66,29 +96,22 @@ fun Favicon(url: String, size: Dp, modifier: Modifier = Modifier, icon: String? 
         }
         return
     }
-    val private = LocalPrivateBrowsing.current
-    val key = remember(url, icon) { IconStore.keyFor(url, icon) }
-    val initial = remember(key) { key?.let { IconStore.cached(it) } }
-    var image by remember(key) { mutableStateOf(initial) }
-    // 1 when the icon was in memory already: no fade, nothing to animate.
-    val reveal = remember(key) { Animatable(if (initial != null) 1f else 0f) }
-    if (image == null && key != null) {
-        LaunchedEffect(key, private) {
-            IconStore.load(url, icon, private)?.let {
-                image = it
-                reveal.animateTo(1f, tween(FADE_MS))
-            }
-        }
-    }
+    val site = rememberIcon(url, icon)
+    val reveal = site.reveal
     val shape = RoundedCornerShape(size * 0.28f)
     val backing = KoanTheme.colors.IconBacking
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
-        val loaded = image
+        val loaded = site.icon
         // Dark icons get a light tile on dark surfaces, like Zen's light sidebar gives them.
         val backed = loaded != null && loaded.dark && backing.isSpecified
         // Composed only when the icon was not in memory; the fade is a layer property, so loading
         // never recomposes per frame.
-        if (initial == null) LetterTile(url, size, shape, Modifier.graphicsLayer { alpha = 1f - reveal.value; compositingStrategy = CompositingStrategy.ModulateAlpha })
+        if (!site.instant) {
+            LetterTile(
+                url, size, shape,
+                Modifier.graphicsLayer { alpha = 1f - reveal.value; compositingStrategy = CompositingStrategy.ModulateAlpha },
+            )
+        }
         if (loaded != null) {
             Box(
                 Modifier
@@ -103,7 +126,7 @@ fun Favicon(url: String, size: Dp, modifier: Modifier = Modifier, icon: String? 
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     filterQuality = FilterQuality.Medium,
-                    modifier = Modifier.size(if (backed) size * 0.72f else size),
+                    modifier = Modifier.size(if (backed) size * BACKED_ICON else size),
                 )
             }
         }
@@ -112,8 +135,11 @@ fun Favicon(url: String, size: Dp, modifier: Modifier = Modifier, icon: String? 
 
 private const val FADE_MS = 140
 
+/** A dark icon's share of its light backing. */
+internal const val BACKED_ICON = 0.72f
+
 @Composable
-private fun LetterTile(url: String, size: Dp, shape: RoundedCornerShape, modifier: Modifier) {
+internal fun LetterTile(url: String, size: Dp, shape: RoundedCornerShape, modifier: Modifier) {
     val look = faviconLook(url)
     Box(
         modifier
