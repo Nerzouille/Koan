@@ -147,7 +147,7 @@ class Components(context: Context) {
 
     val store: BrowserStore by lazy {
         BrowserStore(
-            middleware = EngineMiddleware.create(engine) + ReaderViewMiddleware() +
+            middleware = listOf(HeldTabMiddleware { tabs.held }) + EngineMiddleware.create(engine) + ReaderViewMiddleware() +
                 DuplicateMiddleware({ downloadFiles }, duplicateAsk) +
                 // A new page starts with no translation state (not the previous page's).
                 TranslationResetMiddleware() +
@@ -396,7 +396,7 @@ class Components(context: Context) {
     val tabs by lazy {
         TabManager(store, tabsUseCases, sessionUseCases, database.dao(), spaces.spaces, lastPlace, history, appScope, readState = { json ->
             engine.createSessionStateFrom(JsonReader(StringReader(json)))
-        })
+        }, crashLoop = CrashLoop(lastPlace) { CrashLoop.appExits(appContext) })
     }
 }
 
