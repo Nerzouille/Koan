@@ -403,6 +403,8 @@ History shows without scrolling when the menu opens at half height.
 - Enter or ↓ goes to the next match, ↑ to the previous one. You can tap the page to hide the
   keyboard and keep using ↑ / ↓.
 - The page ends above the find bar while it's open, so a match on the last line still shows.
+- In landscape with the sidebar, find is at the top of the sidebar, with the arrows beside it. A
+  collapsed sidebar opens for it, and collapses again when you close find.
 - ✕ or Back closes it.
 
 ### Reader view

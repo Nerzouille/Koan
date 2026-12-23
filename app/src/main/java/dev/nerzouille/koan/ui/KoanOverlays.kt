@@ -336,6 +336,7 @@ fun rememberFindUi(components: Components, overlays: Overlays, activeTabId: Stri
     val hit by components.pageTools.findHit.collectAsStateWithLifecycle()
     val count = findCount(activeTabId, overlays.findQuery, hit)
     return FindUi(
+        query = overlays.findQuery,
         count = count,
         onQuery = { q ->
             overlays.findQuery = q

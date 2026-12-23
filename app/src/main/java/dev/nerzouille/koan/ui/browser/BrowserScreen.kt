@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -33,7 +32,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
@@ -58,7 +56,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.browser.state.selector.findTab
@@ -192,6 +189,7 @@ fun BrowserScreen(
     // No dock (landscape): nothing to make room for.
     val fit = remember { PageFit() }
     val shortPage = docked && fit.short && !typingInPage
+    val aboveDock = shortPage || (findOpen && docked)
     val plainBar = fullScreen || !docked || findOpen || shortPage
     val toolbarPx = if (plainBar || (typingInPage && keyboardPx > navPx)) 0 else dockZonePx
     LaunchedEffect(toolbarPx) {
@@ -354,7 +352,7 @@ fun BrowserScreen(
             // Landscape: down to the bottom edge, the gesture bar over it (SafeAreaRelay tells the page).
             .then(if (fullScreen) Modifier else Modifier.padding(bottom = with(density) { bottomPx.toDp() }))
             // Find, or a short page (PageFit): the page ends above the dock, no dynamic toolbar.
-            .then(if ((findOpen || shortPage) && !fullScreen) Modifier.padding(bottom = barZone(overview = false)) else Modifier)
+            .then(if (aboveDock && !fullScreen) Modifier.padding(bottom = barZone(overview = false)) else Modifier)
             // Where the card flying to and from the overview starts and ends.
             .onGloballyPositioned { hero.pageRect = it.boundsInRoot() }
             .pullToRefresh(

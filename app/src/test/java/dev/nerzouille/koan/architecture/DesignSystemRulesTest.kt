@@ -168,10 +168,11 @@ class DesignSystemRulesTest {
             "ui/search/SearchCardRows.kt",
         )
 
-        /** Files that may call BasicTextField: the kit's field, the address field, two prompts with their own look. */
+        /** Files that may call BasicTextField: the kit's field, the address and find fields, two prompts with their own look. */
         val textFieldFiles = setOf(
             "ui/kit/KoanField.kt",
             "ui/bar/AddressRow.kt",
+            "ui/bar/FindBar.kt",
             "ui/menu/PagePrompts.kt",
             "ui/menu/DuplicateDownloadPrompt.kt",
         )

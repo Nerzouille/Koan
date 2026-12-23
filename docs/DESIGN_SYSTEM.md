@@ -685,7 +685,7 @@ address row; in the overview it grows a space-switcher row and further into the 
 | Disabled (back with no history) | glyph `TextDisabled`, no tap, no long press | `bar/AddressRow.kt` |
 | Overview (morph 0 → 1) | back → History, ⋯ → Settings, host → "Search or type URL" (all alpha crossfades); counter stays. Tap pill = new tab with search. Long press History = Recently closed; ⋯'s long press (page view) = Settings | `bar/AddressRow.kt`, `ui/KoanRoot.kt` |
 | Editing (address input) | see below | `bar/AddressRow.kt` |
-| Find in page | find bar replaces the row | `bar/AddressRow.kt` |
+| Find in page | find bar replaces the row (landscape: the sidebar's tools) | `bar/FindBar.kt`, `landscape/SidebarFind.kt` |
 | Downloading | progress ring at the pill's end | `bar/AddressRow.kt` |
 | Tab swipe | host slides out, neighbour's favicon + host slides in | `bar/AddressRow.kt` |
 | Space mode (long press on pill) | host gives way to the current space's icon + name, 140ms crossfade | `bar/AddressRow.kt`, `Motion.SPACE_MODE_FADE_MS` |
@@ -703,7 +703,7 @@ address row; in the overview it grows a space-switcher row and further into the 
 - Focus ring (`searchRing`, `bar/SearchRing.kt`): neutral 1.5dp stroke in `FocusRing` while typing (`SearchFieldTokens.Ring`, `bar/AddressRow.kt`).
 - "@" mode (text starts with "@"): brand sweep gradient flows in from the left around both halves of the pill, stroke grows 1.5 → 2dp (`SearchFieldTokens.AtRing`, `bar/SearchRing.kt`), halo 1.5dp each side at alpha 0.14 (`SearchFieldTokens.Halo`, `SearchFieldTokens.HALO_ALPHA`, `bar/SearchRing.kt`); neutral ring fades as `1 − f²` (`bar/SearchRing.kt`). Flow spring dampingRatio 1, stiffness 140 (`bar/AddressRow.kt`). Gradient turns 48°/s with wobbles 14° / 3.1s and 10° / 4.7s (`SearchFieldTokens`, `bar/SearchRing.kt`); turning off when animator scale is 0 (`bar/AddressRow.kt`). Cursor becomes `BrandHorizontal` (`bar/AddressRow.kt`).
 
-**Find bar** — `bar/AddressRow.kt`: same 50dp `BarField` pill and padding as the input; search glyph 18dp + 10dp gap; hint "Find in page" (`FieldHint`, 17sp); match count ("3/12", "No matches") in `TextSecondary` at 12sp × 1.15 = 13.8sp (`bar/AddressRow.kt`); then three 48dp buttons: ArrowUp (previous), ChevronDown (next), Close. IME action Search = next.
+**Find bar** — `bar/FindBar.kt`: same 50dp `BarField` pill and padding as the input; search glyph 18dp + 10dp gap; hint "Find in page" (`FieldHint`, 17sp); match count ("3/12", "No matches") in `TextSecondary` at 12sp × 1.15 = 13.8sp (`bar/AddressRow.kt`); then three 48dp buttons: ArrowUp (previous), ChevronDown (next), Close. IME action Search = next.
 
 **Download ring** — `bar/AddressRow.kt`: own 48dp circular hit target at the pill's end (text area loses 48 − 18 = 30dp of end padding, `bar/AddressRow.kt`); ring 18dp, stroke 2dp (`DownloadTokens.Ring`, `DownloadTokens.RingStroke`); track `Glass` full circle, progress arc `TextSecondary` from 12 o'clock, round cap; unknown size = fixed 90° arc. Tap: `CLOCK_TICK` + opens Downloads. Hidden in the overview (`bar/AddressRow.kt`).
 
@@ -1168,6 +1168,7 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 - One hairline, between the pinned tabs and the tabs. The list's top and bottom ones show only while something is scrolled under them.
 - Panel: 66dp collapsed, 300dp expanded, plus what the camera hole takes; nothing is drawn closer than 4dp to the hole's inset (`CutoutGap`).
 - Expanded, the tab counter sits between the pill and ⋯: the overview, there and back. The pill keeps 182dp (180 at least, `SidebarMotionTest`). Long press on ⋯, in both states: the overview too, as "Tabs overview" in its menu (landscape only).
+- **Find in page** (`SidebarFind.kt`): the pill is the field (query, count, ✕), previous and next take the places of the tab counter and ⋯, 48dp each; the panel's own neutral inks, no ring. A collapsed sidebar opens for it and collapses after (`SidebarState.openForFind`); collapsing it by hand closes find. Turning the phone keeps the find going in the other field. The page ends at the keyboard, so each match shows above it.
 - The collapse chevron is under the icons' column in both states and never moves; the spaces are beside it.
 - **Sideways swipe** on the expanded list: the next space, its list under the finger (`SidebarSwipe.kt`, the overview's pager), one space at a time, 24dp between two lists (`LandscapeTokens.SpaceGap`). Past the first or last space the list stretches at 0.3 of the finger and springs back. A space with no tab opens its overview.
 - **Hold a tab** (`RowReorder`, the same as Settings › Spaces): drag to move it (pins among pins, tabs among tabs; the list scrolls at its edges), or let go for its card (`HeldTabCard.kt`): the page's preview and Pin / Unpin, Add to Essentials, Close in one 372dp card, radius 24dp, beside the row, the page dimmed. Any tap beside the card closes it and does nothing else, on the sidebar too. All of it stays on the phone, Zen tabs included; what can't be done isn't shown (`tabActions`): a Zen pin has no Unpin, split views and private tabs only close, pins in a space with folders and private tabs keep their order.
@@ -3123,7 +3124,7 @@ Definition: `BrandTokens.Colors` = Pink `#FF5FA2` → Violet `#B46BFF` → Blue 
 | Download progress bars | `BrandHorizontal` fill | `ui/downloads/DownloadsScreen.kt` |
 | Download-done toast ("moment") | `brandOutline` | `ui/kit/KoanToast.kt` |
 | Account card (not while sync fails) | `brandOutline` 1.5dp | `ui/settings/SettingsScreen.kt` `AccountCard` |
-| Find-in-page field | `brandOutline(CircleShape)` 1.5dp while find is open | `ui/bar/AddressRow.kt` `FindBar` |
+| Find-in-page field | `brandOutline(CircleShape)` 1.5dp while find is open | `ui/bar/FindBar.kt` (the dock only; neutral in the landscape sidebar) |
 | First-run Connect card / pill | `brandOutline` | `ui/overview/FirstRun.kt` |
 | Settings / History / Downloads wash | 3 radial spots @ 0.20 light / 0.16 dark | `ui/settings/SettingsKit.kt`, `ui/kit/ListPage.kt` |
 | Tour title glow | 3 radial spots @ 0.16 / 0.12 | `ui/tour/TourOverlay.kt` |

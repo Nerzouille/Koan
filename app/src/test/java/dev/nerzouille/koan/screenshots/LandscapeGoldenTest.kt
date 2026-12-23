@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.data.SidebarSide
+import dev.nerzouille.koan.ui.bar.FindUi
 import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.landscape.HeldTabCard
 import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
@@ -89,6 +90,12 @@ class LandscapeGoldenTest {
         Frame(expanded = false, cutout = 36.dp, tint = SpaceTint.Always, side = SidebarSide.Right)
     }
 
+    /** Find in page, in the tools' place. */
+    @Test
+    fun find() = compose.golden("landscape-find", listOf(Look.Light, Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
+        Frame(expanded = true, tint = SpaceTint.AlwaysSoft, find = FindUi("moon", "2/14", {}, {}, {}))
+    }
+
     @Composable
     private fun Frame(
         expanded: Boolean,
@@ -97,6 +104,7 @@ class LandscapeGoldenTest {
         tint: SpaceTint = SpaceTint.Off,
         held: Boolean = false,
         side: SidebarSide = SidebarSide.Left,
+        find: FindUi? = null,
     ) {
         val scope = rememberCoroutineScope()
         val state = remember {
@@ -116,7 +124,7 @@ class LandscapeGoldenTest {
             LandscapeSidebar(
                 state = state, space = spaces.first(), spaces = spaces, pager = pager, scrub = remember { SpaceScrub(scope) },
                 activeId = "tab-12", host = "example.com",
-                onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onTabs = {}, onCloseCurrent = {}, tint = tint,
+                onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onTabs = {}, onCloseCurrent = {}, tint = tint, find = find,
             )
             SidebarShadow(state)
             if (held) {

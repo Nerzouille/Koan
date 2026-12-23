@@ -107,6 +107,7 @@ import dev.nerzouille.koan.ui.kit.KoanToastHost
 import dev.nerzouille.koan.ui.kit.Toast
 import dev.nerzouille.koan.ui.kit.ToastState
 import dev.nerzouille.koan.ui.landscape.BehindSearch
+import dev.nerzouille.koan.ui.landscape.FindInSidebar
 import dev.nerzouille.koan.ui.landscape.HeldTabCard
 import dev.nerzouille.koan.ui.landscape.LandscapeSearch
 import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
@@ -1288,7 +1289,9 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 onCloseCurrent = ::closeCurrentTab,
                 tintSpace = models.getOrNull(currentSpace)?.takeIf { spacePlaced },
                 tabActions = tabActions,
+                find = findUi,
             )
+            FindInSidebar(sidebar, findUi)
             SidebarShadow(sidebar)
             HeldTabCard(sidebar, tabActions)
             LandscapeSearch(

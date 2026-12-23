@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
+import dev.nerzouille.koan.ui.bar.FindUi
 import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.bar.WorkspaceSwitcher
 import dev.nerzouille.koan.ui.icons.KoanIcons
@@ -72,6 +73,7 @@ fun LandscapeSidebar(
     tintSpace: SpaceModel? = space,
     tint: SpaceTint = labTint(),
     tabActions: SidebarTabActions = SidebarTabActions.None,
+    find: FindUi? = null,
 ) {
     // Private keeps its own violet panel: it is no space, and shows none's colour.
     val shownTint = if (LocalPrivateBrowsing.current) SpaceTint.Off else tint
@@ -80,7 +82,7 @@ fun LandscapeSidebar(
         val panel = rememberPanelColor(tintSpace, shownTint, spaces, pager)
         state.panel = panel
         Panel(state, panel) {
-            Tools(state, host, space?.stack?.size ?: 0, onSearch, onMore, onTabs)
+            Tools(state, host, space?.stack?.size ?: 0, onSearch, onMore, onTabs, find)
             val swipe = if (state.expanded && !state.moving && spaces.size > 1) {
                 val view = LocalView.current
                 Modifier.swipeSpaces(pager, LandscapeTokens.SpaceGap) { KoanHaptics.tick(view) }

@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import dev.nerzouille.koan.ui.bar.FindUi
 import dev.nerzouille.koan.ui.bar.TabsButton
 import dev.nerzouille.koan.ui.bar.holdPress
 import dev.nerzouille.koan.ui.icons.KoanIcons
@@ -45,12 +46,18 @@ internal fun Tools(
     onSearch: () -> Unit,
     onMore: () -> Unit,
     onTabs: () -> Unit,
+    /** Find in page: it takes the tools' place. */
+    find: FindUi? = null,
 ) {
     // The expanded height while moving: ⋯ then hangs over the list, which slides (SidebarState.listShift).
     val row = state.expanded || state.moving
     val height = if (row) BarTokens.IconTouch + LandscapeTokens.PillGap else BarTokens.IconTouch * 2
     Box(Modifier.padding(top = LandscapeTokens.TopGap).fillMaxWidth().height(height)) {
         PillPlaces(state)
+        if (find != null && row) {
+            FindTools(state, find)
+            return@Box
+        }
         SearchPill(state, host, onSearch)
         if (row) {
             Box(

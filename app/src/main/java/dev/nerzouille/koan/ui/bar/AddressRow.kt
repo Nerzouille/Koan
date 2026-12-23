@@ -142,16 +142,6 @@ data class PageInfo(
 private const val SEARCH_HINT = "Search or type URL"
 private const val PRIVATE_HINT = "Search privately"
 
-/** Find in page, while it is open: what it found and what it can do. */
-@Immutable
-class FindUi(
-    /** "3/12", "No matches", or empty before the first search. */
-    val count: String,
-    val onQuery: (String) -> Unit,
-    val onNext: (forward: Boolean) -> Unit,
-    val onClose: () -> Unit,
-)
-
 /**
  * What the address pill shows for a neighbour while a swipe heads to it: a tab (favicon and domain)
  * or a space (its icon and name).
@@ -1029,7 +1019,7 @@ private data class CompletionAfter(
  */
 @Composable
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-private fun CloseWithKeyboard(
+internal fun CloseWithKeyboard(
     focused: () -> Boolean,
     onClose: () -> Unit,
     /** The keyboard went away on purpose: the field stays (the start page). */
@@ -1053,70 +1043,12 @@ private fun CloseWithKeyboard(
 }
 
 /** A Back key (not a gesture) reaches the field before the keyboard: one press closes both. */
-private fun Modifier.backBeforeKeyboard(onClose: () -> Unit): Modifier =
+internal fun Modifier.backBeforeKeyboard(onClose: () -> Unit): Modifier =
     onPreInterceptKeyBeforeSoftKeyboard { e ->
         if (e.key != Key.Back) return@onPreInterceptKeyBeforeSoftKeyboard false
         if (e.type == KeyEventType.KeyUp) onClose()
         true
     }
-
-/** Find in page: the query, how many matches, previous / next, close. Back closes it too. */
-@Composable
-private fun FindBar(find: FindUi, modifier: Modifier = Modifier) {
-    var value by remember { mutableStateOf(TextFieldValue("")) }
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    var focused by remember { mutableStateOf(false) }
-    // A tap on the page moves focus away first, so hiding the keyboard that way (then ↑ / ↓)
-    // keeps find open; Back closes it.
-    CloseWithKeyboard(focused = { focused }, onClose = find.onClose)
-    val palette = KoanTheme.colors
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier
-                .weight(1f)
-                .height(BarTokens.FieldHeight)
-                .clip(CircleShape)
-                .background(palette.BarField)
-                // Find is an active moment: the full brand gradient rings its field (docs/UI_SPEC.md "Brand gradient").
-                .brandOutline(CircleShape)
-                .padding(start = BarTokens.FieldPadding - SearchFieldTokens.GlyphGap / 2, end = BarTokens.FieldPadding),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(KoanIcons.Search, null, tint = palette.FieldHint, modifier = Modifier.size(SearchFieldTokens.Glyph))
-            Spacer(Modifier.width(SearchFieldTokens.GlyphGap))
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (value.text.isEmpty()) Text("Find in page", color = palette.FieldHint, fontSize = BarTokens.FieldTextSize)
-                BasicTextField(
-                    value = value,
-                    onValueChange = {
-                        if (it.text != value.text) find.onQuery(it.text)
-                        value = it
-                    },
-                    singleLine = true,
-                    textStyle = TextStyle(color = palette.TextPrimary, fontSize = BarTokens.FieldTextSize),
-                    cursorBrush = SolidColor(palette.TextPrimary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
-                    keyboardActions = KeyboardActions(onSearch = { find.onNext(true) }),
-                    modifier = Modifier
-                        .noAutofill(LocalPrivateInput.current)
-                        .fillMaxWidth()
-                        .focusRequester(focusRequester)
-                        .onFocusChanged { focused = it.isFocused }
-                        .backBeforeKeyboard(find.onClose),
-                )
-            }
-            if (find.count.isNotEmpty()) {
-                Spacer(Modifier.width(SearchFieldTokens.GlyphGap))
-                Text(find.count, color = palette.TextSecondary, fontSize = BarTokens.TabsCountSize * 1.15f, maxLines = 1)
-            }
-        }
-        BarIcon(KoanIcons.ArrowUp, onClick = { find.onNext(false) })
-        BarIcon(KoanIcons.ChevronDown, onClick = { find.onNext(true) })
-        BarIcon(KoanIcons.Close, onClick = find.onClose)
-    }
-    BackHandler(onBack = find.onClose)
-}
 
 /** The tab counter: tap = overview (and back); [onHold]: a long press opens its menu, with a tick. */
 @Composable
@@ -1153,7 +1085,7 @@ internal fun TabsButton(count: Int, onClick: () -> Unit, onHold: (() -> Unit)?, 
 }
 
 @Composable
-private fun BarIcon(
+internal fun BarIcon(
     icon: ImageVector,
     enabled: Boolean = true,
     interactive: Boolean = true,

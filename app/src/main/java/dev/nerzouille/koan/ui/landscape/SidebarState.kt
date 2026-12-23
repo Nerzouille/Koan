@@ -100,6 +100,15 @@ class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = f
         }
     }
 
+    /** Expanded for find in page, whose field is there: collapsed again after. */
+    private var lent = false
+
+    fun openForFind(on: Boolean) {
+        val turn = if (on) !chosen else lent && chosen
+        lent = on && (lent || !chosen)
+        if (turn) toggle()
+    }
+
     /** The panel's width now. */
     fun width(): Dp = widthAt(open)
 
