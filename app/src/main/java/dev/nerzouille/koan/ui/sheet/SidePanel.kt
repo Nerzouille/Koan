@@ -24,8 +24,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -38,11 +36,9 @@ import androidx.compose.ui.unit.Constraints
 import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.awaitSlop
 import dev.nerzouille.koan.ui.kit.dragUntilUp
-import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SheetTokens
 import dev.nerzouille.koan.ui.topSafePadding
-import kotlin.math.abs
 
 /**
  * A sheet's place in landscape when it belongs to the sidebar (the ⋯ menu): a panel as tall as the
@@ -78,7 +74,7 @@ fun <T : Any> SidePanel(
                 drawRect(palette.SheetScrim, Offset(left, 0f), Size(size.width - taken, size.height), alpha = state.progress)
             }
             .panelDrags(state, view, area)
-            .fromSidebar(area, palette.DockShadow),
+            .fromSidebar(area),
     ) {
         Box(
             Modifier
@@ -115,15 +111,12 @@ private fun Modifier.panelWidth(area: OverlayArea): Modifier = layout { measurab
     layout(constraints.maxWidth, constraints.maxHeight) { p.place(if (area.onRight) constraints.maxWidth - width else 0, 0) }
 }
 
-/** Seen only past the sidebar's edge, which casts its shadow on the panel. */
-private fun Modifier.fromSidebar(area: OverlayArea, shadow: Color): Modifier = drawWithContent {
+/** Seen only past the sidebar's edge. No shadow: the scrim sets it apart. */
+private fun Modifier.fromSidebar(area: OverlayArea): Modifier = drawWithContent {
     val taken = area.sidebar().toPx()
     val edge = if (area.onRight) size.width - taken else taken
-    val end = edge + area.away * BarTokens.DockShadowHeight.toPx()
     clipRect(left = if (area.onRight) 0f else edge, right = if (area.onRight) edge else size.width) {
         this@drawWithContent.drawContent()
-        val brush = Brush.horizontalGradient(0f to shadow, 1f to Color.Transparent, startX = edge, endX = end)
-        drawRect(brush, Offset(minOf(edge, end), 0f), Size(abs(end - edge), size.height))
     }
 }
 

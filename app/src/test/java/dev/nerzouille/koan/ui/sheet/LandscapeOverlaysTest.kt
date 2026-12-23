@@ -17,6 +17,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -24,6 +25,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.landscape.SidebarState
+import dev.nerzouille.koan.ui.menu.LinkActions
+import dev.nerzouille.koan.ui.menu.LinkMenu
+import dev.nerzouille.koan.ui.menu.LinkTarget
 import dev.nerzouille.koan.ui.settings.SettingsPageFrame
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
@@ -85,18 +89,50 @@ class LandscapeOverlaysTest {
 
     @Test
     fun `the link card is in the middle of the page, not of the screen`() {
-        show { KoanCard(state, centred = true) { Block() } }
+        show { KoanCard(state, still = true) { Block() } }
         assertMiddle(content(), SheetTokens.SideMaxWidth - SheetTokens.CardPadding * 2)
         assertEquals(HEIGHT.value / 2, ((content().top + content().bottom) / 2).value, 1f)
     }
 
     @Test
     fun `a tap beside a card closes it, one on it doesn't`() {
-        show { KoanCard(state, centred = true) { Block() } }
+        show { KoanCard(state, still = true) { Block() } }
         tapAt(middle, HEIGHT / 2)
         assertTrue(state.open)
         tapAt(middle - SheetTokens.SideMaxWidth / 2 - 8.dp, HEIGHT / 2)
         assertFalse(state.open)
+    }
+
+    @Test
+    fun `the link card doesn't move under a finger`() {
+        show { KoanCard(state, still = true) { Block() } }
+        val rest = content()
+        for (dy in listOf(-20.dp, 20.dp)) {
+            compose.onNodeWithTag("screen").performTouchInput {
+                down(Offset(middle.toPx(), (HEIGHT / 2).toPx()))
+                repeat(6) { moveBy(Offset(0f, dy.toPx())) }
+            }
+            assertEquals(rest, content())
+            compose.onNodeWithTag("screen").performTouchInput { up() }
+            compose.waitForIdle()
+            assertTrue(state.open)
+            assertEquals(rest, content())
+        }
+    }
+
+    @Test
+    fun `an image link's card fits a short screen`() {
+        val target = LinkTarget("https://example.com/", "https://localhost/a.png", "")
+        show {
+            KoanCard(state, still = true, maxWidth = SheetTokens.LinkImageMaxWidth) { on ->
+                LinkMenu(target, on, LinkActions({}, {}, {}, {}, saveImage = {}), wide = true)
+            }
+        }
+        // The owner's phones: 393dp, less the gesture bar and the card's margins.
+        fun row(text: String) = compose.onNodeWithText(text).getUnclippedBoundsInRoot()
+        val rows = row("Copy image link").bottom - row("Save image").top
+        val card = rows + SheetTokens.LinkImageHeight + SheetTokens.Gap + SheetTokens.CardPadding * 2
+        assertTrue("$card", card < 357.dp)
     }
 
     @Test

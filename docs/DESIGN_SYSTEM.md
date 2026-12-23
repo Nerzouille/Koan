@@ -1600,8 +1600,8 @@ app/src/main/java/dev/nerzouille/koan/ui/theme/Brand.kt).
 
 ### Sheet container (KoanSheet, KoanCard, SheetState, SheetKit)
 
-**In landscape** (`sheet/OverlayArea.kt`, `sheet/SidePanel.kt`; `LocalOverlayArea`, null in portrait): sheets and cards are 420dp wide at most (`SheetTokens.SideMaxWidth`), in the middle of the page, not of the screen (over Settings, History or Downloads, of the screen: they cover the sidebar). A tap beside them closes them. A sheet opens as tall as its content, up to 12dp under the top (no 55% stop); a card taller than the screen scrolls; the link card is half way up the screen, the others at the bottom.
-The **⋯ menu** is a panel instead: 360dp (`PanelWidth`), as tall as the screen, sliding out from under the sidebar's edge, only the page dimmed. An expanded sidebar folds as it comes out and unfolds as it goes, on the panel's own motion (`SidebarState.menu`); the page under them neither moves nor resizes. Settings, History and Downloads open over the panel, which stays put and is gone once they cover it (`CoversMenu`): one motion, as in portrait. A tap beside it (the sidebar too), a drag towards the sidebar or Back closes it.
+**In landscape** (`sheet/OverlayArea.kt`, `sheet/SidePanel.kt`; `LocalOverlayArea`, null in portrait): sheets and cards are 420dp wide at most (`SheetTokens.SideMaxWidth`), in the middle of the page, not of the screen (over Settings, History or Downloads, of the screen: they cover the sidebar). A tap beside them closes them. A sheet opens as tall as its content, up to 12dp under the top (no 55% stop); a card taller than the screen scrolls; the link card is half way up the screen, the others at the bottom. An image's link card is 560dp wide (`LinkImageMaxWidth`): two columns, the picture beside or over its rows, so it fits.
+The **⋯ menu** is a panel instead: 360dp (`PanelWidth`), as tall as the screen, sliding out from under the sidebar's edge, no shadow, only the page dimmed. An expanded sidebar folds as it comes out and unfolds as it goes, on the panel's own motion (`SidebarState.menu`); the page under them neither moves nor resizes. Settings, History and Downloads open over the panel, which stays put and is gone once they cover it (`CoversMenu`): one motion, as in portrait. A tap beside it (the sidebar too), a drag towards the sidebar or Back closes it.
 
 **Purpose:** one detent engine for every sheet: the over-page sheet (the ⋯ menu) and the small
 floating card (prompts, confirmations, link menu); the pins drawer uses the same engine.
@@ -1929,7 +1929,9 @@ view; "…" in `TextSecondary` until it arrives. The panel's own look is uBlock'
 
 #### Link context menu (LinkMenu) (app/src/main/java/dev/nerzouille/koan/ui/menu/LinkMenu.kt)
 
-**Purpose:** long press on a link or image: what to do with it. On a `KoanCard`, with a haptic
+**Purpose:** long press on a link or image: what to do with it. On a `still` `KoanCard`: 1.5 times `SheetScrim` (`STILL_SCRIM`),
+`Card` surface with a 1dp `CardHairline` edge, and no drag or scroll (a tap outside or Back closes
+it; it scrolls only when the keyboard leaves it too little room). With a haptic
 `CLOCK_TICK` as it opens (app/src/main/java/dev/nerzouille/koan/ui/KoanOverlays.kt).
 
 **Anatomy** (column, 10dp gaps):

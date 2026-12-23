@@ -4,6 +4,7 @@ import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -50,10 +52,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import dev.nerzouille.koan.ui.kit.DragHandle
 import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.awaitSlop
 import dev.nerzouille.koan.ui.kit.dragUntilUp
+import dev.nerzouille.koan.ui.theme.CardTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.SheetTokens
@@ -237,14 +241,17 @@ fun <T : Any> KoanSheet(
  * A small floating card (confirmations, permission prompts, the link menu): sized to its content,
  * side margins, the page dimmed behind it. It rises from the bottom edge with the sheets' spring
  * and closes with a drag down, a tap outside or Back. Never the brand gradient. In landscape it
- * keeps to the middle of the page ([LocalOverlayArea]), and one taller than the screen scrolls;
- * [centred]: half way up the screen there, instead of at the bottom.
+ * keeps to the middle of the page ([LocalOverlayArea]), and one taller than the screen scrolls.
+ *
+ * [still]: the link card. It stands out more (scrim, surface, edge), is half way up the screen in
+ * landscape, and no finger moves it, unless the keyboard leaves it too little room. [maxWidth]: there.
  */
 @Composable
 fun KoanCard(
     state: SheetState,
     modifier: Modifier = Modifier,
-    centred: Boolean = false,
+    still: Boolean = false,
+    maxWidth: Dp = SheetTokens.SideMaxWidth,
     content: @Composable ColumnScope.(interactive: Boolean) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -266,20 +273,20 @@ fun KoanCard(
 
     BackHandler { state.animateTo(Detent.Closed) }
     val view = LocalView.current
-    val palette = KoanTheme.colors
+    val look = cardLook(still)
     var contentPx by remember { mutableIntStateOf(0) }
     LaunchedEffect(state, capPx) { snapshotFlow { contentPx }.collect { state.refit(intArrayOf(it), 0) } }
     /** What is left under a card [height] px tall at rest. */
     fun underPx(boxHeight: Int, height: Float) =
-        if (centred && area != null) maxOf(bottomPx(), (boxHeight - height) / 2f) else bottomPx()
-    val cap = SheetTokens.SideMaxWidth + SheetTokens.CardMargin * 2
+        if (still && area != null) maxOf(bottomPx(), (boxHeight - height) / 2f) else bottomPx()
+    val cap = maxWidth + SheetTokens.CardMargin * 2
     Box(
         modifier
             .fillMaxSize()
-            .drawBehind { drawRect(palette.SheetScrim, alpha = state.progress) }
-            .sheetGestures(state, view, area) { at ->
+            .drawBehind { drawRect(look.scrim, alpha = state.progress) }
+            .sheetGestures(state, view, area, moves = { !still || contentPx > capPx }) { at ->
                 val top = size.height - underPx(size.height, minOf(contentPx.toFloat(), capPx)) - state.height
-                at.y < top || area.beside(at, size.width, SheetTokens.SideMaxWidth, this)
+                at.y < top || area.beside(at, size.width, maxWidth, this)
             },
     ) {
         Layout(
@@ -287,8 +294,8 @@ fun KoanCard(
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(SheetTokens.CardRadius))
-                        .background(palette.Dock)
+                        .clip(CardShape)
+                        .then(look.surface)
                         .cardContent(state, scrolls = area != null) { contentPx = it }
                         .padding(SheetTokens.CardPadding),
                 ) { content(state.open) }
@@ -308,6 +315,18 @@ fun KoanCard(
             }
         }
     }
+}
+
+private val CardShape = RoundedCornerShape(SheetTokens.CardRadius)
+
+private class CardLook(val scrim: Color, val surface: Modifier)
+
+@Composable
+private fun cardLook(still: Boolean): CardLook {
+    val palette = KoanTheme.colors
+    if (!still) return CardLook(palette.SheetScrim, Modifier.background(palette.Dock))
+    val scrim = palette.SheetScrim.let { it.copy(alpha = it.alpha * SheetTokens.STILL_SCRIM) }
+    return CardLook(scrim, Modifier.background(palette.Card).border(CardTokens.Hairline, palette.CardHairline, CardShape))
 }
 
 /** The keyboard's height once it is up or gone (never along its slide), or the navigation bar's. */
@@ -338,6 +357,7 @@ private fun Modifier.cardContent(
  * A sheet's vertical drags (the over-page sheet and the floating card; the drawer has its own in
  * BarGestures, with the same engine): up = toward full, down = toward compact then closed, a list
  * scrolls only in full. Sideways drags are left to the content. A tap [outside] the sheet closes it.
+ * [moves] false: no drag, only that tap.
  *
  * Only while the sheet is open: once dismissed, as it slides out, it takes no touch, and they go
  * to the page under it. Caught mid-exit, a scroll of the page used to grab it and bring it back.
@@ -346,13 +366,15 @@ private fun Modifier.sheetGestures(
     state: SheetState,
     view: View,
     area: OverlayArea?,
+    moves: () -> Boolean = { true },
     outside: PointerInputScope.(Offset) -> Boolean,
-): Modifier = if (state.open) sheetDrags(state, view, area, outside) else this
+): Modifier = if (state.open) sheetDrags(state, view, area, moves, outside) else this
 
 private fun Modifier.sheetDrags(
     state: SheetState,
     view: View,
     area: OverlayArea?,
+    moves: () -> Boolean = { true },
     outside: PointerInputScope.(Offset) -> Boolean,
 ): Modifier = pointerInput(state, area) {
     val fling = SheetTokens.FlingVelocity.toPx()
@@ -366,7 +388,7 @@ private fun Modifier.sheetDrags(
             if (beside) state.animateTo(Detent.Closed)
             return@awaitEachGesture
         }
-        if (start.horizontal) return@awaitEachGesture
+        if (start.horizontal || !moves()) return@awaitEachGesture
 
         state.grab()
         state.dragBy(start.change.positionChange().y)

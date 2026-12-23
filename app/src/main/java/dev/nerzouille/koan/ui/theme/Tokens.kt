@@ -1251,11 +1251,16 @@ object SheetTokens {
     /** Landscape: sheets and cards are this wide at most, the ⋯ menu's panel this wide. */
     val SideMaxWidth = 420.dp
     val PanelWidth = 360.dp
+    /** …and the link card with an image, its picture beside its rows: never taller than the screen. */
+    val LinkImageMaxWidth = 560.dp
 
     /** Floating card: side and bottom margins, corners. */
     val CardMargin = 10.dp
     val CardRadius = 28.dp
     val CardPadding = 20.dp
+
+    /** Behind the link card, alone in the middle of a page of any colour: this much more of the scrim. */
+    const val STILL_SCRIM = 1.5f
 
     // Rows, groups and tiles on a sheet (design 7k / 7l).
     val GroupRadius = SharedTokens.GroupRadius
