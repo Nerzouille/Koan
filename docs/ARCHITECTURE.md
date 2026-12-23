@@ -398,6 +398,10 @@ Both versions move together (`gradle/libs.versions.toml`). After a bump, check b
 - Run `tools/check-stand-in.sh` on the phone (a dev build): the offline stand-in
   (`http://127.0.0.1:4/…`, ErrorPages) must still fail with `ERROR_CONNECTION_REFUSED`. If not,
   Koan abandons it at run time (the offline page shows late behind a VPN again): pick another one.
+- **Build-time fix in GeckoView:** `GeckoIntentParseFix` (`app/build.gradle.kts`) widens one catch block in
+  `IntentUtils.getSafeIntent`, so an app link that can't be parsed is refused by the engine instead of throwing.
+  The build fails if an update changes that method; `GeckoIntentParseTest` checks the result. Drop it once
+  GeckoView catches the error itself.
 - Install and launch a full R8 release build on the phone.
 
 ## Dependencies (ask before adding others)

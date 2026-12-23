@@ -1,4 +1,10 @@
 import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.instrumentation.AsmClassVisitorFactory
+import com.android.build.api.instrumentation.ClassContext
+import com.android.build.api.instrumentation.ClassData
+import com.android.build.api.instrumentation.FramesComputationMode
+import com.android.build.api.instrumentation.InstrumentationParameters
+import com.android.build.api.instrumentation.InstrumentationScope
 import com.android.build.api.variant.BuiltArtifactsLoader
 import java.io.ByteArrayOutputStream
 import java.io.FileInputStream
@@ -6,6 +12,10 @@ import java.util.Properties
 import javax.inject.Inject
 import org.gradle.process.ExecOperations
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.Label
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
 
 plugins {
     alias(libs.plugins.android.application)
@@ -204,7 +214,46 @@ abstract class CheckZenIcons : DefaultTask() {
     }
 }
 
+/**
+ * GeckoView parses a page's intent:// link before Koan sees it, and its IntentUtils.getSafeIntent only
+ * expects URISyntaxException: any other parse error ends the app (GeckoView 161 and 162). This makes
+ * that one method treat every parse error as an unsafe link, which GeckoView then refuses by itself.
+ * Checked by GeckoIntentParseTest. If an update changes the method, the build fails here: look at
+ * the new code, and drop this once GeckoView catches the error itself.
+ */
+abstract class GeckoIntentParseFix : AsmClassVisitorFactory<InstrumentationParameters.None> {
+    override fun isInstrumentable(classData: ClassData) = classData.className == "org.mozilla.gecko.util.IntentUtils"
+
+    override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor): ClassVisitor =
+        object : ClassVisitor(Opcodes.ASM9, nextClassVisitor) {
+            private var widened = 0
+
+            override fun visitMethod(access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor? {
+                val method = super.visitMethod(access, name, descriptor, signature, exceptions)
+                if (name != "getSafeIntent") return method
+                return object : MethodVisitor(Opcodes.ASM9, method) {
+                    override fun visitTryCatchBlock(start: Label, end: Label, handler: Label, type: String?) {
+                        val wider = if (type == "java/net/URISyntaxException") "java/lang/Exception".also { widened++ } else type
+                        super.visitTryCatchBlock(start, end, handler, wider)
+                    }
+                }
+            }
+
+            override fun visitEnd() {
+                if (widened != 1) throw GradleException("GeckoIntentParseFix: IntentUtils.getSafeIntent changed ($widened catch blocks), see app/build.gradle.kts")
+                super.visitEnd()
+            }
+        }
+}
+
 androidComponents {
+    onVariants { variant ->
+        // The app, and its unit tests (they load GeckoView's classes on their own classpath).
+        listOfNotNull(variant.instrumentation, variant.hostTests.values.firstOrNull()?.instrumentation).forEach {
+            it.transformClassesWith(GeckoIntentParseFix::class.java, InstrumentationScope.ALL) {}
+            it.setAsmFramesComputationMode(FramesComputationMode.COMPUTE_FRAMES_FOR_INSTRUMENTED_METHODS)
+        }
+    }
     onVariants(selector().withBuildType("release")) { registerZenIconCheck(it) }
     onVariants(selector().withBuildType("staging")) { registerZenIconCheck(it) }
 }
