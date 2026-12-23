@@ -82,13 +82,16 @@ import kotlinx.coroutines.launch
  * The tour (or a "What's new"): a tall sheet over Koan's dimmed UI, swipeable cards with Skip at
  * the top and the dots and Next at the bottom. The welcome card paints the whole sheet with the
  * brand gradient, which fades into the sheet's own colour as the next card slides in. Skip, Get
- * started or a swipe down on the sheet leave it, then [onClosed]; Back only steps to the previous
- * card.
+ * started or a swipe down on the sheet leave it, then [onClosed], and [onGone] once it has slid
+ * away; Back only steps to the previous card.
  */
 @Composable
-fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, onClosed: () -> Unit) {
+fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, onClosed: () -> Unit, onGone: () -> Unit = {}) {
     val shown = remember { Animatable(0f) }
-    LaunchedEffect(open) { shown.animateTo(if (open) 1f else 0f, Motion.Sheet) }
+    LaunchedEffect(open) {
+        shown.animateTo(if (open) 1f else 0f, Motion.Sheet)
+        if (!open) onGone()
+    }
     val visible by remember { derivedStateOf { open || shown.value > 0f } }
     val cards = sheet?.cards
     if (!visible || cards == null) return

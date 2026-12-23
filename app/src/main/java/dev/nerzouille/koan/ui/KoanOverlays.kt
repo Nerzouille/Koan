@@ -155,6 +155,9 @@ class Overlays(scope: CoroutineScope, density: Density) {
     var tourSheet by mutableStateOf<TourSheet?>(null)
     var tourOpen by mutableStateOf(false)
 
+    /** The orientation it asks for: upright while it is there, then the side the phone was on (TourOverlays). */
+    var tourTurn by mutableStateOf<Int?>(null)
+
     fun showTour(sheet: TourSheet) {
         tourSheet = sheet
         tourOpen = true

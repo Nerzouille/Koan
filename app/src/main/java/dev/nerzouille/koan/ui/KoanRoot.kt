@@ -931,8 +931,10 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     // overview, the menu and other sheets, Settings, the tour…) brings the status bar back. The
     // page keeps its size meanwhile (BrowserScreen's toTop): the bar draws over its top row.
     val pageOnly = !overviewVisible && !covered && !editing
+    // The tour and What's new hold the phone upright (TourOverlays).
+    val rest = overlays.tourTurn ?: restOrientation
     val (fullScreen, turningBack) =
-        rememberFullscreen(components, activeTabId, sidebarOn || (hideStatus && pageOnly), rest = restOrientation)
+        rememberFullscreen(components, activeTabId, sidebarOn || (hideStatus && pageOnly), rest = rest)
     val pipHost by components.pip.collectAsStateWithLifecycle()
     val noPip = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
     val inPip by (pipHost?.inPip ?: noPip).collectAsStateWithLifecycle()

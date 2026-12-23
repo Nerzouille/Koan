@@ -2948,6 +2948,8 @@ Without live blur (Android 11, `DeviceProfile.liveBlur` = SDK ≥ 31, `DevicePro
 
 **Screenshot.** About › Take the tour, card 2 ("Your Zen Spaces, on your phone") at rest, light and dark; a mid-swipe from card 1 to 2 showing the gradient fading into the sheet; the last card showing "Get started".
 
+- **Always upright** (`TourOverlays`, `Overlays.tourTurn`): asked for in landscape, the phone turns to portrait first, then the sheet rises; it may turn back only once the sheet has gone, to the same page and the same sidebar. With auto-rotate off HyperOS keeps the upright turn as its own, so the side is held until auto-rotate is on again or Koan leaves the screen (`TourTurn`). No landscape layout for these two; About, under them, has one like the other settings.
+
 ### Tour card (`TourPage`, `TourCard`) and clip frame (`PhoneFrame`, `TourVideo`)
 
 **Purpose.** One tour/What's new card: title, one line, then a looping clip, still or drawn scene in a phone frame.

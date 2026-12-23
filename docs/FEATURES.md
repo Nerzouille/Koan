@@ -35,6 +35,7 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
   **Next**; **Skip** or a swipe down on the sheet closes it, Back goes to the previous card. It
   shows once (also after updating from 0.2.x), and not when a link from another app opens Koan.
   Replay it from **Settings › About Koan › Take the tour**.
+  The tour and What's new always show upright: in landscape the screen turns for them, and back after.
 - **What's new:** after an update that brings new features, a short sheet of the same kind shows
   the highlights once: it opens on the tour's welcome look ("What's new in 1.0 beta 2"), then one
   card per highlight (a clip, a screenshot or a small drawn animation). The last card links to
