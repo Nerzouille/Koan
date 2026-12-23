@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -75,6 +76,9 @@ class RowReorder(private val scope: CoroutineScope) {
     /** Each row's offset while nothing is lifted (sliding aside, or easing into its slot after a drop). */
     internal fun offset(key: String) = (shifts[key] ?: 0f) * rowPx + (landing[key] ?: 0f)
 
+    /** Dropped, and not in its slot yet. */
+    internal fun lands(key: String) = (landing[key] ?: 0f) != 0f
+
     internal fun lift(i: Int) {
         from = i
         dragPx = 0f
@@ -121,7 +125,8 @@ fun rememberRowReorder(): RowReorder {
 
 /**
  * How the row [key] of [keys] (the shown order) moves: lifted under the finger, sliding aside for
- * the lifted one, easing into its slot. [surface]: its background while lifted, corners [radius].
+ * the lifted one, easing into its slot. Above every other row from the lift to the end of the drop:
+ * it goes on the list's own item (or the column's own child), never on something inside it. [surface]: its background while lifted, corners [radius].
  */
 @Composable
 fun Modifier.reorderLift(drag: RowReorder, keys: List<String>, key: String, radius: Dp, surface: () -> Color): Modifier {
@@ -130,6 +135,8 @@ fun Modifier.reorderLift(drag: RowReorder, keys: List<String>, key: String, radi
     val to = if (from >= 0) drag.target(keys.size) else -1
     val lifted = i == from
     val lift = remember { Animatable(0f) }
+    // Above the others until it is in its slot. Derived: read once per change, not per frame.
+    val above by remember(drag, key) { derivedStateOf { lift.value > 0f || drag.lands(key) } }
     LaunchedEffect(from, to) { drag.slide(key, i, to) }
     LaunchedEffect(lifted) { lift.animateTo(if (lifted) 1f else 0f, if (lifted) Motion.Lift else Motion.Drop) }
     // In a lazy list, the lifted row stays composed (its gesture with it) once its own place scrolls away.
@@ -141,7 +148,7 @@ fun Modifier.reorderLift(drag: RowReorder, keys: List<String>, key: String, radi
         }
     }
     return this
-        .zIndex(if (lifted || lift.value > 0f) 1f else 0f)
+        .zIndex(if (lifted || above) 1f else 0f)
         .onSizeChanged { drag.rowPx = it.height.toFloat() }
         .graphicsLayer {
             translationY = if (lifted) drag.dragPx else drag.offset(key)

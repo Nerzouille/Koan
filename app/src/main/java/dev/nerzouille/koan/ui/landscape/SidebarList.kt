@@ -108,12 +108,12 @@ internal fun TabList(
         }
         itemsIndexed(rows, key = { _, card -> stack.prefix + card.id }) { i, card ->
             val gone = leaving.rows.firstOrNull { it.card.id == card.id }
-            Box(Modifier.followUp(leaving.above(rows, i))) {
-                if (gone != null) {
-                    ClosedRow(state, gone)
-                } else {
-                    TabRow(state, stack, card, card.active || card.id == activeId, onOpen, onCloseCurrent, tabActions)
-                }
+            val follow = Modifier.followUp(leaving.above(rows, i))
+            if (gone != null) {
+                Box(follow) { ClosedRow(state, gone) }
+            } else {
+                // Not in a box: the lifted row's zIndex only counts among the list's own items.
+                TabRow(state, stack, card, card.active || card.id == activeId, onOpen, onCloseCurrent, tabActions, follow)
             }
         }
         item(key = "new") { Box(Modifier.followUp(leaving.rows)) { NewTabRow(state, onNewTab) } }
@@ -156,6 +156,7 @@ private fun TabRow(
     onOpen: (String) -> Unit,
     onCloseCurrent: () -> Unit,
     tabActions: SidebarTabActions,
+    modifier: Modifier = Modifier,
 ) {
     val ink = LocalSidebarInk.current
     var top by remember { mutableStateOf(0f) }
@@ -166,7 +167,7 @@ private fun TabRow(
         state.held = card
     }
     Row(
-        Modifier
+        modifier
             .onGloballyPositioned { top = it.boundsInRoot().top }
             .reorderLift(group.drag, group.ids, card.id, LandscapeTokens.RowRadius, state.panel)
             .fillMaxWidth()
