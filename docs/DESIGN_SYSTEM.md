@@ -1228,7 +1228,8 @@ the dock).
 | Kind | Gecko errors | Icon | Sentence | Button |
 |---|---|---|---|---|
 | offline | OFFLINE, NO_INTERNET; any network kind while Android has no real network | Wi-Fi slashed | You're offline. This page loads again when you're back online. | Try again |
-| notfound | UNKNOWN_HOST, UNKNOWN_PROXY_HOST | Magnifier with "?" | Koan can't find this site. Check the address. | Try again |
+| nointernet | UNKNOWN_HOST, UNKNOWN_PROXY_HOST when a second name can't be found either | Wi-Fi slashed | Koan can't reach the internet. | Try again |
+| notfound | UNKNOWN_HOST, UNKNOWN_PROXY_HOST, at once; stays only if a second name is found | Magnifier with "?" | Koan can't find this site. Check the address. | Try again |
 | timeout | NET_TIMEOUT | Hourglass | This site is taking too long to answer. | Try again |
 | refused | CONNECTION_REFUSED, PROXY_CONNECTION_REFUSED | Plug | This site refused the connection. | Try again |
 | cut | NET_RESET, NET_INTERRUPT | Plug | The connection to this site was cut. | Try again |
@@ -1249,6 +1250,12 @@ denied.
   keeps the page (`onErrorRequest` returns null) with a short toast.
 - Grace: a network-kind error less than 4s after the networks changed waits the rest of the 4s
   (`w`), then retries once if online.
+- Site not found shows at once. Behind it Koan looks up one other name (`InternetCheck`:
+  `accounts.firefox.com`, or `github.com` when the failed site is Mozilla's; the lookup only, 3s at
+  most, no cache). If that name isn't found either, the nointernet page takes its place through the
+  stand-in below, unless a Try again is on its way. Android's "validated" never picks the message:
+  it asks Google, which fails in China on networks that work. The nointernet page reloads by itself
+  when the networks change or Android validates one.
 - Hung loads: while Android has no real (non-VPN) network, a top-level load still running after
   the grace (4s since the network changed and 4s since the load began) with nothing new painted
   is stopped (`ErrorRules.stopHungLoad`; never for localhost). A VPN that stays up with nothing

@@ -11,6 +11,9 @@ import java.net.URLEncoder
  */
 enum class ErrorKind(val key: String, val network: Boolean = false, val leave: Boolean = false) {
     Offline("offline", network = true),
+
+    /** A network is there, but the internet doesn't answer through it. */
+    NoInternet("nointernet", network = true),
     NotFound("notfound", network = true),
     Timeout("timeout", network = true),
     Refused("refused"),
@@ -29,11 +32,18 @@ enum class ErrorKind(val key: String, val network: Boolean = false, val leave: B
 
 /** What to do with a failed load. */
 sealed interface ErrorDecision {
-    /** A loaded page's reload failed: the page stays, a toast says why. */
-    data class Keep(val message: String) : ErrorDecision
+    /**
+     * A loaded page's reload failed: the page stays, a toast says why. [check]: as in [Show], the
+     * toast waits for it.
+     */
+    data class Keep(val message: String, val check: Boolean = false) : ErrorDecision
 
-    /** Koan's page for [kind]; its content waits [waitMs] (grace), then one retry if [retryAfterWait]. */
-    data class Show(val kind: ErrorKind, val waitMs: Long, val retryAfterWait: Boolean) : ErrorDecision
+    /**
+     * Koan's page for [kind]; its content waits [waitMs] (grace), then one retry if [retryAfterWait].
+     * [check]: the name wasn't found but there is a network: [InternetCheck] says meanwhile
+     * whether to believe it ([ErrorRules.afterCheck]).
+     */
+    data class Show(val kind: ErrorKind, val waitMs: Long, val retryAfterWait: Boolean, val check: Boolean = false) : ErrorDecision
 }
 
 /** Why the selected tab's error page might reload by itself. */
@@ -79,23 +89,53 @@ object ErrorRules {
     )
 
     /**
-     * A load failed with [kind]. [online]: Android has a network now; [sinceChangeMs]: since the
-     * default network last changed or went; [autoReloads]: Koan's own reloads of this failure so
-     * far; [reloadOfLoaded]: Koan reloaded a page that had loaded (pull, ⋯ Reload).
+     * A load failed with [kind]. [online]: Android has a network now; [sinceChangeMs]: since
+     * the default network last changed or went; [autoReloads]: Koan's own reloads of this failure
+     * so far; [reloadOfLoaded]: Koan reloaded a page that had loaded (pull, ⋯ Reload).
      */
-    fun decide(kind: ErrorKind, online: Boolean, sinceChangeMs: Long, autoReloads: Int, reloadOfLoaded: Boolean): ErrorDecision {
+    fun decide(
+        kind: ErrorKind,
+        online: Boolean,
+        sinceChangeMs: Long,
+        autoReloads: Int,
+        reloadOfLoaded: Boolean,
+    ): ErrorDecision {
         val shown = if (kind.network && !online) ErrorKind.Offline else kind
-        if (reloadOfLoaded) return ErrorDecision.Keep(keepMessage(shown))
-        val wait = if (kind.network && autoReloads < MAX_AUTO_RELOADS && sinceChangeMs in 0 until GRACE_MS) GRACE_MS - sinceChangeMs else 0L
-        return ErrorDecision.Show(shown, wait, retryAfterWait = wait > 0 && online)
+        val check = shown == ErrorKind.NotFound
+        val grace = kind.network && autoReloads < MAX_AUTO_RELOADS && sinceChangeMs in 0 until GRACE_MS
+        return when {
+            reloadOfLoaded -> ErrorDecision.Keep(keepMessage(shown), check)
+            // It ends with a retry: that one's error is checked, if it fails too.
+            grace -> ErrorDecision.Show(shown, GRACE_MS - sinceChangeMs, retryAfterWait = online)
+            else -> ErrorDecision.Show(shown, 0L, retryAfterWait = false, check)
+        }
+    }
+
+    /** What a name that wasn't found means, once [InternetCheck] said whether another one is ([answers]). */
+    fun afterCheck(answers: Boolean): ErrorKind = if (answers) ErrorKind.NotFound else ErrorKind.NoInternet
+
+    /**
+     * What a change from [was] to [now] (or another tab in front) means for the selected tab's
+     * [kind] of error page; null = nothing. Android seeing the internet at last only matters to
+     * "can't reach the internet".
+     */
+    fun trigger(was: NetworkWatch.Net, now: NetworkWatch.Net, tabChanged: Boolean, kind: ErrorKind?): AutoReloadTrigger? {
+        val back = now.online && (!was.online || now.changedAt != was.changedAt)
+        val validated = now.validated && !was.validated && kind == ErrorKind.NoInternet
+        return when {
+            back || validated -> AutoReloadTrigger.NetworkBack
+            tabChanged -> AutoReloadTrigger.TabShown
+            else -> null
+        }
     }
 
     /** Whether the selected tab, showing [kind]'s page, reloads by itself now. */
-    fun autoReload(trigger: AutoReloadTrigger, kind: ErrorKind?, online: Boolean, autoReloads: Int): Boolean {
+    fun autoReload(trigger: AutoReloadTrigger?, kind: ErrorKind?, online: Boolean, autoReloads: Int): Boolean {
         if (kind == null || !online || autoReloads >= MAX_AUTO_RELOADS) return false
         return when (trigger) {
             AutoReloadTrigger.NetworkBack -> kind.network
             AutoReloadTrigger.TabShown -> kind == ErrorKind.Offline
+            null -> false
         }
     }
 
@@ -121,6 +161,7 @@ object ErrorRules {
 
     fun keepMessage(kind: ErrorKind): String = when (kind) {
         ErrorKind.Offline -> OFFLINE_KEEP
+        ErrorKind.NoInternet -> "Couldn't reload: Koan can't reach the internet"
         ErrorKind.NotFound -> "Couldn't reload: site not found"
         ErrorKind.Timeout -> "Couldn't reload: the site took too long"
         ErrorKind.Refused, ErrorKind.Cut -> "Couldn't reload: the connection failed"
@@ -186,14 +227,14 @@ object ErrorPageUrl {
 class StandIns(private val newToken: () -> String) {
     enum class State { Pending, Shown }
 
-    data class Entry(val url: String, val failed: String, val state: State, val private: Boolean)
+    data class Entry(val url: String, val failed: String, val state: State, val private: Boolean, val kind: ErrorKind = ErrorKind.Offline)
 
     sealed interface Outcome {
         /** Not Koan's stand-in for this tab: the usual handling. */
         data object NotOurs : Outcome
 
-        /** Koan's offline page for [failed]. */
-        data class Offline(val failed: String) : Outcome
+        /** Koan's offline page (or [kind]'s) for [failed]. */
+        data class Offline(val failed: String, val kind: ErrorKind = ErrorKind.Offline) : Outcome
 
         /** Koan's stand-in didn't fail as expected: keep the page, say offline, show nothing of it. */
         data object Abandon : Outcome
@@ -208,10 +249,10 @@ class StandIns(private val newToken: () -> String) {
         byTab.putAll(saved.filterValues { !it.private })
     }
 
-    /** Koan stops tab [id]'s hung load of [failed]: the stand-in address to load. */
-    fun start(id: String, failed: String, private: Boolean): String {
+    /** Koan stops tab [id]'s hung load of [failed], or replaces its page with [kind]'s: the stand-in address to load. */
+    fun start(id: String, failed: String, private: Boolean, kind: ErrorKind = ErrorKind.Offline): String {
         val url = ErrorPageUrl.standIn(failed, newToken())
-        byTab[id] = Entry(url, failed, State.Pending, private)
+        byTab[id] = Entry(url, failed, State.Pending, private, kind)
         changed()
         return url
     }
@@ -231,7 +272,7 @@ class StandIns(private val newToken: () -> String) {
                     byTab[id] = e.copy(state = State.Shown)
                     changed()
                 }
-                Outcome.Offline(e.failed)
+                Outcome.Offline(e.failed, e.kind)
             }
         }
     }

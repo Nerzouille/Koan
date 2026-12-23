@@ -18,16 +18,25 @@ import kotlinx.coroutines.flow.StateFlow
  * watched too, for switches (a VPN reconnecting over the same Wi-Fi).
  */
 class NetworkWatch(context: Context) {
-    /** [changedAt]: `SystemClock.elapsedRealtime()` of the last change, 0 = none seen. */
-    data class Net(val online: Boolean, val changedAt: Long)
+    /**
+     * [changedAt]: `SystemClock.elapsedRealtime()` of the last change, 0 = none seen. [validated]:
+     * Android's own check saw the internet through a real network (a Wi-Fi with nothing behind it
+     * is online, not validated). A yes is sure; a no is not (it asks Google, which fails in China):
+     * it only ever triggers a reload, never picks a message.
+     */
+    data class Net(val online: Boolean, val changedAt: Long, val validated: Boolean)
 
     private val cm = context.applicationContext.getSystemService(ConnectivityManager::class.java)
-    private val _state = MutableStateFlow(Net(online = initialOnline(), changedAt = 0L))
+    private val _state = MutableStateFlow(
+        Net(online = anyReal(), changedAt = 0L, validated = anyReal(NetworkCapabilities.NET_CAPABILITY_VALIDATED)),
+    )
     val state: StateFlow<Net> = _state
 
     private val lock = Any()
     /** Real networks with internet now. */
     private val real = HashSet<Network>()
+    /** Those Android has seen the internet through. */
+    private val valid = HashSet<Network>()
     private var default: Network? = null
     /** When [start] ran: networks reported in the first moments were already there. */
     private var startedAt = 0L
@@ -52,7 +61,14 @@ class NetworkWatch(context: Context) {
 
                 override fun onLost(network: Network) = synchronized(lock) {
                     real -= network
+                    valid -= network
                     publish(changed = true)
+                }
+
+                override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = synchronized(lock) {
+                    val now = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                    val flipped = if (now) valid.add(network) else valid.remove(network)
+                    if (flipped) publish(changed = false)
                 }
             })
             cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
@@ -72,17 +88,18 @@ class NetworkWatch(context: Context) {
 
     private fun publish(changed: Boolean) {
         val prev = _state.value
-        _state.value = Net(real.isNotEmpty(), if (changed) SystemClock.elapsedRealtime() else prev.changedAt)
+        _state.value = Net(real.isNotEmpty(), if (changed) SystemClock.elapsedRealtime() else prev.changedAt, valid.isNotEmpty())
     }
 
     private companion object {
         const val SETTLE_MS = 1000L
     }
 
-    private fun initialOnline(): Boolean = runCatching {
+    /** A real network with internet is there now, and has [capability] if given. */
+    private fun anyReal(capability: Int = NetworkCapabilities.NET_CAPABILITY_INTERNET): Boolean = runCatching {
         cm.allNetworks.any { n ->
             cm.getNetworkCapabilities(n)?.let {
-                it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && it.hasCapability(capability) &&
                     it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             } == true
         }

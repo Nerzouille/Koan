@@ -78,6 +78,7 @@
   // kind → icon, sentence, helpful line, and whether the button leaves (security, blocked) or tries again.
   var KINDS = {
     offline:  ['offline',  "You're offline. This page loads again when you're back online.", 'Check Wi-Fi or mobile data.'],
+    nointernet: ['offline', "Koan can't reach the internet.", "You're connected, but this network isn't answering. Check Wi-Fi or mobile data."],
     notfound: ['search',   "Koan can't find this site. Check the address.", 'It may be misspelled, or the site may be gone.'],
     timeout:  ['hourglass', 'This site is taking too long to answer.', 'It may be busy or down. Try again in a moment.'],
     refused:  ['unplug',   'This site refused the connection.', "It may be down, or it doesn't take visits at this address."],

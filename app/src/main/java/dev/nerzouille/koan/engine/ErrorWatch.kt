@@ -156,22 +156,22 @@ internal class ErrorWatch(
         }
     }
 
-    /** The network came back, or a tab came up: the selected tab's error page may reload. */
+    /**
+     * The network came back (or, for "can't reach the internet", Android now sees the internet
+     * through it), or a tab came up: the selected tab's error page may reload.
+     */
     private fun watchNetwork() = scope.launch {
-        var wasOnline = net.state.value.online
-        var lastChange = net.state.value.changedAt
+        var was = net.state.value
+        var lastId: String? = null
         val selected = store.flow().map { it.selectedTabId }.distinctUntilChanged()
         combine(net.state, selected) { n, id -> n to id }.collect { (n, id) ->
-            val trigger = when {
-                n.online && (!wasOnline || n.changedAt != lastChange) -> AutoReloadTrigger.NetworkBack
-                else -> AutoReloadTrigger.TabShown
-            }
-            wasOnline = n.online
-            lastChange = n.changedAt
             val kind = id?.let { tabs.shown[it]?.takeIf { _ -> tabs.isShowing(it) }?.kind }
+            val trigger = ErrorRules.trigger(was, n, tabChanged = id != lastId, kind)
+            was = n
+            lastId = id
             if (id != null && ErrorRules.autoReload(trigger, kind, n.online, tabs.autoReloads[id] ?: 0)) {
                 delay(ErrorRules.SETTLE_MS)
-                if (store.state.selectedTabId == id && net.state.value.online && tabs.isShowing(id)) autoReload(id, trigger.name)
+                if (store.state.selectedTabId == id && net.state.value.online && tabs.isShowing(id)) autoReload(id, "$trigger")
             }
         }
     }
