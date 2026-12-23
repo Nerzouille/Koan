@@ -368,8 +368,8 @@ your focus**, used only for:
 - Settings' aurora glow (also behind About), the account card outline (**not** while it says
   "Couldn't sync": a failure is not an active moment), and the first-run "Connect your Zen
   Spaces" card (gradient outline);
-- find in page: the find field gets the gradient ring while find is open (an active moment).
-  The matches in the page are not the gradient (Gecko draws one colour per highlight); they
+- never on the find-in-page field (it has the neutral ring of a field you type in).
+  Find in page's matches are not the gradient either (Gecko draws one colour per highlight); they
   follow Koan's theme, for every page: current match `FindCurrent` `#1554CB` with white text,
   other matches `FindMatch` `#D0DDF5` with black text (light) / `#1C396E` with white text (dark);
 - the first-run tour / "What's new" (`ui/tour`, a 92% sheet): a faint glow behind each card's

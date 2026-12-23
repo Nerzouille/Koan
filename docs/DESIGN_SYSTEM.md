@@ -214,7 +214,8 @@ active, or holds your focus**.
 | The "@" search mode: ring (2dp) and cursor | Body text |
 | Settings' wash behind the top of the screen (320dp, 20% light / 16% dark, also on About); the account card outline (1.5dp), **not while it says "Couldn't sync"** | Behind web content |
 | First-run "Connect your Zen Spaces" card outline (1.5dp) | Primary buttons (always black / white) |
-| Find in page: the find field's ring (1.5dp) while find is open; the matches in the page in Koan's find blues (`FindCurrent`, `FindMatch`) | Static, non-tappable cards (About "Built to pair with Zen" is a plain card) |
+| | The find-in-page field (the neutral typing ring; the matches in the page use Koan's find blues `FindCurrent` / `FindMatch`) |
+| | Static, non-tappable cards (About "Built to pair with Zen" is a plain card) |
 | "Moment" toasts (outline) | A failure state (the account card while sync fails) |
 | Tour / What's new: faint glow behind each title (240dp, 16% light / 12% dark), the welcome card (whole sheet) | Random gradients on cards |
 | The faint glow behind the K on the sign-in choice page (owner's one exception) | |
@@ -3126,7 +3127,6 @@ Definition: `BrandTokens.Colors` = Pink `#FF5FA2` → Violet `#B46BFF` → Blue 
 | Download progress bars | `BrandHorizontal` fill | `ui/downloads/DownloadsScreen.kt` |
 | Download-done toast ("moment") | `brandOutline` | `ui/kit/KoanToast.kt` |
 | Account card (not while sync fails) | `brandOutline` 1.5dp | `ui/settings/SettingsScreen.kt` `AccountCard` |
-| Find-in-page field | `brandOutline(CircleShape)` 1.5dp while find is open | `ui/bar/FindBar.kt` (the dock only; neutral in the landscape sidebar) |
 | First-run Connect card / pill | `brandOutline` | `ui/overview/FirstRun.kt` |
 | Settings / History / Downloads wash | 3 radial spots @ 0.20 light / 0.16 dark | `ui/settings/SettingsKit.kt`, `ui/kit/ListPage.kt` |
 | Tour title glow | 3 radial spots @ 0.16 / 0.12 | `ui/tour/TourOverlay.kt` |

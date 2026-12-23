@@ -3,6 +3,7 @@ package dev.nerzouille.koan.ui.bar
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,7 +43,6 @@ import dev.nerzouille.koan.ui.privacy.noAutofill
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SearchFieldTokens
-import dev.nerzouille.koan.ui.theme.brandOutline
 import kotlinx.coroutines.flow.first
 
 /** Find in page on the dock: the query, how many matches, previous / next, close. Back closes it too. */
@@ -56,8 +56,9 @@ internal fun FindBar(find: FindUi, modifier: Modifier = Modifier) {
                 .height(BarTokens.FieldHeight)
                 .clip(CircleShape)
                 .background(palette.BarField)
-                // Find is an active moment: the full brand gradient rings its field (docs/UI_SPEC.md "Brand gradient").
-                .brandOutline(CircleShape)
+                // The regular typing field: the neutral ring the address field has while typing,
+                // never the brand gradient (koan-identity §1.3).
+                .border(SearchFieldTokens.Ring, palette.FocusRing, CircleShape)
                 .padding(start = BarTokens.FieldPadding - SearchFieldTokens.GlyphGap / 2, end = BarTokens.FieldPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
