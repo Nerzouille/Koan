@@ -136,7 +136,7 @@ class SyncWriteTest {
         assertTrue(server.posts.isEmpty())
         assertTrue(backupLines("passwords").isEmpty())
         assertFalse(settings.syncBack.first().passwords)
-        assertTrue(write.status.value.getValue("passwords").startsWith("stopped"))
+        assertTrue(write.status.value.getValue("passwords").startsWith("Stopped"))
     }
 
     @Test
@@ -192,7 +192,7 @@ class SyncWriteTest {
         write.run(server.client(), force = true)
 
         assertTrue(settings.syncBack.first().passwords)
-        assertTrue(write.status.value.getValue("passwords").startsWith("server busy"))
+        assertTrue(write.status.value.getValue("passwords").startsWith("Server busy"))
     }
 
     @Test
@@ -205,7 +205,7 @@ class SyncWriteTest {
         write.run(server.client(), force = true)
 
         assertTrue(settings.syncBack.first().passwords)
-        assertTrue(write.status.value.getValue("passwords").startsWith("network error"))
+        assertTrue(write.status.value.getValue("passwords").startsWith("Network error"))
     }
 
     @Test
@@ -297,7 +297,7 @@ class SyncWriteTest {
 
         assertTrue(server.posts.isEmpty())
         assertFalse(server.cleartexts("history").getValue("hist-1").optBoolean("deleted"))
-        assertEquals("up to date", write.status.value.getValue("history").substringBefore(" ("))
+        assertEquals("Up to date", write.status.value.getValue("history").substringBefore(" ("))
     }
 
     @Test

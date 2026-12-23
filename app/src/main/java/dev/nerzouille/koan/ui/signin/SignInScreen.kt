@@ -109,7 +109,7 @@ fun SignInScreen(
 
     fun pair(link: String) {
         val flow = runCatching { PairingFlow(link) }.getOrNull()
-            ?: return run { notice = "That isn't the code from \"Connect another device\". Try again." }
+            ?: return run { notice = "That isn't the code from “Connect another device”. Try again." }
         notice = null
         progress = 0f
         mode = SignInMode.Pairing(flow)
