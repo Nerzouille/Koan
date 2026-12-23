@@ -14,7 +14,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,6 +57,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nerzouille.koan.DeviceProfile
 import dev.nerzouille.koan.data.AccountState
+import dev.nerzouille.koan.data.SidebarSide
 import dev.nerzouille.koan.data.StatusBarMode
 import dev.nerzouille.koan.data.SyncStatus
 import dev.nerzouille.koan.data.TabEntity
@@ -103,7 +103,6 @@ import dev.nerzouille.koan.ui.downloads.host
 import dev.nerzouille.koan.ui.downloads.nextRingState
 import dev.nerzouille.koan.ui.downloads.sizeText
 import dev.nerzouille.koan.ui.downloads.visibleIn
-import dev.nerzouille.koan.ui.kit.DesignLab
 import dev.nerzouille.koan.ui.kit.KoanToastHost
 import dev.nerzouille.koan.ui.kit.Toast
 import dev.nerzouille.koan.ui.kit.ToastState
@@ -115,14 +114,15 @@ import dev.nerzouille.koan.ui.landscape.SearchItemsInput
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
 import dev.nerzouille.koan.ui.landscape.SidebarState
 import dev.nerzouille.koan.ui.landscape.besideSidebar
+import dev.nerzouille.koan.ui.landscape.landscapeOffered
 import dev.nerzouille.koan.ui.landscape.overlayArea
+import dev.nerzouille.koan.ui.landscape.pageEdge
 import dev.nerzouille.koan.ui.overview.CardHero
 import dev.nerzouille.koan.ui.overview.LocalCardHero
 import dev.nerzouille.koan.ui.overview.OverviewScreen
 import dev.nerzouille.koan.ui.overview.PageHeroLayer
 import dev.nerzouille.koan.ui.overview.PrivateOverview
 import dev.nerzouille.koan.ui.overview.SpacePager
-import dev.nerzouille.koan.ui.overview.StackLab
 import dev.nerzouille.koan.ui.overview.SyncBadge
 import dev.nerzouille.koan.ui.overview.SyncUi
 import dev.nerzouille.koan.ui.overview.findTab
@@ -270,13 +270,15 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     val pager = remember { SpacePager(currentSpace, scope) }
     // Landscape draft (Design lab `landscape`, LANDSCAPE_SPEC.md): the phone may turn; a phone in
     // landscape gets the sidebar instead of the dock.
-    val landscapeLab = StackLab.available && DesignLab.option(DesignLab.LANDSCAPE) == 1
+    val landscapeLab = landscapeOffered()
     val config = LocalConfiguration.current
     val sidebarOn = landscapeLab && config.orientation == Configuration.ORIENTATION_LANDSCAPE &&
         config.screenHeightDp < LandscapeTokens.MAX_HEIGHT_DP
     val sidebar = remember { SidebarState(scope) }
     // Live: turning the phone from one landscape side to the other moves the hole, not the activity.
-    sidebar.cutout = WindowInsets.displayCutout.asPaddingValues().calculateLeftPadding(LayoutDirection.Ltr)
+    val holes = WindowInsets.displayCutout.asPaddingValues()
+    val sidebarSide by components.settings.sidebarSide.collectAsStateWithLifecycle(SidebarSide.Left)
+    sidebar.place(sidebarSide, holes.calculateLeftPadding(LayoutDirection.Ltr), holes.calculateRightPadding(LayoutDirection.Ltr))
     val sideScrub = remember { SpaceScrub(scope) }
     with(LocalDensity.current) {
         sideScrub.minStepPx = BarTokens.ScrubStepMin.toPx()
@@ -998,6 +1000,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 pager = pager,
                 dock = if (sidebarOn) 0.dp else barZone(overview = true),
                 beside = if (sidebarOn) Modifier.besideSidebar(sidebar) else null,
+                pageEdge = sidebar.pageEdge,
                 onOpenTab = ::openTab,
                 onNewTab = ::newTab,
                 onCloseTab = ::closeCard,
@@ -1176,6 +1179,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 keyboard?.hide()
             },
             shot = startShot,
+            pageEdge = if (sidebarOn) sidebar.pageEdge else null,
         ) }
         val searchActions = SearchActions(
             open = ::openHit,
@@ -1465,7 +1469,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         // Beside the landscape sidebar there is no dock to clear.
         val toastBottom = if (sidebarOn) 0.dp else barZone(overviewOpen) + stripZone
         val toastArea = if (sidebarOn) {
-            Modifier.besideSidebar(sidebar).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End))
+            Modifier.besideSidebar(sidebar).windowInsetsPadding(WindowInsets.displayCutout.only(sidebar.pageEdge))
         } else {
             Modifier.fillMaxSize()
         }

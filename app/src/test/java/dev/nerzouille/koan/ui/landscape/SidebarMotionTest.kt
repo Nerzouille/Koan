@@ -9,13 +9,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
+import dev.nerzouille.koan.data.SidebarSide
 import dev.nerzouille.koan.screenshots.Fakes
 import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.overview.SpacePager
@@ -99,6 +100,28 @@ class SidebarMotionTest {
             assertTrue("jumps ${end}dp at the end: $path", end < 1f)
             assertTrue("jumps ${most}dp in one frame: $path", most < extra / 2)
         }
+    }
+
+    /** On the right, the page and the panel's content follow the panel's edge, and end where they are laid out. */
+    @Test
+    fun `on the right it opens to the left`() {
+        follow = "Tab 0"
+        show(tabs = 3)
+        compose.runOnUiThread { state.place(SidebarSide.Right, 0.dp, 0.dp) }
+        compose.waitForIdle()
+        fun edge() = compose.onNodeWithTag("page").getUnclippedBoundsInRoot().right
+        fun row() = compose.onNodeWithText("Tab 0").getUnclippedBoundsInRoot().left - edge()
+        val screen = compose.onRoot().getUnclippedBoundsInRoot().right
+        assertEquals((screen - LandscapeTokens.CollapsedWidth).value, edge().value, 0.7f)
+        val before = row()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { state.toggle() }
+        repeat(6) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals("the page's start stays", 0f, compose.onNodeWithTag("page").getUnclippedBoundsInRoot().left.value, 0.1f)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals((screen - LandscapeTokens.ExpandedWidth).value, edge().value, 0.7f)
+        assertEquals("titles come in with the panel's edge", before.value, row().value, 8f)
     }
 
     private fun assertSmooth(path: List<Float>, travel: Float) {

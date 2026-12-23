@@ -4,31 +4,31 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.windowInsetsEndWidth
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsStartWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import dev.nerzouille.koan.ui.bar.AddressInput
 import dev.nerzouille.koan.ui.kit.Presence
 import dev.nerzouille.koan.ui.search.SearchActions
@@ -63,7 +63,7 @@ internal fun LandscapeSearch(
     if (!shown.composed) return
     Box(Modifier.fillMaxSize()) {
         SearchBackdrop(open, { shown.progress }, behind.grab, behind.toTop, behind.shot)
-        CameraColumns(sidebar.panel) { shown.progress }
+        CameraColumns(sidebar.panel, sidebar.onRight) { shown.progress }
         if (open) Box(Modifier.fillMaxSize().pointerInput(actions) { detectTapGestures { actions.cancel() } })
         Column(
             Modifier
@@ -104,12 +104,13 @@ internal fun LandscapeSearch(
  * already on the sidebar's side, coming in with the search on the other one.
  */
 @Composable
-private fun BoxScope.CameraColumns(color: () -> Color, shown: () -> Float) {
+private fun BoxScope.CameraColumns(color: () -> Color, onRight: Boolean, shown: () -> Float) {
     val hole = WindowInsets.displayCutout
     val column = Modifier.fillMaxHeight()
-    Box(column.align(Alignment.CenterStart).windowInsetsStartWidth(hole).drawBehind { drawRect(color()) })
+    val there = Modifier.drawBehind { drawRect(color()) }
     val coming = Modifier.drawBehind { drawRect(color(), alpha = shown().coerceIn(0f, 1f)) }
-    Box(column.align(Alignment.CenterEnd).windowInsetsEndWidth(hole).then(coming))
+    Box(column.align(Alignment.CenterStart).windowInsetsStartWidth(hole).then(if (onRight) coming else there))
+    Box(column.align(Alignment.CenterEnd).windowInsetsEndWidth(hole).then(if (onRight) there else coming))
 }
 
 /** The cards' height over the keyboard: less than usual when a tall one leaves less room, both lines still in. */

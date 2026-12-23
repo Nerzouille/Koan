@@ -20,6 +20,8 @@ data class OverlayArea(
     val right: Dp,
     /** The sidebar's width now, for the panel beside it ([SidePanel]). Read in layout and draw only. */
     val sidebar: () -> Dp,
+    /** The sidebar is on the right. */
+    val onRight: Boolean = false,
 )
 
 /** Null in portrait: sheets and cards have the screen's whole width. */

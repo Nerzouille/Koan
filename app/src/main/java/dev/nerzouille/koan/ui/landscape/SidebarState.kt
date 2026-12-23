@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import dev.nerzouille.koan.data.SidebarSide
 import dev.nerzouille.koan.ui.overview.CardModel
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import dev.nerzouille.koan.ui.theme.Motion
@@ -46,8 +47,18 @@ class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = f
     private val lists = HashMap<String, LazyListState>()
     fun list(space: String?): LazyListState = lists.getOrPut(space.orEmpty()) { LazyListState() }
 
+    /** On the right side of the screen (Settings › Sidebar side, [place]). */
+    var onRight by mutableStateOf(false)
+        private set
+
     /** The camera hole's inset on the sidebar's side (0 when it is on the other one), live. */
     var cutout by mutableStateOf(0.dp)
+
+    /** The side it is on, with the camera hole's insets as they are now: turning the phone over moves the hole. */
+    fun place(side: SidebarSide, holeLeft: Dp, holeRight: Dp) {
+        onRight = side.onRight(holeLeft.value, holeRight.value)
+        cutout = if (onRight) holeRight else holeLeft
+    }
 
     /** What the hole adds to the panel: the content starts past it, the background runs under it. */
     val cutoutExtra: Dp get() =

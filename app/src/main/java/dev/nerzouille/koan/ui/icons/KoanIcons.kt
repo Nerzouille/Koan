@@ -117,6 +117,14 @@ object KoanIcons {
             moveTo(9f, 20f); lineTo(15f, 20f); moveTo(12f, 16f); lineTo(12f, 20f)
         }
     }
+    /** A phone on its side, the sidebar at its edge. */
+    val Sidebar: ImageVector by lazy {
+        stroked("sidebar") {
+            moveTo(3f, 6f); lineTo(21f, 6f); lineTo(21f, 18f); lineTo(3f, 18f); close()
+            moveTo(9f, 6f); lineTo(9f, 18f)
+        }
+    }
+
     val StatusBar: ImageVector by lazy {
         stroked("status_bar") {
             // A phone, its status bar row on top.

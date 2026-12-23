@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import dev.nerzouille.koan.data.SidebarSide
 import dev.nerzouille.koan.data.StartPageAfter
 import dev.nerzouille.koan.data.SyncBackChoice
 import dev.nerzouille.koan.data.ThemeMode
@@ -96,6 +97,9 @@ class SettingsUi(
     /** The status bar in the page view: shown, hidden while scrolled down, or hidden. */
     val statusBar: dev.nerzouille.koan.data.StatusBarMode,
     val onStatusBar: (dev.nerzouille.koan.data.StatusBarMode) -> Unit,
+    /** The landscape sidebar's side. Null: there is no sidebar to place, the row isn't shown. */
+    val sidebarSide: SidebarSide? = null,
+    val onSidebarSide: (SidebarSide) -> Unit = {},
     val pictureInPicture: Boolean = true,
     val onPictureInPicture: (Boolean) -> Unit = {},
     val email: String?,
@@ -249,6 +253,7 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
         )
         Spacer(Modifier.height(SettingsTokens.Divider * 10))
         SettingsDivider()
+        SidebarSideRow(ui.sidebarSide, on, ui.onSidebarSide)
         SettingsToggleRow(
             KoanIcons.Play, "Picture-in-picture", on, checked = ui.pictureInPicture, onChange = ui.onPictureInPicture,
             subtitle = "A fullscreen video keeps playing in a small window when you leave Koan",
@@ -442,4 +447,15 @@ private fun UpdateRow(update: UpdateStatus.Available, on: Boolean, onOpenUrl: (S
             )
         },
     )
+}
+
+/** Which side the landscape sidebar is on; nothing where there is none. */
+@Composable
+internal fun SidebarSideRow(side: SidebarSide?, on: Boolean, onSide: (SidebarSide) -> Unit) {
+    if (side == null) return
+    val how = if (side == SidebarSide.AwayFromCamera) "Changes sides when you flip the phone" else "With the phone held sideways"
+    SettingsRow(KoanIcons.Sidebar, "Sidebar side", on, subtitle = how)
+    Segmented(SidebarSide.entries.map { it to it.label }, side, on, onSide)
+    Spacer(Modifier.height(SettingsTokens.Divider * 10))
+    SettingsDivider()
 }

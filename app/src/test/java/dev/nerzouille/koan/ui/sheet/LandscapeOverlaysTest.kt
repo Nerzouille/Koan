@@ -19,6 +19,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -140,6 +141,19 @@ class LandscapeOverlaysTest {
     fun `the panel goes back with a swipe to the sidebar`() {
         show { scope -> SidePanel(state, remember { SheetNav(scope, Unit) }, area) { _, _ -> Block() } }
         compose.onNodeWithTag("content").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertFalse(state.open)
+    }
+
+    @Test
+    fun `with the sidebar on the right the panel is on its left, and goes back to it`() {
+        val mirrored = OverlayArea(left = RIGHT, right = LEFT, sidebar = { LEFT }, onRight = true)
+        show(mirrored) { scope -> SidePanel(state, remember { SheetNav(scope, Unit) }, mirrored) { _, _ -> Block() } }
+        assertEquals((SCREEN - LEFT).value, content().right.value, 1f)
+        assertEquals(SheetTokens.PanelWidth.value, (content().right - content().left).value, 1f)
+        tapAt(SCREEN - LEFT - 50.dp, 100.dp)
+        assertTrue(state.open)
+        compose.onNodeWithTag("content").performTouchInput { swipeRight() }
         compose.waitForIdle()
         assertFalse(state.open)
     }

@@ -42,6 +42,7 @@ import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SheetTokens
 import dev.nerzouille.koan.ui.topSafePadding
+import kotlin.math.abs
 
 /**
  * A sheet's place in landscape when it belongs to the sidebar (the ⋯ menu): a panel as tall as the
@@ -72,8 +73,9 @@ fun <T : Any> SidePanel(
         Modifier
             .fillMaxSize()
             .drawBehind {
-                val edge = area.sidebar().toPx()
-                drawRect(palette.SheetScrim, Offset(edge, 0f), Size(size.width - edge, size.height), alpha = state.progress)
+                val taken = area.sidebar().toPx()
+                val left = if (area.onRight) 0f else taken
+                drawRect(palette.SheetScrim, Offset(left, 0f), Size(size.width - taken, size.height), alpha = state.progress)
             }
             .panelDrags(state, view, area)
             .fromSidebar(area, palette.DockShadow),
@@ -81,7 +83,7 @@ fun <T : Any> SidePanel(
         Box(
             Modifier
                 .panelWidth(area)
-                .graphicsLayer { translationX = area.sidebar().toPx() - (1f - state.progress) * size.width }
+                .graphicsLayer { translationX = area.away * (area.sidebar().toPx() - (1f - state.progress) * size.width) }
                 .background(palette.Dock),
         ) {
             nav.pages.forEachIndexed { i, p ->
@@ -103,20 +105,25 @@ fun <T : Any> SidePanel(
     }
 }
 
-/** The panel's width: [SheetTokens.PanelWidth], or what the sidebar leaves. */
+/** Away from the sidebar's edge of the screen, along x. */
+private val OverlayArea.away: Float get() = if (onRight) -1f else 1f
+
+/** The panel's width ([SheetTokens.PanelWidth], or what the sidebar leaves), against the sidebar's edge of the screen. */
 private fun Modifier.panelWidth(area: OverlayArea): Modifier = layout { measurable, constraints ->
-    val width = minOf(SheetTokens.PanelWidth.roundToPx(), constraints.maxWidth - area.left.roundToPx())
+    val width = minOf(SheetTokens.PanelWidth.roundToPx(), constraints.maxWidth - (area.left + area.right).roundToPx())
     val p = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
-    layout(width, constraints.maxHeight) { p.place(0, 0) }
+    layout(constraints.maxWidth, constraints.maxHeight) { p.place(if (area.onRight) constraints.maxWidth - width else 0, 0) }
 }
 
 /** Seen only past the sidebar's edge, which casts its shadow on the panel. */
 private fun Modifier.fromSidebar(area: OverlayArea, shadow: Color): Modifier = drawWithContent {
-    val edge = area.sidebar().toPx()
-    clipRect(left = edge) {
+    val taken = area.sidebar().toPx()
+    val edge = if (area.onRight) size.width - taken else taken
+    val end = edge + area.away * BarTokens.DockShadowHeight.toPx()
+    clipRect(left = if (area.onRight) 0f else edge, right = if (area.onRight) edge else size.width) {
         this@drawWithContent.drawContent()
-        val end = edge + BarTokens.DockShadowHeight.toPx()
-        drawRect(Brush.horizontalGradient(listOf(shadow, Color.Transparent), edge, end), Offset(edge, 0f), Size(end - edge, size.height))
+        val brush = Brush.horizontalGradient(0f to shadow, 1f to Color.Transparent, startX = edge, endX = end)
+        drawRect(brush, Offset(minOf(edge, end), 0f), Size(abs(end - edge), size.height))
     }
 }
 
@@ -128,8 +135,9 @@ private fun Modifier.panelDrags(state: SheetState, view: View, area: OverlayArea
             val down = awaitFirstDown(requireUnconsumed = false)
             val tracker = VelocityTracker()
             tracker.addPosition(down.uptimeMillis, down.position)
-            val edge = area.sidebar().toPx()
-            val beside = down.position.x !in edge..edge + SheetTokens.PanelWidth.toPx()
+            val taken = area.sidebar().toPx()
+            val out = if (area.onRight) size.width - down.position.x else down.position.x
+            val beside = out !in taken..taken + SheetTokens.PanelWidth.toPx()
             val start = awaitSlop(down.id, tracker)
             if (start == null) {
                 if (beside) state.animateTo(Detent.Closed)
@@ -138,7 +146,7 @@ private fun Modifier.panelDrags(state: SheetState, view: View, area: OverlayArea
             if (!start.horizontal) return@awaitEachGesture
 
             // The sheet's engine works in heights: the screen's height stands for the panel's width.
-            val scale = -size.height / SheetTokens.PanelWidth.toPx()
+            val scale = -area.away * size.height / SheetTokens.PanelWidth.toPx()
             state.grab()
             state.dragBy(start.change.positionChange().x * scale)
             start.change.consume()

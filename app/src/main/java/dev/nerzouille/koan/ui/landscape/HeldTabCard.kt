@@ -8,10 +8,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -31,6 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.rememberPresence
 import dev.nerzouille.koan.ui.overview.CardModel
@@ -63,11 +66,12 @@ fun HeldTabCard(state: SidebarState, tabActions: SidebarTabActions) {
     val card = last?.takeIf { shown.composed } ?: return
     val actions = remember(card) { tabActions.of(card) }
     val palette = KoanTheme.colors
-    Box(Modifier.fillMaxSize()) {
+    val right = state.onRight
+    Box(Modifier.fillMaxSize(), contentAlignment = if (right) AbsoluteAlignment.TopRight else AbsoluteAlignment.TopLeft) {
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(start = state.pageInset)
+                .absolutePadding(left = if (right) 0.dp else state.pageInset, right = if (right) state.pageInset else 0.dp)
                 .graphicsLayer { alpha = shown.progress }
                 .background(palette.DrawerScrim),
         )
@@ -78,14 +82,14 @@ fun HeldTabCard(state: SidebarState, tabActions: SidebarTabActions) {
         val shape = RoundedCornerShape(LandscapeTokens.HeldRadius)
         Column(
             Modifier
-                .offset { IntOffset((state.width() + LandscapeTokens.HeldGap).roundToPx(), top) }
+                .absoluteOffset { IntOffset((state.width() + LandscapeTokens.HeldGap).roundToPx() * if (right) -1 else 1, top) }
                 .width(LandscapeTokens.HeldWidth)
                 .graphicsLayer {
                     alpha = shown.progress
                     val s = LandscapeTokens.HELD_FROM + (1f - LandscapeTokens.HELD_FROM) * shown.progress
                     scaleX = s
                     scaleY = s
-                    transformOrigin = TransformOrigin(0f, HALF)
+                    transformOrigin = TransformOrigin(if (right) 1f else 0f, HALF)
                 }
                 .shadow(StackTokens.LiftShadow, shape, ambientColor = palette.CardShadowColor, spotColor = palette.CardShadowColor)
                 .clip(shape)

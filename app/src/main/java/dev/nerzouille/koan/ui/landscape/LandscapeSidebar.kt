@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,12 +20,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -98,30 +101,45 @@ fun LandscapeSidebar(
     }
 }
 
-/** The panel in [color], as wide as [state] says; [content] always laid out at the expanded width. */
+/**
+ * The panel in [color], as wide as [state] says; [content] always laid out at the expanded width.
+ * On the right it is the same panel, against the other edge of the screen: the content comes and
+ * goes with its inner edge, the room for the thumb's back gesture and the camera hole is after it.
+ */
 @Composable
 private fun Panel(state: SidebarState, color: () -> Color, content: @Composable ColumnScope.() -> Unit) {
     val shown = (if (state.expanded || state.moving) LandscapeTokens.ExpandedWidth else LandscapeTokens.CollapsedWidth) + state.cutoutExtra
-    Box(
-        Modifier
-            .fillMaxHeight()
-            .width(shown)
-            .graphicsLayer { alpha = 1f - state.search() }
-            .clipToBounds()
-            .drawWithContent {
-                val w = state.width().toPx()
-                drawRect(color(), size = size.copy(width = w))
-                clipRect(right = w) { this@drawWithContent.drawContent() }
-            },
-    ) {
-        Column(
+    val right = state.onRight
+    val outer = LandscapeTokens.EdgeInset + state.cutoutExtra
+    Box(Modifier.fillMaxSize(), contentAlignment = if (right) AbsoluteAlignment.TopRight else AbsoluteAlignment.TopLeft) {
+        Box(
             Modifier
-                .wrapContentWidth(Alignment.Start, unbounded = true)
-                .requiredWidth(LandscapeTokens.ExpandedWidth + state.cutoutExtra)
                 .fillMaxHeight()
-                .padding(start = LandscapeTokens.EdgeInset + state.cutoutExtra, end = BarTokens.RowPadding),
-            content = content,
-        )
+                .width(shown)
+                .graphicsLayer { alpha = 1f - state.search() }
+                .clipToBounds()
+                .drawWithContent {
+                    val w = state.width().toPx()
+                    val left = if (right) size.width - w else 0f
+                    drawRect(color(), Offset(left, 0f), size.copy(width = w))
+                    // On the right the content is cut before the hole: it would run on under it.
+                    val end = if (right) size.width - outer.toPx() else w
+                    clipRect(left = left, right = end) { this@drawWithContent.drawContent() }
+                },
+        ) {
+            Column(
+                Modifier
+                    .wrapContentWidth(Alignment.Start, unbounded = true)
+                    .requiredWidth(LandscapeTokens.ExpandedWidth + state.cutoutExtra)
+                    .fillMaxHeight()
+                    .graphicsLayer { translationX = if (right) (shown - state.width()).toPx() else 0f }
+                    .absolutePadding(
+                        left = if (right) BarTokens.RowPadding else outer,
+                        right = if (right) outer else BarTokens.RowPadding,
+                    ),
+                content = content,
+            )
+        }
     }
 }
 
@@ -141,8 +159,8 @@ private fun SpaceRow(state: SidebarState, spaces: List<SpaceModel>, pager: Space
     val ink = LocalSidebarInk.current
     val view = LocalView.current
     Row(Modifier.fillMaxWidth().height(LandscapeTokens.SpaceRowHeight), verticalAlignment = Alignment.CenterVertically) {
-        // Back glyph, mirrored when it points out (collapsed: expand).
-        Box(Modifier.scale(scaleX = if (state.expanded) 1f else -1f, scaleY = 1f)) {
+        // Back glyph: towards its own edge of the screen to collapse, away from it to expand.
+        Box(Modifier.scale(scaleX = if (state.expanded != state.onRight) 1f else -1f, scaleY = 1f)) {
             KoanIconButton(
                 KoanIcons.Back, state::toggle, BarTokens.IconTouch, LandscapeTokens.Glyph, ink.glyph,
                 contentDescription = if (state.expanded) "Collapse sidebar" else "Expand sidebar",
@@ -183,14 +201,18 @@ private fun Modifier.edgeFade() = graphicsLayer { compositingStrategy = androidx
 @Composable
 fun SidebarShadow(state: SidebarState) {
     val palette = KoanTheme.colors
-    Box(
-        Modifier
-            .fillMaxHeight()
-            .width(BarTokens.DockShadowHeight)
-            .graphicsLayer {
-                translationX = state.width().toPx()
-                alpha = 1f - state.search()
-            }
-            .background(Brush.horizontalGradient(listOf(palette.DockShadow, Color.Transparent))),
-    )
+    val right = state.onRight
+    val fade = listOf(palette.DockShadow, Color.Transparent)
+    Box(Modifier.fillMaxSize(), contentAlignment = if (right) AbsoluteAlignment.TopRight else AbsoluteAlignment.TopLeft) {
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .width(BarTokens.DockShadowHeight)
+                .graphicsLayer {
+                    translationX = state.width().toPx() * if (right) -1f else 1f
+                    alpha = 1f - state.search()
+                }
+                .background(Brush.horizontalGradient(if (right) fade.reversed() else fade)),
+        )
+    }
 }

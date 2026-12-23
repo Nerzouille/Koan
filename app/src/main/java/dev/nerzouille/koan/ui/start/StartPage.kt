@@ -3,22 +3,26 @@ package dev.nerzouille.koan.ui.start
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -30,12 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import dev.nerzouille.koan.ui.bar.EssentialsGrid
@@ -68,6 +69,8 @@ fun StartPage(
     onKeyboardAway: () -> Unit = {},
     /** Where it is drawn through, for the search backdrop to blur ([StartPageShot]). */
     shot: StartPageShot? = null,
+    /** Landscape: the screen edge it runs to, where the camera hole can be. The colour goes under it, the content doesn't. */
+    pageEdge: WindowInsetsSides? = null,
 ) {
     val alpha = rememberPresence(open, enter = snap(), exit = tween(StartPageTokens.FADE_OUT_MS), snapIn = true)
     // The last space shown stays while it fades out.
@@ -101,6 +104,7 @@ fun StartPage(
             .background(palette.Base)
             // Taller than the room between the status bar and the keyboard: the top is cut there.
             .windowInsetsPadding(WindowInsets.statusBars)
+            .then(if (pageEdge != null) Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(pageEdge)) else Modifier)
             .clipToBounds()
             .then(
                 when {

@@ -767,6 +767,7 @@ closes it).
 | Default browser | Opens Android's choice to make Koan the default browser |
 | Theme (Display) | Light, Dark, Follow system (pages follow it too) |
 | Status bar (Display) | Show (default) or Hide on scroll. Hide on scroll: the status bar hides as the dock slides away and comes back with it (scroll up, or the top of the page), once the finger is up and the page has stopped moving, or at most 0.4 s after you lift your finger when you keep flicking (near the top, at once); while it's hidden, pages use the whole screen up to the camera and a swipe down from the top edge shows it for a moment. The page may jump for a frame as it comes back. Earlier "Hide" or "Hide status bar" settings become Hide on scroll. The search sheet, the overview, menus, Settings and the other pages still show it. In every mode, a pull to refresh never starts in the status bar's strip at the top of the screen |
+| Sidebar side (Display) | Only while the landscape sidebar is on (a test option for now). Left (default), Right, or Opposite camera: the sidebar changes sides when you turn the phone over, so the camera is always on the page's side. The ⋯ menu, a held tab's card and the toasts follow it |
 | Picture-in-picture (Display) | On by default: a full-screen video keeps playing in a small window when you leave Koan (see [Video player](#video-player)) |
 | Passwords | See [Passwords and autofill](#8-passwords-and-autofill) |
 | uBlock Origin | On/off, blocked this week, or Install |

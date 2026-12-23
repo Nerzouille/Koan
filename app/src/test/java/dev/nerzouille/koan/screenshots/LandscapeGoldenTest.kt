@@ -9,19 +9,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.nerzouille.koan.data.SidebarSide
 import dev.nerzouille.koan.ui.bar.SpaceScrub
+import dev.nerzouille.koan.ui.landscape.HeldTabCard
 import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
-import dev.nerzouille.koan.ui.landscape.besideSidebar
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
 import dev.nerzouille.koan.ui.landscape.SidebarState
-import dev.nerzouille.koan.ui.landscape.HeldTabCard
 import dev.nerzouille.koan.ui.landscape.SidebarTabActions
 import dev.nerzouille.koan.ui.landscape.SpaceTint
 import dev.nerzouille.koan.ui.landscape.TabAction
-import androidx.compose.ui.platform.LocalDensity
+import dev.nerzouille.koan.ui.landscape.besideSidebar
 import dev.nerzouille.koan.ui.overview.SpacePager
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import org.junit.Rule
@@ -77,12 +78,30 @@ class LandscapeGoldenTest {
         Frame(expanded = false, cutout = 36.dp, all = true)
     }
 
+    /** Settings › Sidebar side, on the right: the same panel against the other edge. */
+    @Test
+    fun right() = compose.golden("landscape-right", listOf(Look.Light, Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
+        Frame(expanded = true, held = true, side = SidebarSide.Right)
+    }
+
+    @Test
+    fun rightCutout() = compose.golden("landscape-right-cutout", listOf(Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
+        Frame(expanded = false, cutout = 36.dp, tint = SpaceTint.Always, side = SidebarSide.Right)
+    }
+
     @Composable
-    private fun Frame(expanded: Boolean, cutout: Dp = 0.dp, all: Boolean = false, tint: SpaceTint = SpaceTint.Off, held: Boolean = false) {
+    private fun Frame(
+        expanded: Boolean,
+        cutout: Dp = 0.dp,
+        all: Boolean = false,
+        tint: SpaceTint = SpaceTint.Off,
+        held: Boolean = false,
+        side: SidebarSide = SidebarSide.Left,
+    ) {
         val scope = rememberCoroutineScope()
         val state = remember {
             SidebarState(scope, startExpanded = expanded).also {
-                it.cutout = cutout
+                it.place(side, holeLeft = cutout, holeRight = cutout)
             }
         }
         val pager = remember { SpacePager(0, scope) }
