@@ -1237,7 +1237,7 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 - The Connect card has two columns (`ConnectCardWide`): icon and title, then the text and Sign in. Empty states are centred and scroll when the page is too short for them. An empty space points to the sidebar, not the drawer.
 - Private's empty state has two columns: title and button, then the facts.
 - Rotating keeps the overview open. Its space row then turns the overview's page instead of leaving it.
-- Changing space without that row (collapsed sidebar): a sideways swipe beside the cards or on the header turns the page (`swipeSpaces`; on the focused card it still closes the tab), and a tap on the title opens the list of spaces (`SpaceList.kt`: the dock popup's look, opening down, a check on the current one). A long press on the title still opens the space's sheet. The collapsed sidebar's icons fade from one space to the other.
+- Changing space without that row (collapsed sidebar): a sideways swipe beside the cards or on the header turns the page (`swipeSpaces`; on the focused card it still closes the tab), and a tap on the title opens it in place into the dock's row of space pills (`HeaderSpaces.kt`, `WorkspaceSwitcher` with `unfold`: from the start, each pill coming out of the title's place while the title fades). Picking one, a tap outside (which opens no card) or Back closes it; the swipe still turns the page, the row following. A long press on the title still opens the space's sheet. The collapsed sidebar's icons fade from one space to the other.
 
 ---
 

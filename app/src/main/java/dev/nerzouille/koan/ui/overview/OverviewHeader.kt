@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,11 +24,13 @@ import androidx.compose.ui.semantics.semantics
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.KoanIconButton
+import dev.nerzouille.koan.ui.kit.rememberPresence
 import dev.nerzouille.koan.ui.kit.swipeDownToDismiss
 import dev.nerzouille.koan.ui.privacy.PrivateTitle
 import dev.nerzouille.koan.ui.privacy.PrivateToggle
 import dev.nerzouille.koan.ui.theme.KoanPrivateTheme
 import dev.nerzouille.koan.ui.theme.KoanTheme
+import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.OverviewTokens
 import kotlin.math.abs
 
@@ -46,8 +49,9 @@ internal fun OverviewHeader(
     /** Long press on the space's title (null: none, Private's). */
     onEdit: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    /** Tap on it: the list of spaces (null: none). */
-    onSpaces: (() -> Unit)? = null,
+    /** Tap on it: the row of [spaces] opens in its place (null: none). */
+    picker: HeaderSpaces? = null,
+    spaces: List<SpaceModel> = emptyList(),
     /** Landscape: its two ends follow the sidebar. */
     beside: OverviewPlace? = null,
 ) {
@@ -69,8 +73,14 @@ internal fun OverviewHeader(
     ) {
         val start = Modifier.slideWithStart(beside)
         KoanIconButton(KoanIcons.Back, onBack, OverviewTokens.HeaderIcon, OverviewTokens.HeaderGlyph, KoanTheme.colors.TextPrimary, start)
-        Box(Modifier.weight(1f).clearOfEnd(beside).then(start).fillMaxHeight().clipToBounds().titleTaps(onSpaces, onEdit)) {
-            for (title in titles) key(title.key) { RollingTitle(title, badge, onBadge) }
+        val row = rememberPresence(picker?.open == true, Motion.Overview)
+        val unfold = remember(row) { { row.progress } }
+        val openRow: (() -> Unit)? = picker?.let { { it.open = true } }
+        Box(Modifier.weight(1f).clearOfEnd(beside).then(start).fillMaxHeight().clipToBounds().titleTaps(openRow, onEdit)) {
+            Box(Modifier.graphicsLayer { alpha = 1f - unfold() }) {
+                for (title in titles) key(title.key) { RollingTitle(title, badge, onBadge) }
+            }
+            if (picker != null && row.composed) HeaderSpaceRow(picker, spaces, unfold)
         }
         if (private != null) Box(Modifier.slideWithEnd(beside)) { PrivateToggle(private.flip, private.onToggle) }
     }

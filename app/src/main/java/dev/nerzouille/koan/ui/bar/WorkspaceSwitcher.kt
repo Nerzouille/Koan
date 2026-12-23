@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -26,6 +28,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -61,6 +66,10 @@ fun WorkspaceSwitcher(
      */
     from: () -> Int = { pager.settled },
     to: () -> Int = { pager.target },
+    /** Null: centred. Else from the start, each item coming out of the first one's place (0 … 1). */
+    unfold: (() -> Float)? = null,
+    /** After a tap anywhere on the row, one that changes space included. */
+    onTap: () -> Unit = {},
 ) {
     if (spaces.isEmpty()) return
     val view = LocalView.current
@@ -69,10 +78,16 @@ fun WorkspaceSwitcher(
     val measurer = rememberTextMeasurer()
     val nameStyle = TextStyle(fontSize = BarTokens.SwitcherNameSize, fontWeight = FontWeight.SemiBold)
     val names = spaces.map { it.name }
+    val tapped by rememberUpdatedState(onTap)
+    fun goTo(target: Int) {
+        if (target < 0 || target == pager.settled) return
+        pager.animateTo(target)
+        KoanHaptics.tick(view)
+    }
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val rowWidth = constraints.maxWidth.toFloat()
-        val geo = remember(names, density, rowWidth) {
+        val geo = remember(names, density, rowWidth, unfold == null) {
             with(density) {
                 val maxName = BarTokens.SwitcherNameMax.roundToPx()
                 val pillChrome = (BarTokens.SwitcherIconInset + BarTokens.SwitcherIcon + BarTokens.SwitcherNameGap + BarTokens.SwitcherPillEnd).toPx()
@@ -81,7 +96,7 @@ fun WorkspaceSwitcher(
                     val name = measurer.measure(names[i], nameStyle, maxLines = 1, constraints = Constraints(maxWidth = maxName)).size.width
                     (pillChrome + name - item).coerceAtLeast(0f)
                 }
-                SwitcherGeometry(extra, item, rowWidth)
+                SwitcherGeometry(extra, item, rowWidth, centred = unfold == null)
             }
         }
         Box(
@@ -92,11 +107,8 @@ fun WorkspaceSwitcher(
                         Modifier.pointerInput(pager, geo) {
                             detectTapGestures { p ->
                                 val s = pager.settled
-                                val target = geo.hit(p.x, s.toFloat(), s, s)
-                                if (target >= 0 && target != pager.settled) {
-                                    pager.animateTo(target)
-                                    KoanHaptics.tick(view)
-                                }
+                                goTo(geo.hit(p.x, s.toFloat(), s, s))
+                                tapped()
                             }
                         }
                     } else {
@@ -106,13 +118,22 @@ fun WorkspaceSwitcher(
         )
         spaces.forEachIndexed { i, space ->
             val pillWidth = with(density) { (geo.item + geo.extra[i]).toDp() }
+            // For TalkBack: the taps themselves are the row's (above), which knows where each item is.
+            val item = Modifier.semantics(mergeDescendants = true) {
+                selected = i == pager.settled
+                onClick {
+                    goTo(i)
+                    tapped()
+                    true
+                }
+            }
             Row(
-                Modifier
+                (if (enabled) item else Modifier)
                     .align(Alignment.BottomStart)
                     .padding(bottom = BarTokens.SwitcherBottom)
                     .width(pillWidth)
                     .height(BarTokens.SwitcherItem)
-                    .graphicsLayer { translationX = geo.left(i, pos(), from(), to()) }
+                    .graphicsLayer { translationX = geo.left(i, pos(), from(), to()) * (unfold?.invoke() ?: 1f) }
                     .drawWithContent {
                         val p = pos()
                         val e = geo.open(i, p, from(), to())
@@ -180,7 +201,7 @@ fun WorkspaceSwitcher(
  * [to], equal while dragging or at rest) (all px). Item i is [item] wide, plus [extra]`[i]` times how
  * open its pill is: 1 on the settled space, sharing between two while dragging or switching.
  */
-private class SwitcherGeometry(val extra: FloatArray, val item: Float, val rowWidth: Float) {
+private class SwitcherGeometry(val extra: FloatArray, val item: Float, val rowWidth: Float, val centred: Boolean) {
     fun open(i: Int, pos: Float, from: Int, to: Int): Float {
         // Dragging or at rest: shared with the neighbour under the finger.
         if (from == to) return (1f - abs(i - pos)).coerceIn(0f, 1f)
@@ -201,7 +222,7 @@ private class SwitcherGeometry(val extra: FloatArray, val item: Float, val rowWi
         return x
     }
 
-    /** Centred when the row fits; otherwise the open pill(s) kept centred, ends clamped. */
+    /** [centred] (or from the start) when the row fits; otherwise the open pill(s) kept centred, ends clamped. */
     private fun start(pos: Float, from: Int, to: Int): Float {
         var total = 0f
         var centre = 0f
@@ -213,7 +234,7 @@ private class SwitcherGeometry(val extra: FloatArray, val item: Float, val rowWi
             weight += e
             total += w
         }
-        if (total <= rowWidth) return (rowWidth - total) / 2f
+        if (total <= rowWidth) return if (centred) (rowWidth - total) / 2f else 0f
         // Rubber band past an end: no pill open, keep that end in view.
         if (weight < 0.01f) return if (pos < 0f) 0f else rowWidth - total
         return (rowWidth / 2f - centre / weight).coerceIn(rowWidth - total, 0f)

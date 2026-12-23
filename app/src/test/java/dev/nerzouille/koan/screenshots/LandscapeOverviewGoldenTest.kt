@@ -8,7 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import dev.nerzouille.koan.data.SpaceEntity
@@ -50,8 +53,8 @@ class LandscapeOverviewGoldenTest {
     fun sameSky() = RuntimeEnvironment.getApplication().getSharedPreferences("private_sky", Context.MODE_PRIVATE)
         .edit(commit = true) { putLong("seed", 1L) }
 
-    private fun golden(name: String, looks: List<Look> = LightDark, content: @Composable () -> Unit) =
-        compose.golden("landscape-overview-$name", looks, width = PHONE_HEIGHT, height = SHORT_HEIGHT, content = content)
+    private fun golden(name: String, looks: List<Look> = LightDark, prepare: (() -> Unit)? = null, content: @Composable () -> Unit) =
+        compose.golden("landscape-overview-$name", looks, width = PHONE_HEIGHT, height = SHORT_HEIGHT, prepare = prepare, content = content)
 
     @Test
     fun signedOut() = golden("signed-out") { Overview(State.SignedOut) }
@@ -67,6 +70,14 @@ class LandscapeOverviewGoldenTest {
 
     @Test
     fun tabsExpanded() = golden("tabs-expanded", listOf(Look.Dark)) { Overview(State.Tabs, expanded = true) }
+
+    /** The title tapped: the spaces' row in its place. */
+    @Test
+    fun spaces() = golden("spaces", prepare = ::tapTitle) { Overview(State.Tabs) }
+
+    private fun tapTitle() {
+        compose.onNodeWithText("Work").performTouchInput { click() }
+    }
 
     @Test
     fun empty() = golden("empty") { Overview(State.Empty) }

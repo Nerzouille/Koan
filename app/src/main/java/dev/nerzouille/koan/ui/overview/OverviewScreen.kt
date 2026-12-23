@@ -299,9 +299,9 @@ fun OverviewScreen(
         }
         Column(Modifier.fillMaxSize().then(cameraSide)) {
             // Landscape has no dock to turn the pages from: a swipe beside the cards does, and the
-            // header's title opens the list of spaces.
+            // header's title opens into the row of spaces.
             val turns = beside != null && !privateShown && !flipping && models.size > 1
-            var listOpen by remember(turns) { mutableStateOf(false) }
+            val picker = rememberHeaderSpaces(pager, turns, open, beside)
             val view = LocalView.current
             Box(
                 Modifier
@@ -379,6 +379,7 @@ fun OverviewScreen(
                         }
                     }
                 }
+                if (picker != null) CloseHeaderSpaces(picker)
                 // Over the pages, still: only its title turns with them. Mid-flip too, its toggle takes
                 // taps and turns the flip around.
                 val here = models.getOrNull(pager.settled)?.takeIf { !privateShown }
@@ -393,19 +394,9 @@ fun OverviewScreen(
                     },
                     badge = sync.badge, onBack = onDismiss, onBadge = onBadge, private = private,
                     onEdit = here?.let { { onEditSpace(it.uuid) } },
-                    onSpaces = if (turns) ({ listOpen = true }) else null,
+                    picker = picker, spaces = models,
                     beside = beside,
                 )
-                if (turns) {
-                    SpaceList(
-                        open = listOpen, spaces = models, current = pager.settled, onDismiss = { listOpen = false },
-                        onPick = { i ->
-                            listOpen = false
-                            pager.animateTo(i)
-                        },
-                        modifier = Modifier.slideWithStart(beside),
-                    )
-                }
             }
             // The stack runs on under the dock's rounded top: the dock covers the cards, no gap.
             if (beside == null) Spacer(Modifier.navigationBarsPadding().height(dock - StackTokens.UnderDock))
