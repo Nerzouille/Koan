@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -72,7 +73,7 @@ fun SearchBackdrop(
         val page = grab() ?: return@LaunchedEffect
         // A quarter of the size blurs four times less far for the same look, much cheaper.
         small = withContext(Dispatchers.Default) {
-            Bitmap.createScaledBitmap(page, (page.width / SHRINK).coerceAtLeast(1), (page.height / SHRINK).coerceAtLeast(1), true)
+            page.scale((page.width / SHRINK).coerceAtLeast(1), (page.height / SHRINK).coerceAtLeast(1))
         }.asImageBitmap()
     }
     LaunchedEffect(small) {
