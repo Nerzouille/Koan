@@ -1186,7 +1186,7 @@ Both shadows are × `StackShadowTokens.CAST_STRENGTH` (`Tokens.kt`) 0.45. The he
 - **Large icons first** (`FaviconLoader.discover`): the first at least 64px wide (`LARGE_ICON_PX`) among the page's touch icon, its large icons, its SVG, its small ones, `/apple-touch-icon.png`, `/favicon.ico`, then its web app manifest; else the largest found. A small icon kept from before is looked for again once, in the background, and shows from the next launch. An icon Zen synced under 64px gives way to a larger one only if the phone already has it (never fetched for that).
 - Icons are kept at up to 192px (48dp at 4px per dp) and never stored scaled up; `IconStore.Icon.px` is the real size.
 
-**In the landscape sidebar** (`ui/landscape/SidebarIcon.kt`, `LandscapeTokens`; Design lab). Rule: never more than one shape around a favicon.
+**In the landscape sidebar** (`ui/landscape/SidebarIcon.kt`, `LandscapeTokens`). Rule: never more than one shape around a favicon.
 - Bare, square with a corner of 25% (9dp at 36), laid out once at the current tab's size and scaled in the layer: 36dp, and 44 the current tab when collapsed. The letter is the same square. Rows are 48dp in both states and the icon's 48dp slot stays in the same column: expanding adds labels (17sp), it doesn't change the scale.
 - A source under 64px is drawn at its own size, down to 62.5% of the icon's (22.5dp of 36): only past that is it scaled up. From 64px up it fills the icon to 32dp, and past 32dp is scaled up 1.4 times at most.
 - Expanded, the current tab has one highlight: `BarField`, radius 12dp. Only the Essentials have tiles (radius 10dp, `Glass`; the tile itself turns `IconBacking` for a dark icon in dark theme).

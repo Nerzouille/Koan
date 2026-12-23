@@ -168,4 +168,12 @@ class SettingsTest {
         assertTrue(SidebarSide.Right.onRight(holeLeft = 0f, holeRight = 36f))
         assertFalse(SidebarSide.Left.onRight(holeLeft = 36f, holeRight = 0f))
     }
+
+    @Test
+    fun `the landscape sidebar comes back as it was left`() = runBlocking {
+        val settings = open()
+        assertFalse(settings.sidebarExpanded.first())
+        settings.setSidebarExpanded(true)
+        assertTrue(restart().sidebarExpanded.first())
+    }
 }

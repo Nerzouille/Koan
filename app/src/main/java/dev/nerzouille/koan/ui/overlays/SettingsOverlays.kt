@@ -36,7 +36,6 @@ import dev.nerzouille.koan.ui.bar.DrawerStatus
 import dev.nerzouille.koan.ui.kit.Toast
 import dev.nerzouille.koan.ui.kit.copiedToast
 import dev.nerzouille.koan.ui.kit.slideUpPage
-import dev.nerzouille.koan.ui.landscape.landscapeOffered
 import dev.nerzouille.koan.ui.menu.SignOutConfirm
 import dev.nerzouille.koan.ui.menu.TranslateActions
 import dev.nerzouille.koan.ui.menu.UBlockUi
@@ -173,7 +172,7 @@ internal fun SettingsOverlays(
                 onSyncBackPasswordEdits = { on -> scope.launch { components.settings.setSyncBackPasswordEdits(on) } },
                 syncWriteStatus = syncWriteStatus,
                 statusBar = statusBar,
-                sidebarSide = sidebarSide.takeIf { landscapeOffered() },
+                sidebarSide = sidebarSide,
                 onSidebarSide = { side -> scope.launch { components.settings.setSidebarSide(side) } },
                 sidebarTint = sidebarTint,
                 onSidebarTint = { tint -> scope.launch { components.settings.setSidebarTint(tint) } },

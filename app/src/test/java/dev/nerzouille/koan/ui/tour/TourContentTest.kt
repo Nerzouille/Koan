@@ -71,7 +71,14 @@ class TourContentTest {
 
     @Test
     fun `the final 1_0 shows nothing after the betas unless it gets its own sheet`() {
-        assertNull(dueSheet("1.0-beta.2", featureVersion("1.0.0")))
+        assertNull(dueSheet("1.0-beta.4", featureVersion("1.0.0")))
+    }
+
+    @Test
+    fun `beta_3 users get the beta_4 sheet once`() {
+        val beta4 = featureVersion("1.0.0-beta.4")
+        assertEquals(TourSheet.WhatsNew("1.0-beta.4"), dueSheet(featureVersion("1.0.0-beta.3"), beta4))
+        assertNull(dueSheet(beta4, beta4))
     }
 
     @Test

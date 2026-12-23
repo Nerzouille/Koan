@@ -102,8 +102,8 @@ class SettingsUi(
     /** The status bar in the page view: shown, hidden while scrolled down, or hidden. */
     val statusBar: dev.nerzouille.koan.data.StatusBarMode,
     val onStatusBar: (dev.nerzouille.koan.data.StatusBarMode) -> Unit,
-    /** The landscape sidebar's side. Null: there is no sidebar, its rows aren't shown. */
-    val sidebarSide: SidebarSide? = null,
+    /** The landscape sidebar's side, and when it takes its space's colour. */
+    val sidebarSide: SidebarSide = SidebarSide.Left,
     val onSidebarSide: (SidebarSide) -> Unit = {},
     val sidebarTint: SidebarTint = SidebarTint.OnSwitch,
     val onSidebarTint: (SidebarTint) -> Unit = {},
@@ -458,16 +458,15 @@ private fun UpdateRow(update: UpdateStatus.Available, on: Boolean, onOpenUrl: (S
     )
 }
 
-/** The landscape sidebar's side and when it takes its space's colour; nothing where there is none ([side] null). */
+/** The landscape sidebar's side and when it takes its space's colour. */
 @Composable
 internal fun SidebarRows(
-    side: SidebarSide?,
+    side: SidebarSide,
     tint: SidebarTint,
     on: Boolean,
     onSide: (SidebarSide) -> Unit,
     onTint: (SidebarTint) -> Unit,
 ) {
-    if (side == null) return
     val how = if (side == SidebarSide.AwayFromCamera) "Changes sides when you flip the phone" else "With the phone held sideways"
     SettingsRow(KoanIcons.Sidebar, "Sidebar side", on, subtitle = how)
     Segmented(SidebarSide.entries.map { it to it.label }, side, on, onSide)

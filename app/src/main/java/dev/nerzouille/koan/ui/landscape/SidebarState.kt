@@ -25,7 +25,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * Landscape draft (Design lab `landscape`, docs/design/LANDSCAPE_SPEC.md): the sidebar's state.
+ * Landscape (docs/design/LANDSCAPE_SPEC.md): the sidebar's state.
  * [open] 0 = collapsed (66dp), 1 = expanded (300dp), on the dock's bar morph spring; read in
  * layers and draw only. [moving] is true for the whole motion, so the page resizes once.
  *
@@ -33,10 +33,16 @@ import kotlinx.coroutines.launch
  * (a finger's too). Only its looks: the page stays as wide as it is ([pageInset], [pageStart]).
  */
 @Stable
-class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = false) {
+class SidebarState(
+    private val scope: CoroutineScope,
+    startExpanded: Boolean = false,
+    /** The user expanded or collapsed it: kept for the next launch. */
+    private val onToggle: (expanded: Boolean) -> Unit = {},
+) {
     /** What the user chose, and its motion: the page's. */
     private var chosen by mutableStateOf(startExpanded)
     private var choosing by mutableStateOf(false)
+    private var toggled = false
     private val anim = Animatable(if (startExpanded) 1f else 0f)
 
     /** The ⋯ menu's panel, which comes out beside it. */
@@ -88,8 +94,17 @@ class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = f
 
     private var motion: Job? = null
 
+    /** How it was left last time, at launch: there at once, unless it was toggled meanwhile. */
+    suspend fun restore(expanded: Boolean) {
+        if (toggled || expanded == chosen) return
+        chosen = expanded
+        anim.snapTo(if (expanded) 1f else 0f)
+    }
+
     fun toggle() {
+        toggled = true
         chosen = !chosen
+        onToggle(chosen)
         // Set here, not in the coroutine: the first frame already has the motion's layout. A second
         // toggle on the way cancels the first motion, which then leaves [moving] alone.
         choosing = true

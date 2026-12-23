@@ -117,7 +117,6 @@ import dev.nerzouille.koan.ui.landscape.SearchItemsInput
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
 import dev.nerzouille.koan.ui.landscape.SidebarState
 import dev.nerzouille.koan.ui.landscape.besideSidebar
-import dev.nerzouille.koan.ui.landscape.landscapeOffered
 import dev.nerzouille.koan.ui.landscape.overlayArea
 import dev.nerzouille.koan.ui.landscape.overviewPlace
 import dev.nerzouille.koan.ui.landscape.pageEdge
@@ -274,13 +273,13 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
 
     val scope = rememberCoroutineScope()
     val pager = remember { SpacePager(currentSpace, scope) }
-    // Landscape draft (Design lab `landscape`, LANDSCAPE_SPEC.md): the phone may turn; a phone in
-    // landscape gets the sidebar instead of the dock.
-    val landscapeLab = landscapeOffered()
+    // A phone in landscape gets the sidebar instead of the dock (docs/design/LANDSCAPE_SPEC.md).
     val config = LocalConfiguration.current
-    val sidebarOn = landscapeLab && config.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+    val sidebarOn = config.orientation == Configuration.ORIENTATION_LANDSCAPE &&
         config.screenHeightDp < LandscapeTokens.MAX_HEIGHT_DP
-    val sidebar = remember { SidebarState(scope) }
+    val sidebar = remember { SidebarState(scope) { open -> scope.launch { components.settings.setSidebarExpanded(open) } } }
+    // As it was left, even after Koan was closed.
+    LaunchedEffect(sidebar) { sidebar.restore(components.settings.sidebarExpanded.first()) }
     // Live: turning the phone from one landscape side to the other moves the hole, not the activity.
     val holes = WindowInsets.displayCutout.asPaddingValues()
     val sidebarTint by components.settings.sidebarTint.collectAsStateWithLifecycle(SidebarTint.OnSwitch)
@@ -293,7 +292,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         sideScrub.edgePx = BarTokens.ScrubEdge.toPx()
     }
     // Applied by rememberFullscreen, which owns the activity's orientation.
-    val restOrientation = if (landscapeLab) ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    val restOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER
     pager.count = spaces.size.coerceAtLeast(1)
     val density = LocalDensity.current
     pager.pageWidthPx = LocalWindowInfo.current.containerSize.width + with(density) { PagerTokens.PageGap.toPx() }

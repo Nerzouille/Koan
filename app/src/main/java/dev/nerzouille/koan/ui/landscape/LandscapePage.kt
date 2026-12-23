@@ -12,14 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import dev.nerzouille.koan.ui.kit.DesignLab
 import dev.nerzouille.koan.ui.overview.OverviewPlace
-import dev.nerzouille.koan.ui.overview.StackLab
 import dev.nerzouille.koan.ui.sheet.OverlayArea
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
-
-/** Landscape is still a Design lab option: the sidebar, and what is only there with it, exist when it is on. */
-internal fun landscapeOffered(): Boolean = StackLab.available && DesignLab.option(DesignLab.LANDSCAPE) == 1
 
 /**
  * The page's place: from the sidebar to the screen's other edge, under the camera hole when it is on

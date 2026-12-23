@@ -88,7 +88,7 @@ fun BrowserScreen(
     /** Status bar "Hide on scroll": [dock] hides it once the page is scrolled down ([DockState.statusHidden]). */
     statusScroll: Boolean,
     swipe: TabSwipe,
-    /** Landscape draft (Design lab): false = no dock under the page (the sidebar is beside it). */
+    /** Landscape: false = no dock under the page (the sidebar is beside it). */
     docked: Boolean = true,
     /** The keyboard is for Koan's own search, which covers the page: the page keeps its height under it. */
     keyboardOver: Boolean = false,

@@ -1,7 +1,6 @@
 package dev.nerzouille.koan.ui.browser
 
 import android.app.Activity
-import android.content.pm.ActivityInfo
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -30,7 +29,7 @@ fun rememberFullscreen(
     tabId: String?,
     hideStatus: Boolean,
     rotated: Boolean = false,
-    rest: Int = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+    rest: Int,
 ): Fullscreen {
     val fullScreen by components.store.observeSlice(tabId) { s -> tabId?.let { s.findTab(it) }?.content?.fullScreen == true }
     val portrait = rememberPortraitVideo(components, tabId)
@@ -57,9 +56,10 @@ fun rememberFullscreen(
         activity?.let { watchLayout(it, fullScreen) { latestOrientation.value } }
     }
     // Koan never stays turned or without its bars when this goes away.
+    val latestRest by androidx.compose.runtime.rememberUpdatedState(rest)
     DisposableEffect(activity) {
         onDispose {
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            activity?.requestedOrientation = latestRest
             activity?.window?.let { dev.nerzouille.koan.ui.player.immersive(it, false) }
             activity?.window?.let { WindowCompat.getInsetsController(it, it.decorView).show(WindowInsetsCompat.Type.systemBars()) }
         }

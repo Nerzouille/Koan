@@ -112,6 +112,15 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
         store.edit { it[side] = to.name }
     }
 
+    private val sidebarOpen = booleanPreferencesKey("sidebar_expanded")
+
+    /** The landscape sidebar as it was left: expanded, or collapsed (default). */
+    val sidebarExpanded: Flow<Boolean> = store.safeData.map { it[sidebarOpen] ?: false }
+
+    suspend fun setSidebarExpanded(expanded: Boolean) {
+        store.edit { it[sidebarOpen] = expanded }
+    }
+
     private val tint = stringPreferencesKey("sidebar_tint")
 
     /** The space's colour on the landscape sidebar; on a change of space by default. */

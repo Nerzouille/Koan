@@ -77,6 +77,7 @@ fun HeroPicture(hero: TourHero) {
             TourHero.Offline -> OfflineHero()
             TourHero.Widget -> WidgetHero()
             TourHero.Thanks -> ThanksHero()
+            TourHero.Landscape -> LandscapeHero()
         }
     }
 }

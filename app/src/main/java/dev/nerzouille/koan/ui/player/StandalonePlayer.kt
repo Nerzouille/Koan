@@ -103,7 +103,7 @@ fun StandalonePlayer(video: StandaloneVideo, actions: StandaloneActions, inPip: 
     LaunchedEffect(st.playing, st.width, st.height) {
         onPlaying(st.playing, if (st.width > 0 && st.height > 0) st.width to st.height else null)
     }
-    // Any orientation while it is open (the phone's sensor), portrait again once closed. With the
+    // Any orientation while it is open (the phone's sensor), as it was once closed. With the
     // phone's auto-rotate off: the video's shape once it is known (F2), as a web fullscreen does.
     val activity = context as? Activity
     val rotationLocked = rememberRotationLocked()
@@ -123,7 +123,7 @@ fun StandalonePlayer(video: StandaloneVideo, actions: StandaloneActions, inPip: 
         window?.let { immersive(it, true) }
         onDispose {
             window?.let { immersive(it, false) }
-            activity?.requestedOrientation = before ?: ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            activity?.requestedOrientation = before ?: ActivityInfo.SCREEN_ORIENTATION_FULL_USER
             bars?.show(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
             bars?.show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
         }

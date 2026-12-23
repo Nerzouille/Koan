@@ -388,7 +388,7 @@ class KoanPalette(
 /** A Zen space colour → its small accent (the switcher pill and the space's icon). */
 /** Values several surfaces share on purpose: change them here, not per screen. */
 /**
- * Landscape draft (docs/design/LANDSCAPE_SPEC.md, Design lab `landscape`): only the spec's NEW
+ * Landscape (docs/design/LANDSCAPE_SPEC.md): only the spec's NEW
  * values; everything else reuses BarTokens, DrawerTokens and CardTokens.
  */
 object LandscapeTokens {
