@@ -928,7 +928,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     // overview, the menu and other sheets, Settings, the tour…) brings the status bar back. The
     // page keeps its size meanwhile (BrowserScreen's toTop): the bar draws over its top row.
     val pageOnly = !overviewVisible && !covered && !editing
-    val fullScreen = rememberFullscreen(components, activeTabId, sidebarOn || (hideStatus && pageOnly), rest = restOrientation)
+    val (fullScreen, turningBack) =
+        rememberFullscreen(components, activeTabId, sidebarOn || (hideStatus && pageOnly), rest = restOrientation)
     val pipHost by components.pip.collectAsStateWithLifecycle()
     val noPip = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
     val inPip by (pipHost?.inPip ?: noPip).collectAsStateWithLifecycle()
@@ -948,7 +949,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 else -> CoverTarget(id, "", null, false, null, blank = false)
             }
         }
-        val beside = sidebarOn && !fullScreen
+        val beside = sidebarOn && !fullScreen && !turningBack
         Box(if (beside) Modifier.besideSidebar(sidebar) else Modifier.fillMaxSize()) {
             BrowserScreen(
                 components = components,
@@ -975,6 +976,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 onToast = { title, detail -> toasts.show(Toast(title, detail = detail)) },
             )
         }
+        if (turningBack) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
         // "Hide status bar", with the status bar back over the page (search sheet, menus): a strip
         // of the page view's colour fades in behind it, so its icons never sit on the page. Under
         // the sheets' scrim, so it dims with the page.
@@ -1250,7 +1252,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         // Opening Settings (from the gear or ⋯'s long press) takes the gear's dot away for that version.
         LaunchedEffect(overlays.settingsOpen) { if (overlays.settingsOpen) components.updates.settingsOpened() }
         LaunchedEffect(overlays.menu.open) { sidebar.makeRoom(overlays.menu.open) }
-        if (sidebarOn && !fullScreen) {
+        if (sidebarOn && !fullScreen && !turningBack) {
             // Turned with the search open: it is there at once, the pill doesn't grow again.
             val searchShown = dev.nerzouille.koan.ui.kit.rememberPresence(searchOpen, BarTokens.SearchMorph, startShown = true)
             sidebar.search = { searchShown.progress }
@@ -1305,7 +1307,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             )
         }
         // Fullscreen: the page alone. Landscape draft: no dock (LandscapeSearch has the field).
-        if (!fullScreen && !sidebarOn) KoanBar(
+        if (!fullScreen && !turningBack && !sidebarOn) KoanBar(
             overviewOpen = overviewOpen,
             overview = { motion.progress },
             bar = bar,

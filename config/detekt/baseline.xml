@@ -98,7 +98,6 @@
     <ID>CyclomaticComplexMethod:FaviconLoader.kt:FaviconLoader$private fun isPrivateHost: Boolean</ID>
     <ID>CyclomaticComplexMethod:FileKind.kt:fun fileKind: FileKind</ID>
     <ID>CyclomaticComplexMethod:FilePrompt.kt:@Composable fun FilePrompt</ID>
-    <ID>CyclomaticComplexMethod:Fullscreen.kt:@Composable fun rememberFullscreen: Boolean</ID>
     <ID>CyclomaticComplexMethod:HistoryScreen.kt:@Composable fun HistoryScreen</ID>
     <ID>CyclomaticComplexMethod:ImportPage.kt:@Composable internal fun ImportPage</ID>
     <ID>CyclomaticComplexMethod:ImportParsers.kt:ImportParsers$fun csvRows: List&lt;List&lt;String&gt;&gt;</ID>

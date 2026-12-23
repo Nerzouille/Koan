@@ -1882,6 +1882,9 @@ object PageTokens {
     const val TURN_COVER_MAX_MS = 900L
     const val TURN_CHECK_MS = 16L
     const val TURN_DRAW_MAX_MS = 300L
+
+    /** After a fullscreen video, how long the screen may take to turn back; it stays black meanwhile. */
+    const val TURN_BACK_MAX_MS = 800L
     const val TURN_PAINT_FRAMES = 3
 
     /** The dock always shows when the page is scrolled less than this from the top. */

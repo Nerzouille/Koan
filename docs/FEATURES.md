@@ -553,7 +553,7 @@ video's orientation (a landscape video flips by itself between the two landscape
 you turn the phone to the other shape a small rotate button shows for about 3 s where the
 full-screen button is (above the bottom bar while the controls show): tap it to turn the player,
 or leave it and nothing changes.
-The screen stays black while it turns. If Koan's layout ever stays at the old size after a turn,
+The screen stays black while it turns, also when it turns back after you leave full screen. If Koan's layout ever stays at the old size after a turn,
 or after leaving full screen, it notices and fixes itself within about 2 seconds. Swipe from an edge to see the system bars for a moment: swipes that start on
 the top or bottom edge (the notification shade, going home) never move brightness, volume or the
 timeline. Leaving Private, or Private locking, takes a private video out of full screen. Koan's own player then takes over from the site's controls: see
