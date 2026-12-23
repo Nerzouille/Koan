@@ -467,7 +467,7 @@ internal fun SidebarRows(
     Segmented(SidebarSide.entries.map { it to it.label }, side, on, onSide)
     Spacer(Modifier.height(SettingsTokens.Divider * 10))
     SettingsDivider()
-    val seen = if (tint == SidebarTint.Always) "The sidebar keeps the colour of its space" else "The sidebar shows the space's colour for a moment"
+    val seen = if (tint == SidebarTint.Always) "Keeps the colour of its space" else "Takes the new space's colour for a moment"
     SettingsRow(KoanIcons.Spaces, "Sidebar colour", on, subtitle = seen)
     Segmented(SidebarTint.entries.map { it to it.label }, tint, on, onTint)
     Spacer(Modifier.height(SettingsTokens.Divider * 10))

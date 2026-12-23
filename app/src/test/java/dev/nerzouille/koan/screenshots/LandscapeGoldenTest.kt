@@ -126,7 +126,8 @@ class LandscapeGoldenTest {
             LandscapeSidebar(
                 state = state, space = spaces.first(), spaces = spaces, pager = pager, scrub = remember { SpaceScrub(scope) },
                 activeId = "tab-12", host = "example.com",
-                onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onSettings = {}, onTabs = {}, onCloseCurrent = {}, tint = tint, find = find, keyboard = keyboard,
+                onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onSettings = {}, onTabs = {}, onCloseCurrent = {},
+                tint = tint, find = find, keyboard = keyboard,
             )
             SidebarShadow(state)
             if (held) {

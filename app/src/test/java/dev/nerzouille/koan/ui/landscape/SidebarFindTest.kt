@@ -64,7 +64,8 @@ class SidebarFindTest {
                     LandscapeSidebar(
                         state, spaces.first(), spaces, remember { SpacePager(0, scope) }, remember { SpaceScrub(scope) },
                         activeId = null, host = "example.com",
-                        onOpen = { opened += it }, onNewTab = {}, onSearch = {}, onMore = {}, onSettings = {}, onTabs = {}, onCloseCurrent = {},
+                        onOpen = { opened += it }, onNewTab = {}, onSearch = {}, onMore = {},
+                        onSettings = {}, onTabs = {}, onCloseCurrent = {},
                         find = find, keyboard = keyboard,
                     )
                     FindInSidebar(state, find)

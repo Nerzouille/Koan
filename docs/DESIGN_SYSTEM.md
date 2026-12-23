@@ -235,7 +235,7 @@ icons in Settings › Spaces' list. Other spaces in the switcher and the strip s
 untinted, emoji greyed until their space is current); the chosen icon in the sheet's Icon tab
 takes the accent.
 
-**The landscape sidebar's tint** (`SidebarLook.kt`, `SidebarTint.kt`, `LandscapeTokens`; Settings ›
+**The landscape sidebar's tint** (`SidebarInk.kt`, `SidebarTint.kt`, `LandscapeTokens`; Settings ›
 Display › Sidebar colour, `SidebarTint`): the accent laid flat over `Dock`, on the whole panel, the
 part around the camera hole included. No gradient, glow or blur.
 

@@ -72,7 +72,8 @@ class SidebarTouchTest {
                 LandscapeSidebar(
                     state, spaces[pager.target], spaces, pager, remember { SpaceScrub(scope) }, activeId = null, host = "example.com",
                     onOpen = { opened += it }, onNewTab = {}, onCloseCurrent = {},
-                    onSearch = { tools += "search" }, onMore = { tools += "menu" }, onSettings = { tools += "settings" }, onTabs = { tools += "overview" },
+                    onSearch = { tools += "search" }, onMore = { tools += "menu" },
+                    onSettings = { tools += "settings" }, onTabs = { tools += "overview" },
                     tabActions = actions,
                 )
                 HeldTabCard(state, actions)
