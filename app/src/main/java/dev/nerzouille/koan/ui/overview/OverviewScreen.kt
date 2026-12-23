@@ -307,8 +307,11 @@ fun OverviewScreen(
                         val motion = remember(offset) {
                             Modifier.graphicsLayer {
                                 val f = offset()
-                                translationX = f * (size.width + PagerTokens.PageGap.toPx())
-                                alpha = if (abs(f) >= 1f) 0f else 1f
+                                val away = abs(f) >= 1f
+                                // Unseen, and twice as far: its stack trails it (stackParallax), so one page
+                                // away it would still lie over this page's edge and take the touches there.
+                                translationX = f * (size.width + PagerTokens.PageGap.toPx()) * (if (away) 2f else 1f)
+                                alpha = if (away) 0f else 1f
                             }
                         }
                         val fade = remember(offset, pageBase) {
