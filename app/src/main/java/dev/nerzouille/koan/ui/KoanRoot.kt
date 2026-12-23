@@ -500,12 +500,38 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         dev.nerzouille.koan.engine.StartTrace.log("field url: fromStart=$fromStart")
         if (fromStart) openNewTab(url, select = true, nextToCurrent = false) else tabs.load(url)
     }
+    /**
+     * The space holding the current tab's card (a live pinned tab or essential has one too, and an
+     * essential's card may live in another space than the one it was opened from), and the card's
+     * index in its stack.
+     */
+    fun currentCard(): Pair<Int, Int>? {
+        for ((si, s) in spaces.withIndex()) {
+            val i = s.stack.indexOfFirst { item -> item.tabs.any { it.koanTabId == activeTabId } }
+            if (i >= 0) return si to i
+        }
+        return null
+    }
+    /**
+     * The field closed with nothing opened from it. Leaving the start page shows the page under it
+     * again: its space is the current one, as when the overview closes (the start page may have come
+     * from a tap on a space with no tab, which then stayed selected beside another space's page).
+     */
+    fun cancelSearch() {
+        val fromStart = root.closeFieldFor()
+        tabs.cancelBlank()
+        val index = if (fromStart) currentCard()?.first else null
+        if (index != null) {
+            currentSpace = index
+            pager.snapTo(index)
+        }
+    }
     /** A search result picked: an open tab is switched to (in its space), any other page loads here. */
     fun openHit(hit: Hit) {
         val target = hit.payload as? TabTarget
         // Continue: the tab under the start page is already the current one; the start page goes.
         if (startPage && target != null && target.tabId == activeTabId) {
-            editing = false
+            cancelSearch()
             return
         }
         val tab = target?.let { tabById(it.tabId) }
@@ -547,18 +573,6 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         val live = s.stack.filter { item -> item.tabs.none { it.koanTabId in gone } }
         val item = currentTabs[s.space.uuid]?.let { id -> live.firstOrNull { it.id == id } } ?: live.lastOrNull()
         return item?.first
-    }
-    /**
-     * The space holding the current tab's card (a live pinned tab or essential has one too, and an
-     * essential's card may live in another space than the one it was opened from), and the card's
-     * index in its stack.
-     */
-    fun currentCard(): Pair<Int, Int>? {
-        for ((si, s) in spaces.withIndex()) {
-            val i = s.stack.indexOfFirst { item -> item.tabs.any { it.koanTabId == activeTabId } }
-            if (i >= 0) return si to i
-        }
-        return null
     }
     /** The start page in space [index], its search field focused (a space with no tab left…). */
     fun openStartPage(index: Int) {
@@ -1145,7 +1159,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             space = startSpace,
             bottom = searchBottom,
             onOpenTab = ::openEssential,
-            onDismiss = { editing = false },
+            onDismiss = ::cancelSearch,
             keyboardAway = searchField.keyboardAway,
             onKeyboardAway = {
                 searchField.keyboardAway = true
@@ -1166,8 +1180,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                     searchField.keyboardAway = true
                     keyboard?.hide()
                 } else {
-                    editing = false
-                    tabs.cancelBlank()
+                    cancelSearch()
                 }
             },
         )
@@ -1245,10 +1258,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 input = SearchItemsInput(search, searchEngine, shortcuts, copied, continueTab),
                 actions = searchActions,
                 onSubmit = ::submitSearch,
-                onCancel = {
-                    editing = false
-                    tabs.cancelBlank()
-                },
+                onCancel = ::cancelSearch,
                 behind = BehindSearch(grabPage, pageToTop, if (startPage) startShot::take else null),
             )
         }
@@ -1300,11 +1310,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                     editing = editing,
                     overviewOpen = overviewOpen,
                     overview = { motion.progress },
-                    onEditingChange = { on ->
-                        editing = on
-                        // Closing the sheet of a new tab that never got a url discards it.
-                        if (!on) tabs.cancelBlank()
-                    },
+                    // Closing the sheet of a new tab that never got a url discards it.
+                    onEditingChange = { on -> if (on) editing = true else cancelSearch() },
                     onSubmit = ::submitSearch,
                     onSearchFromOverview = { newTab(pager.settled) },
                     onBack = { session.goBack(activeTabId) },
