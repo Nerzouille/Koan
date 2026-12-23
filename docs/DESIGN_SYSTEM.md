@@ -222,7 +222,8 @@ active, or holds your focus**.
 #### Space colours
 
 A Zen space's theme colour only marks **tiny space indicators**: the active space pill in the
-switcher (with the space name) and the space's icon. Derivation (`ui/theme/Theme.kt` `SpaceColors`):
+switcher (with the space name) and the space's icon. One exception: the landscape sidebar's panel
+can take it (below). Derivation (`ui/theme/Theme.kt` `SpaceColors`):
 take the first colour of the Zen gradient; below 12% saturation it counts as grey and the space uses
 `DefaultAccent` (`#5B6CFF` light / `#8EA2FF` dark); otherwise keep the hue, raise saturation to at
 least 55%, clamp lightness to 45–62% (light) / 62–74% (dark). Pill = accent at 14% / 18% alpha;
@@ -232,6 +233,25 @@ Where it shows: the current space's pill (overview switcher, the space sheet's s
 icons in Settings › Spaces' list. Other spaces in the switcher and the strip stay neutral (glyphs
 untinted, emoji greyed until their space is current); the chosen icon in the sheet's Icon tab
 takes the accent.
+
+**The landscape sidebar's tint** (`SidebarLook.kt`, `SidebarTint.kt`, `LandscapeTokens`; Design lab
+`sidebar_tint`): the accent laid flat over `Dock`, on the whole panel, the part around the camera
+hole included. No gradient, glow or blur.
+
+| Mode | What it does |
+|---|---|
+| Off | Neutral panel |
+| On switch (lab default) | A change of space tints the panel in 180ms; 1s after the switch it goes back to neutral in 420ms |
+| Always 24% / Always 14% | The panel keeps the tint and fades from one space's to the next in 180ms |
+
+- Strength: 24% dark, 16% light; the 14% option is 14% dark, 10% light.
+- One colour with one target, read while drawing only: a new switch starts from whatever shows. No
+  animation at the app's start, on rotation or on a theme change. "Remove animations": it changes at once.
+- With a mode on, secondary text, hints and glyphs are `TextPrimary` at 80%, fields, tiles and the
+  current tab 8% (dark) / 6% (light), hairlines 10%, and the space's name on its pill is
+  `TextPrimary`. The palette's greys fall to 2.6:1 on a dark tint; these stay at 4.5:1 or more for
+  any space colour (`SidebarTintTest`). They don't change during the fade.
+- Never in Private: its panel is violet already, and it is no space.
 
 A space made on the phone takes one of Zen's 63 preset themes (`data/ZenPresets.kt`) or "None"
 (`DefaultAccent`). The preset is stored as the theme Zen itself saves for it (`data/SpaceTheme.kt`,
@@ -1138,11 +1158,11 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 - Real favicon: fitted in the same rounded square; fades in over the letter tile in 140ms (`Favicon.kt`). An icon already in memory draws in the first frame without a fade.
 - Dark: an icon detected as dark is placed on an `IconBacking` tile (#E9E9EE) at 72% of the size (`Favicon.kt`). Light: no backing (`IconBacking` = Unspecified). A full dark square with a light drawing (most touch icons) is not "dark": it shows by itself.
 - **Large icons first** (`FaviconLoader.discover`): the first at least 64px wide (`LARGE_ICON_PX`) among the page's touch icon, its large icons, its SVG, its small ones, `/apple-touch-icon.png`, `/favicon.ico`, then its web app manifest; else the largest found. A small icon kept from before is looked for again once, in the background, and shows from the next launch. An icon Zen synced under 64px gives way to a larger one only if the phone already has it (never fetched for that).
-- Icons are never stored scaled up; `IconStore.Icon.px` is the real size.
+- Icons are kept at up to 192px (48dp at 4px per dp) and never stored scaled up; `IconStore.Icon.px` is the real size.
 
 **In the landscape sidebar** (`ui/landscape/SidebarIcon.kt`, `LandscapeTokens`; Design lab). Rule: never more than one shape around a favicon.
-- Bare, square with a corner of 25% (8dp at 32), laid out once at 38dp and scaled in the layer: collapsed 32dp, 38 for the current tab, in 48dp slots; expanded 22dp for all. The letter is the same square.
-- A source under 64px is drawn at its own size, down to 62.5% of the icon's (20dp of 32): only past that is it scaled up.
+- Bare, square with a corner of 25% (8dp at 32), laid out once at the current tab's size and scaled in the layer; expanded 22dp for all. Collapsed (`SidebarDensity`, Design lab `sidebar_density`), in 48dp slots: Current 32dp, 40 the current tab, 18dp between icons; Medium (lab default) 36, 44, 12dp; Large 40, 48, 8dp. The search, ⋯, chevron and plus glyphs grow with them (×1.125, ×1.25). The letter is the same square.
+- A source under 64px is drawn at its own size, down to 62.5% of the icon's (20dp of 32): only past that is it scaled up. From 64px up it fills the icon to 32dp, and past 32dp is scaled up 1.4 times at most.
 - Expanded, the current tab has one highlight: `BarField`, radius 12dp. Only the Essentials have tiles (radius 10dp, `Glass`; the tile itself turns `IconBacking` for a dark icon in dark theme).
 - One hairline, between the pinned tabs and the tabs. The list's top and bottom ones show only while something is scrolled under them.
 - Address pill (expanded) and search circle (collapsed): 40dp in a 48dp target, host 15sp.

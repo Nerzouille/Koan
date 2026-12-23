@@ -404,14 +404,30 @@ object LandscapeTokens {
     val PlusGlyph = 22.dp
     /** A row's icon slot: the whole collapsed button, so an icon's centre never moves. */
     val IconSlot = 48.dp
-    val IconCollapsed = 32.dp
-    /** The current tab, collapsed. */
-    val IconCurrent = 38.dp
     val IconExpanded = 22.dp
     /** Of the icon's size: 8dp at 32. */
     const val ICON_CORNER = 0.25f
     /** A small source is drawn at its own size, down to this share of the icon's (20dp of 32). */
     const val SMALL_ICON_MIN = 0.625f
+    /** A source of 64px or more fills up to [SharpIcon]; past it, it is scaled up by this much at most. */
+    const val MAX_STRETCH = 1.4f
+    val SharpIcon = 32.dp
+
+    // The space's colour on the panel (Design lab, SpaceTint): the accent's share over Dock, flat.
+    const val TINT_DARK = 0.24f
+    const val TINT_LIGHT = 0.16f
+    const val TINT_SOFT_DARK = 0.14f
+    const val TINT_SOFT_LIGHT = 0.10f
+    const val TINT_IN_MS = 180
+    /** After the way in: with it, the panel starts back to neutral 1 s after the switch. */
+    const val TINT_HOLD_MS = 820L
+    const val TINT_OUT_MS = 420
+    /** Shares of TextPrimary on a panel that can be tinted: secondary text and glyphs, fields, hairlines. */
+    const val TINT_TEXT = 0.80f
+    const val TINT_FIELD_DARK = 0.08f
+    const val TINT_FIELD_LIGHT = 0.06f
+    const val TINT_LINE = 0.10f
+
     /** The current tab's highlight, expanded. */
     val RowRadius = 12.dp
     val EssentialRadius = 10.dp
@@ -435,6 +451,17 @@ object LandscapeTokens {
     val PreviewMargin = 12.dp
     /** Compact window height: under this, landscape gets the sidebar. */
     const val MAX_HEIGHT_DP = 480
+}
+
+/**
+ * Icon sizes of the collapsed sidebar (Design lab `sidebar_density`), in the lab's order. A row is
+ * 48dp whatever the icon; [rowGap] is what it adds between two rows, so the space between two icons
+ * is 48 + [rowGap] − [icon]. [glyphs] scales the search, ⋯, chevron and plus glyphs.
+ */
+enum class SidebarDensity(val icon: Dp, val current: Dp, val rowGap: Dp, val glyphs: Float) {
+    Current(32.dp, 40.dp, 2.dp, glyphs = 1f),
+    Medium(36.dp, 44.dp, 0.dp, glyphs = 1.125f),
+    Large(40.dp, 48.dp, 0.dp, glyphs = 1.25f),
 }
 
 object SharedTokens {

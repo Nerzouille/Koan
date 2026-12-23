@@ -27,12 +27,17 @@ import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 
 /**
- * How large an icon [px] wide is drawn in a [target] square: in full from [LARGE_ICON_PX] up; under
- * it at its own size, so it stays sharp, but never under [LandscapeTokens.SMALL_ICON_MIN] of the
- * square (a 16px icon would be a 6dp speck; that far, it is scaled up).
+ * How large an icon [px] wide is drawn in a [target] square. From [LARGE_ICON_PX] up: in full to 32dp,
+ * past that scaled up by [LandscapeTokens.MAX_STRETCH] at most. Under it: at its own size, so it stays
+ * sharp, but never under [LandscapeTokens.SMALL_ICON_MIN] of the square (a 16px icon would be a 6dp
+ * speck; that far, it is scaled up).
  */
 internal fun sharpSize(target: Dp, px: Int, density: Float): Dp =
-    if (px >= LARGE_ICON_PX) target else min(target, maxOf(target * LandscapeTokens.SMALL_ICON_MIN, Dp(px / density)))
+    if (px >= LARGE_ICON_PX) {
+        min(target, maxOf(LandscapeTokens.SharpIcon, Dp(px * LandscapeTokens.MAX_STRETCH / density)))
+    } else {
+        min(target, maxOf(target * LandscapeTokens.SMALL_ICON_MIN, Dp(px / density)))
+    }
 
 /**
  * A site's icon in the sidebar: bare, one rounded square whatever the site gives, nothing behind it.

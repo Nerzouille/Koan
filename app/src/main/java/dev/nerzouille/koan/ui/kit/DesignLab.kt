@@ -5,8 +5,11 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.core.content.edit
 import dev.nerzouille.koan.ui.overview.StackLab
 
-/** One design under test: [key] in prefs and adb, its [title] in Settings › Debug, its [options] (0 = today's look). */
-data class LabSwitch(val key: String, val title: String, val options: List<String>)
+/**
+ * One design under test: [key] in prefs and adb, its [title] in Settings › Debug, its [options]
+ * (0 = today's look, always what a release build gets). [default]: what the lab starts on.
+ */
+data class LabSwitch(val key: String, val title: String, val options: List<String>, val default: Int = 0)
 
 /**
  * Design lab: looks under test, side by side on the phone (owner, 2026-12-19). Dev, debug and
@@ -19,10 +22,18 @@ object DesignLab {
     /** Every switch, in the order Settings shows them. Each lab branch adds its own entry here. */
     val switches: List<LabSwitch> = listOf(
         LabSwitch(LANDSCAPE, "Landscape", listOf("Off", "Sidebar")),
+        LabSwitch(SIDEBAR_TINT, "Sidebar space colour", listOf("Off", "On switch", "Always 24%", "Always 14%"), default = 1),
+        LabSwitch(SIDEBAR_DENSITY, "Collapsed sidebar icons", listOf("Current", "Medium", "Large"), default = 1),
     )
 
     /** LANDSCAPE_SPEC.md first draft: the phone may turn, and landscape swaps the dock for a sidebar. */
     const val LANDSCAPE = "landscape"
+
+    /** The panel takes the space's colour: ui/landscape SpaceTint, same order. */
+    const val SIDEBAR_TINT = "sidebar_tint"
+
+    /** Icon sizes in the collapsed sidebar: ui/landscape SidebarDensity, same order. */
+    const val SIDEBAR_DENSITY = "sidebar_density"
 
     private val chosen = mutableStateMapOf<String, Int>()
     private var prefs: android.content.SharedPreferences? = null
@@ -31,7 +42,7 @@ object DesignLab {
         if (!StackLab.available || prefs != null) return
         val p = context.getSharedPreferences("design_lab", Context.MODE_PRIVATE)
         prefs = p
-        switches.forEach { s -> chosen[s.key] = p.getInt(s.key, 0).coerceIn(0, s.options.lastIndex) }
+        switches.forEach { s -> chosen[s.key] = p.getInt(s.key, s.default).coerceIn(0, s.options.lastIndex) }
     }
 
     /** The option picked for [key]: 0 (today's look) in a release build or before [load]. */

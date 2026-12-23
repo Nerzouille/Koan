@@ -40,8 +40,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.util.lerp
 import dev.nerzouille.koan.ui.icons.KoanIcons
-import dev.nerzouille.koan.ui.kit.KoanDivider
 import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.KoanIconButton
 import dev.nerzouille.koan.ui.overview.CardModel
@@ -53,6 +53,7 @@ import dev.nerzouille.koan.ui.theme.CardTokens
 import dev.nerzouille.koan.ui.theme.DrawerTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
+import dev.nerzouille.koan.ui.theme.SidebarDensity
 import dev.nerzouille.koan.ui.theme.Motion
 
 /** The sidebar's scrolling list: Essentials (expanded), pinned tabs, tabs, New tab. */
@@ -75,7 +76,7 @@ internal fun TabList(
         }
         items(pinned, key = { "p:" + it.id }) { TabRow(state, it, it.id == activeId, onOpen, onCloseCurrent) }
         if (pinned.isNotEmpty()) {
-            item(key = "pinned-line") { Box(Modifier.padding(vertical = LandscapeTokens.LineGap)) { KoanDivider() } }
+            item(key = "pinned-line") { Box(Modifier.padding(vertical = LandscapeTokens.LineGap)) { Hairline() } }
         }
         items(tabs, key = { it.id }) { TabRow(state, it, it.active || it.id == activeId, onOpen, onCloseCurrent) }
         item(key = "new") { NewTabRow(state, onNewTab) }
@@ -107,7 +108,7 @@ private fun Essential(card: CardModel, modifier: Modifier, onOpen: () -> Unit) {
         modifier
             .height(DrawerTokens.EssentialHeight)
             .clip(RoundedCornerShape(LandscapeTokens.EssentialRadius))
-            .background(palette.Glass)
+            .background(LocalSidebarStyle.current.ink.tile)
             .then(if (light) Modifier.drawBehind { drawRect(palette.IconBacking, alpha = loaded.reveal.value) } else Modifier)
             .combinedClickable(onClick = onOpen),
         contentAlignment = Alignment.Center,
@@ -118,6 +119,7 @@ private fun Essential(card: CardModel, modifier: Modifier, onOpen: () -> Unit) {
 @Composable
 private fun TabRow(state: SidebarState, card: CardModel, current: Boolean, onOpen: (String) -> Unit, onCloseCurrent: () -> Unit) {
     val palette = KoanTheme.colors
+    val (density, ink) = LocalSidebarStyle.current.let { it.density to it.ink }
     val view = LocalView.current
     var top by remember { mutableStateOf(0f) }
     // 1 = the current tab: a larger icon collapsed, the highlight expanded. Read in the layers.
@@ -125,12 +127,12 @@ private fun TabRow(state: SidebarState, card: CardModel, current: Boolean, onOpe
     val shape = RoundedCornerShape(LandscapeTokens.RowRadius)
     Row(
         Modifier
-            .padding(vertical = BarTokens.RowGap / 2)
+            .padding(vertical = density.rowGap / 2)
             .fillMaxWidth()
             .height(DrawerTokens.PinnedRowHeight)
             .onGloballyPositioned { top = it.boundsInRoot().top }
             .clip(shape)
-            .drawBehind { drawRect(palette.BarField, alpha = selected.value * state.open) }
+            .drawBehind { drawRect(ink.field, alpha = selected.value * state.open) }
             .combinedClickable(
                 onClick = { onOpen(card.id) },
                 onLongClick = {
@@ -142,7 +144,7 @@ private fun TabRow(state: SidebarState, card: CardModel, current: Boolean, onOpe
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(LandscapeTokens.IconSlot), contentAlignment = Alignment.Center) {
-            SidebarIcon(card, LandscapeTokens.IconCurrent, { iconSize(state.open, selected.value) })
+            SidebarIcon(card, density.current, { iconSize(density, state.open, selected.value) })
         }
         Text(
             card.title.ifBlank { card.url },
@@ -154,11 +156,11 @@ private fun TabRow(state: SidebarState, card: CardModel, current: Boolean, onOpe
         Box(Modifier.graphicsLayer { alpha = state.open }) {
             when {
                 current && state.expanded -> KoanIconButton(
-                    KoanIcons.Close, onCloseCurrent, CardTokens.CloseTouch, CardTokens.CloseIcon, palette.CloseIcon,
+                    KoanIcons.Close, onCloseCurrent, CardTokens.CloseTouch, CardTokens.CloseIcon, ink.close,
                     contentDescription = "Close tab",
                 )
                 card.pinned -> Icon(
-                    KoanIcons.Pin, null, tint = palette.TextSecondary,
+                    KoanIcons.Pin, null, tint = ink.secondary,
                     modifier = Modifier.padding(end = DrawerTokens.PinnedPadding).size(DrawerTokens.PinnedGlyph),
                 )
             }
@@ -170,13 +172,20 @@ private fun TabRow(state: SidebarState, card: CardModel, current: Boolean, onOpe
 private fun Modifier.clearOfPanel(state: SidebarState) =
     graphicsLayer { translationX = BarTokens.RowPadding.toPx() * (1f - state.open) }
 
-/** A row's icon now: 32dp collapsed (38 the current tab), 22 expanded; [selected] 0..1, [open] 0..1. */
-internal fun iconSize(open: Float, selected: Float): Dp =
-    lerp(lerp(LandscapeTokens.IconCollapsed, LandscapeTokens.IconCurrent, selected), LandscapeTokens.IconExpanded, open)
+/** A row's icon now: [density]'s size collapsed (larger for the current tab), 22dp expanded; [selected] 0..1, [open] 0..1. */
+internal fun iconSize(density: SidebarDensity, open: Float, selected: Float): Dp =
+    lerp(lerp(density.icon, density.current, selected), LandscapeTokens.IconExpanded, open)
+
+/** A glyph laid out at the collapsed [density]'s size, back to its own one as the sidebar opens (in the layer). */
+internal fun Modifier.glyphScale(state: SidebarState, density: SidebarDensity) = graphicsLayer {
+    val s = lerp(1f, 1f / density.glyphs, state.open)
+    scaleX = s
+    scaleY = s
+}
 
 @Composable
 private fun NewTabRow(state: SidebarState, onNewTab: () -> Unit) {
-    val palette = KoanTheme.colors
+    val (density, ink) = LocalSidebarStyle.current.let { it.density to it.ink }
     Row(
         Modifier
             .fillMaxWidth()
@@ -186,11 +195,14 @@ private fun NewTabRow(state: SidebarState, onNewTab: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(LandscapeTokens.IconSlot), contentAlignment = Alignment.Center) {
-            Icon(KoanIcons.Plus, "New tab", tint = palette.Icon, modifier = Modifier.size(LandscapeTokens.PlusGlyph))
+            Icon(
+                KoanIcons.Plus, "New tab", tint = ink.glyph,
+                modifier = Modifier.size(LandscapeTokens.PlusGlyph * density.glyphs).glyphScale(state, density),
+            )
         }
         Text(
             "New tab",
-            color = palette.TextSecondary, fontSize = DrawerTokens.PinnedTitleSize, maxLines = 1,
+            color = ink.secondary, fontSize = DrawerTokens.PinnedTitleSize, maxLines = 1,
             modifier = Modifier.clearOfPanel(state),
         )
     }
@@ -200,5 +212,10 @@ private fun NewTabRow(state: SidebarState, onNewTab: () -> Unit) {
 @Composable
 internal fun EdgeLine(shown: () -> Boolean, modifier: Modifier) {
     val alpha = animateFloatAsState(if (shown()) 1f else 0f, tween(LandscapeTokens.EDGE_LINE_MS), label = "edge line")
-    Box(modifier.graphicsLayer { this.alpha = alpha.value }) { KoanDivider() }
+    Box(modifier.graphicsLayer { this.alpha = alpha.value }) { Hairline() }
+}
+
+@Composable
+private fun Hairline() {
+    Box(Modifier.fillMaxWidth().height(CardTokens.Hairline).background(LocalSidebarStyle.current.ink.line))
 }

@@ -299,6 +299,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         if (placeRestored && uuid != null && uuid != PrivateTabs.SPACE.uuid) components.lastPlace.saveSpace(uuid)
     }
     val spaceIds = spaces.map { it.space.uuid }
+    // The saved space is back: from here a change of space is a switch (the landscape sidebar's tint).
+    var spacePlaced by remember { mutableStateOf(false) }
     LaunchedEffect(spaceIds, placeRestored) {
         // Wait for the saved place, so the first Room emission doesn't anchor on the first space.
         if (!placeRestored) return@LaunchedEffect
@@ -306,7 +308,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         val target = if (anchored >= 0) anchored else currentSpace.coerceIn(0, (spaceIds.size - 1).coerceAtLeast(0))
         if (target != pager.settled) pager.snapTo(target)
         currentSpace = target
-        spaceIds.getOrNull(target)?.let { currentSpaceUuid = it }
+        spaceIds.getOrNull(target)?.let { currentSpaceUuid = it; spacePlaced = true }
     }
     motion.distancePx = with(density) { BarTokens.OverviewDrag.toPx() }
     val drawer = remember(density) { SheetState(scope, splineBasedDecay(density)).apply { pageHeight = DrawerTokens.PAGE_HEIGHT } }
@@ -1218,6 +1220,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 onSearch = { editing = true },
                 onMore = { overlays.menu.animateTo(Detent.Compact) },
                 onCloseCurrent = ::closeCurrentTab,
+                tintSpace = models.getOrNull(currentSpace)?.takeIf { spacePlaced },
             )
             SidebarShadow(sidebar)
             sidebar.preview?.let { SidebarPreview(sidebar, it) }
