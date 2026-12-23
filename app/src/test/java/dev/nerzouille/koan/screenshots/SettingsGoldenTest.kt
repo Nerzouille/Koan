@@ -9,13 +9,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import dev.nerzouille.koan.data.SidebarSide
+import dev.nerzouille.koan.data.SidebarTint
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.settings.SettingsDivider
 import dev.nerzouille.koan.ui.settings.SettingsPageFrame
 import dev.nerzouille.koan.ui.settings.SettingsRow
 import dev.nerzouille.koan.ui.settings.SettingsSection
 import dev.nerzouille.koan.ui.settings.SettingsToggleRow
-import dev.nerzouille.koan.ui.settings.SidebarSideRow
+import dev.nerzouille.koan.ui.settings.SidebarRows
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SettingsTokens
@@ -49,10 +50,10 @@ class SettingsGoldenTest {
     }
 
     @Test
-    fun sidebarSide() = compose.golden("settings-sidebar-side", LightDark) {
+    fun sidebar() = compose.golden("settings-sidebar", LightDark) {
         SettingsBackdrop {
             Column(Modifier.padding(horizontal = SettingsTokens.Padding)) {
-                SidebarSideRow(SidebarSide.AwayFromCamera, on = true, onSide = {})
+                SidebarRows(SidebarSide.AwayFromCamera, SidebarTint.OnSwitch, on = true, onSide = {}, onTint = {})
             }
         }
     }

@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.core.graphics.ColorUtils
 import androidx.test.core.app.ApplicationProvider
+import dev.nerzouille.koan.data.SidebarTint
 import dev.nerzouille.koan.ui.overview.SpaceModel
 import dev.nerzouille.koan.ui.theme.KoanPalette
 import dev.nerzouille.koan.ui.theme.KoanTheme
@@ -37,14 +38,14 @@ class SidebarTintTest {
     private val neutral = KoanPalette.Dark.Dock
 
     private var current by mutableStateOf<SpaceModel?>(null)
-    private var tint by mutableStateOf(SpaceTint.OnSwitch)
+    private var tint by mutableStateOf(SidebarTint.OnSwitch)
     private var read: () -> Color = { Color.Unspecified }
     private var compositions = 0
 
     private fun space(id: String, color: Color) =
         SpaceModel(id, id, "", listOf(color), SpaceColors.of(listOf(color), KoanPalette.Dark), emptyList(), emptyList(), emptyList())
 
-    private fun full(s: SpaceModel) = tintedPanel(s.colors.accent, neutral, SpaceTint.Always, dark = true)
+    private fun full(s: SpaceModel) = tintedPanel(s.colors.accent, neutral, dark = true)
 
     private fun show() {
         compose.mainClock.autoAdvance = false
@@ -90,16 +91,16 @@ class SidebarTintTest {
         show()
         go(blue)
         assertTrue(watch(1500).all { it == neutral })
-        change { tint = SpaceTint.Always }
-        assertTrue("a mode picked in the lab just shows", watch(300).drop(1).all { distance(it, full(blue)) < 0.01f })
+        change { tint = SidebarTint.Always }
+        assertTrue("a mode picked in Settings just shows", watch(300).drop(1).all { distance(it, full(blue)) < 0.01f })
     }
 
     @Test
     fun `fast switches go from colour to colour, without a jump or a way back to neutral`() {
         current = blue
-        for (mode in listOf(SpaceTint.OnSwitch, SpaceTint.Always)) {
+        for (mode in listOf(SidebarTint.OnSwitch, SidebarTint.Always)) {
             change { tint = mode }
-            if (mode == SpaceTint.OnSwitch) show() else watch(100)
+            if (mode == SidebarTint.OnSwitch) show() else watch(100)
             go(green)
             val seen = mutableListOf(read())
             seen += watch(250)
@@ -149,9 +150,9 @@ class SidebarTintTest {
         val colors = hues.flatMap { h -> tones.map { (s, l) -> hsl(h.toFloat(), s, l) } }
         for (palette in listOf(KoanPalette.Light, KoanPalette.Dark)) {
             val ink = SidebarInk.of(palette, tinted = true)
-            for (tint in SpaceTint.entries) for (c in colors + Color.Gray + Color.Black + Color.White) {
+            for (tinted in listOf(false, true)) for (c in colors + Color.Gray + Color.Black + Color.White) {
                 val space = SpaceColors.of(listOf(c), palette)
-                val panel = if (tint == SpaceTint.Off) palette.Dock else tintedPanel(space.accent, palette.Dock, tint, palette.isDark)
+                val panel = if (tinted) tintedPanel(space.accent, palette.Dock, palette.isDark) else palette.Dock
                 val field = ink.field.compositeOver(panel)
                 val pill = space.pill.compositeOver(panel)
                 val pairs = mapOf(
@@ -161,8 +162,8 @@ class SidebarTintTest {
                 )
                 pairs.forEach { (what, p) ->
                     val ratio = ColorUtils.calculateContrast(p.first.compositeOver(p.second).toArgb(), p.second.toArgb())
-                    assertTrue("$what on $c, $tint, dark ${palette.isDark}: $ratio", ratio >= 4.5)
-                    lowest.merge("$tint, dark ${palette.isDark}", ratio, ::minOf)
+                    assertTrue("$what on $c, tinted $tinted, dark ${palette.isDark}: $ratio", ratio >= 4.5)
+                    lowest.merge("tinted $tinted, dark ${palette.isDark}", ratio, ::minOf)
                 }
             }
         }

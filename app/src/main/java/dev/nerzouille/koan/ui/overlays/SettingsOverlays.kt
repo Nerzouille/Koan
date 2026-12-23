@@ -24,6 +24,7 @@ import dev.nerzouille.koan.BuildConfig
 import dev.nerzouille.koan.data.AccountState
 import dev.nerzouille.koan.data.Login
 import dev.nerzouille.koan.data.SidebarSide
+import dev.nerzouille.koan.data.SidebarTint
 import dev.nerzouille.koan.data.StartPageAfter
 import dev.nerzouille.koan.data.SyncBackChoice
 import dev.nerzouille.koan.data.ThemeMode
@@ -89,6 +90,7 @@ internal fun SettingsOverlays(
     val updateAvailable by components.updates.available.collectAsStateWithLifecycle()
     val translateOffer by components.settings.translateOffer.collectAsStateWithLifecycle(true)
     val suggestionsOn by components.settings.searchSuggestions.collectAsStateWithLifecycle(true)
+    val sidebarTint by components.settings.sidebarTint.collectAsStateWithLifecycle(SidebarTint.OnSwitch)
     val sidebarSide by components.settings.sidebarSide.collectAsStateWithLifecycle(SidebarSide.Left)
     val statusBar by components.settings.statusBarMode.collectAsStateWithLifecycle(dev.nerzouille.koan.data.StatusBarMode.Shown)
     val syncBack by components.settings.syncBack.collectAsStateWithLifecycle(SyncBackChoice())
@@ -173,6 +175,8 @@ internal fun SettingsOverlays(
                 statusBar = statusBar,
                 sidebarSide = sidebarSide.takeIf { landscapeOffered() },
                 onSidebarSide = { side -> scope.launch { components.settings.setSidebarSide(side) } },
+                sidebarTint = sidebarTint,
+                onSidebarTint = { tint -> scope.launch { components.settings.setSidebarTint(tint) } },
                 onStatusBar = { mode -> scope.launch { components.settings.setStatusBarMode(mode) } },
                 pictureInPicture = pictureInPicture,
                 onPictureInPicture = { on -> scope.launch { components.settings.setPictureInPicture(on) } },

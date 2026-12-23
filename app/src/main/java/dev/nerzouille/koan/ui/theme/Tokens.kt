@@ -435,10 +435,9 @@ object LandscapeTokens {
     const val MAX_STRETCH = 1.4f
     val SharpIcon = 32.dp
 
-    // The space's colour on the panel (Design lab, SpaceTint): the accent's share over Dock, flat.
-    const val TINT_STRONG = 0.24f
+    // The space's colour on the panel : the accent's share over Dock, flat, in each theme.
     const val TINT_LIGHT = 0.16f
-    const val TINT_DARK = 0.14f
+    const val TINT_DARK = 0.24f
     const val TINT_IN_MS = 180
     /** After the way in: with it, the panel starts back to neutral 1 s after the switch. */
     const val TINT_HOLD_MS = 820L

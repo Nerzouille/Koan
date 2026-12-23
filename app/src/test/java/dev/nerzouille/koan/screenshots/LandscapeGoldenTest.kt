@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.data.SidebarSide
+import dev.nerzouille.koan.data.SidebarTint
 import dev.nerzouille.koan.ui.bar.FindUi
 import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.landscape.HeldTabCard
@@ -21,7 +22,6 @@ import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
 import dev.nerzouille.koan.ui.landscape.SidebarState
 import dev.nerzouille.koan.ui.landscape.SidebarTabActions
-import dev.nerzouille.koan.ui.landscape.SpaceTint
 import dev.nerzouille.koan.ui.landscape.TabAction
 import dev.nerzouille.koan.ui.landscape.besideSidebar
 import dev.nerzouille.koan.ui.overview.SpacePager
@@ -54,12 +54,7 @@ class LandscapeGoldenTest {
     /** The space's colour, always on. */
     @Test
     fun tinted() = compose.golden("landscape-tint", listOf(Look.Light, Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
-        Frame(expanded = true, tint = SpaceTint.Always)
-    }
-
-    @Test
-    fun tintedSoft() = compose.golden("landscape-tint-soft", listOf(Look.Light, Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
-        Frame(expanded = true, tint = SpaceTint.AlwaysSoft)
+        Frame(expanded = true, tint = SidebarTint.Always)
     }
 
     /** A tab held and let go: its page and what can be done with it, in one card. */
@@ -70,7 +65,7 @@ class LandscapeGoldenTest {
 
     @Test
     fun tintedCutout() = compose.golden("landscape-tint-cutout", listOf(Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
-        Frame(expanded = false, cutout = 36.dp, tint = SpaceTint.Always)
+        Frame(expanded = false, cutout = 36.dp, tint = SidebarTint.Always)
     }
 
     /** The camera hole on the sidebar's side: the content clears it, the background doesn't move. */
@@ -87,13 +82,13 @@ class LandscapeGoldenTest {
 
     @Test
     fun rightCutout() = compose.golden("landscape-right-cutout", listOf(Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
-        Frame(expanded = false, cutout = 36.dp, tint = SpaceTint.Always, side = SidebarSide.Right)
+        Frame(expanded = false, cutout = 36.dp, tint = SidebarTint.Always, side = SidebarSide.Right)
     }
 
     /** Find in page, in the tools' place. */
     @Test
     fun find() = compose.golden("landscape-find", listOf(Look.Light, Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
-        Frame(expanded = true, tint = SpaceTint.AlwaysSoft, find = FindUi("moon", "2/14", {}, {}, {}))
+        Frame(expanded = true, tint = SidebarTint.Always, find = FindUi("moon", "2/14", {}, {}, {}))
     }
 
     @Composable
@@ -101,7 +96,7 @@ class LandscapeGoldenTest {
         expanded: Boolean,
         cutout: Dp = 0.dp,
         all: Boolean = false,
-        tint: SpaceTint = SpaceTint.Off,
+        tint: SidebarTint = SidebarTint.OnSwitch,
         held: Boolean = false,
         side: SidebarSide = SidebarSide.Left,
         find: FindUi? = null,

@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
+import dev.nerzouille.koan.data.SidebarTint
 import dev.nerzouille.koan.ui.bar.FindUi
 import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.bar.WorkspaceSwitcher
@@ -72,15 +73,16 @@ fun LandscapeSidebar(
     onCloseCurrent: () -> Unit,
     /** The space whose colour tints the panel: [space], or null while the saved one isn't back yet. */
     tintSpace: SpaceModel? = space,
-    tint: SpaceTint = labTint(),
+    /** Settings › Sidebar colour. */
+    tint: SidebarTint = SidebarTint.OnSwitch,
     tabActions: SidebarTabActions = SidebarTabActions.None,
     find: FindUi? = null,
     /** A space's current tab while another space is shown (its card's id). */
     currentOf: (SpaceModel) -> String? = { null },
 ) {
     // Private keeps its own violet panel: it is no space, and shows none's colour.
-    val shownTint = if (LocalPrivateBrowsing.current) SpaceTint.Off else tint
-    val ink = SidebarInk.of(KoanTheme.colors, tinted = shownTint != SpaceTint.Off)
+    val shownTint = tint.takeUnless { LocalPrivateBrowsing.current }
+    val ink = SidebarInk.of(KoanTheme.colors, tinted = shownTint != null)
     CompositionLocalProvider(LocalSidebarInk provides ink) {
         val panel = rememberPanelColor(tintSpace, shownTint, spaces, pager)
         state.panel = panel
@@ -102,7 +104,7 @@ fun LandscapeSidebar(
                 EdgeLine({ list.canScrollBackward }, Modifier.align(Alignment.TopCenter))
                 EdgeLine({ list.canScrollForward }, Modifier.align(Alignment.BottomCenter))
             }
-            SpaceRow(state, if (shownTint == SpaceTint.Off) spaces else spaces.onTint(), pager, scrub)
+            SpaceRow(state, if (shownTint == null) spaces else spaces.onTint(), pager, scrub)
         }
     }
 }

@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nerzouille.koan.DeviceProfile
 import dev.nerzouille.koan.data.AccountState
 import dev.nerzouille.koan.data.SidebarSide
+import dev.nerzouille.koan.data.SidebarTint
 import dev.nerzouille.koan.data.SpaceWithTabs
 import dev.nerzouille.koan.data.StackItem
 import dev.nerzouille.koan.data.StatusBarMode
@@ -282,6 +283,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     val sidebar = remember { SidebarState(scope) }
     // Live: turning the phone from one landscape side to the other moves the hole, not the activity.
     val holes = WindowInsets.displayCutout.asPaddingValues()
+    val sidebarTint by components.settings.sidebarTint.collectAsStateWithLifecycle(SidebarTint.OnSwitch)
     val sidebarSide by components.settings.sidebarSide.collectAsStateWithLifecycle(SidebarSide.Left)
     sidebar.place(sidebarSide, holes.calculateLeftPadding(LayoutDirection.Ltr), holes.calculateRightPadding(LayoutDirection.Ltr))
     val sideScrub = remember { SpaceScrub(scope) }
@@ -1287,6 +1289,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 onTabs = { if (overviewOpen) dismissOverview() else openOverview() },
                 onCloseCurrent = ::closeCurrentTab,
                 tintSpace = models.getOrNull(currentSpace)?.takeIf { spacePlaced },
+                tint = sidebarTint,
                 tabActions = tabActions,
                 find = findUi,
                 currentOf = { shown -> spaces.firstOrNull { it.space.uuid == shown.uuid }?.let(::lastCardOf)?.id },

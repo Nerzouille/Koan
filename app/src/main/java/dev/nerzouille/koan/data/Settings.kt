@@ -44,6 +44,12 @@ enum class SidebarSide(val label: String) {
     }
 }
 
+/** When the landscape sidebar takes the colour of its space: for a moment on a change of space, or all the time. */
+enum class SidebarTint(val label: String) {
+    OnSwitch("On space switch"),
+    Always("Always"),
+}
+
 /** How long Koan stays unused before it comes back on the start page instead of the last tab. */
 enum class StartPageAfter(val label: String, val millis: Long?) {
     HalfHour("30 min", 30 * 60_000L),
@@ -104,6 +110,17 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
 
     suspend fun setSidebarSide(to: SidebarSide) {
         store.edit { it[side] = to.name }
+    }
+
+    private val tint = stringPreferencesKey("sidebar_tint")
+
+    /** The space's colour on the landscape sidebar; on a change of space by default. */
+    val sidebarTint: Flow<SidebarTint> = store.safeData.map { prefs ->
+        SidebarTint.entries.firstOrNull { it.name == prefs[tint] } ?: SidebarTint.OnSwitch
+    }
+
+    suspend fun setSidebarTint(to: SidebarTint) {
+        store.edit { it[tint] = to.name }
     }
 
     private val sendPasswords = booleanPreferencesKey("send_passwords")

@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
+import dev.nerzouille.koan.data.SidebarTint
 import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.overview.SpaceModel
 import dev.nerzouille.koan.ui.overview.SpacePager
@@ -19,9 +20,9 @@ import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.floor
 
-/** The panel's colour under [tint] for a space's [accent]: opaque, flat. */
-internal fun tintedPanel(accent: Color, panel: Color, tint: SpaceTint, dark: Boolean): Color =
-    accent.copy(alpha = tint.alpha(dark)).compositeOver(panel)
+/** The panel's colour for a space's [accent]: opaque, flat. */
+internal fun tintedPanel(accent: Color, panel: Color, dark: Boolean): Color =
+    accent.copy(alpha = if (dark) LandscapeTokens.TINT_DARK else LandscapeTokens.TINT_LIGHT).compositeOver(panel)
 
 private class Panel(val color: Animatable<Color, AnimationVector4D>) {
     /** The space the colour is for; null until the first one, which never animates. */
@@ -45,23 +46,24 @@ internal fun turningColor(pager: SpacePager, colors: List<Color>): Color {
  * The panel's colour now, to read while drawing only. One colour, always on its way to one target:
  * a new switch starts from whatever shows, so fast ones never stack or flash. Only a change of space
  * while the sidebar is there animates: not the first one (app start, rotation: a new composition),
- * not a theme or lab change, nor a space whose own colour changes. [space] null: not known yet.
- * With an Always tint, a [pager] turning through [spaces] gives the colour itself ([turningColor]).
+ * not a theme or settings change, nor a space whose own colour changes. [space] null: not known yet.
+ * [tint] null: none (Private). With [SidebarTint.Always], a [pager] turning through [spaces] gives the colour itself ([turningColor]).
  */
 @Composable
 internal fun rememberPanelColor(
     space: SpaceModel?,
-    tint: SpaceTint,
+    tint: SidebarTint?,
     spaces: List<SpaceModel> = emptyList(),
     pager: SpacePager? = null,
 ): () -> Color {
     val palette = KoanTheme.colors
     val still = rememberAnimationsOff()
-    val tinted = space?.takeIf { tint != SpaceTint.Off }?.let { tintedPanel(it.colors.accent, palette.Dock, tint, palette.isDark) }
-    val rest = tinted?.takeIf { tint.always } ?: palette.Dock
+    val always = tint == SidebarTint.Always
+    val tinted = space?.takeIf { tint != null }?.let { tintedPanel(it.colors.accent, palette.Dock, palette.isDark) }
+    val rest = tinted?.takeIf { always } ?: palette.Dock
     val panel = remember(palette, tint, space == null) { Panel(Animatable(rest)) }
-    val turn = pager.takeIf { tint.always && space != null }
-    val colors = remember(spaces, palette, tint) { spaces.map { tintedPanel(it.colors.accent, palette.Dock, tint, palette.isDark) } }
+    val turn = pager.takeIf { always && space != null }
+    val colors = remember(spaces, palette) { spaces.map { tintedPanel(it.colors.accent, palette.Dock, palette.isDark) } }
     LaunchedEffect(panel, space?.uuid, tinted) {
         val switched = panel.space != null && panel.space != space?.uuid
         panel.space = space?.uuid
@@ -70,7 +72,7 @@ internal fun rememberPanelColor(
         }
         if (switched && tinted != null && turn?.moving != true) {
             to(tinted, LandscapeTokens.TINT_IN_MS)
-            if (tint.always) return@LaunchedEffect
+            if (always) return@LaunchedEffect
             delay(LandscapeTokens.TINT_HOLD_MS)
             to(rest, LandscapeTokens.TINT_OUT_MS)
         } else {

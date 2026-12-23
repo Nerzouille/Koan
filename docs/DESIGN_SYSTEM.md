@@ -235,20 +235,19 @@ icons in Settings › Spaces' list. Other spaces in the switcher and the strip s
 untinted, emoji greyed until their space is current); the chosen icon in the sheet's Icon tab
 takes the accent.
 
-**The landscape sidebar's tint** (`SidebarLook.kt`, `SidebarTint.kt`, `LandscapeTokens`; Design lab
-`sidebar_tint`): the accent laid flat over `Dock`, on the whole panel, the part around the camera
-hole included. No gradient, glow or blur.
+**The landscape sidebar's tint** (`SidebarLook.kt`, `SidebarTint.kt`, `LandscapeTokens`; Settings ›
+Display › Sidebar colour, `SidebarTint`): the accent laid flat over `Dock`, on the whole panel, the
+part around the camera hole included. No gradient, glow or blur.
 
-| Mode | What it does |
+| Setting | What it does |
 |---|---|
-| Off | Neutral panel |
-| On switch (lab default) | A change of space tints the panel in 180ms; 1s after the switch it goes back to neutral in 420ms |
-| Always, 24% / Always, 16% light · 14% dark | The panel keeps the tint. A swipe or a tap to another space crossfades the two colours with the pager's own place, 1:1 under the finger (`turningColor`); any other change of space fades in 180ms |
+| On space switch (default) | A change of space tints the panel in 180ms; 1s after the switch it goes back to neutral in 420ms |
+| Always | The panel keeps the tint. A swipe or a tap to another space crossfades the two colours with the pager's own place, 1:1 under the finger (`turningColor`); any other change of space fades in 180ms |
 
-- Strength on a switch: 24% dark, 16% light. Always compares 24% in both themes with 16% light, 14% dark. Lowest contrast over every colour: light 5.8:1 at 24%, 6.6:1 at 16%; dark 4.52:1 at 24%, 5.9:1 at 14% (a hint in a field).
+- Strength, the same for both: 24% in dark, 16% in light. Lowest contrast over every colour: 6.6:1 in light, 4.52:1 in dark (a hint in a field).
 - One colour with one target, read while drawing only: a new switch starts from whatever shows. No
   animation at the app's start, on rotation or on a theme change. "Remove animations": it changes at once.
-- With a mode on, secondary text, hints and glyphs are `TextPrimary` at 80%, fields, tiles and the
+- Secondary text, hints and glyphs are `TextPrimary` at 80%, fields, tiles and the
   current tab 8% (dark) / 6% (light), hairlines 10%, and the space's name on its pill is
   `TextPrimary`. The palette's greys fall to 2.6:1 on a dark tint; these stay at 4.5:1 or more for
   any space colour (`SidebarTintTest`). They don't change during the fade.

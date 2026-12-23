@@ -20,7 +20,6 @@ import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
 import dev.nerzouille.koan.ui.landscape.SidebarState
-import dev.nerzouille.koan.ui.landscape.SpaceTint
 import dev.nerzouille.koan.ui.landscape.overviewPlace
 import dev.nerzouille.koan.ui.overview.OverviewScreen
 import dev.nerzouille.koan.ui.overview.PrivateOverview
@@ -126,7 +125,7 @@ class LandscapeOverviewGoldenTest {
             LandscapeSidebar(
                 state = sidebar, space = models.first(), spaces = models, pager = pager, scrub = remember { SpaceScrub(scope) },
                 activeId = null, host = "",
-                onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onTabs = {}, onCloseCurrent = {}, tint = SpaceTint.Off,
+                onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onTabs = {}, onCloseCurrent = {},
             )
             SidebarShadow(sidebar)
         }

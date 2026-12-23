@@ -153,6 +153,14 @@ class SettingsTest {
     }
 
     @Test
+    fun `the sidebar's colour shows on a change of space until Always is picked`() = runBlocking {
+        val settings = open()
+        assertEquals(SidebarTint.OnSwitch, settings.sidebarTint.first())
+        settings.setSidebarTint(SidebarTint.Always)
+        assertEquals(SidebarTint.Always, restart().sidebarTint.first())
+    }
+
+    @Test
     fun `opposite the camera, the sidebar changes sides with it`() {
         assertTrue(SidebarSide.AwayFromCamera.onRight(holeLeft = 36f, holeRight = 0f))
         assertFalse(SidebarSide.AwayFromCamera.onRight(holeLeft = 0f, holeRight = 36f))
