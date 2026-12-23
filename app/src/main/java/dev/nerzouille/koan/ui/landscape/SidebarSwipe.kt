@@ -41,8 +41,9 @@ internal fun SpaceStrip(
 ) {
     val turning by remember(pager) { derivedStateOf { if (pager.moving) floor(pager.pos).toInt()..ceil(pager.pos).toInt() else null } }
     val rest = spaces.indexOfFirst { it.uuid == space?.uuid }
-    for (i in turning ?: rest..rest) {
-        val shown = spaces.getOrNull(i) ?: if (turning == null) space else continue
+    val strip = turning?.mapNotNull { i -> spaces.getOrNull(i)?.let { i to it } } ?: listOf(rest to (spaces.getOrNull(rest) ?: space))
+    // Nothing but the key in the loop: a list keeps its state when the space before it comes in.
+    for ((i, shown) in strip) {
         key(shown?.uuid) {
             val turn = Modifier.graphicsLayer {
                 val away = if (pager.moving) i - pager.pos else 0f

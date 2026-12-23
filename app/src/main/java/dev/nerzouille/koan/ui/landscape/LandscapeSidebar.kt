@@ -39,6 +39,7 @@ import dev.nerzouille.koan.ui.bar.WorkspaceSwitcher
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.KoanIconButton
+import dev.nerzouille.koan.ui.overview.DrawerRow
 import dev.nerzouille.koan.ui.overview.SpaceModel
 import dev.nerzouille.koan.ui.overview.SpacePager
 import dev.nerzouille.koan.ui.settings.glide
@@ -74,6 +75,8 @@ fun LandscapeSidebar(
     tint: SpaceTint = labTint(),
     tabActions: SidebarTabActions = SidebarTabActions.None,
     find: FindUi? = null,
+    /** A space's current tab while another space is shown (its card's id). */
+    currentOf: (SpaceModel) -> String? = { null },
 ) {
     // Private keeps its own violet panel: it is no space, and shows none's colour.
     val shownTint = if (LocalPrivateBrowsing.current) SpaceTint.Off else tint
@@ -92,7 +95,8 @@ fun LandscapeSidebar(
             Box(Modifier.weight(1f).clipToBounds().then(swipe)) {
                 SpaceStrip(space, spaces, pager, narrow = !state.expanded && !state.moving) { shown ->
                     val list = state.list(shown?.uuid)
-                    TabList(state, list, shown, activeId, onOpen, onNewTab, onCloseCurrent, tabActions, Modifier.fillMaxSize())
+                    val current = shown?.shows(activeId, currentOf)
+                    TabList(state, list, shown, activeId, current, onOpen, onNewTab, onCloseCurrent, tabActions, Modifier.fillMaxSize())
                 }
                 val list = state.list(space?.uuid)
                 EdgeLine({ list.canScrollBackward }, Modifier.align(Alignment.TopCenter))
@@ -144,6 +148,10 @@ private fun Panel(state: SidebarState, color: () -> Color, content: @Composable 
         }
     }
 }
+
+/** The active tab when it is one of its own, else the tab it comes back to. */
+private fun SpaceModel.shows(activeId: String?, currentOf: (SpaceModel) -> String?): String? =
+    (stack + pinned.filterIsInstance<DrawerRow.Tab>().map { it.card }).firstOrNull { it.active || it.id == activeId }?.id ?: currentOf(this)
 
 /** On a tint, the current space's name takes the text colour: its own ink is too close to the pill. */
 @Composable

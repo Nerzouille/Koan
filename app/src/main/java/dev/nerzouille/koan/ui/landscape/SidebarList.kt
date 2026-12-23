@@ -60,6 +60,8 @@ internal fun TabList(
     list: LazyListState,
     space: SpaceModel?,
     activeId: String?,
+    /** The tab the space shows once it is the current one: its list starts there. */
+    current: String?,
     onOpen: (String) -> Unit,
     onNewTab: () -> Unit,
     onCloseCurrent: () -> Unit,
@@ -83,7 +85,11 @@ internal fun TabList(
     val rows = leaving.shown(list, stack.cards, stack.prefix) { it.active || it.id == activeId }
     // While it sits higher than laid out, the list is that much taller: its last row reaches the edge.
     val higher = if (moving) (above - LandscapeTokens.StackedToolsExtra).coerceAtLeast(0.dp) else 0.dp
+    // As the items below: the Essentials', the pins and their line, the tabs.
+    val line = if (pinned.isEmpty()) emptyList() else listOf("line")
+    val items = listOf("essentials") + pins.cards.map { it.id } + line + rows.map { it.id }
     val shifted = modifier
+        .startAtCurrent(list, ready = items.size > 1, row = items.indexOf(current))
         .graphicsLayer { translationY = state.listShift(moving, above).toPx() }
         .tallerBy(higher + leaving.underDp())
     LazyColumn(shifted, list, contentPadding = PaddingValues(vertical = LandscapeTokens.ListGap)) {

@@ -58,6 +58,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nerzouille.koan.DeviceProfile
 import dev.nerzouille.koan.data.AccountState
 import dev.nerzouille.koan.data.SidebarSide
+import dev.nerzouille.koan.data.SpaceWithTabs
+import dev.nerzouille.koan.data.StackItem
 import dev.nerzouille.koan.data.StatusBarMode
 import dev.nerzouille.koan.data.SyncStatus
 import dev.nerzouille.koan.data.TabEntity
@@ -581,12 +583,11 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         }
     }
     /** The tab a space shows when switched to from the page view: its current card, else its newest. */
-    fun lastTabOf(index: Int): TabEntity? {
-        val s = spaces.getOrNull(index) ?: return null
+    fun lastCardOf(s: SpaceWithTabs): StackItem? {
         val live = s.stack.filter { item -> item.tabs.none { it.koanTabId in gone } }
-        val item = currentTabs[s.space.uuid]?.let { id -> live.firstOrNull { it.id == id } } ?: live.lastOrNull()
-        return item?.first
+        return currentTabs[s.space.uuid]?.let { id -> live.firstOrNull { it.id == id } } ?: live.lastOrNull()
     }
+    fun lastTabOf(index: Int): TabEntity? = spaces.getOrNull(index)?.let(::lastCardOf)?.first
     /** The start page in space [index], its search field focused (a space with no tab left…). */
     fun openStartPage(index: Int) {
         turnTo(index)
@@ -1292,6 +1293,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 tintSpace = models.getOrNull(currentSpace)?.takeIf { spacePlaced },
                 tabActions = tabActions,
                 find = findUi,
+                currentOf = { shown -> spaces.firstOrNull { it.space.uuid == shown.uuid }?.let(::lastCardOf)?.id },
             )
             FindInSidebar(sidebar, findUi)
             SidebarShadow(sidebar)
