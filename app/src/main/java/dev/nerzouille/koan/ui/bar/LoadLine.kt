@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.BrandTokens
 import kotlin.math.max
@@ -51,11 +52,13 @@ private val ProgressEasing = CubicBezierEasing(0.2f, 0.8f, 0.3f, 1f)
 internal fun rememberLoadLine(loading: Boolean, progress: () -> Float): LoadLine {
     val line = remember { LoadLine() }
     val target by rememberUpdatedState(progress)
+    // Remove animations: no shimmer loop (it would jump every frame); the line still shows progress.
+    val noMotion = rememberAnimationsOff()
     LaunchedEffect(loading) {
         if (loading) {
             if (line.alpha.value < 0.05f) line.progress.snapTo(0f)
             launch { line.alpha.animateTo(1f, tween(BarTokens.PROGRESS_FADE_MS / 2)) }
-            launch {
+            if (!noMotion) launch {
                 while (true) {
                     line.shimmer.snapTo(0f)
                     line.shimmer.animateTo(1f, tween(BarTokens.SHIMMER_MS, easing = LinearEasing))

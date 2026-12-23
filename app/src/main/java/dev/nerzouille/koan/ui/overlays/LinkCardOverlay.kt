@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -137,7 +136,7 @@ internal fun LinkCardOverlay(
                 cardPage,
                 transitionSpec = {
                     (fadeIn(tween(SheetTokens.CARD_MORPH_MS)) togetherWith fadeOut(tween(SheetTokens.CARD_MORPH_MS / 2)))
-                        .using(SizeTransform(clip = false) { _, _ -> spring(dampingRatio = 1f, stiffness = Motion.CARD_SLOT_STIFFNESS) })
+                        .using(SizeTransform(clip = false) { _, _ -> SheetTokens.CardResize })
                 },
                 label = "card",
             ) { shown ->

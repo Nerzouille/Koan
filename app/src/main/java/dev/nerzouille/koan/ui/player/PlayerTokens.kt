@@ -8,9 +8,11 @@ import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.nerzouille.koan.ui.theme.KoanPalette
 import dev.nerzouille.koan.ui.theme.Motion
 
 /** Koan's video player (docs/VIDEO_PLAYER.md): always dark, whatever Koan's theme. */
@@ -36,6 +38,9 @@ object PlayerTokens {
     val TrackPlayed = Color(0xFFFFFFFF)
     val Chip = Color(0x1AFFFFFF)
     val Destructive = Color(0xFFFF5A50)
+
+    /** A quiet problem (a video that can't play): the app's dark Attention amber, never red. */
+    val Attention = KoanPalette.Dark.Attention
     val ScrimTop = 120.dp
     val ScrimBottom = 200.dp
     const val SCRIM_TOP_ALPHA = 0.45f
@@ -114,15 +119,18 @@ object PlayerTokens {
     val MistBlurOut = 8.dp
     val MistShift = 8.dp
     const val AUTO_HIDE_MS = 3000L
-    val PlayPop: SpringSpec<Float> = spring(dampingRatio = 0.6f, stiffness = 600f)
+    val PlayPop: SpringSpec<Float> = spring(dampingRatio = Motion.TOY_DAMPING, stiffness = 600f)
     val Press: SpringSpec<Float> = Motion.Press
     val SwipeBack: SpringSpec<Float> = Motion.Overview
     val OpenSpring: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 420f)
     val CloseSpring: SpringSpec<Float> = Motion.SheetPush
     val LevelScale: SpringSpec<Float> = Motion.Lift
     val LevelFill: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 900f)
-    val GlyphTurn: SpringSpec<Float> = spring(dampingRatio = 0.5f, stiffness = 600f)
-    val GlowPulse: SpringSpec<Float> = spring(dampingRatio = 0.6f, stiffness = 500f)
+    val GlyphTurn: SpringSpec<Float> = spring(dampingRatio = Motion.TOY_DAMPING, stiffness = 600f)
+    val GlowPulse: SpringSpec<Float> = spring(dampingRatio = Motion.TOY_DAMPING, stiffness = 500f)
+
+    /** The seek track thickening while scrubbed (a toy: Motion.TOY_DAMPING). */
+    val TrackPress: SpringSpec<Dp> = spring(dampingRatio = Motion.TOY_DAMPING, stiffness = 600f)
     const val SPINNER_DELAY_MS = 400L
     const val SPINNER_TURN_MS = 900
     const val SEEK_THROTTLE_MS = 80L
@@ -157,4 +165,105 @@ object PlayerTokens {
     const val SKIP_S = 10.0
 
     val Speeds = listOf(0.5, 0.75, 1.0, 1.25, 1.5, 2.0)
+
+    // ---- VideoPlayer.kt details (raw values moved here, 2026-12-19) ----
+
+    // Title pill
+    val TitlePadEnd = 16.dp
+    val TitleStart = 16.dp
+    val TitleStartAfterDisc = 2.dp
+    val TitleEndGap = 8.dp
+    val TitleMinWidth = 120.dp
+    val TitleText = 15.sp
+    val TitleLine = 18.sp
+    val SubtitleText = 12.sp
+    val SubtitleLine = 15.sp
+
+    // "2×" badge while held
+    val BadgeTop = 6.dp
+    val BadgePadStart = 14.dp
+    val BadgePadEnd = 12.dp
+    val BadgeGap = 4.dp
+    val BadgeText = 15.sp
+    val BadgeGlyph = 18.dp
+
+    // Speed, Unlock and Replay pills
+    val SpeedPad = 14.dp
+    val SpeedText = 14.sp
+    val UnlockPadStart = 12.dp
+    val UnlockPadEnd = 16.dp
+    val UnlockGap = 8.dp
+    val UnlockText = 15.sp
+    val ReplayPadStart = 18.dp
+    val ReplayPadEnd = 24.dp
+    val ReplayGlyph = 24.dp
+    val ReplayGap = 10.dp
+    val ReplayText = 16.sp
+
+    // Bottom pill: times and seek bar
+    val TimeText = 14.sp
+    val TimeTracking = 0.2.sp
+    val TimeStart = 6.dp
+    val ScrubTimeText = 15.sp
+    val BarGapLandscape = 10.dp
+    val BarTouchLandscape = 44.dp
+    val BarTopPortrait = 14.dp
+    val BarInsetPortrait = 6.dp
+    val BarTouchPortrait = 24.dp
+    val BarRowGap = 4.dp
+    val PlayGlyphSmall = 24.dp
+    val ReplayGlyphSmall = 22.dp
+
+    // Seek label (double tap) and its halo
+    val SeekPadStart = 20.dp
+    val SeekPadEnd = 26.dp
+    val SkipGlyph = 36.dp
+    val SkipGap = 12.dp
+    val HaloSpread = 20.dp
+    val HaloBlur = 28.dp
+
+    // Notice
+    val NoticeRise = 12.dp
+    val NoticeExtraWidth = 80.dp
+    val NoticePadH = 18.dp
+    val NoticePadV = 10.dp
+    val NoticeText = 15.sp
+    val NoticeSubText = 13.sp
+
+    // Captions
+    val CaptionText = 17.sp
+    val CaptionMaxWidth = 640.dp
+    val CaptionRadius = 6.dp
+    val CaptionPadH = 10.dp
+    val CaptionPadV = 4.dp
+
+    // ---- PlayerParts.kt details (raw values moved here, 2026-12-19) ----
+
+    /** The panels' and menu's hairline stroke and dividers. */
+    val StrokeWidth = 1.dp
+
+    // Menu rows
+    val MenuPadV = 4.dp
+    val MenuRowPad = 16.dp
+    val MenuGlyph = 18.dp
+    val MenuGap = 12.dp
+    val MenuText = 15.sp
+    val MenuSubText = 12.sp
+    val MenuEndGap = 8.dp
+    val MenuEndMax = 120.dp
+    val MenuChevron = 16.dp
+
+    // Speed chips in the menu
+    val SpeedChipsPad = 12.dp
+    val SpeedChipsBottom = 10.dp
+    val SpeedChipsGap = 6.dp
+    val SpeedChipText = 13.sp
+
+    // Level (brightness / volume)
+    val LevelTrackRadius = 6.dp
+    val LevelNumberText = 16.sp
+    val LevelNumberTextLine = 20.sp
+
+    /** PlayerInsets.kt: a cutout this close to an edge counts as touching it. */
+    val CutoutEdgeSlack = 1.dp
 }

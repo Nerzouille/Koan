@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -240,11 +241,13 @@ fun <T : Any> KoanSheet(
 /**
  * A small floating card (confirmations, permission prompts, the link menu): sized to its content,
  * side margins, the page dimmed behind it. It rises from the bottom edge with the sheets' spring
- * and closes with a drag down, a tap outside or Back. Never the brand gradient. In landscape it
- * keeps to the middle of the page ([LocalOverlayArea]), and one taller than the screen scrolls.
+ * and closes with a drag down (its [DragHandle] says so), a tap outside or Back. Never the brand
+ * gradient. In landscape it keeps to the middle of the page ([LocalOverlayArea]), and one taller
+ * than the screen scrolls.
  *
  * [still]: the link card. It stands out more (scrim, surface, edge), is half way up the screen in
- * landscape, and no finger moves it, unless the keyboard leaves it too little room. [maxWidth]: there.
+ * landscape, and no finger moves it (no handle), unless the keyboard leaves it too little room.
+ * [maxWidth]: there.
  */
 @Composable
 fun KoanCard(
@@ -291,14 +294,17 @@ fun KoanCard(
     ) {
         Layout(
             content = {
-                Column(
+                // The handle sits in the card's top padding: it says "drag me down" without moving the content.
+                Box(
                     Modifier
                         .fillMaxWidth()
                         .clip(CardShape)
                         .then(look.surface)
-                        .cardContent(state, scrolls = area != null) { contentPx = it }
-                        .padding(SheetTokens.CardPadding),
-                ) { content(state.open) }
+                        .cardContent(state, scrolls = area != null) { contentPx = it },
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(SheetTokens.CardPadding)) { content(state.open) }
+                    if (!still) DragHandle(Modifier.align(Alignment.TopCenter))
+                }
             },
             modifier = Modifier.fillMaxSize().across(area, cap),
         ) { measurables, constraints ->

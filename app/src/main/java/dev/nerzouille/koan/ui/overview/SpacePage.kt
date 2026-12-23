@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.PrimaryButton
+import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.privacy.PrivateEmptyState
 import dev.nerzouille.koan.ui.theme.FirstRunTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
@@ -193,12 +195,15 @@ internal fun SkeletonStack(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val state = remember { StackState((SkeletonCards.size - 2).toFloat(), scope) }
     val breath = rememberInfiniteTransition(label = "skeleton")
-    val alpha = breath.animateFloat(
+    val breathing = breath.animateFloat(
         initialValue = 1f,
         targetValue = FirstRunTokens.SKELETON_ALPHA_MIN,
         animationSpec = infiniteRepeatable(tween(FirstRunTokens.SKELETON_BREATH_MS), RepeatMode.Reverse),
         label = "alpha",
     )
+    // Remove animations: the skeleton holds still at full alpha instead of breathing.
+    val noMotion = rememberAnimationsOff()
+    val alpha = if (noMotion) remember { mutableFloatStateOf(1f) } else breathing
     DepthStack(
         cards = SkeletonCards,
         state = state,

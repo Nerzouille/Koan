@@ -56,15 +56,15 @@ fun PrivateAtmosphere(flip: PrivateFlip, dark: Boolean, avoid: (IntSize) -> List
                 // (centre x, centre y, radius x, radius y, colour, alpha)
                 val glows = if (dark) {
                     listOf(
-                        Glow(0.16f * w, 20 * dp, 280 * dp, 220 * dp, Color(0xFF7864FF), 0.26f),
-                        Glow(0.86f * w, 0f, 260 * dp, 200 * dp, Color(0xFF9A6CFF), 0.20f),
-                        Glow(0.50f * w, 200 * dp, 320 * dp, 170 * dp, Color(0xFF7864FF), 0.10f),
+                        Glow(0.16f * w, 20 * dp, 280 * dp, 220 * dp, PrivateTokens.GlowNightA, 0.26f),
+                        Glow(0.86f * w, 0f, 260 * dp, 200 * dp, PrivateTokens.GlowNightB, 0.20f),
+                        Glow(0.50f * w, 200 * dp, 320 * dp, 170 * dp, PrivateTokens.GlowNightA, 0.10f),
                     )
                 } else {
                     listOf(
-                        Glow(0.16f * w, 20 * dp, 280 * dp, 220 * dp, Color(0xFF4B3BE0), 0.34f),
-                        Glow(0.86f * w, 0f, 260 * dp, 200 * dp, Color(0xFF8050E8), 0.26f),
-                        Glow(0.50f * w, 200 * dp, 320 * dp, 170 * dp, Color(0xFF4B3BE0), 0.14f),
+                        Glow(0.16f * w, 20 * dp, 280 * dp, 220 * dp, PrivateTokens.GlowDuskA, 0.34f),
+                        Glow(0.86f * w, 0f, 260 * dp, 200 * dp, PrivateTokens.GlowDuskB, 0.26f),
+                        Glow(0.50f * w, 200 * dp, 320 * dp, 170 * dp, PrivateTokens.GlowDuskA, 0.14f),
                     )
                 }
                 val starA = if (dark) PrivateTokens.StarNightA else PrivateTokens.StarDuskA

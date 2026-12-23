@@ -139,7 +139,8 @@ internal fun Field(
         if (note != null) {
             Text(
                 note,
-                color = if (error != null) palette.Destructive else palette.TextSecondary,
+                // A field that needs fixing is a quiet problem: amber, never red (koan-identity §2).
+                color = if (error != null) palette.Attention else palette.TextSecondary,
                 fontSize = SettingsTokens.RowSubtitleSize,
                 modifier = Modifier.padding(top = SettingsTokens.FieldLabelGap),
             )

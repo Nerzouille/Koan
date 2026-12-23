@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.theme.CardTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
+import dev.nerzouille.koan.ui.theme.StackShadowTokens
 
 /**
  * A stack card's shadows in its look ([StackLab]): a layer just under the card, same size and
@@ -38,26 +39,26 @@ fun LabShadows(style: StackStyle, contact: () -> Float, modifier: Modifier) {
     Box(modifier) {
         when (style) {
             StackStyle.Before -> ContactRise(
-                color = if (dark) LabTokens.ContactDark else LabTokens.ContactLight,
-                length = if (dark) LabTokens.ContactLengthDark else LabTokens.ContactLengthLight,
+                color = if (dark) StackShadowTokens.ContactDark else StackShadowTokens.ContactLight,
+                length = if (dark) StackShadowTokens.ContactLengthDark else StackShadowTokens.ContactLengthLight,
                 rise = contact,
             )
             StackStyle.Cast -> {
                 val around = remember(dark) {
                     Shadow(
-                        radius = LabTokens.CastBlur,
-                        color = if (dark) LabTokens.CastAroundDark else LabTokens.CastAroundLight,
-                        spread = LabTokens.CastSpread,
-                        offset = DpOffset(0.dp, LabTokens.CastY),
+                        radius = StackShadowTokens.CastBlur,
+                        color = if (dark) StackShadowTokens.CastAroundDark else StackShadowTokens.CastAroundLight,
+                        spread = StackShadowTokens.CastSpread,
+                        offset = DpOffset(0.dp, StackShadowTokens.CastY),
                     )
                 }
                 Box(Modifier.fillMaxSize().dropShadow(shape, around))
                 ContactRise(
-                    color = if (dark) LabTokens.CastContactDark else LabTokens.CastContactLight,
-                    length = LabTokens.CastContactLength,
+                    color = if (dark) StackShadowTokens.CastContactDark else StackShadowTokens.CastContactLight,
+                    length = StackShadowTokens.CastContactLength,
                     rise = contact,
                 )
-                Thickness(if (dark) LabTokens.ThicknessDark else LabTokens.ThicknessLight)
+                Thickness(if (dark) StackShadowTokens.ThicknessDark else StackShadowTokens.ThicknessLight)
             }
         }
     }
@@ -101,7 +102,7 @@ private fun ContactRise(color: Color, length: Dp, rise: () -> Float) {
 }
 
 /**
- * The card's thickness: its shape, [LabTokens.Thickness] higher, under the card,
+ * The card's thickness: its shape, [StackShadowTokens.Thickness] higher, under the card,
  * so only a thin darker band shows just above its top edge, in the strip of the card behind.
  */
 @Composable
@@ -111,7 +112,7 @@ private fun Thickness(color: Color) {
             val r = CardTokens.Radius.toPx()
             drawRoundRect(
                 color,
-                topLeft = Offset(0f, -LabTokens.Thickness.toPx()),
+                topLeft = Offset(0f, -StackShadowTokens.Thickness.toPx()),
                 size = size,
                 cornerRadius = CornerRadius(r, r),
             )
@@ -123,6 +124,7 @@ private val RISE_STOPS = listOf(0f, 0.25f, 0.5f, 0.75f, 1f)
 
 /** How far a look's contact shadow rises (Cast: longer, over more of the sliver). */
 internal fun labContactLength(style: StackStyle, dark: Boolean): Pair<Dp, Float> = when (style) {
-    StackStyle.Cast -> LabTokens.CastContactLength to LabTokens.CAST_CONTACT_MAX_FRACTION
-    StackStyle.Before -> (if (dark) LabTokens.ContactLengthDark else LabTokens.ContactLengthLight) to LabTokens.CONTACT_MAX_FRACTION
+    StackStyle.Cast -> StackShadowTokens.CastContactLength to StackShadowTokens.CAST_CONTACT_MAX_FRACTION
+    StackStyle.Before ->
+        (if (dark) StackShadowTokens.ContactLengthDark else StackShadowTokens.ContactLengthLight) to StackShadowTokens.CONTACT_MAX_FRACTION
 }

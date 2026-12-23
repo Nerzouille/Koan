@@ -1125,7 +1125,6 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                             Toast(
                                 "$name downloaded", "Open",
                                 detail = listOfNotNull(sizeText(download.contentLength ?: download.currentBytesCopied), host(download)).joinToString(" · "),
-                                moment = true,
                             ) { components.downloads.open(download) },
                         )
                     }

@@ -361,14 +361,16 @@ Pink → violet → blue (`#FF5FA2` → `#B46BFF` → `#4F8DFF`, `BrandTokens`, 
 `ui/theme/Brand.kt`). A design-language element that means **Koan is working, active, or holds
 your focus**, used only for:
 
-- the page loading line; the download completion moment; download progress bars in the list;
+- the page loading line; download progress (the address pill's ring, the bars in the list); the
+  "Translating…" sweep;
 - the syncing indicator (a small turning gradient arc: the drawer's sync row, Settings,
   pull-to-refresh; not in the overview header, which shows only the amber sync dot);
 - toggles ON; the "@" search mode (ring + cursor);
-- Settings' aurora glow (also behind About), the account card outline (**not** while it says
+- Settings' aurora glow (also behind About, History and Downloads; never on the Passwords pages), the account card outline (**not** while it says
   "Couldn't sync": a failure is not an active moment), and the first-run "Connect your Zen
   Spaces" card (gradient outline);
-- never on the find-in-page field (it has the neutral ring of a field you type in).
+- never on toasts (a finished download's toast is neutral), the find-in-page field (it has the
+  neutral ring of a field you type in), or badges and dots (the gear's update dot is `TextPrimary`).
   Find in page's matches are not the gradient either (Gecko draws one colour per highlight); they
   follow Koan's theme, for every page: current match `FindCurrent` `#1554CB` with white text,
   other matches `FindMatch` `#D0DDF5` with black text (light) / `#1C396E` with white text (dark);

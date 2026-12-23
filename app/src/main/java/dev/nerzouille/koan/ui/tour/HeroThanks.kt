@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -26,7 +25,7 @@ import dev.nerzouille.koan.ui.theme.TourTokens
 internal fun ThanksHero() {
     val clock = heroClock(4_200f, 0f)
     val dark = KoanTheme.colors.isDark
-    val ring = if (dark) listOf(Color(0xFF5A5A60), Color(0xFF2E2E33)) else listOf(Color(0xFFE2E2E7), Color(0xFFB9B9C0))
+    val ring = if (dark) TourTokens.ThanksRingDark else TourTokens.ThanksRingLight
     Box(
         Modifier
             .size(TourTokens.HeroAvatar + TourTokens.HeroRing * 2)

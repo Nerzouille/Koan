@@ -320,9 +320,9 @@ private fun androidx.compose.foundation.layout.BoxScope.SharedTile(
         (t.Side + t.Padding).toPx() to (t.AboveField + (t.TopRow + t.TopIcon) / 2).toPx()
     }
     val tileRadius = with(density) { SearchTokens.GroupRadius.toPx() }
-    val iconRadius = with(density) { TOP_ICON_RADIUS.toPx() }
+    val iconRadius = with(density) { SearchCardTokens.TopIconRadius.toPx() }
     val fromFav = with(density) { SearchTokens.Favicon.toPx() }
-    val toFav = with(density) { TOP_GLYPH.toPx() }
+    val toFav = with(density) { SearchCardTokens.TopGlyph.toPx() }
     val rowPad = with(density) { SearchTokens.RowPadding.toPx() }
     // The tile in this box's coordinates: picker coordinates moved by the picker's place (its top on
     // the card's top) and this box's (the icon's).
@@ -342,7 +342,7 @@ private fun androidx.compose.foundation.layout.BoxScope.SharedTile(
         contentAlignment = Alignment.Center,
     ) {
         Favicon(
-            chosen.home, TOP_GLYPH,
+            chosen.home, SearchCardTokens.TopGlyph,
             modifier = Modifier.graphicsLayer {
                 val s = morph.share()
                 val from = start()
@@ -361,9 +361,8 @@ private fun androidx.compose.foundation.layout.BoxScope.SharedTile(
     }
 }
 
-/** The whole way between two states (owner: 300–400 ms, no cut). */
-private const val PICK_MS = 360
-private const val HEIGHT_MS = 220
+private const val PICK_MS = SearchTokens.PICK_MS
+private const val HEIGHT_MS = SearchTokens.PICK_HEIGHT_MS
 
 // 0 → 1: the cards are gone by CARDS_END; the picker comes in from APPEAR_START (the cards nearly
 // gone) to APPEAR_END and travels down from APPEAR_START to 1, joining the tray from JOIN_START

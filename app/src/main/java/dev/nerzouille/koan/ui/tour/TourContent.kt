@@ -183,13 +183,13 @@ val Highlights: Map<String, List<TourCard>> = mapOf(
         ),
         TourCard(
             "Search from your home screen",
-            "Thanks GUARINOO for the idea (#5)!",
+            "Thanks to GUARINOO for the idea (#5).",
             hero = TourHero.Widget,
             action = TourAction.AddWidget,
         ),
         TourCard(
             "Thank you, zy6p",
-            "zy6p brought the groundwork for passkeys and for password managers in Koan (#16, #17). Thank you!",
+            "zy6p brought the groundwork for passkeys and for password managers in Koan (#16, #17). Thank you.",
             hero = TourHero.Thanks,
             action = TourAction.Changelog,
         ),

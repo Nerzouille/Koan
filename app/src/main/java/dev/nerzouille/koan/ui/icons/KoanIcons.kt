@@ -355,7 +355,7 @@ object KoanIcons {
             moveTo(14.5f, 5.5f); lineTo(17f, 5.5f); lineTo(17f, 18.5f); lineTo(14.5f, 18.5f); close()
         }
     }
-    /** The ring of replay-10, bolder, with a solid arrow head (the "10" is drawn over it). */
+    /** The ring of replay-10 (the set's 2-unit stroke), with a solid arrow head (the "10" is drawn over it). */
     val SkipBackFilled: ImageVector by lazy {
         ring("replay-10-filled", start = 8.5f, positive = false) { moveTo(14.4f, 1.2f); lineTo(10.6f, 4f); lineTo(14.4f, 6.8f); close() }
     }
@@ -365,7 +365,7 @@ object KoanIcons {
     /** Replay: the reload arc, bolder, with a solid arrow head. */
     val ReplayFilled: ImageVector by lazy {
         ImageVector.Builder("replay-filled", 24.dp, 24.dp, 24f, 24f).apply {
-            path(stroke = SolidColor(Color.White), strokeLineWidth = 2.6f, strokeLineCap = StrokeCap.Round) {
+            path(stroke = SolidColor(Color.White), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) {
                 moveTo(19f, 12f)
                 arcTo(7f, 7f, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = 16.2f, y1 = 6.4f)
             }
@@ -516,7 +516,7 @@ object KoanIcons {
     /** A ±10 ring (r 8 around the centre) from [start] to the top, and its solid [head]. */
     private fun ring(name: String, start: Float, positive: Boolean, head: PathBuilder.() -> Unit): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
-            path(stroke = SolidColor(Color.White), strokeLineWidth = 2.6f, strokeLineCap = StrokeCap.Round) {
+            path(stroke = SolidColor(Color.White), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) {
                 moveTo(start, 4.9f)
                 arcTo(8f, 8f, 0f, isMoreThanHalf = true, isPositiveArc = positive, x1 = 12f, y1 = 4f)
             }

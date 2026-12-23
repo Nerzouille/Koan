@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import dev.nerzouille.koan.ui.icons.KoanIcons
+import dev.nerzouille.koan.ui.kit.PrimaryButton
 import dev.nerzouille.koan.ui.theme.ButtonTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.OverviewTokens
@@ -42,9 +43,9 @@ val PRIVATE_FACTS = listOf(
 fun PrivateEmptyState(onNewTab: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(horizontal = PrivateTokens.EmptySide), horizontalAlignment = Alignment.CenterHorizontally) {
         Title()
-        Spacer(Modifier.height(PrivateTokens.EmptyTextGap))
+        Spacer(Modifier.height(PrivateTokens.EmptyFactsTop))
         Facts()
-        Spacer(Modifier.height(PrivateTokens.EmptyButtonGap))
+        Spacer(Modifier.height(PrivateTokens.EmptyButtonTop))
         NewPrivateTab(onNewTab)
     }
 }
@@ -59,7 +60,7 @@ fun PrivateEmptyWide(onNewTab: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Title(TextAlign.Center)
-            Spacer(Modifier.height(PrivateTokens.EmptyTextGap))
+            Spacer(Modifier.height(PrivateTokens.EmptyFactsTop))
             NewPrivateTab(onNewTab)
         }
         Facts(Modifier.weight(1f))
@@ -71,7 +72,7 @@ private fun Title(align: TextAlign? = null) {
     val palette = KoanTheme.colors
     val body = "Browse without leaving a trace on this phone."
     PrivateIconTile()
-    Spacer(Modifier.height(PrivateTokens.EmptyTileGap))
+    Spacer(Modifier.height(PrivateTokens.EmptyIconGap))
     Text(
         "No private tabs", color = palette.TextPrimary, fontSize = PrivateTokens.EmptyTitle,
         lineHeight = PrivateTokens.EmptyTitleLine, fontWeight = FontWeight.SemiBold,
@@ -96,7 +97,7 @@ private fun Facts(modifier: Modifier = Modifier) {
                         .clip(CircleShape)
                         .background(palette.PrivateAccent),
                 )
-                Spacer(Modifier.width(PrivateTokens.EmptyFactIndent))
+                Spacer(Modifier.width(PrivateTokens.EmptyFactTextGap))
                 Text(fact, color = palette.TextSecondary, fontSize = PrivateTokens.EmptyBody, lineHeight = PrivateTokens.EmptyFactLine)
             }
         }
@@ -106,17 +107,7 @@ private fun Facts(modifier: Modifier = Modifier) {
 @Composable
 private fun NewPrivateTab(onClick: () -> Unit) {
     val palette = KoanTheme.colors
-    Row(
-        Modifier
-            .height(PrivateTokens.EmptyButtonHeight)
-            .clip(RoundedCornerShape(PrivateTokens.EmptyButtonHeight / 2))
-            .background(palette.Primary)
-            .clickable(onClick = onClick)
-            .padding(horizontal = PrivateTokens.EmptyButtonPadding),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(KoanIcons.Plus, null, tint = palette.OnPrimary, modifier = Modifier.size(PrivateTokens.EmptyButtonGlyph))
-        Spacer(Modifier.width(PrivateTokens.EmptyButtonGlyphGap))
-        Text("New private tab", color = palette.OnPrimary, fontSize = ButtonTokens.TextSize, fontWeight = FontWeight.SemiBold)
+    PrimaryButton("New private tab", onClick) {
+        Icon(KoanIcons.Plus, null, tint = palette.OnPrimary, modifier = Modifier.size(PrivateTokens.EmptyButtonIcon))
     }
 }

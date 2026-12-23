@@ -140,7 +140,7 @@ internal fun BoxScope.CardStack(
     val fillText: (String) -> String = { s -> if (shortcut != null) "@${shortcut.key} $s " else "$s " }
     val rest = parsed.rest
     // The list reaches under the field row so the card on it keeps its whole shadow.
-    val room = SHADOW_ROOM
+    val room = SearchCardTokens.ShadowRoom
     // The cards end AboveField over the tray ([FieldLayout]), not over the dock's row.
     val under = FieldLayout.StackBottom - SearchCardTokens.AboveField
     val list = rememberLazyListState()
@@ -174,9 +174,9 @@ internal fun BoxScope.CardStack(
     ) {
         items(stack, key = { it.key }) { card ->
             val motion = Modifier.animateItem(
-                fadeInSpec = tween(CARD_FADE_IN_MS),
+                fadeInSpec = tween(SearchCardTokens.CARD_FADE_IN_MS),
                 placementSpec = placement,
-                fadeOutSpec = tween(CARD_FADE_OUT_MS),
+                fadeOutSpec = tween(SearchCardTokens.CARD_FADE_OUT_MS),
             )
             when (card) {
                 is TopHit -> StackCardBox(top = true, motion) { TopHitRow(card, actions) }
@@ -231,7 +231,7 @@ private fun rememberPlacement(
 /** The stack's height from the cards' token sizes (the Private notice estimated); [essentials]: how many tiles. */
 private fun stackHeight(stack: List<StackCard>, private: Boolean, essentials: Int): Dp {
     val t = SearchCardTokens
-    var h = if (private) PRIVATE_NOTICE_ESTIMATE + t.Gap else 0.dp
+    var h = if (private) SearchCardTokens.PrivateNoticeEstimate + t.Gap else 0.dp
     stack.forEachIndexed { i, card ->
         if (i > 0) h += t.Gap
         h += when (card) {
@@ -320,16 +320,16 @@ private fun StackCardBox(top: Boolean, modifier: Modifier, content: @Composable 
 }
 
 /**
- * More cards than fit: the stack scrolls inside, and its top edge fades out over [FADE] (only
+ * More cards than fit: the stack scrolls inside, and its top edge fades out over [SearchCardTokens.EdgeFade] (only
  * then). Once everything fits again the fade stays until a card fading out up there is gone
- * ([CARD_FADE_OUT_MS]), or it would show whole for its last frames. Read while drawing only.
+ * ([SearchCardTokens.CARD_FADE_OUT_MS]), or it would show whole for its last frames. Read while drawing only.
  */
 @Composable
 private fun Modifier.topFade(list: LazyListState): Modifier {
     var masked by remember { mutableStateOf(false) }
     LaunchedEffect(list) {
         snapshotFlow { list.canScrollForward }.collectLatest { over ->
-            if (!over) delay(CARD_FADE_OUT_MS.toLong())
+            if (!over) delay(SearchCardTokens.CARD_FADE_OUT_MS.toLong())
             masked = over
         }
     }
@@ -343,7 +343,7 @@ private fun Modifier.topFade(list: LazyListState): Modifier {
             // Reverse layout: "forward" is up, towards the less relevant cards.
             // Read directly too: the frame it starts overflowing is already faded.
             if (list.canScrollForward || masked) {
-                val h = FADE.toPx()
+                val h = SearchCardTokens.EdgeFade.toPx()
                 drawRect(
                     Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, endY = h),
                     size = Size(size.width, h),
@@ -359,10 +359,5 @@ private fun Modifier.topFade(list: LazyListState): Modifier {
 private fun statusTop(): WindowInsets =
     WindowInsets.statusBarsIgnoringVisibility.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
 
-private val SHADOW_ROOM = 20.dp
-private val FADE = 24.dp
-private val PRIVATE_NOTICE_ESTIMATE = 72.dp
-private const val CARD_FADE_IN_MS = 160
-private const val CARD_FADE_OUT_MS = 120
 private const val PLACEMENT_STIFFNESS = 500f
 private const val ESSENTIALS_PER_ROW = 4

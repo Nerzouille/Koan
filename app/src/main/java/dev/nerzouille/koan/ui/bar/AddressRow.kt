@@ -1,8 +1,6 @@
 package dev.nerzouille.koan.ui.bar
 
-import dev.nerzouille.koan.ui.theme.BrandTokens
 
-import androidx.compose.ui.graphics.Brush
 
 import dev.nerzouille.koan.ui.theme.UpdateStripTokens
 
@@ -126,7 +124,6 @@ import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.PrivateTokens
 import dev.nerzouille.koan.ui.theme.SearchFieldTokens
-import dev.nerzouille.koan.ui.theme.brandOutline
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -1128,7 +1125,8 @@ internal fun BarIcon(
                 Modifier
                     .offset(x = half + UpdateStripTokens.DotOffset - UpdateStripTokens.Dot / 2, y = -half - UpdateStripTokens.DotOffset + UpdateStripTokens.Dot / 2)
                     .size(UpdateStripTokens.Dot)
-                    .background(Brush.linearGradient(BrandTokens.Colors), CircleShape),
+                    // A badge is never the brand gradient (koan-identity §1.3).
+                    .background(KoanTheme.colors.TextPrimary, CircleShape),
             )
         }
     }

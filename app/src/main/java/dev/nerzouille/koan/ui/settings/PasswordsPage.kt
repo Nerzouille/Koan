@@ -125,7 +125,7 @@ internal fun PasswordsPage(ui: PasswordsUi, on: Boolean, onBack: () -> Unit, onO
         confirmDelete(ui, picked) { selection.clear() }
 
     Box(Modifier.fillMaxSize()) {
-        SettingsPageFrame("Passwords", on, onBack, titleHidden = selecting) {
+        SettingsPageFrame("Passwords", on, onBack, titleHidden = selecting, wash = false) {
             BackHandler(enabled = selecting, onBack = selection::clear)
             if (ui.summaries.isEmpty()) {
                 Spacer(Modifier.height(SettingsTokens.SectionTop))
@@ -195,7 +195,6 @@ internal fun PasswordsPage(ui: PasswordsUi, on: Boolean, onBack: () -> Unit, onO
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .background(palette.Base)
-                    .settingsWash(palette.isDark)
                     .topSafePadding(),
             )
             val actions = if (picked.size == 1) {
@@ -301,7 +300,7 @@ internal fun AddPasswordPage(ui: PasswordsUi, on: Boolean, onBack: () -> Unit) {
         view.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         onDispose { view.importantForAutofill = before }
     }
-    SettingsPageFrame("Add a password", on, onBack) {
+    SettingsPageFrame("Add a password", on, onBack, wash = false) {
         Field("Site", site, "example.com", siteError.takeIf { tried }, keyboard = KeyboardType.Uri) { site = it }
         Field("Username", username, "name@example.com", null, help = "Leave empty if the site only asks for a password.", keyboard = KeyboardType.Email) { username = it }
         Field(
@@ -341,7 +340,7 @@ internal fun AddPasswordPage(ui: PasswordsUi, on: Boolean, onBack: () -> Unit) {
 internal fun PasswordSitePage(ui: PasswordsUi, site: String, on: Boolean, onBack: () -> Unit) {
     // No screenshot, recording or Recents preview of this page.
     SecureWindow()
-    SettingsPageFrame(site, on, onBack) {
+    SettingsPageFrame(site, on, onBack, wash = false) {
         val accounts = ui.summaries.filter { siteOf(it) == site }
         val unlocked = ui.unlocked
         accounts.forEachIndexed { i, s ->

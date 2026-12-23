@@ -117,6 +117,14 @@ class DesignSystemRulesTest {
         assertTrue("The search tray is drawn by KoanBar only: $trays", trays == setOf("ui/bar/TrayPaths.kt", "ui/bar/KoanBar.kt"))
     }
 
+    /**
+     * Motion comes from tokens (`Motion`, `*Tokens`): no `spring(…)` with a number in it outside
+     * ui/theme and *Tokens objects. `spring(dampingRatio = 1f, stiffness = 420f)` in a screen is a
+     * new token; `spring(Motion.TOY_DAMPING, SomeTokens.STIFFNESS)` is fine.
+     */
+    @Test
+    fun noRawSpringsOutsideTokens() = checkShrinkingRule(rawSpring, rawSpringFiles, "raw spring(…)")
+
     private fun checkShrinkingRule(pattern: Regex, allowed: Set<String>, what: String) {
         val breaking = files
             .filterNot { it.inPackage("ui.theme") }
@@ -152,20 +160,23 @@ class DesignSystemRulesTest {
         val lineComment = Regex("""//[^\n]*""")
         val rawMotion = Regex("""\btween(<[^>]*>)?\(\s*\d|\bdurationMillis\s*=\s*\d|\bstiffness\s*=\s*\d""")
 
+        /** A `spring(` call (type argument allowed) with a number literal among its arguments. */
+        val rawSpring = Regex("""\bspring\s*(<[^>]*>)?\s*\((?:[^()]|\([^()]*\))*?(?<![\w.])\d+(\.\d+)?f?\b""")
+
         /** Files with raw colours when the rule came in; each to move into tokens over time. */
         val rawColourFiles = setOf(
             "ui/menu/PagePrompts.kt",
-            "ui/privacy/PrivateAtmosphere.kt",
-            "ui/tour/HeroThanks.kt",
-            "ui/tour/WhatsNewScenes.kt",
+        )
+
+        /** Files with raw springs when the rule came in (2026-12-19); each to move into tokens over time. */
+        val rawSpringFiles = setOf(
+            "ui/overview/StackState.kt",
+            "ui/search/SearchCards.kt",
         )
 
         /** Files with raw sp when the rule came in (2026-12-18); they shrink with normal work. */
         val rawSpFiles = setOf(
-            "ui/player/PlayerParts.kt",
             "ui/player/StandalonePlayer.kt",
-            "ui/player/VideoPlayer.kt",
-            "ui/search/SearchCardRows.kt",
         )
 
         /** Files that may call BasicTextField: the kit's field, the address and find fields, two prompts with their own look. */
@@ -187,14 +198,8 @@ class DesignSystemRulesTest {
         val rawDpFiles = setOf(
             "ui/icons/KoanIcons.kt",
             "ui/kit/KoanDivider.kt",
-            "ui/player/PlayerInsets.kt",
-            "ui/player/PlayerParts.kt",
             "ui/player/StandalonePlayer.kt",
-            "ui/player/VideoPlayer.kt",
-            "ui/privacy/PrivateParts.kt",
             "ui/search/PickerMorph.kt",
-            "ui/search/SearchCardRows.kt",
-            "ui/search/SearchCards.kt",
             "ui/settings/StackStylePage.kt",
             "ui/tour/Welcome.kt",
         )

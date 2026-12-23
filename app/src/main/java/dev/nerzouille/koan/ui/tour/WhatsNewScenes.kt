@@ -157,8 +157,8 @@ private fun RefinedHero() {
 
 // ---- Offline: the Wi-Fi lights up again, arc by arc, on a warm glow ----
 
-private val Amber = Color(0xFFFFB45C)
-private val WarmPink = Color(0xFFFF7FA8)
+private val Amber = TourTokens.OfflineAmber
+private val WarmPink = TourTokens.OfflinePink
 
 @Composable
 private fun OfflineHero() {
@@ -238,7 +238,7 @@ private fun WidgetHero() {
             val pillTop = size.height * 0.5f - pillH / 2f
             val hint = measurer.measure("Search or type URL", TextStyle(fontSize = (pillH * 0.27f).toSp(), color = palette.TextSecondary))
             val look = PillLook(
-                fill = if (dark) Color(0xFF2C2C31) else Color.White,
+                fill = if (dark) TourTokens.ScenePillDark else Color.White,
                 border = if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
                 glyph = palette.TextSecondary,
                 hint = hint,
@@ -253,7 +253,8 @@ private fun WidgetHero() {
                 val fall = (t / Drop.FALL).coerceIn(0f, 1f).let { it * it }
                 val landed = t >= Drop.FALL
                 val since = t - Drop.FALL
-                // After the hit: a damped bounce, a squash and a wobble.
+                // After the hit: a damped bounce, a dip and a wobble. The dip scales both axes the same
+                // way: the pill holds the K, which is never stretched (koan-identity §5).
                 val bounce = if (landed) abs(sin(since / 150f)) * exp(-since / 220f) * pillH * 0.35f else 0f
                 val squash = if (landed) 0.22f * exp(-since / 90f) else 0f
                 val tilt = if (landed) sin(since / 70f) * 4f * exp(-since / 260f) else -3f
@@ -270,7 +271,7 @@ private fun WidgetHero() {
                 if (landed) dustPuff(dust, since, pillW, pillH, floor, palette.TextSecondary)
                 translate(0f, y) {
                     rotate(tilt, Offset(pillW / 2f, pillH)) {
-                        scale(1f + squash * 0.5f, 1f - squash, Offset(pillW / 2f, pillH)) {
+                        scale(1f - squash * 0.5f, 1f - squash * 0.5f, Offset(pillW / 2f, pillH)) {
                             widgetPill(pill, look, pillW, pillH, alpha)
                             clipPath(pill) { shine(phase(t, Drop.SHINE_AT, Drop.SHINE, LinearOutSlowInEasing), 0.6f) }
                         }

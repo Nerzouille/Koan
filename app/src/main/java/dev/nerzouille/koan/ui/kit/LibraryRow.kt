@@ -64,6 +64,8 @@ fun LibraryRowFrame(
             Modifier
                 .fillMaxWidth()
                 .combinedClickable(
+                    // KoanHaptics.hold below is the one long-press haptic: no built-in second one.
+                    hapticFeedbackEnabled = false,
                     onClick = onClick,
                     onLongClick = onLongClick?.let { long ->
                         {

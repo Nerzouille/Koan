@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import dev.nerzouille.koan.DeviceProfile
 import dev.nerzouille.koan.thumbs.ThumbnailStore
+import dev.nerzouille.koan.ui.theme.StackShadowTokens
 import dev.nerzouille.koan.ui.theme.ThumbTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -91,7 +92,7 @@ data class CardModel(
 /**
  * One card of the depth stack. Depth-dependent effects (blur, dim, ✕ visibility) are read inside
  * draw/layer lambdas only, so scrolling never recomposes the card. Back cards fade towards
- * [dimColor]. The contact shadow it casts is a separate layer: [ContactShadow].
+ * [dimColor]. The shadows under the stack are a separate layer drawn by [LabShadows] (DepthStack).
  */
 @Composable
 fun TabCard(
@@ -225,8 +226,9 @@ private fun CardEdge() {
 
 private val CardShape = RoundedCornerShape(CardTokens.Radius)
 private val SurfaceLight =
-    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(LabTokens.SurfaceTopLight, LabTokens.SurfaceBottomLight))
-private val SurfaceDark = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(LabTokens.SurfaceTopDark, LabTokens.SurfaceBottomDark))
+    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(StackShadowTokens.SurfaceTopLight, StackShadowTokens.SurfaceBottomLight))
+private val SurfaceDark =
+    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(StackShadowTokens.SurfaceTopDark, StackShadowTokens.SurfaceBottomDark))
 
 @Composable
 internal fun CardHeader(card: CardModel, depth: () -> Float, dimColor: Color, close: Boolean = true) {

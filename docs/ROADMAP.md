@@ -238,6 +238,13 @@ bottom-anchored, §7.1 = checklist item 1). Each group in order of impact.
   Passwords selection header, the sign-in header, the scanner's Close. Rule §1.2. Exploration: small
   (one bottom action bar). Drift report §6.2, §8.5.
 
+### Later (owner, 2026-12-19)
+
+- **Tour sheet on `SheetState`:** the tour has its own sheet, drag (`swipeDownToClose`) and scrim.
+  Moving it onto `KoanSheet` / `SheetState` would give it the shared drags, scrim and handle
+  behaviour; it means rebuilding the tour sheet around its pager and open animation. Since the
+  2026-12-19 night it already has the handle and the sheet's tick on drag-close.
+
 ### Testers (owner, 2026-12-11)
 
 - **"Koan Beta" test app:** a build under its own id, installable next to Koan (its own name, icon
