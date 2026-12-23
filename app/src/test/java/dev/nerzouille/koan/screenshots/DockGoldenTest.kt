@@ -43,13 +43,17 @@ class DockGoldenTest {
     val compose = createComposeRule()
 
     @Test
-    fun dockInTheOverview() = compose.golden("dock-overview", LightDark, height = PHONE_HEIGHT) { Dock(overviewOpen = true) }
+    fun dockInTheOverview() = compose.golden("dock-overview", LightDark, height = PHONE_HEIGHT, fontScales = FONT_SCALES) {
+        Dock(overviewOpen = true)
+    }
 
     @Test
-    fun dockOverAPage() = compose.golden("dock-page", Look.entries, height = PHONE_HEIGHT) { Dock(overviewOpen = false) }
+    fun dockOverAPage() = compose.golden("dock-page", Look.entries, height = PHONE_HEIGHT, fontScales = FONT_SCALES) {
+        Dock(overviewOpen = false)
+    }
 
     @Test
-    fun dockWithTheUpdateStrip() = compose.golden("dock-update-strip", LightDark, height = PHONE_HEIGHT) {
+    fun dockWithTheUpdateStrip() = compose.golden("dock-update-strip", LightDark, height = PHONE_HEIGHT, fontScales = FONT_SCALES) {
         Dock(overviewOpen = true, strip = true)
     }
 
@@ -60,7 +64,7 @@ class DockGoldenTest {
     }
 
     @Test
-    fun drawerOpen() = compose.golden("drawer-compact", LightDark, height = PHONE_HEIGHT) {
+    fun drawerOpen() = compose.golden("drawer-compact", LightDark, height = PHONE_HEIGHT, fontScales = FONT_SCALES) {
         Dock(overviewOpen = true, drawer = Detent.Compact)
     }
 

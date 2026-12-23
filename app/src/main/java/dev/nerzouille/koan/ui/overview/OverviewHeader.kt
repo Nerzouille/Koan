@@ -72,7 +72,7 @@ internal fun OverviewHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val start = Modifier.slideWithStart(beside)
-        KoanIconButton(KoanIcons.Back, onBack, OverviewTokens.HeaderIcon, OverviewTokens.HeaderGlyph, KoanTheme.colors.TextPrimary, start)
+        KoanIconButton(KoanIcons.Back, onBack, OverviewTokens.HeaderIcon, OverviewTokens.HeaderGlyph, KoanTheme.colors.TextPrimary, start, contentDescription = "Back")
         val row = rememberPresence(picker?.open == true, Motion.Overview)
         val unfold = remember(row) { { row.progress } }
         val openRow: (() -> Unit)? = picker?.let { { it.open = true } }

@@ -214,8 +214,8 @@ private fun NavRow(page: PageInfo, actions: MenuActions, on: Boolean) {
             .height(SheetTokens.NavRowHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NavIcon(KoanIcons.Back, page.canGoBack, on, actions.back)
-        NavIcon(KoanIcons.Forward, page.canGoForward, on, actions.forward)
+        NavIcon(KoanIcons.Back, "Back", page.canGoBack, on, actions.back)
+        NavIcon(KoanIcons.Forward, "Forward", page.canGoForward, on, actions.forward)
         Row(
             Modifier
                 .weight(1f)
@@ -240,20 +240,20 @@ private fun NavRow(page: PageInfo, actions: MenuActions, on: Boolean) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        NavIcon(KoanIcons.Link, page.url.isNotEmpty(), on, actions.copyLink)
+        NavIcon(KoanIcons.Link, "Copy link", page.url.isNotEmpty(), on, actions.copyLink)
         if (page.loading) {
-            NavIcon(KoanIcons.Close, true, on, actions.stop)
+            NavIcon(KoanIcons.Close, "Stop loading", true, on, actions.stop)
         } else {
-            NavIcon(KoanIcons.Reload, page.url.isNotEmpty(), on, actions.reload)
+            NavIcon(KoanIcons.Reload, "Reload", page.url.isNotEmpty(), on, actions.reload)
         }
     }
 }
 
 @Composable
-private fun NavIcon(icon: ImageVector, enabled: Boolean, interactive: Boolean, onClick: () -> Unit) {
+private fun NavIcon(icon: ImageVector, label: String, enabled: Boolean, interactive: Boolean, onClick: () -> Unit) {
     KoanIconButton(
         icon, onClick, BarTokens.IconTouch, BarTokens.Icon, KoanTheme.colors.Icon,
-        enabled = enabled, interactive = interactive, disabledTint = KoanTheme.colors.TextDisabled,
+        enabled = enabled, interactive = interactive, disabledTint = KoanTheme.colors.TextDisabled, contentDescription = label,
     )
 }
 

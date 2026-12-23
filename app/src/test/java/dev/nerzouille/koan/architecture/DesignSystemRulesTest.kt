@@ -174,10 +174,8 @@ class DesignSystemRulesTest {
             "ui/search/SearchCards.kt",
         )
 
-        /** Files with raw sp when the rule came in (2026-12-18); they shrink with normal work. */
-        val rawSpFiles = setOf(
-            "ui/player/StandalonePlayer.kt",
-        )
+        /** Files with raw sp: none left (2026-12-24). */
+        val rawSpFiles = emptySet<String>()
 
         /** Files that may call BasicTextField: the kit's field, the address and find fields, two prompts with their own look. */
         val textFieldFiles = setOf(

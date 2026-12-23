@@ -60,7 +60,10 @@ fun SiteSettingsPage(ui: SiteSettingsUi, scope: SheetPageScope) {
         verticalArrangement = Arrangement.spacedBy(SheetTokens.Gap),
     ) {
         Row(Modifier.fillMaxWidth().height(SheetTokens.HeaderHeight + SheetTokens.Gap), verticalAlignment = Alignment.CenterVertically) {
-            KoanIconButton(KoanIcons.Back, scope.onBack, SheetTokens.HeaderHeight, SheetTokens.TileGlyph, palette.TextPrimary, interactive = on)
+            KoanIconButton(
+                KoanIcons.Back, scope.onBack, SheetTokens.HeaderHeight, SheetTokens.TileGlyph, palette.TextPrimary,
+                interactive = on, contentDescription = "Back",
+            )
             Favicon(ui.url, SheetTokens.RowIconBox + SheetTokens.Gap)
             Spacer(Modifier.width(SheetTokens.RowPadding))
             Column(Modifier.weight(1f)) {

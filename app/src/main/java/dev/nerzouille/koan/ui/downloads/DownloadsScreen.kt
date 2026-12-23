@@ -336,12 +336,12 @@ private fun RunningRow(d: DownloadState, actions: Downloads) {
         }
         Spacer(Modifier.width(DownloadTokens.ActionGap))
         when (d.status) {
-            Status.PAUSED -> RoundButton(KoanIcons.Play) { actions.resume(d) }
-            Status.FAILED -> RoundButton(KoanIcons.Retry) { actions.retry(d) }
-            else -> RoundButton(KoanIcons.Pause) { actions.pause(d) }
+            Status.PAUSED -> RoundButton(KoanIcons.Play, "Resume") { actions.resume(d) }
+            Status.FAILED -> RoundButton(KoanIcons.Retry, "Try again") { actions.retry(d) }
+            else -> RoundButton(KoanIcons.Pause, "Pause") { actions.pause(d) }
         }
         Spacer(Modifier.width(DownloadTokens.ActionGap))
-        RoundButton(KoanIcons.Close) { actions.cancel(d) }
+        RoundButton(KoanIcons.Close, "Cancel download") { actions.cancel(d) }
     }
 }
 
@@ -408,7 +408,7 @@ private fun DoneRow(
 }
 
 @Composable
-private fun RoundButton(icon: ImageVector, onClick: () -> Unit) {
+private fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     Box(
         Modifier
             .size(DownloadTokens.RoundButton)
@@ -417,7 +417,7 @@ private fun RoundButton(icon: ImageVector, onClick: () -> Unit) {
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, null, tint = KoanTheme.colors.TextPrimary, modifier = Modifier.size(SettingsTokens.RowGlyph * 0.8f))
+        Icon(icon, label, tint = KoanTheme.colors.TextPrimary, modifier = Modifier.size(SettingsTokens.RowGlyph * 0.8f))
     }
 }
 

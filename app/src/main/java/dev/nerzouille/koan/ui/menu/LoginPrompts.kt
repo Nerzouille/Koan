@@ -74,7 +74,7 @@ fun LoginChips(logins: List<Login>, onPick: (Login) -> Unit, onMore: () -> Unit,
                 .background(palette.Card)
                 .clickable(onClick = onMore),
             contentAlignment = Alignment.Center,
-        ) { Icon(KoanIcons.Key, null, tint = palette.TextPrimary, modifier = Modifier.size(SearchTokens.ChipIcon + SearchTokens.ChipGap / 2)) }
+        ) { Icon(KoanIcons.Key, "Saved logins", tint = palette.TextPrimary, modifier = Modifier.size(SearchTokens.ChipIcon + SearchTokens.ChipGap / 2)) }
         logins.forEach { login ->
             Row(
                 Modifier

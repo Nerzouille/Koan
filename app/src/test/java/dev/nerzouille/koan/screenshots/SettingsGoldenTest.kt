@@ -45,7 +45,7 @@ class SettingsGoldenTest {
     }
 
     @Test
-    fun settingsPage() = compose.golden("settings-page", LightDark, height = PHONE_HEIGHT) {
+    fun settingsPage() = compose.golden("settings-page", LightDark, height = PHONE_HEIGHT, fontScales = FONT_SCALES) {
         SettingsBackdrop { SettingsPage() }
     }
 
