@@ -397,11 +397,26 @@ object LandscapeTokens {
     val EdgeInset = 12.dp
     val SearchGlyph = 18.dp
     /** Collapsed, search over ⋯ is this much taller than the expanded row. */
-    val StackedToolsExtra = BarTokens.IconTouch * 2 + BarTokens.RowGap - BarTokens.FieldHeight
+    val StackedToolsExtra = BarTokens.IconTouch + BarTokens.RowGap
+    /** The address pill and the collapsed search circle, in their 48dp targets. */
+    val PillHeight = 40.dp
+    val PillTextSize = 15.sp
     val PlusGlyph = 22.dp
-    /** The favicon tile's slot in a row: 40, 4 from the row's start. */
-    val TileWidth = 40.dp
-    val TileStart = 4.dp
+    /** A row's icon slot: the whole collapsed button, so an icon's centre never moves. */
+    val IconSlot = 48.dp
+    val IconCollapsed = 32.dp
+    /** The current tab, collapsed. */
+    val IconCurrent = 38.dp
+    val IconExpanded = 22.dp
+    /** Of the icon's size: 8dp at 32. */
+    const val ICON_CORNER = 0.25f
+    /** A small source is drawn at its own size, down to this share of the icon's (20dp of 32). */
+    const val SMALL_ICON_MIN = 0.625f
+    /** The current tab's highlight, expanded. */
+    val RowRadius = 12.dp
+    val EssentialRadius = 10.dp
+    /** The list's edge lines, shown only while something is scrolled under them. */
+    const val EDGE_LINE_MS = 140
     val LineGap = 5.dp
     const val ESSENTIAL_COLUMNS = 4
     val EssentialRowGap = 10.dp

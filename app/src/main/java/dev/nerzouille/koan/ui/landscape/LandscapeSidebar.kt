@@ -1,39 +1,34 @@
 package dev.nerzouille.koan.ui.landscape
 
-import dev.nerzouille.koan.ui.overview.TabCard
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.draw.shadow
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.border
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,34 +37,35 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.bar.WorkspaceSwitcher
 import dev.nerzouille.koan.ui.icons.KoanIcons
-import dev.nerzouille.koan.ui.kit.FaviconTile
-import dev.nerzouille.koan.ui.kit.KoanDivider
 import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.KoanIconButton
 import dev.nerzouille.koan.ui.overview.CardModel
-import dev.nerzouille.koan.ui.overview.DrawerRow
-import dev.nerzouille.koan.ui.overview.Favicon
 import dev.nerzouille.koan.ui.overview.SpaceModel
 import dev.nerzouille.koan.ui.overview.SpacePager
+import dev.nerzouille.koan.ui.overview.TabCard
 import dev.nerzouille.koan.ui.settings.glide
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.CardTokens
-import dev.nerzouille.koan.ui.theme.StackTokens
-import androidx.compose.ui.graphics.drawscope.clipRect
-import dev.nerzouille.koan.ui.theme.DrawerTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
+import dev.nerzouille.koan.ui.theme.StackTokens
 
 /**
  * The full-height tab sidebar that replaces the dock on a phone in landscape. Laid out at its
@@ -115,14 +111,34 @@ fun LandscapeSidebar(
             Tools(state, host, onSearch, onMore)
             Box(Modifier.weight(1f).clipToBounds()) {
                 val moving = state.moving
-                Column(Modifier.graphicsLayer { translationY = state.listShift(moving).toPx() }) {
-                    KoanDivider()
-                    TabList(state, space, activeId, onOpen, onNewTab, onCloseCurrent, Modifier.weight(1f))
-                }
+                val list = rememberLazyListState()
+                TabList(
+                    state, list, space, activeId, onOpen, onNewTab, onCloseCurrent,
+                    Modifier.fillMaxSize().graphicsLayer { translationY = state.listShift(moving).toPx() },
+                )
+                EdgeLine({ list.canScrollBackward }, Modifier.align(Alignment.TopCenter))
+                EdgeLine({ list.canScrollForward }, Modifier.align(Alignment.BottomCenter))
             }
-            KoanDivider()
             SpaceRow(state, spaces, pager, scrub)
         }
+    }
+}
+
+/** [content] on a [LandscapeTokens.PillHeight] tall pill, in the middle of a 48dp target. */
+@Composable
+private fun Pill(onClick: () -> Unit, modifier: Modifier, padding: Dp, width: Dp = Dp.Unspecified, content: @Composable () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    Box(modifier.height(BarTokens.IconTouch).clickable(touch, indication = null, onClick = onClick), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .then(if (width.isSpecified) Modifier.width(width) else Modifier.fillMaxWidth())
+                .height(LandscapeTokens.PillHeight)
+                .clip(CircleShape)
+                .background(KoanTheme.colors.BarField)
+                .indication(touch, LocalIndication.current)
+                .padding(horizontal = padding),
+            contentAlignment = Alignment.Center,
+        ) { content() }
     }
 }
 
@@ -137,20 +153,11 @@ private fun Tools(state: SidebarState, host: String, onSearch: () -> Unit, onMor
                 horizontalArrangement = Arrangement.spacedBy(BarTokens.RowGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(BarTokens.FieldHeight)
-                        .clip(CircleShape)
-                        .background(palette.BarField)
-                        .combinedClickable(onClick = onSearch)
-                        .padding(horizontal = BarTokens.FieldPadding),
-                    contentAlignment = Alignment.Center,
-                ) {
+                Pill(onSearch, Modifier.weight(1f), BarTokens.FieldPadding) {
                     Text(
                         host.ifEmpty { "Search or type URL" },
                         color = if (host.isEmpty()) palette.FieldHint else palette.TextPrimary,
-                        fontSize = BarTokens.FieldTextSize, fontWeight = FontWeight.Medium,
+                        fontSize = LandscapeTokens.PillTextSize, fontWeight = FontWeight.Medium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -163,133 +170,12 @@ private fun Tools(state: SidebarState, host: String, onSearch: () -> Unit, onMor
                 (if (state.moving) OverlayTools else Modifier).graphicsLayer { alpha = 1f - state.open },
                 verticalArrangement = Arrangement.spacedBy(BarTokens.RowGap),
             ) {
-                Box(
-                    Modifier.size(BarTokens.IconTouch).clip(CircleShape).background(palette.BarField).combinedClickable(onClick = onSearch),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(KoanIcons.Search, "Search", tint = palette.FieldHint, modifier = Modifier.size(LandscapeTokens.SearchGlyph)) }
+                Pill(onSearch, Modifier.width(BarTokens.IconTouch), 0.dp, LandscapeTokens.PillHeight) {
+                    Icon(KoanIcons.Search, "Search", tint = palette.FieldHint, modifier = Modifier.size(LandscapeTokens.SearchGlyph))
+                }
                 KoanIconButton(KoanIcons.More, onMore, BarTokens.IconTouch, BarTokens.Icon, palette.Icon, contentDescription = "More")
             }
         }
-    }
-}
-
-@Composable
-private fun TabList(
-    state: SidebarState,
-    space: SpaceModel?,
-    activeId: String?,
-    onOpen: (String) -> Unit,
-    onNewTab: () -> Unit,
-    onCloseCurrent: () -> Unit,
-    modifier: Modifier,
-) {
-    val pinned = space?.pinned.orEmpty().filterIsInstance<DrawerRow.Tab>().map { it.card }
-    val tabs = space?.stack.orEmpty()
-    LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = BarTokens.RowPadding)) {
-        if (state.expanded && space != null && space.essentials.isNotEmpty()) {
-            item(key = "essentials") { Essentials(space.essentials, onOpen) }
-        }
-        items(pinned, key = { "p:" + it.id }) { TabRow(state, it, it.id == activeId, onOpen, onCloseCurrent) }
-        if (pinned.isNotEmpty()) {
-            item(key = "pinned-line") { Box(Modifier.padding(vertical = LandscapeTokens.LineGap)) { KoanDivider() } }
-        }
-        items(tabs, key = { it.id }) { TabRow(state, it, it.active || it.id == activeId, onOpen, onCloseCurrent) }
-        item(key = "new") { NewTabRow(onNewTab) }
-    }
-}
-
-@Composable
-private fun Essentials(cards: List<CardModel>, onOpen: (String) -> Unit) {
-    val palette = KoanTheme.colors
-    Column(
-        Modifier.padding(bottom = LandscapeTokens.EssentialsBottom),
-        verticalArrangement = Arrangement.spacedBy(LandscapeTokens.EssentialRowGap),
-    ) {
-        cards.chunked(LandscapeTokens.ESSENTIAL_COLUMNS).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(DrawerTokens.EssentialGap)) {
-                row.forEach { card ->
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(DrawerTokens.EssentialHeight)
-                            .clip(RoundedCornerShape(DrawerTokens.EssentialRadius))
-                            .background(palette.Glass)
-                            .combinedClickable { onOpen(card.id) },
-                        contentAlignment = Alignment.Center,
-                    ) { Favicon(card.url, DrawerTokens.EssentialFavicon, icon = card.icon, staticIcon = card.staticIcon) }
-                }
-                repeat(LandscapeTokens.ESSENTIAL_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun TabRow(state: SidebarState, card: CardModel, current: Boolean, onOpen: (String) -> Unit, onCloseCurrent: () -> Unit) {
-    val palette = KoanTheme.colors
-    val view = LocalView.current
-    var top by remember { mutableStateOf(0f) }
-    Row(
-        Modifier
-            .padding(vertical = BarTokens.RowGap / 2)
-            .fillMaxWidth()
-            .height(DrawerTokens.PinnedRowHeight)
-            .onGloballyPositioned { top = it.boundsInRoot().top }
-            .clip(CircleShape)
-            .then(if (current) Modifier.background(palette.BarField) else Modifier)
-            .combinedClickable(
-                onClick = { onOpen(card.id) },
-                onLongClick = {
-                    KoanHaptics.hold(view)
-                    state.previewRowTop = top
-                    state.preview = card
-                },
-            )
-            .padding(start = LandscapeTokens.TileStart),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(LandscapeTokens.TileWidth), contentAlignment = Alignment.Center) { FaviconTile(card.url) }
-        Spacer(Modifier.width(DrawerTokens.PinnedPadding))
-        Text(
-            card.title.ifBlank { card.url },
-            color = palette.TextPrimary,
-            fontSize = DrawerTokens.PinnedTitleSize, fontWeight = if (current) FontWeight.Medium else FontWeight.Normal,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Box(Modifier.graphicsLayer { alpha = state.open }) {
-            when {
-                current && state.expanded -> KoanIconButton(
-                    KoanIcons.Close, onCloseCurrent, CardTokens.CloseTouch, CardTokens.CloseIcon, palette.CloseIcon,
-                    contentDescription = "Close tab",
-                )
-                card.pinned -> Icon(
-                    KoanIcons.Pin, null, tint = palette.TextSecondary,
-                    modifier = Modifier.padding(end = DrawerTokens.PinnedPadding).size(DrawerTokens.PinnedGlyph),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun NewTabRow(onNewTab: () -> Unit) {
-    val palette = KoanTheme.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(DrawerTokens.PinnedRowHeight)
-            .clip(CircleShape)
-            .combinedClickable(onClick = onNewTab)
-            .padding(start = LandscapeTokens.TileStart),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(LandscapeTokens.TileWidth), contentAlignment = Alignment.Center) {
-            Icon(KoanIcons.Plus, "New tab", tint = palette.Icon, modifier = Modifier.size(LandscapeTokens.PlusGlyph))
-        }
-        Spacer(Modifier.width(DrawerTokens.PinnedPadding))
-        Text("New tab", color = palette.TextSecondary, fontSize = DrawerTokens.PinnedTitleSize, maxLines = 1)
     }
 }
 

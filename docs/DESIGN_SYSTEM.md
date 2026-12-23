@@ -1136,7 +1136,16 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
   cache key (`FaviconDiscovery.iconHost`, `siteKey`), so `m.example.com` and `example.com` show
   the same icon and tile. The page that is fetched to find the icon is unchanged.
 - Real favicon: fitted in the same rounded square; fades in over the letter tile in 140ms (`Favicon.kt`). An icon already in memory draws in the first frame without a fade.
-- Dark: an icon detected as dark is placed on an `IconBacking` tile (#E9E9EE) at 72% of the size (`Favicon.kt`). Light: no backing (`IconBacking` = Unspecified).
+- Dark: an icon detected as dark is placed on an `IconBacking` tile (#E9E9EE) at 72% of the size (`Favicon.kt`). Light: no backing (`IconBacking` = Unspecified). A full dark square with a light drawing (most touch icons) is not "dark": it shows by itself.
+- **Large icons first** (`FaviconLoader.discover`): the first at least 64px wide (`LARGE_ICON_PX`) among the page's touch icon, its large icons, its SVG, its small ones, `/apple-touch-icon.png`, `/favicon.ico`, then its web app manifest; else the largest found. A small icon kept from before is looked for again once, in the background, and shows from the next launch. An icon Zen synced under 64px gives way to a larger one only if the phone already has it (never fetched for that).
+- Icons are never stored scaled up; `IconStore.Icon.px` is the real size.
+
+**In the landscape sidebar** (`ui/landscape/SidebarIcon.kt`, `LandscapeTokens`; Design lab). Rule: never more than one shape around a favicon.
+- Bare, square with a corner of 25% (8dp at 32), laid out once at 38dp and scaled in the layer: collapsed 32dp, 38 for the current tab, in 48dp slots; expanded 22dp for all. The letter is the same square.
+- A source under 64px is drawn at its own size, down to 62.5% of the icon's (20dp of 32): only past that is it scaled up.
+- Expanded, the current tab has one highlight: `BarField`, radius 12dp. Only the Essentials have tiles (radius 10dp, `Glass`; the tile itself turns `IconBacking` for a dark icon in dark theme).
+- One hairline, between the pinned tabs and the tabs. The list's top and bottom ones show only while something is scrolled under them.
+- Address pill (expanded) and search circle (collapsed): 40dp in a 48dp target, host 15sp.
 
 **Sizes used:** card header 24dp (`CardTokens.Favicon`), placeholder 64dp (`CardTokens.PlaceholderFavicon`), essentials tile 26dp (`DrawerTokens.EssentialFavicon`).
 

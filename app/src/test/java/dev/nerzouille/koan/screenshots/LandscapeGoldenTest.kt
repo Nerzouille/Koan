@@ -47,11 +47,11 @@ class LandscapeGoldenTest {
     /** The camera hole on the sidebar's side: the content clears it, the background doesn't move. */
     @Test
     fun cutout() = compose.golden("landscape-cutout", listOf(Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
-        Frame(expanded = false, cutout = 36.dp)
+        Frame(expanded = false, cutout = 36.dp, all = true)
     }
 
     @Composable
-    private fun Frame(expanded: Boolean, cutout: Dp = 0.dp) {
+    private fun Frame(expanded: Boolean, cutout: Dp = 0.dp, all: Boolean = false) {
         val scope = rememberCoroutineScope()
         val state = remember {
             SidebarState(scope, startExpanded = expanded).also {
@@ -59,7 +59,8 @@ class LandscapeGoldenTest {
             }
         }
         val pager = remember { SpacePager(0, scope) }
-        val spaces = Fakes.spaces()
+        // Few enough to show the current tab (the last one) and no edge line; [all]: a list that scrolls.
+        val spaces = Fakes.spaces().map { if (all) it else it.copy(pinned = it.pinned.takeLast(1), stack = it.stack.takeLast(2)) }
         pager.count = spaces.size
         Box(Modifier.fillMaxSize()) {
             val page = Modifier.besideSidebar(state).background(KoanTheme.colors.Card)
