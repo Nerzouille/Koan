@@ -8,7 +8,7 @@ import dev.nerzouille.koan.ui.landscape.SearchItemsInput
 import dev.nerzouille.koan.ui.landscape.besideSidebar
 import dev.nerzouille.koan.ui.landscape.BehindSearch
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
-import dev.nerzouille.koan.ui.landscape.SidebarPreview
+import dev.nerzouille.koan.ui.landscape.HeldTabCard
 import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
 import dev.nerzouille.koan.ui.kit.DesignLab
 import androidx.compose.ui.platform.LocalConfiguration
@@ -94,6 +94,8 @@ import dev.nerzouille.koan.ui.bar.BarGestures
 import dev.nerzouille.koan.ui.bar.DrawerContent
 import dev.nerzouille.koan.ui.bar.DrawerStatus
 import dev.nerzouille.koan.ui.bar.KoanBar
+import dev.nerzouille.koan.ui.bar.PageLoadLine
+import dev.nerzouille.koan.ui.root.SidebarTabs
 import dev.nerzouille.koan.ui.bar.PageInfo
 import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.bar.SwipeTarget
@@ -399,6 +401,10 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     SideEffect { dock.locked = overviewOpen || editing || overlays.finding }
     LaunchedEffect(activeTabId) { dock.snapShown() }
 
+    /** The pager follows to [index] at once, unless the landscape sidebar is already turning to it. */
+    fun turnTo(index: Int) {
+        if (index != pager.settled && !(sidebarOn && pager.target == index)) pager.snapTo(index)
+    }
     fun openOverview() {
         // A chain of tab swipes still resting: the overview shows the live tab, nothing opens later.
         tabSwipe.cancel()
@@ -407,7 +413,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         tabs.cancelBlank()
         tabs.captureCurrent("overview opening")
         val index = currentSpace.coerceIn(0, pager.count - 1)
-        pager.snapTo(index)
+        if (index == pager.settled) pager.snapTo(index) else turnTo(index)
         spaces.getOrNull(index)?.let { s ->
             val current = s.stack.indexOfFirst { item -> item.tabs.any { it.koanTabId == activeTabId } }
             tabs.prefetchThumbnails(s, if (current >= 0) current else s.stack.lastIndex)
@@ -417,7 +423,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     fun openTab(index: Int, tab: TabEntity, captureLeaving: Boolean = !overviewOpen) {
         // From the page view (a scrub, a swipe to a card in another space) the pager follows too:
         // the next scrub starts from it and it saves the place.
-        if (index != pager.settled) pager.snapTo(index)
+        turnTo(index)
         currentSpace = index
         // Essentials are shared by spaces: one opens (or moves its card) in the space it's opened from.
         val here = spaces.getOrNull(index)?.space?.uuid
@@ -576,7 +582,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     }
     /** The start page in space [index], its search field focused (a space with no tab left…). */
     fun openStartPage(index: Int) {
-        if (index != pager.settled) pager.snapTo(index)
+        turnTo(index)
         currentSpace = index
         heroPick = NO_CARD
         overviewOpen = false
@@ -609,7 +615,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         if (overviewOpen || spaces.isEmpty() || !placeRestored) return@LaunchedEffect
         snapshotFlow { motion.progress }.first { it <= 0f }
         currentCard()?.first?.let { index ->
-            if (index != pager.settled) pager.snapTo(index)
+            turnTo(index)
             currentSpace = index
         }
     }
@@ -642,11 +648,11 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 currentSpace = t
                 if (overviewOpen) return@collect
                 val tab = lastTabOf(t)
-                if (tab != null) openTab(t, tab) else openStartPage(t)
+                // A space with no tab: its overview says so, and Back returns to the page and its space.
+                if (tab != null) openTab(t, tab) else openOverview()
             }
         }
     }
-    BackHandler(enabled = sidebar.preview != null) { sidebar.preview = null }
     bar.onSpaceSwipe = { index ->
         currentSpace = index
         val tab = lastTabOf(index)
@@ -1076,6 +1082,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         val pageProgress = store.observeSlice(activeTabId) { state ->
             activeTabId?.let { state.findTab(it) }?.content?.progress?.let { it / 100f } ?: 0f
         }
+        val loadProgress = { if (waitingHere) pageProgress.value.coerceAtMost(WAIT_PROGRESS) else pageProgress.value }
         val findUi = rememberFindUi(components, overlays, activeTabId)
         // Downloads running: their combined progress for the ring in the pill (NaN = size unknown),
         // and each one that just completed: the ring's check for DONE_MS (restarted by the next
@@ -1240,6 +1247,17 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             // Turned with the search open: it is there at once, the pill doesn't grow again.
             val searchShown = dev.nerzouille.koan.ui.kit.rememberPresence(searchOpen, BarTokens.SearchMorph, startShown = true)
             sidebar.search = { searchShown.progress }
+            val tabActions = SidebarTabs(
+                repo, { tabs }, scope, toasts,
+                space = { spaces.getOrNull(currentSpace) }, activeId = { activeTabId }, private = { privateOn },
+                open = { openTab(currentSpace, it) }, closeCurrent = ::closeCurrentTab, gone = gone,
+            ).actions()
+            // The dock's load line, along the page's bottom edge. Under what covers the page.
+            if (!overviewVisible && !editing) {
+                Box(Modifier.besideSidebar(sidebar), contentAlignment = Alignment.BottomCenter) {
+                    PageLoadLine(currentPage.loading || waitingHere, loadProgress)
+                }
+            }
             LandscapeSidebar(
                 state = sidebar,
                 space = models.getOrNull(currentSpace),
@@ -1260,9 +1278,10 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 onTabs = { if (overviewOpen) dismissOverview() else openOverview() },
                 onCloseCurrent = ::closeCurrentTab,
                 tintSpace = models.getOrNull(currentSpace)?.takeIf { spacePlaced },
+                tabActions = tabActions,
             )
             SidebarShadow(sidebar)
-            sidebar.preview?.let { SidebarPreview(sidebar, it) }
+            HeldTabCard(sidebar, tabActions)
             LandscapeSearch(
                 shown = searchShown,
                 editing = editing,
@@ -1284,7 +1303,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             overview = { motion.progress },
             bar = bar,
             loading = (currentPage.loading || waitingHere) && !startPage,
-            loadProgress = { if (waitingHere) pageProgress.value.coerceAtMost(WAIT_PROGRESS) else pageProgress.value },
+            loadProgress = loadProgress,
             dockHide = { dock.offset },
             dockAway = { dock.keyboard },
             drawerContent = { modifier ->

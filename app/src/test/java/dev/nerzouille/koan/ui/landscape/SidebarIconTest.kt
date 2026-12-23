@@ -8,11 +8,11 @@ import org.junit.Test
 
 class SidebarIconTest {
     @Test
-    fun `36 collapsed, 44 the current tab, 32 expanded for both`() {
+    fun `36, and 44 the current tab when collapsed`() {
         assertEquals(36f, iconSize(open = 0f, selected = 0f).value, 0.01f)
         assertEquals(44f, iconSize(open = 0f, selected = 1f).value, 0.01f)
-        assertEquals(32f, iconSize(open = 1f, selected = 0f).value, 0.01f)
-        assertEquals(32f, iconSize(open = 1f, selected = 1f).value, 0.01f)
+        assertEquals(36f, iconSize(open = 1f, selected = 0f).value, 0.01f)
+        assertEquals(36f, iconSize(open = 1f, selected = 1f).value, 0.01f)
     }
 
     @Test

@@ -2,15 +2,11 @@ package dev.nerzouille.koan.ui.landscape
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -32,23 +28,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isSpecified
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import dev.nerzouille.koan.ui.kit.ReorderAutoScroll
+import dev.nerzouille.koan.ui.kit.RowReorder
+import dev.nerzouille.koan.ui.kit.rememberRowReorder
+import dev.nerzouille.koan.ui.kit.reorderDrag
+import dev.nerzouille.koan.ui.kit.reorderLift
 import androidx.compose.ui.unit.lerp
 import dev.nerzouille.koan.ui.icons.KoanIcons
-import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.KoanIconButton
 import dev.nerzouille.koan.ui.overview.CardModel
 import dev.nerzouille.koan.ui.overview.DrawerRow
 import dev.nerzouille.koan.ui.overview.SpaceModel
-import dev.nerzouille.koan.ui.overview.rememberIcon
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.CardTokens
 import dev.nerzouille.koan.ui.theme.DrawerTokens
@@ -56,7 +57,7 @@ import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import dev.nerzouille.koan.ui.theme.Motion
 
-/** The sidebar's scrolling list: Essentials (expanded), pinned tabs, tabs, New tab. */
+/** One space's scrolling list: Essentials (expanded), pinned tabs, tabs, New tab. */
 @Composable
 internal fun TabList(
     state: SidebarState,
@@ -66,10 +67,10 @@ internal fun TabList(
     onOpen: (String) -> Unit,
     onNewTab: () -> Unit,
     onCloseCurrent: () -> Unit,
+    tabActions: SidebarTabActions,
     modifier: Modifier,
 ) {
     val pinned = space?.pinned.orEmpty().filterIsInstance<DrawerRow.Tab>().map { it.card }
-    val tabs = space?.stack.orEmpty()
     val essentials = space?.essentials.orEmpty()
     val moving = state.moving
     // Scrolled past them, they come and go above the screen: the rows don't move for them.
@@ -80,6 +81,12 @@ internal fun TabList(
     val shifted = modifier
         .graphicsLayer { translationY = state.listShift(moving, above).toPx() }
         .tallerBy(if (moving) (above - LandscapeTokens.StackedToolsExtra).coerceAtLeast(0.dp) else 0.dp)
+    // A pin opened on the phone has a card in the stack too: here its pinned row is enough.
+    val tabs = space?.stack.orEmpty().filter { tab -> pinned.none { it.id == tab.id } }
+    // Folders keep the pins where they are.
+    val folders = space?.pinned.orEmpty().any { it is DrawerRow.Folder }
+    val pins = rememberTabGroup(list, pinned, "p:", tabActions.onReorderPins.takeUnless { folders })
+    val stack = rememberTabGroup(list, tabs, "", tabActions.onReorderTabs)
     LazyColumn(shifted, list, contentPadding = PaddingValues(vertical = LandscapeTokens.ListGap)) {
         // Always an item, empty when collapsed: the list holds on to its first one, so Essentials
         // added before it would open above the screen.
@@ -88,79 +95,82 @@ internal fun TabList(
                 Essentials(essentials, onOpen, Modifier.graphicsLayer { alpha = state.open })
             }
         }
-        items(pinned, key = { "p:" + it.id }) { TabRow(state, it, it.id == activeId, onOpen, onCloseCurrent) }
+        items(pins.cards, key = { pins.prefix + it.id }) {
+            TabRow(state, pins, it, it.id == activeId, onOpen, onCloseCurrent, tabActions)
+        }
         if (pinned.isNotEmpty()) {
             item(key = "pinned-line") { Box(Modifier.padding(vertical = LandscapeTokens.LineGap)) { Hairline() } }
         }
-        items(tabs, key = { it.id }) { TabRow(state, it, it.active || it.id == activeId, onOpen, onCloseCurrent) }
+        items(stack.cards, key = { stack.prefix + it.id }) {
+            TabRow(state, stack, it, it.active || it.id == activeId, onOpen, onCloseCurrent, tabActions)
+        }
         item(key = "new") { NewTabRow(state, onNewTab) }
     }
 }
 
+/** Rows that can trade places (Settings › Spaces' reorder): the pins, or the tabs. [onReorder] null: they can't. */
+private class TabGroup(
+    val cards: List<CardModel>,
+    /** Of its rows' keys in the list. */
+    val prefix: String,
+    val drag: RowReorder,
+    val onReorder: ((List<String>) -> Unit)?,
+) {
+    val ids = cards.map { it.id }
+}
+
 @Composable
-private fun Essentials(cards: List<CardModel>, onOpen: (String) -> Unit, modifier: Modifier) {
-    Column(
-        modifier.padding(bottom = LandscapeTokens.EssentialsBottom),
-        verticalArrangement = Arrangement.spacedBy(LandscapeTokens.EssentialRowGap),
-    ) {
-        cards.chunked(LandscapeTokens.ESSENTIAL_COLUMNS).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(DrawerTokens.EssentialGap)) {
-                row.forEach { card -> Essential(card, Modifier.weight(1f)) { onOpen(card.id) } }
-                repeat(LandscapeTokens.ESSENTIAL_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
+private fun rememberTabGroup(list: LazyListState, cards: List<CardModel>, prefix: String, onReorder: ((List<String>) -> Unit)?): TabGroup {
+    val drag = rememberRowReorder()
+    val group = TabGroup(drag.shown(cards) { it.id }, prefix, drag) { ids ->
+        // Where it is: the list would follow its first row to that row's new place.
+        list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
+        onReorder?.invoke(ids)
+    }.takeIf { onReorder != null } ?: TabGroup(cards, prefix, drag, null)
+    ReorderAutoScroll(drag, list) {
+        val key = group.ids.getOrNull(drag.from)?.let { prefix + it }
+        list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset?.toFloat()
     }
+    return group
 }
 
-/** [Essentials]' height for [count] of them. */
-internal fun essentialsHeight(count: Int): Dp {
-    if (count == 0) return 0.dp
-    val rows = (count + LandscapeTokens.ESSENTIAL_COLUMNS - 1) / LandscapeTokens.ESSENTIAL_COLUMNS
-    return LandscapeTokens.EssentialHeight * rows + LandscapeTokens.EssentialRowGap * (rows - 1) + LandscapeTokens.EssentialsBottom
-}
-
-/** An Essential's tile, the sidebar's only one. A dark icon in dark theme turns the tile itself light. */
+/** A tab: tap opens it, hold and drag moves it, hold and let go shows its card (HeldTabCard). */
 @Composable
-private fun Essential(card: CardModel, modifier: Modifier, onOpen: () -> Unit) {
-    val palette = KoanTheme.colors
-    val loaded = rememberIcon(card.url, card.icon.takeUnless { card.staticIcon })
-    val light = !card.staticIcon && loaded.icon?.dark == true && palette.IconBacking.isSpecified
-    Box(
-        modifier
-            .height(LandscapeTokens.EssentialHeight)
-            .clip(RoundedCornerShape(LandscapeTokens.EssentialRadius))
-            .background(LocalSidebarInk.current.tile)
-            .then(if (light) Modifier.drawBehind { drawRect(palette.IconBacking, alpha = loaded.reveal.value) } else Modifier)
-            .combinedClickable(onClick = onOpen),
-        contentAlignment = Alignment.Center,
-    ) { SidebarIcon(card, LandscapeTokens.EssentialIcon, { LandscapeTokens.EssentialIcon }, loaded, backing = false, exact = true) }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun TabRow(state: SidebarState, card: CardModel, current: Boolean, onOpen: (String) -> Unit, onCloseCurrent: () -> Unit) {
-    val palette = KoanTheme.colors
+private fun TabRow(
+    state: SidebarState,
+    group: TabGroup,
+    card: CardModel,
+    current: Boolean,
+    onOpen: (String) -> Unit,
+    onCloseCurrent: () -> Unit,
+    tabActions: SidebarTabActions,
+) {
     val ink = LocalSidebarInk.current
-    val view = LocalView.current
     var top by remember { mutableStateOf(0f) }
     // 1 = the current tab: a larger icon collapsed, the highlight expanded. Read in the layers.
     val selected = animateFloatAsState(if (current) 1f else 0f, Motion.Overview, label = "current tab")
-    val shape = RoundedCornerShape(LandscapeTokens.RowRadius)
+    val hold = {
+        state.heldRowTop = top
+        state.held = card
+    }
     Row(
         Modifier
+            .onGloballyPositioned { top = it.boundsInRoot().top }
+            .reorderLift(group.drag, group.ids, card.id, LandscapeTokens.RowRadius, state.panel)
             .fillMaxWidth()
             .height(DrawerTokens.PinnedRowHeight)
-            .onGloballyPositioned { top = it.boundsInRoot().top }
-            .clip(shape)
+            .clip(RoundedCornerShape(LandscapeTokens.RowRadius))
             .drawBehind { drawRect(ink.field, alpha = selected.value * state.open) }
-            .combinedClickable(
-                onClick = { onOpen(card.id) },
-                onLongClick = {
-                    KoanHaptics.hold(view)
-                    state.previewRowTop = top
-                    state.preview = card
-                },
-            ),
+            .clickable { onOpen(card.id) }
+            .semantics {
+                onLongClick("Tab options") {
+                    hold()
+                    true
+                }
+            }
+            .reorderDrag(group.drag, group.ids, card.id, enabled = true, onHold = hold, fixed = group.onReorder == null) {
+                group.onReorder?.invoke(it)
+            },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(LandscapeTokens.IconSlot), contentAlignment = Alignment.Center) {
@@ -168,22 +178,33 @@ private fun TabRow(state: SidebarState, card: CardModel, current: Boolean, onOpe
         }
         Text(
             card.title.ifBlank { card.url },
-            color = palette.TextPrimary,
+            color = KoanTheme.colors.TextPrimary,
             fontSize = LandscapeTokens.TitleSize, fontWeight = if (current) FontWeight.Medium else FontWeight.Normal,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).clearOfPanel(state),
         )
         Box(Modifier.graphicsLayer { alpha = state.open }) {
             when {
-                current && state.expanded -> KoanIconButton(
-                    KoanIcons.Close, onCloseCurrent, BarTokens.IconTouch, CardTokens.CloseIcon, ink.close,
-                    contentDescription = "Close tab",
-                )
-                card.pinned -> Icon(
-                    KoanIcons.Pin, null, tint = ink.secondary,
-                    modifier = Modifier.padding(end = DrawerTokens.PinnedPadding).size(DrawerTokens.PinnedGlyph),
-                )
+                current && state.expanded -> RowButton(KoanIcons.Close, "Close tab", ink.close, onCloseCurrent)
+                card.pinned -> PinMark(card, tabActions)
             }
+        }
+    }
+}
+
+@Composable
+private fun RowButton(icon: ImageVector, label: String, tint: Color, onClick: () -> Unit) =
+    KoanIconButton(icon, onClick, BarTokens.IconTouch, LandscapeTokens.RowGlyph, tint, contentDescription = label)
+
+/** A phone's pin: tap to unpin. Zen's are Zen's to unpin: a mark only, in the same place. */
+@Composable
+private fun PinMark(card: CardModel, tabActions: SidebarTabActions) {
+    val tint = LocalSidebarInk.current.secondary
+    if (TabAction.Unpin in tabActions.of(card)) {
+        RowButton(KoanIcons.Pin, "Unpin", tint) { tabActions.run(card, TabAction.Unpin) }
+    } else {
+        Box(Modifier.size(BarTokens.IconTouch), contentAlignment = Alignment.Center) {
+            Icon(KoanIcons.Pin, null, tint = tint, modifier = Modifier.size(LandscapeTokens.RowGlyph))
         }
     }
 }
@@ -192,9 +213,9 @@ private fun TabRow(state: SidebarState, card: CardModel, current: Boolean, onOpe
 private fun Modifier.clearOfPanel(state: SidebarState) =
     graphicsLayer { translationX = BarTokens.RowPadding.toPx() * (1f - state.open) }
 
-/** A row's icon now: 36dp collapsed (44 the current tab), 32 expanded; [selected] 0..1, [open] 0..1. */
+/** A row's icon now: 36dp, 44 the current tab when collapsed; [selected] 0..1, [open] 0..1. */
 internal fun iconSize(open: Float, selected: Float): Dp =
-    lerp(lerp(LandscapeTokens.IconCollapsed, LandscapeTokens.IconCurrent, selected), LandscapeTokens.IconExpanded, open)
+    lerp(LandscapeTokens.TabIcon, LandscapeTokens.IconCurrent, selected * (1f - open))
 
 @Composable
 private fun NewTabRow(state: SidebarState, onNewTab: () -> Unit) {

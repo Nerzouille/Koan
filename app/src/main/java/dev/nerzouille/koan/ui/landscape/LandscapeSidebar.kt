@@ -100,16 +100,28 @@ fun LandscapeSidebar(
     /** The space whose colour tints the panel: [space], or null while the saved one isn't back yet. */
     tintSpace: SpaceModel? = space,
     tint: SpaceTint = labTint(),
+    tabActions: SidebarTabActions = SidebarTabActions.None,
 ) {
     // Private keeps its own violet panel: it is no space, and shows none's colour.
     val shownTint = if (LocalPrivateBrowsing.current) SpaceTint.Off else tint
     val ink = SidebarInk.of(KoanTheme.colors, tinted = shownTint != SpaceTint.Off)
     CompositionLocalProvider(LocalSidebarInk provides ink) {
-        Panel(state, rememberPanelColor(tintSpace, shownTint)) {
+        val panel = rememberPanelColor(tintSpace, shownTint)
+        state.panel = panel
+        Panel(state, panel) {
             Tools(state, host, space?.stack?.size ?: 0, onSearch, onTabs) { MoreButton(onMore, onTabs) }
-            Box(Modifier.weight(1f).clipToBounds()) {
-                val list = rememberLazyListState()
-                TabList(state, list, space, activeId, onOpen, onNewTab, onCloseCurrent, Modifier.fillMaxSize())
+            val swipe = if (state.expanded && !state.moving && spaces.size > 1) {
+                val view = LocalView.current
+                Modifier.swipeSpaces(pager) { KoanHaptics.tick(view) }
+            } else {
+                Modifier
+            }
+            Box(Modifier.weight(1f).clipToBounds().then(swipe)) {
+                SpaceStrip(space, spaces, pager) { shown ->
+                    val list = state.list(shown?.uuid)
+                    TabList(state, list, shown, activeId, onOpen, onNewTab, onCloseCurrent, tabActions, Modifier.fillMaxSize())
+                }
+                val list = state.list(space?.uuid)
                 EdgeLine({ list.canScrollBackward }, Modifier.align(Alignment.TopCenter))
                 EdgeLine({ list.canScrollForward }, Modifier.align(Alignment.BottomCenter))
             }
@@ -216,7 +228,7 @@ private fun Tools(
     Box(Modifier.padding(top = LandscapeTokens.TopGap)) {
         if (state.expanded || state.moving) {
             Row(
-                Modifier.graphicsLayer { alpha = state.open },
+                Modifier.padding(bottom = LandscapeTokens.PillGap).graphicsLayer { alpha = state.open },
                 horizontalArrangement = Arrangement.spacedBy(BarTokens.RowGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -255,14 +267,23 @@ private fun Tools(
     }
 }
 
-/** The dock's space row (taps and the scrub), with the collapse button at its end; the button alone when collapsed. */
+/**
+ * The collapse button, then the dock's space row (taps and the scrub) when expanded. The button is
+ * under the icons' column in both states: it never moves, the spaces are laid out beside it.
+ */
 @Composable
 private fun SpaceRow(state: SidebarState, spaces: List<SpaceModel>, pager: SpacePager, scrub: SpaceScrub) {
     val ink = LocalSidebarInk.current
     val view = LocalView.current
     Row(Modifier.fillMaxWidth().height(LandscapeTokens.SpaceRowHeight), verticalAlignment = Alignment.CenterVertically) {
-        val many = spaces.size > 1
-        if (state.expanded && many) {
+        // Back glyph, mirrored when it points out (collapsed: expand).
+        Box(Modifier.scale(scaleX = if (state.expanded) 1f else -1f, scaleY = 1f)) {
+            KoanIconButton(
+                KoanIcons.Back, state::toggle, BarTokens.IconTouch, LandscapeTokens.Glyph, ink.glyph,
+                contentDescription = if (state.expanded) "Collapse sidebar" else "Expand sidebar",
+            )
+        }
+        if (state.expanded && spaces.size > 1) {
             Box(
                 Modifier
                     .weight(1f)
@@ -278,27 +299,17 @@ private fun SpaceRow(state: SidebarState, spaces: List<SpaceModel>, pager: Space
                     to = { if (scrub.shown > 0f) scrub.index else pager.target },
                 )
             }
-        } else if (state.expanded) {
-            Spacer(Modifier.weight(1f))
-        }
-        // Back glyph, mirrored when it points out (collapsed: expand).
-        Box(Modifier.scale(scaleX = if (state.expanded) 1f else -1f, scaleY = 1f)) {
-            KoanIconButton(
-                KoanIcons.Back, state::toggle, BarTokens.IconTouch, LandscapeTokens.Glyph, ink.glyph,
-                contentDescription = if (state.expanded) "Collapse sidebar" else "Expand sidebar",
-            )
         }
     }
 }
 
-/** The space row fades out at its start and towards the collapse button (NEW mask, 10 / 32dp). */
+/** The space row fades out at both ends, where it scrolls away. */
 private fun Modifier.edgeFade() = graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
     .drawWithContent {
         drawContent()
-        val start = LandscapeTokens.FadeStart.toPx() / size.width
-        val end = 1f - LandscapeTokens.FadeEnd.toPx() / size.width
+        val edge = LandscapeTokens.FadeStart.toPx() / size.width
         drawRect(
-            Brush.horizontalGradient(0f to Color.Transparent, start to Color.Black, end to Color.Black, 1f to Color.Transparent),
+            Brush.horizontalGradient(0f to Color.Transparent, edge to Color.Black, 1f - edge to Color.Black, 1f to Color.Transparent),
             blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
         )
     }
@@ -317,44 +328,4 @@ fun SidebarShadow(state: SidebarState) {
             }
             .background(Brush.horizontalGradient(listOf(palette.DockShadow, Color.Transparent))),
     )
-}
-
-/** Where the long-press preview card's top goes: 70dp above the row, kept 12dp inside the screen. */
-internal fun previewTop(rowTop: Float, cardHeight: Float, screenHeight: Float, above: Float, margin: Float): Float =
-    (rowTop - above).coerceIn(margin, (screenHeight - cardHeight - margin).coerceAtLeast(margin))
-
-/**
- * The long-press preview: the tab's card (TabCard: screenshot or placeholder, header, tint) on the
- * page side, the page dimmed and the sidebar not. Any tap or Back dismisses it; no actions yet.
- */
-@Composable
-fun SidebarPreview(state: SidebarState, card: CardModel) {
-    val palette = KoanTheme.colors
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val screenHeight = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toFloat()
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .padding(start = state.pageInset)
-                .background(palette.DrawerScrim)
-                .pointerInput(Unit) { detectTapGestures { state.preview = null } },
-        )
-        val top = with(density) {
-            previewTop(
-                state.previewRowTop, LandscapeTokens.PreviewHeight.toPx(), screenHeight,
-                LandscapeTokens.PreviewAbove.toPx(), LandscapeTokens.PreviewMargin.toPx(),
-            )
-        }
-        val shape = RoundedCornerShape(LandscapeTokens.PreviewRadius)
-        TabCard(
-            card.copy(active = false), depth = { 0f }, blurFor = { null }, dimColor = palette.Base,
-            modifier = Modifier
-                .offset { IntOffset((state.width() + LandscapeTokens.PreviewGap).roundToPx(), top.toInt()) }
-                .size(LandscapeTokens.PreviewWidth, LandscapeTokens.PreviewHeight)
-                .shadow(StackTokens.LiftShadow, shape, ambientColor = palette.CardShadowColor, spotColor = palette.CardShadowColor)
-                .clip(shape)
-                .border(CardTokens.Hairline, palette.CardHairline, shape),
-        )
-    }
 }

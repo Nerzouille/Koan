@@ -17,7 +17,11 @@ import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
 import dev.nerzouille.koan.ui.landscape.besideSidebar
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
 import dev.nerzouille.koan.ui.landscape.SidebarState
+import dev.nerzouille.koan.ui.landscape.HeldTabCard
+import dev.nerzouille.koan.ui.landscape.SidebarTabActions
 import dev.nerzouille.koan.ui.landscape.SpaceTint
+import dev.nerzouille.koan.ui.landscape.TabAction
+import androidx.compose.ui.platform.LocalDensity
 import dev.nerzouille.koan.ui.overview.SpacePager
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import org.junit.Rule
@@ -52,6 +56,17 @@ class LandscapeGoldenTest {
     }
 
     @Test
+    fun tintedSoft() = compose.golden("landscape-tint-soft", listOf(Look.Light, Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
+        Frame(expanded = true, tint = SpaceTint.AlwaysSoft)
+    }
+
+    /** A tab held and let go: its page and what can be done with it, in one card. */
+    @Test
+    fun held() = compose.golden("landscape-held", listOf(Look.Light, Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
+        Frame(expanded = true, held = true)
+    }
+
+    @Test
     fun tintedCutout() = compose.golden("landscape-tint-cutout", listOf(Look.Dark), width = PHONE_HEIGHT, height = PHONE_WIDTH) {
         Frame(expanded = false, cutout = 36.dp, tint = SpaceTint.Always)
     }
@@ -63,7 +78,7 @@ class LandscapeGoldenTest {
     }
 
     @Composable
-    private fun Frame(expanded: Boolean, cutout: Dp = 0.dp, all: Boolean = false, tint: SpaceTint = SpaceTint.Off) {
+    private fun Frame(expanded: Boolean, cutout: Dp = 0.dp, all: Boolean = false, tint: SpaceTint = SpaceTint.Off, held: Boolean = false) {
         val scope = rememberCoroutineScope()
         val state = remember {
             SidebarState(scope, startExpanded = expanded).also {
@@ -85,6 +100,12 @@ class LandscapeGoldenTest {
                 onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onTabs = {}, onCloseCurrent = {}, tint = tint,
             )
             SidebarShadow(state)
+            if (held) {
+                state.heldRowTop = with(LocalDensity.current) { 150.dp.toPx() }
+                state.held = spaces.first().stack.first()
+                val all = listOf(TabAction.Pin, TabAction.AddEssential, TabAction.Close)
+                HeldTabCard(state, SidebarTabActions({ all }, { _, _ -> }, null, null))
+            }
         }
     }
 }

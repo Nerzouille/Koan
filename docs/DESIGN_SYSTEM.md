@@ -242,9 +242,9 @@ hole included. No gradient, glow or blur.
 |---|---|
 | Off | Neutral panel |
 | On switch (lab default) | A change of space tints the panel in 180ms; 1s after the switch it goes back to neutral in 420ms |
-| Always 24% / Always 14% | The panel keeps the tint and fades from one space's to the next in 180ms |
+| Always, 24% / Always, 16% light · 14% dark | The panel keeps the tint and fades from one space's to the next in 180ms |
 
-- Strength: 24% dark, 16% light; the 14% option is 14% dark, 10% light.
+- Strength on a switch: 24% dark, 16% light. Always compares 24% in both themes with 16% light, 14% dark. Lowest contrast over every colour: light 5.8:1 at 24%, 6.6:1 at 16%; dark 4.52:1 at 24%, 5.9:1 at 14% (a hint in a field).
 - One colour with one target, read while drawing only: a new switch starts from whatever shows. No
   animation at the app's start, on rotation or on a theme change. "Remove animations": it changes at once.
 - With a mode on, secondary text, hints and glyphs are `TextPrimary` at 80%, fields, tiles and the
@@ -1161,14 +1161,18 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 - Icons are kept at up to 192px (48dp at 4px per dp) and never stored scaled up; `IconStore.Icon.px` is the real size.
 
 **In the landscape sidebar** (`ui/landscape/SidebarIcon.kt`, `LandscapeTokens`; Design lab). Rule: never more than one shape around a favicon.
-- Bare, square with a corner of 25% (9dp at 36), laid out once at the current tab's size and scaled in the layer: 36dp collapsed, 44 the current tab, 32dp expanded for all. The letter is the same square. Rows are 48dp in both states and the icon's 48dp slot stays in the same column: expanding adds labels (17sp), it doesn't change the scale.
-- A source under 64px is drawn at its own size, down to 62.5% of the icon's (20dp of 32): only past that is it scaled up. From 64px up it fills the icon to 32dp, and past 32dp is scaled up 1.4 times at most.
+- Bare, square with a corner of 25% (9dp at 36), laid out once at the current tab's size and scaled in the layer: 36dp, and 44 the current tab when collapsed. The letter is the same square. Rows are 48dp in both states and the icon's 48dp slot stays in the same column: expanding adds labels (17sp), it doesn't change the scale.
+- A source under 64px is drawn at its own size, down to 62.5% of the icon's (22.5dp of 36): only past that is it scaled up. From 64px up it fills the icon to 32dp, and past 32dp is scaled up 1.4 times at most.
 - Expanded, the current tab has one highlight: `BarField`, radius 12dp. Only the Essentials have tiles (radius 10dp, `Glass`; the tile itself turns `IconBacking` for a dark icon in dark theme).
-- Essentials: expanded only, 4 per row, tiles 48dp tall, from the pill's left edge to ⋯'s right one, with a 32dp favicon: what can be seen of it measures 32dp (`exact`), a source's see-through margin let out (`IconStore.Icon.visible`) and a small one scaled up. One row of them takes the place ⋯ leaves, so the tabs move by 4dp only, in the layer. Without Essentials they move up by 48dp, where ⋯ was.
+- Essentials: expanded only, 4 per row, tiles 48dp tall, from the pill's left edge to ⋯'s right one, with a 36dp favicon: what can be seen of it measures 36dp (`exact`), a source's see-through margin let out (`IconStore.Icon.visible`) and a small one scaled up. One row of them takes the place ⋯ leaves, so the tabs move by 12dp only, in the layer. Without Essentials they move up by 40dp.
 - One hairline, between the pinned tabs and the tabs. The list's top and bottom ones show only while something is scrolled under them.
 - Panel: 66dp collapsed, 300dp expanded, plus what the camera hole takes; nothing is drawn closer than 4dp to the hole's inset (`CutoutGap`).
 - Expanded, the tab counter sits between the pill and ⋯: the overview, there and back. The pill keeps 182dp (180 at least, `SidebarMotionTest`). Long press on ⋯, in both states: the overview too, as "Tabs overview" in its menu (landscape only).
-- Address pill (expanded) 48dp, host 17sp; search circle (collapsed) 40dp in a 48dp target, glyph 20dp. ⋯ and the chevron 27dp, plus 25dp, in both states. 4dp above the tools, 4dp under them, nothing between search and ⋯.
+- The collapse chevron is under the icons' column in both states and never moves; the spaces are beside it.
+- **Sideways swipe** on the expanded list: the next space, its list under the finger (`SidebarSwipe.kt`, the overview's pager), one space at a time. A space with no tab opens its overview.
+- **Hold a tab** (`RowReorder`, the same as Settings › Spaces): drag to move it (pins among pins, tabs among tabs; the list scrolls at its edges), or let go for its card (`HeldTabCard.kt`): the page's preview and Pin / Unpin, Add to Essentials, Close in one 372dp card, radius 24dp, beside the row, the page dimmed. All of it stays on the phone, Zen tabs included; what can't be done isn't shown (`tabActions`): a Zen pin has no Unpin, split views and private tabs only close, pins in a space with folders and private tabs keep their order.
+- **Load line:** the dock's, along the bottom edge of the screen, right of the sidebar (`PageLoadLine`).
+- Address pill (expanded) 48dp, host 17sp; search circle (collapsed) 40dp in a 48dp target, glyph 20dp. ⋯ and the chevron 27dp, plus 25dp, in both states. ✕ and the pin 24dp in 48dp targets. 4dp above the tools, 4dp under them (12dp under the expanded pill), nothing between search and ⋯.
 
 **Sizes used:** card header 24dp (`CardTokens.Favicon`), placeholder 64dp (`CardTokens.PlaceholderFavicon`), essentials tile 26dp (`DrawerTokens.EssentialFavicon`).
 

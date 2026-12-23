@@ -404,8 +404,10 @@ object LandscapeTokens {
     /** ⋯ and the chevron, in both states. */
     val Glyph = 27.dp
     val PlusGlyph = 25.dp
+    /** Under the address pill, expanded. */
+    val PillGap = 8.dp
     /** Collapsed, ⋯ sits under search: the tools are this much taller than the expanded row. */
-    val StackedToolsExtra = BarTokens.IconTouch
+    val StackedToolsExtra = BarTokens.IconTouch - PillGap
     /** The address pill, expanded. */
     val PillHeight = 48.dp
     val PillTextSize = 17.sp
@@ -414,23 +416,24 @@ object LandscapeTokens {
     val TitleSize = 17.sp
     /** A row's icon slot: the whole collapsed button, so an icon's centre never moves. */
     val IconSlot = 48.dp
-    val IconCollapsed = 36.dp
+    /** A tab's icon, in both states. */
+    val TabIcon = 36.dp
     /** The current tab, collapsed. */
     val IconCurrent = 44.dp
-    val IconExpanded = 32.dp
-    /** Of the icon's size: 8dp at 32. */
+    /** ✕ and the pin at a row's end, in their 48dp targets. */
+    val RowGlyph = 24.dp
+    /** Of the icon's size: 9dp at 36. */
     const val ICON_CORNER = 0.25f
-    /** A small source is drawn at its own size, down to this share of the icon's (20dp of 32). */
+    /** A small source is drawn at its own size, down to this share of the icon's (22.5dp of 36). */
     const val SMALL_ICON_MIN = 0.625f
     /** A source of 64px or more fills up to [SharpIcon]; past it, it is scaled up by this much at most. */
     const val MAX_STRETCH = 1.4f
     val SharpIcon = 32.dp
 
     // The space's colour on the panel (Design lab, SpaceTint): the accent's share over Dock, flat.
-    const val TINT_DARK = 0.24f
+    const val TINT_STRONG = 0.24f
     const val TINT_LIGHT = 0.16f
-    const val TINT_SOFT_DARK = 0.14f
-    const val TINT_SOFT_LIGHT = 0.10f
+    const val TINT_DARK = 0.14f
     const val TINT_IN_MS = 180
     /** After the way in: with it, the panel starts back to neutral 1 s after the switch. */
     const val TINT_HOLD_MS = 820L
@@ -445,7 +448,7 @@ object LandscapeTokens {
     val RowRadius = 12.dp
     val EssentialRadius = 10.dp
     val EssentialHeight = 48.dp
-    val EssentialIcon = 32.dp
+    val EssentialIcon = 36.dp
     /** The list's edge lines, shown only while something is scrolled under them. */
     const val EDGE_LINE_MS = 140
     val LineGap = 5.dp
@@ -456,14 +459,16 @@ object LandscapeTokens {
     /** Lifts the dock's switcher (built for the dock's bottom edge) to the row's middle. */
     val SwitcherLift = 8.dp
     val FadeStart = 10.dp
-    val FadeEnd = 32.dp
-    val PreviewWidth = 300.dp
-    val PreviewHeight = 204.dp
-    /** 28 × 0.7. */
-    val PreviewRadius = 20.dp
-    val PreviewGap = 16.dp
-    val PreviewAbove = 70.dp
-    val PreviewMargin = 12.dp
+    // A held tab's card: its page, then what can be done with it.
+    val HeldWidth = 372.dp
+    val HeldPage = 208.dp
+    val HeldPadding = 10.dp
+    val HeldRadius = 24.dp
+    val HeldGap = 16.dp
+    val HeldAbove = 70.dp
+    val HeldMargin = 20.dp
+    /** It grows from this size, out of the sidebar's edge. */
+    const val HELD_FROM = 0.92f
     // Search, at the top of the screen: 144dp in all over Gboard on a 393dp tall one.
     val SearchCardHeight = 56.dp
     val SearchCardMinWidth = 176.dp

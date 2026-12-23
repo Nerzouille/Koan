@@ -144,6 +144,7 @@ class SidebarTintTest {
     @Test
     fun `text and glyphs stay readable on any space colour`() {
         val hues = 0 until 360 step 6
+        val lowest = sortedMapOf<String, Double>()
         val tones = listOf(0.2f, 0.6f, 1f).flatMap { s -> listOf(0.05f, 0.5f, 0.95f).map { l -> s to l } }
         val colors = hues.flatMap { h -> tones.map { (s, l) -> hsl(h.toFloat(), s, l) } }
         for (palette in listOf(KoanPalette.Light, KoanPalette.Dark)) {
@@ -161,9 +162,11 @@ class SidebarTintTest {
                 pairs.forEach { (what, p) ->
                     val ratio = ColorUtils.calculateContrast(p.first.compositeOver(p.second).toArgb(), p.second.toArgb())
                     assertTrue("$what on $c, $tint, dark ${palette.isDark}: $ratio", ratio >= 4.5)
+                    lowest.merge("$tint, dark ${palette.isDark}", ratio, ::minOf)
                 }
             }
         }
+        println("lowest contrast: $lowest")
     }
 
     private fun hsl(h: Float, s: Float, l: Float) = Color(ColorUtils.HSLToColor(floatArrayOf(h, s, l)))

@@ -8,23 +8,20 @@ import dev.nerzouille.koan.ui.kit.DesignLab
 import dev.nerzouille.koan.ui.theme.KoanPalette
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 
-/** The sidebar's space colour (Design lab `sidebar_tint`), in the lab's order; [strong]: 24% in dark, else 14%. */
-enum class SpaceTint(val strong: Boolean) {
-    Off(true),
+/** The sidebar's space colour (Design lab `sidebar_tint`), in the lab's order: the accent's share over the panel in each theme. */
+enum class SpaceTint(private val light: Float, private val dark: Float) {
+    Off(0f, 0f),
 
     /** A switch tints the panel, which goes back to neutral about a second later. */
-    OnSwitch(true),
-    Always(true),
-    AlwaysSoft(false),
+    OnSwitch(LandscapeTokens.TINT_LIGHT, LandscapeTokens.TINT_STRONG),
+    Always(LandscapeTokens.TINT_STRONG, LandscapeTokens.TINT_STRONG),
+    AlwaysSoft(LandscapeTokens.TINT_LIGHT, LandscapeTokens.TINT_DARK),
     ;
 
     val always: Boolean get() = this == Always || this == AlwaysSoft
 
     /** The share of the space's accent over the panel. */
-    fun alpha(dark: Boolean): Float = when {
-        strong -> if (dark) LandscapeTokens.TINT_DARK else LandscapeTokens.TINT_LIGHT
-        else -> if (dark) LandscapeTokens.TINT_SOFT_DARK else LandscapeTokens.TINT_SOFT_LIGHT
-    }
+    fun alpha(inDark: Boolean): Float = if (inDark) dark else light
 }
 
 /** What the lab has picked. */

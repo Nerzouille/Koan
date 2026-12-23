@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
@@ -33,9 +35,16 @@ class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = f
     private val anim = Animatable(if (startExpanded) 1f else 0f)
     val open: Float get() = anim.value
 
-    /** The tab whose preview card shows (long press), and the top of its row on the screen (px). */
-    var preview by mutableStateOf<CardModel?>(null)
-    var previewRowTop = 0f
+    /** The tab held and let go (HeldTabCard), and the top of its row on the screen (px). */
+    var held by mutableStateOf<CardModel?>(null)
+    var heldRowTop = 0f
+
+    /** The panel's colour now, for what continues it: a lifted row, the camera's column during search. */
+    var panel: () -> Color = { Color.Unspecified }
+
+    /** Each space's list keeps its scroll while another one shows. */
+    private val lists = HashMap<String, LazyListState>()
+    fun list(space: String?): LazyListState = lists.getOrPut(space.orEmpty()) { LazyListState() }
 
     /** The camera hole's inset on the sidebar's side (0 when it is on the other one), live. */
     var cutout by mutableStateOf(0.dp)
