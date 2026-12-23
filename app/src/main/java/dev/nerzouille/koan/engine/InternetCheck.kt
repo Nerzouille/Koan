@@ -14,8 +14,9 @@ fun interface NameLookup {
 }
 
 /**
- * A site's name wasn't found while Android says the network is fine: is it the name, or a network
- * whose lookups don't work? Koan looks up one other name it already talks to ([CHECK_HOSTS],
+ * A site's name wasn't found while there is a network: is it the name, or a network whose lookups
+ * don't work? Android's own "validated" isn't asked: it goes through Google, so it fails in China
+ * on networks that work. Koan looks up one other name it already talks to ([CHECK_HOSTS],
  * docs/PRIVACY.md). Only the lookup: nothing connects to that server, and the site that failed is
  * never part of it.
  */
@@ -25,8 +26,11 @@ class InternetCheck(private val lookup: NameLookup) {
         withTimeoutOrNull(CHECK_MS) { lookup.resolves(checkHost(failedHost)) } ?: false
 
     companion object {
-        /** A lookup that works takes well under this; a dead network would take about 10 s to say so. */
-        const val CHECK_MS = 1_000L
+        /**
+         * A dead network can take over 10 s to say so. Nothing waits for this (the page already
+         * shows), so a slow network that works gets the time to answer.
+         */
+        const val CHECK_MS = 3_000L
 
         private val CHECK_HOSTS = listOf("accounts.firefox.com", "github.com")
 

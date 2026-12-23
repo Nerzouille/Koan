@@ -52,45 +52,35 @@ class ErrorRulesTest {
         assertEquals(ErrorKind.Cert, (cert as ErrorDecision.Show).kind)
     }
 
-    /** On a network that works. */
     private fun decide(kind: ErrorKind, online: Boolean, sinceChangeMs: Long, autoReloads: Int, reloadOfLoaded: Boolean) =
-        ErrorRules.decide(kind, online, validated = true, sinceChangeMs, autoReloads, reloadOfLoaded)
+        ErrorRules.decide(kind, online, sinceChangeMs, autoReloads, reloadOfLoaded)
 
-    private fun notFound(online: Boolean, validated: Boolean, reload: Boolean = false, sinceChangeMs: Long = long) =
-        ErrorRules.decide(ErrorKind.NotFound, online, validated, sinceChangeMs, autoReloads = 0, reloadOfLoaded = reload)
+    private fun notFound(online: Boolean, reload: Boolean = false, sinceChangeMs: Long = long) =
+        decide(ErrorKind.NotFound, online, sinceChangeMs, autoReloads = 0, reloadOfLoaded = reload)
 
     @Test
     fun `name not found, no network - offline, nothing to check`() {
-        assertEquals(ErrorDecision.Show(ErrorKind.Offline, 0, false), notFound(online = false, validated = false))
+        assertEquals(ErrorDecision.Show(ErrorKind.Offline, 0, false), notFound(online = false))
     }
 
     @Test
-    fun `name not found, a network Android hasn't seen the internet through - can't reach the internet`() {
-        assertEquals(ErrorDecision.Show(ErrorKind.NoInternet, 0, false), notFound(online = true, validated = false))
-        assertEquals(
-            ErrorDecision.Keep("Couldn't reload: Koan can't reach the internet"),
-            notFound(online = true, validated = false, reload = true),
-        )
+    fun `name not found, a network - says so at once, checked in the background`() {
+        assertEquals(ErrorDecision.Show(ErrorKind.NotFound, 0, false, check = true), notFound(online = true))
+        assertTrue((notFound(online = true, reload = true) as ErrorDecision.Keep).check)
+        // During a network switch the grace's own retry comes first.
+        assertEquals(ErrorDecision.Show(ErrorKind.NotFound, 3000, true), notFound(online = true, sinceChangeMs = 1000))
     }
 
     @Test
-    fun `name not found, the network looks fine - checked before it may say misspelled`() {
-        val checked = ErrorDecision.Show(ErrorKind.NotFound, ErrorRules.CHECK_WAIT_MS, false, check = true)
-        assertEquals(checked, notFound(online = true, validated = true))
-        assertTrue((notFound(online = true, validated = true, reload = true) as ErrorDecision.Keep).check)
-        // The other name fails too: the network. It is found: just this site.
+    fun `the check's answer - another name fails too, the network, else just this site`() {
         assertEquals(ErrorKind.NoInternet, ErrorRules.afterCheck(answers = false))
         assertEquals(ErrorKind.NotFound, ErrorRules.afterCheck(answers = true))
-        // During a network switch the grace's own retry comes first.
-        val grace = notFound(online = true, validated = true, sinceChangeMs = 1000)
-        assertEquals(ErrorDecision.Show(ErrorKind.NotFound, 3000, true), grace)
     }
 
     @Test
-    fun `only a name that wasn't found asks whether the network is validated`() {
+    fun `only a name that wasn't found is checked`() {
         listOf(ErrorKind.Timeout, ErrorKind.Refused, ErrorKind.Cut, ErrorKind.Cert).forEach {
-            val d = ErrorRules.decide(it, online = true, validated = false, long, autoReloads = 0, reloadOfLoaded = false)
-            assertEquals(ErrorDecision.Show(it, 0, false), d)
+            assertEquals(ErrorDecision.Show(it, 0, false), decide(it, online = true, long, autoReloads = 0, reloadOfLoaded = false))
         }
     }
 

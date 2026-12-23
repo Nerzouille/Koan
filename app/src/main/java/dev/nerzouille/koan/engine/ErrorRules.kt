@@ -40,7 +40,7 @@ sealed interface ErrorDecision {
 
     /**
      * Koan's page for [kind]; its content waits [waitMs] (grace), then one retry if [retryAfterWait].
-     * [check]: the name wasn't found but the network looks fine: [InternetCheck] says meanwhile
+     * [check]: the name wasn't found but there is a network: [InternetCheck] says meanwhile
      * whether to believe it ([ErrorRules.afterCheck]).
      */
     data class Show(val kind: ErrorKind, val waitMs: Long, val retryAfterWait: Boolean, val check: Boolean = false) : ErrorDecision
@@ -59,9 +59,6 @@ object ErrorRules {
 
     /** After the network comes back, it settles this long before the reload. */
     const val SETTLE_MS = 500L
-
-    /** "Site not found" shows this long after the error: [InternetCheck], then the page swap if it fails. */
-    const val CHECK_WAIT_MS = InternetCheck.CHECK_MS + 300L
 
     fun kindOf(type: ErrorType): ErrorKind = KINDS[type] ?: ErrorKind.Failed
 
@@ -92,33 +89,25 @@ object ErrorRules {
     )
 
     /**
-     * A load failed with [kind]. [online]: Android has a network now; [validated]: and has seen the
-     * internet through it (only a name that wasn't found asks for that: a page can fail for other
-     * reasons on a network Android can't check); [sinceChangeMs]: since the
-     * default network last changed or went; [autoReloads]: Koan's own reloads of this failure so
-     * far; [reloadOfLoaded]: Koan reloaded a page that had loaded (pull, ⋯ Reload).
+     * A load failed with [kind]. [online]: Android has a network now; [sinceChangeMs]: since
+     * the default network last changed or went; [autoReloads]: Koan's own reloads of this failure
+     * so far; [reloadOfLoaded]: Koan reloaded a page that had loaded (pull, ⋯ Reload).
      */
     fun decide(
         kind: ErrorKind,
         online: Boolean,
-        validated: Boolean,
         sinceChangeMs: Long,
         autoReloads: Int,
         reloadOfLoaded: Boolean,
     ): ErrorDecision {
-        val shown = when {
-            kind.network && !online -> ErrorKind.Offline
-            kind == ErrorKind.NotFound && !validated -> ErrorKind.NoInternet
-            else -> kind
-        }
+        val shown = if (kind.network && !online) ErrorKind.Offline else kind
         val check = shown == ErrorKind.NotFound
         val grace = kind.network && autoReloads < MAX_AUTO_RELOADS && sinceChangeMs in 0 until GRACE_MS
         return when {
             reloadOfLoaded -> ErrorDecision.Keep(keepMessage(shown), check)
             // It ends with a retry: that one's error is checked, if it fails too.
             grace -> ErrorDecision.Show(shown, GRACE_MS - sinceChangeMs, retryAfterWait = online)
-            check -> ErrorDecision.Show(shown, CHECK_WAIT_MS, retryAfterWait = false, check = true)
-            else -> ErrorDecision.Show(shown, 0L, retryAfterWait = false)
+            else -> ErrorDecision.Show(shown, 0L, retryAfterWait = false, check)
         }
     }
 

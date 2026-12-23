@@ -21,7 +21,8 @@ class NetworkWatch(context: Context) {
     /**
      * [changedAt]: `SystemClock.elapsedRealtime()` of the last change, 0 = none seen. [validated]:
      * Android's own check saw the internet through a real network (a Wi-Fi with nothing behind it
-     * is online, not validated).
+     * is online, not validated). A yes is sure; a no is not (it asks Google, which fails in China):
+     * it only ever triggers a reload, never picks a message.
      */
     data class Net(val online: Boolean, val changedAt: Long, val validated: Boolean)
 

@@ -104,12 +104,12 @@ class ErrorPages(
         val now = SystemClock.elapsedRealtime()
         val mark = id?.let { tabs.reloadingLoaded.remove(it) }
         val reloadOfLoaded = mark != null && mark.first == url && now - mark.second < RELOAD_MARK_MS
-        val (online, _, validated) = net.state.value
+        val online = net.state.value.online
         val autoReloads = id?.let { tabs.autoReloads[it] } ?: 0
         val preview = errorPreview(url)
         val kind = preview ?: ErrorRules.kindOf(type)
-        val decision = ErrorRules.decide(kind, online, validated, net.sinceChangeMs(), autoReloads, reloadOfLoaded)
-        errorLog("error $type online=$online validated=$validated since=${net.sinceChangeMs()} → $decision")
+        val decision = ErrorRules.decide(kind, online, net.sinceChangeMs(), autoReloads, reloadOfLoaded)
+        errorLog("error $type online=$online since=${net.sinceChangeMs()} → $decision")
         return when (decision) {
             is ErrorDecision.Keep -> {
                 if (decision.check) names.checkReload(url) else tabs.messages.tryEmit(decision.message)
