@@ -106,6 +106,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.search.displayHost
 import dev.nerzouille.koan.ui.icons.KoanIcons
@@ -1095,6 +1096,10 @@ internal fun BarIcon(
     onHold: (() -> Unit)? = null,
     /** A small dot at the glyph's top-right corner (the gear: a newer Koan). */
     dot: Boolean = false,
+    /** The landscape sidebar's own ink and size. */
+    tint: Color = KoanTheme.colors.Icon,
+    glyph: Dp = BarTokens.Icon,
+    contentDescription: String? = null,
 ) {
     val view = LocalView.current
     Box(
@@ -1113,9 +1118,9 @@ internal fun BarIcon(
     ) {
         Icon(
             icon,
-            contentDescription = null,
-            tint = if (enabled) KoanTheme.colors.Icon else KoanTheme.colors.TextDisabled,
-            modifier = Modifier.size(BarTokens.Icon),
+            contentDescription = contentDescription,
+            tint = if (enabled) tint else KoanTheme.colors.TextDisabled,
+            modifier = Modifier.size(glyph),
         )
         if (dot) {
             val half = BarTokens.Icon / 2

@@ -80,7 +80,7 @@ class LandscapeSearchGoldenTest {
             LandscapeSidebar(
                 state = sidebar, space = spaces.first(), spaces = spaces, pager = pager, scrub = remember { SpaceScrub(scope) },
                 activeId = null, host = "example.com",
-                onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onTabs = {}, onCloseCurrent = {},
+                onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onSettings = {}, onTabs = {}, onCloseCurrent = {},
             )
             SidebarShadow(sidebar)
             LandscapeSearch(

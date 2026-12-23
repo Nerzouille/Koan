@@ -68,7 +68,9 @@ fun LandscapeSidebar(
     onNewTab: () -> Unit,
     onSearch: () -> Unit,
     onMore: () -> Unit,
-    /** The overview, there and back: the tab counter, and a long press on ⋯. */
+    /** A long press on ⋯, as on the dock. */
+    onSettings: () -> Unit,
+    /** The overview, there and back: the tab counter. */
     onTabs: () -> Unit,
     onCloseCurrent: () -> Unit,
     /** The space whose colour tints the panel: [space], or null while the saved one isn't back yet. */
@@ -89,7 +91,7 @@ fun LandscapeSidebar(
         val panel = rememberPanelColor(tintSpace, shownTint, spaces, pager)
         state.panel = panel
         Panel(state, panel) {
-            Tools(state, host, space?.stack?.size ?: 0, onSearch, onMore, onTabs, find)
+            Tools(state, host, space?.stack?.size ?: 0, onSearch, onMore, onTabs, onSettings, find)
             GoneWhile(find != null && keyboard, Modifier.weight(1f)) {
                 val swipe = if (state.expanded && !state.moving && spaces.size > 1) {
                     val view = LocalView.current

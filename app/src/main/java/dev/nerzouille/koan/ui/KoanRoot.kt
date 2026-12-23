@@ -1293,6 +1293,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                     if (overviewOpen) newTab(pager.settled) else editing = true
                 },
                 onMore = { overlays.menu.animateTo(Detent.Compact) },
+                onSettings = { overlays.settingsOpen = true },
                 onTabs = { if (overviewOpen) dismissOverview() else openOverview() },
                 onCloseCurrent = ::closeCurrentTab,
                 tintSpace = models.getOrNull(currentSpace)?.takeIf { spacePlaced },

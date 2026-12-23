@@ -20,15 +20,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import dev.nerzouille.koan.ui.bar.BarIcon
 import dev.nerzouille.koan.ui.bar.FindUi
 import dev.nerzouille.koan.ui.bar.TabsButton
-import dev.nerzouille.koan.ui.bar.holdPress
 import dev.nerzouille.koan.ui.icons.KoanIcons
-import dev.nerzouille.koan.ui.kit.KoanHaptics
-import dev.nerzouille.koan.ui.kit.KoanIconButton
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
@@ -46,6 +43,7 @@ internal fun Tools(
     onSearch: () -> Unit,
     onMore: () -> Unit,
     onTabs: () -> Unit,
+    onSettings: () -> Unit,
     /** Find in page: it takes the tools' place. */
     find: FindUi? = null,
 ) {
@@ -74,7 +72,13 @@ internal fun Tools(
                 translationX = ToolsPlace.moreX(state.open).toPx()
                 translationY = ToolsPlace.moreY(state.open).toPx()
             },
-        ) { MoreButton(onMore, onTabs) }
+        ) {
+            // The dock's own ⋯: a tap opens the menu, a long press Settings.
+            BarIcon(
+                KoanIcons.More, onClick = onMore, onHold = onSettings,
+                tint = LocalSidebarInk.current.glyph, glyph = LandscapeTokens.Glyph, contentDescription = "More",
+            )
+        }
     }
 }
 
@@ -135,18 +139,4 @@ private fun SearchPill(state: SidebarState, host: String, onClick: () -> Unit) {
             }
         }
     }
-}
-
-/** ⋯: the menu; a long press goes straight to the overview, as "Tabs overview" in it does. */
-@Composable
-private fun MoreButton(onMore: () -> Unit, onTabs: () -> Unit) {
-    val view = LocalView.current
-    val hold = Modifier.holdPress(enabled = true) {
-        KoanHaptics.hold(view)
-        onTabs()
-    }
-    KoanIconButton(
-        KoanIcons.More, onMore, BarTokens.IconTouch, LandscapeTokens.Glyph, LocalSidebarInk.current.glyph, hold,
-        contentDescription = "More",
-    )
 }

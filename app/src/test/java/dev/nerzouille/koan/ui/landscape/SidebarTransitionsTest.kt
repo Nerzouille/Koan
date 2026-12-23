@@ -57,7 +57,7 @@ class SidebarTransitionsTest {
                     LandscapeSidebar(
                         state, space, listOf(space), remember { SpacePager(0, scope) }, remember { SpaceScrub(scope) },
                         activeId = null, host = "example.com",
-                        onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onTabs = {}, onCloseCurrent = {},
+                        onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onSettings = {}, onTabs = {}, onCloseCurrent = {},
                     )
                 }
             }

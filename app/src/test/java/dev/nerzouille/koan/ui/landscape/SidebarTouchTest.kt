@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -46,6 +47,7 @@ class SidebarTouchTest {
     private lateinit var pager: SpacePager
     private val opened = mutableListOf<String>()
     private val orders = mutableListOf<List<String>>()
+    private val tools = mutableListOf<String>()
     private val ran = mutableListOf<Pair<String, TabAction>>()
 
     /** Two spaces; the first one's tabs in the order last dropped, as Room gives it back. */
@@ -69,7 +71,8 @@ class SidebarTouchTest {
             Box(Modifier.fillMaxSize()) {
                 LandscapeSidebar(
                     state, spaces[pager.target], spaces, pager, remember { SpaceScrub(scope) }, activeId = null, host = "example.com",
-                    onOpen = { opened += it }, onNewTab = {}, onSearch = {}, onMore = {}, onTabs = {}, onCloseCurrent = {},
+                    onOpen = { opened += it }, onNewTab = {}, onCloseCurrent = {},
+                    onSearch = { tools += "search" }, onMore = { tools += "menu" }, onSettings = { tools += "settings" }, onTabs = { tools += "overview" },
                     tabActions = actions,
                 )
                 HeldTabCard(state, actions)
@@ -168,6 +171,21 @@ class SidebarTouchTest {
         compose.onNodeWithText("other").assertIsDisplayed()
         assertTrue(compose.onAllNodesWithText("tab-1").fetchSemanticsNodes().isEmpty())
         assertTrue(opened.isEmpty())
+    }
+
+    @Test
+    fun `⋯ is the dock's, a tap for the menu and a long press for Settings`() {
+        show()
+        for (open in listOf(true, false)) {
+            if (!open) compose.runOnIdle { state.toggle() }
+            compose.waitForIdle()
+            tools.clear()
+            compose.onNodeWithContentDescription("More").performTouchInput { click() }
+            compose.waitForIdle()
+            compose.onNodeWithContentDescription("More").performTouchInput { longClick() }
+            compose.waitForIdle()
+            assertEquals("expanded $open", listOf("menu", "settings"), tools)
+        }
     }
 
     @Test

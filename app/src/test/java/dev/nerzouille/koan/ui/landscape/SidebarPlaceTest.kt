@@ -54,7 +54,7 @@ class SidebarPlaceTest {
                     LandscapeSidebar(
                         state, spaces[shown], spaces, pager, remember { SpaceScrub(scope) },
                         activeId = active, host = "example.com",
-                        onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onTabs = {}, onCloseCurrent = {},
+                        onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onSettings = {}, onTabs = {}, onCloseCurrent = {},
                         currentOf = { if (it.uuid == spaces[1].uuid) current else null },
                     )
                 }

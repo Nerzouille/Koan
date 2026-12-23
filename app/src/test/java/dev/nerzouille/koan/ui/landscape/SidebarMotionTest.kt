@@ -56,7 +56,7 @@ class SidebarMotionTest {
                 Box(Modifier.besideSidebar(state).testTag("page"))
                 LandscapeSidebar(
                     state, spaces.first(), spaces, pager, remember { SpaceScrub(scope) }, activeId = null, host = "example.com",
-                    onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onTabs = {}, onCloseCurrent = {},
+                    onOpen = {}, onNewTab = {}, onSearch = {}, onMore = {}, onSettings = {}, onTabs = {}, onCloseCurrent = {},
                 )
             }
         }
