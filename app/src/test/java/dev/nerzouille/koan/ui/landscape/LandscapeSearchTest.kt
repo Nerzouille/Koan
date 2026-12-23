@@ -22,22 +22,39 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class LandscapeSearchTest {
     @Test
-    fun `search lists what Enter does, then open tabs, then suggestions`() {
+    fun `search lists what Enter does, one open tab, then suggestions`() {
+        val items = search("exam", tabs = listOf("one", "two", "three")).map { it.key.substringBefore(":") }
+        assertEquals("$items", listOf("top", "Tab", "suggestion", "suggestion"), items.take(4))
+        assertEquals("$items", 1, items.count { it == "Tab" })
+    }
+
+    @Test
+    fun `a page is listed once, whatever it was found in`() {
+        val pages = search("exam", tabs = listOf("one"), history = listOf("one", "one/", "one#part", "other"))
+            .mapNotNull { it.site?.substringBefore('#')?.trimEnd('/') }.filter { "example.org" in it }
+        assertEquals("$pages", pages.distinct(), pages)
+        assertTrue("$pages", "https://example.org/one" in pages)
+    }
+
+    @Test
+    fun `all the tabs are there when tabs are asked for`() {
+        val items = search("@tabs exam", tabs = listOf("one", "two", "three"))
+        assertEquals("${items.map { it.key }}", 3, items.mapNotNull { it.site }.filter { "example.org" in it }.distinct().size)
+    }
+
+    private fun search(text: String, tabs: List<String>, history: List<String> = emptyList()): List<SearchItem> {
         val now = 1_800_000_000_000L
-        val tabs = listOf("one", "two").map { Hit("https://example.org/$it", "Example tab $it", Source.Tab, lastUsed = now, payload = it) }
+        fun hits(names: List<String>, source: Source) =
+            names.map { Hit("https://example.org/$it", "Example $source $it", source, lastUsed = now, payload = it) }
         val state = SearchState().apply {
-            results = rank("exam", tabs, emptyList(), emptyList(), now = now)
+            results = rank("exam", hits(tabs, Source.Tab), hits(history, Source.History), emptyList(), now = now)
             suggestions = listOf("exam dates", "exam tips")
         }
-        val field = SearchField().apply { set("exam") }
-        val items = searchItems(
+        val field = SearchField().apply { set(text) }
+        return searchItems(
             field, SearchItemsInput(state, SearchEngine.DuckDuckGo, Shortcut.builtIns, null, null),
             SearchActions(open = {}, search = {}, pick = {}, cancel = {}),
-        ).map { it.key.substringBefore(":") }
-        assertEquals("top", items.first())
-        val lastTab = items.lastIndexOf("Tab")
-        assertTrue("$items", lastTab > 0 && "suggestion" in items)
-        assertTrue("$items", lastTab < items.indexOf("suggestion"))
+        )
     }
 
     @Test

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -113,6 +114,21 @@ class SidebarTouchTest {
         compose.waitForIdle()
         assertEquals(listOf("tab-1" to TabAction.Pin), ran)
         assertNull(state.held)
+    }
+
+    @Test
+    fun `a tap beside the card closes it and does nothing else`() {
+        show()
+        hold("tab-1")
+        compose.onNodeWithText("tab-3").performTouchInput { click() }
+        compose.waitForIdle()
+        assertNull(state.held)
+        assertTrue("$opened", opened.isEmpty())
+        hold("tab-1")
+        compose.onNodeWithContentDescription("Collapse sidebar").performTouchInput { click() }
+        compose.waitForIdle()
+        assertNull(state.held)
+        assertTrue("the sidebar moved", state.expanded)
     }
 
     @Test

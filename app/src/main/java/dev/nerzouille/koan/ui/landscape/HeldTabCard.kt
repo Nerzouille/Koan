@@ -50,7 +50,8 @@ internal fun heldTop(rowTop: Float, cardHeight: Float, screenHeight: Float, abov
 /**
  * A tab held and let go ([SidebarState.held]): one card on the page side with its page (screenshot or
  * placeholder, as in the overview) and what can be done with it. It grows from the sidebar's edge;
- * the page dims, the sidebar doesn't. A tap beside it or Back closes it.
+ * the page dims, the sidebar doesn't. A tap anywhere beside it, the sidebar included, or Back closes it
+ * and does nothing else.
  */
 @Composable
 fun HeldTabCard(state: SidebarState, tabActions: SidebarTabActions) {
@@ -68,9 +69,9 @@ fun HeldTabCard(state: SidebarState, tabActions: SidebarTabActions) {
                 .fillMaxSize()
                 .padding(start = state.pageInset)
                 .graphicsLayer { alpha = shown.progress }
-                .background(palette.DrawerScrim)
-                .then(if (open) Modifier.pointerInput(Unit) { detectTapGestures { state.held = null } } else Modifier),
+                .background(palette.DrawerScrim),
         )
+        if (open) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { state.held = null } })
         val tiles = SheetTokens.TileHeight + LandscapeTokens.HeldPadding * 2
         val height = if (actions.isEmpty()) LandscapeTokens.HeldPage else LandscapeTokens.HeldPage + tiles
         val top = rememberHeldTop(state, height)

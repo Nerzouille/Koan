@@ -6,6 +6,7 @@ import dev.nerzouille.koan.search.Parsed
 import dev.nerzouille.koan.search.Scope
 import dev.nerzouille.koan.search.SearchEngine
 import dev.nerzouille.koan.search.Shortcut
+import dev.nerzouille.koan.search.Source
 import dev.nerzouille.koan.search.StackCard
 import dev.nerzouille.koan.search.StackInput
 import dev.nerzouille.koan.search.StackSection
@@ -40,8 +41,9 @@ class SearchItemsInput(
 )
 
 /**
- * The portrait stack's cards ([buildStack]) as one flat list: what Enter does, the open tabs that
- * match, then the rest in portrait's order (suggestions first). Only three show at once here.
+ * The portrait stack's cards ([buildStack]) as one flat list: what Enter does, one open tab that
+ * matches, web suggestions, then the rest in portrait's order. Only three show at once here, so a
+ * page is there once, whatever it was found in ("@tabs" lists every tab).
  * "@": the engines and scopes to choose from.
  */
 internal fun searchItems(field: SearchField, input: SearchItemsInput, actions: SearchActions): List<SearchItem> {
@@ -53,13 +55,37 @@ internal fun searchItems(field: SearchField, input: SearchItemsInput, actions: S
             input.search.recent, input.copied?.url, input.copied?.host.orEmpty(), input.engine, field.text, input.continueTab,
         ),
     )
-    return stack.sortedBy(::rowPlace).flatMap { items(it, parsed, input, actions) }.distinctBy { it.key }
+    val once = OncePerPage(allTabs = parsed.scope != null)
+    return stack.sortedBy(::rowPlace).flatMap { items(it.keeping(once::keep), parsed, input, actions) }.distinctBy { it.key }
+}
+
+/** Lets each address through once, and a single open tab unless [allTabs]. */
+private class OncePerPage(private val allTabs: Boolean) {
+    private val seen = mutableSetOf<String>()
+    private var tab = false
+
+    fun keep(hit: Hit): Boolean {
+        val isTab = hit.source == Source.Tab
+        val extraTab = isTab && tab && !allTabs
+        if (extraTab || !seen.add(hit.url.substringBefore('#').trimEnd('/'))) return false
+        tab = tab || isTab
+        return true
+    }
+}
+
+private fun StackCard.keeping(keep: (Hit) -> Boolean): StackCard {
+    if (this is StackSection) return copy(hits = hits.filter(keep))
+    // What Enter does always stays; the same page is not listed again after it.
+    if (this is TopHit) hit?.let(keep)
+    return this
 }
 
 private fun rowPlace(card: StackCard): Int = when {
     card is TopHit -> 0
-    card is StackSection && card.kind == StackSection.Kind.Tabs -> 1
-    else -> 2
+    card !is StackSection -> OTHERS
+    card.kind == StackSection.Kind.Tabs -> 1
+    card.suggestions.isNotEmpty() -> 2
+    else -> OTHERS
 }
 
 private fun items(card: StackCard, parsed: Parsed, input: SearchItemsInput, actions: SearchActions): List<SearchItem> = when (card) {
@@ -101,3 +127,6 @@ private fun pickerItems(typed: String, shortcuts: List<Shortcut>, actions: Searc
         .map { s -> SearchItem("@${s.key}", s.label, "@${s.key}", null) { actions.pick("@${s.key} ") } }
     return engines + scopes
 }
+
+/** Last in the row: history, bookmarks and the rest. */
+private const val OTHERS = 3
