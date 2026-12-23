@@ -946,7 +946,6 @@ object FirstRunTokens {
     val TitleSize = 20.sp
     val BodySize = 14.sp
     val ButtonSize = 15.sp
-    val CompactPadding = 12.dp
 
     /** The app icon at the top of the Connect card. */
     val AppIcon = 64.dp

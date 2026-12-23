@@ -50,8 +50,7 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
 
 ### Signing in with a Mozilla account
 
-- Where: the **Connect your Zen Spaces** card in the overview, the status row at the bottom of the
-  drawer, or **⋯ › Settings › Connect your Zen Spaces** (the card at the top of Settings).
+- Where: the **Connect your Zen Spaces** card in the overview of an empty space, or **⋯ › Settings › Connect your Zen Spaces** (the card at the top of Settings).
 - Two ways in, chosen on the first page (each page has a small link at the bottom to switch to the
   other).
   Mozilla's pages follow Koan's theme (Android 13+):

@@ -808,7 +808,7 @@ address row; in the overview it grows a space-switcher row and further into the 
 | Full detent exists only if ≥ 48dp above compact | | `SheetTokens.MinDetentStep`, `ui/sheet/SheetState.kt` |
 | Compact / full height | min(content, cap) | `ui/sheet/SheetState.kt` |
 
-Status texts (`bar/SpaceDrawer.kt`): "Connect your Zen Spaces", "Syncing with Zen…", "Synced {n min ago} · Sync now", amber: "Couldn't sync · tap to retry", "Offline · showing your spaces from {ago}", "Sign in again to keep your Zen Spaces in sync".
+Status texts (`bar/SpaceDrawer.kt`; none signed out): "Syncing with Zen…", "Synced {n min ago} · Sync now", amber: "Couldn't sync · tap to retry", "Offline · showing your spaces from {ago}", "Sign in again to keep your Zen Spaces in sync".
 
 **States**
 - Closed / Compact / Full detents (`ui/sheet/SheetState.kt`). Compact never scrolls; full scrolls a list taller than the screen (nested: up grows then scrolls, down scrolls back then shrinks) (`ui/sheet/SheetState.kt`).
@@ -1268,9 +1268,9 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 - When the first real spaces arrive, they crossfade in over the skeletons in 420ms (`REVEAL_MS`; `OverviewScreen.kt`).
 
 **Connect card, full** (`OV/FirstRun.kt`): side margin 14dp (`FirstRunTokens.SideMargin`), corner 28dp, `Card` fill, 1.5dp brand-gradient outline, padding 24dp (`FirstRunTokens.Padding`), items centred, spaced 10dp (`FirstRunTokens.Gap`): app icon 64dp (`FirstRunTokens.AppIcon`) with 16dp corners (`FirstRunTokens.AppIconRadius`); "Connect your Zen Spaces" 20sp Bold `TextPrimary` centred (`FirstRunTokens.TitleSize`); body 14sp `TextSecondary` centred (`FirstRunTokens.BodySize`); an extra 10dp spacer; `PrimaryButton` "Sign in".
-**Connect card, compact** (phone-only space already has tabs): full-width pill (CircleShape), `Card` fill, brand outline, vertical padding 12dp (`FirstRunTokens.CompactPadding`), "Connect your Zen Spaces" 15sp Medium `TextPrimary` (`FirstRunTokens.ButtonSize`). Tap = sign in (ripple).
+Signed out with tabs already open, the overview and the drawer say nothing: sign-in is on this card (an empty space) and in Settings only.
 
-**Screenshot needed:** (1) first-run overview signed out with the full Connect card on an empty phone-only space; (2) the skeleton stack during first sync; (3) compact Connect pill above a stack of fake tabs.
+**Screenshot needed:** (1) first-run overview signed out with the full Connect card on an empty phone-only space; (2) the skeleton stack during first sync.
 
 ---
 

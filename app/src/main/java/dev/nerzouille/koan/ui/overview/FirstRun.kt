@@ -35,24 +35,6 @@ val SkeletonCards: List<CardModel> = List(FirstRunTokens.SKELETON_CARDS) { i ->
     CardModel(id = "skeleton:$i", title = "", url = "", active = false, skeleton = true)
 }
 
-/** The phone-only space already has tabs: the way to the sign-in sits above them as a slim row. */
-@Composable
-fun ConnectRow(onConnect: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .padding(horizontal = FirstRunTokens.SideMargin)
-            .fillMaxWidth()
-            .clip(CircleShape)
-            .background(KoanTheme.colors.Card)
-            .brandOutline(CircleShape)
-            .clickable(onClick = onConnect)
-            .padding(vertical = FirstRunTokens.CompactPadding),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(CONNECT_TITLE, color = KoanTheme.colors.TextPrimary, fontSize = FirstRunTokens.ButtonSize, fontWeight = FontWeight.Medium)
-    }
-}
-
 /** First run: one calm card in the overview that leads to the Mozilla sign-in. */
 @Composable
 fun ConnectCard(onConnect: () -> Unit, modifier: Modifier = Modifier) {
