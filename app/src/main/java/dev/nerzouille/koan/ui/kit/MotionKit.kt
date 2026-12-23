@@ -6,6 +6,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +44,19 @@ suspend fun frameClock(onFrame: (deltaMs: Float) -> Unit): Nothing {
             last = now
         }
     }
+}
+
+/**
+ * Press physics for a [androidx.compose.foundation.clickable] surface: it shrinks to [to] while
+ * [source] is pressed and springs back on `Motion.Press` (damping 1). The click, its ripple and its
+ * semantics stay the caller's `clickable(source, …)`. Layer only: no relayout or recomposition per
+ * frame. Put it before the surface's clip and background so the whole surface scales.
+ */
+@Composable
+fun Modifier.pressFeel(source: InteractionSource, to: Float = Motion.PRESS_SCALE): Modifier {
+    val pressed by source.collectIsPressedAsState()
+    val s by animateFloatAsState(if (pressed) to else 1f, Motion.Press, label = "pressFeel")
+    return graphicsLayer { scaleX = s; scaleY = s }
 }
 
 /**
