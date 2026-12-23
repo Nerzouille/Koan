@@ -128,10 +128,12 @@ internal fun SettingsOverlays(
     val settingsVisible by remember { derivedStateOf { overlays.settingsOpen || slide.value > 0f } }
     if (settingsVisible) {
         val signedIn = account as? AccountState.SignedIn
+        val spacesUi = rememberSpacesUi(components, overlays, scope)
         SettingsScreen(
             ui = SettingsUi(
                 settings = components.settings,
                 importer = components.importer,
+                spaces = spacesUi,
                 theme = theme,
                 onTheme = { mode -> scope.launch { components.settings.setThemeMode(mode) } },
                 engine = engine,

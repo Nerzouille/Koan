@@ -2,6 +2,7 @@
 
 package dev.nerzouille.koan.ui.search
 
+import dev.nerzouille.koan.ui.kit.KoanChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -118,7 +119,7 @@ internal fun BoxScope.OldResults(
                     horizontalArrangement = Arrangement.spacedBy(SearchTokens.ChipGap),
                 ) {
                     suggestions.forEach { s ->
-                        Chip(s, KoanIcons.Search) {
+                        KoanChip(s, KoanIcons.Search) {
                             actions.search(shortcut?.searchUrl(s) ?: engine.searchUrl(s))
                         }
                     }

@@ -60,6 +60,7 @@ sealed interface SettingsPage {
     data class PasswordSite(val site: String) : SettingsPage
     data object AddPassword : SettingsPage
     data object Import : SettingsPage
+    data object Spaces : SettingsPage
 
     /** Dev builds only: Debug › Stack style. */
     data object StackStyle : SettingsPage
@@ -139,6 +140,8 @@ class SettingsUi(
     val settings: dev.nerzouille.koan.data.Settings? = null,
     /** Settings › Import (null: not offered). */
     val importer: dev.nerzouille.koan.data.Importer? = null,
+    /** Settings › Spaces (null: not offered). */
+    val spaces: SpacesUi? = null,
 )
 
 /**
@@ -184,6 +187,7 @@ fun SettingsScreen(ui: SettingsUi, nav: SheetNav<SettingsPage>, onClose: () -> U
                         )
                         SettingsPage.AddPassword -> AddPasswordPage(ui.passwords, interactive, back)
                         SettingsPage.Import -> ImportPage(ui.importer, interactive, back)
+                        SettingsPage.Spaces -> ui.spaces?.let { SpacesPage(it, interactive, back) }
                         is SettingsPage.PasswordSite -> PasswordSitePage(ui.passwords, page.site, interactive, back)
                         SettingsPage.StackStyle -> StackStylePage(interactive, back)
                         SettingsPage.PullStyle -> PullStylePage(interactive, back)
@@ -202,6 +206,7 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
         ui.update?.let { UpdateRow(it, on, ui.onOpenUrl) }
 
         SettingsSection("General")
+        SpacesEntry(ui.spaces, on) { push(SettingsPage.Spaces) }
         SettingsRow(KoanIcons.Search, "Search engine", on, value = ui.engine.label, chevron = true, onClick = { push(SettingsPage.SearchEngines) })
         SettingsDivider()
         SettingsToggleRow(

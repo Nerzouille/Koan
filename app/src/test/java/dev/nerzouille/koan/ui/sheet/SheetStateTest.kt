@@ -120,4 +120,45 @@ class SheetStateTest {
         s.drag(-2000f)
         assertEquals(900f, s.height)
     }
+
+    @Test
+    fun `a two-size sheet hides its extra rows until it is pulled up`() {
+        // Content 900 laid out at full size, 300 of it shown only at full: compact 600, full 900.
+        val s = sheet(900, compactCap = 1000f).apply { expandPx = 300f }
+        s.refit(intArrayOf(901), 0)
+        s.refit(intArrayOf(900), 0)
+        s.drag(-600f)
+        assertEquals(Detent.Compact, s.detent)
+        assertEquals(300f, s.hiddenPx)
+        s.drag(-150f)
+        assertEquals(150f, s.hiddenPx)
+        s.grab()
+        s.dragBy(-150f)
+        assertEquals(0f, s.hiddenPx)
+    }
+
+    @Test
+    fun `following the keyboard moves the height with it, frame by frame, no lag`() {
+        val s = sheet(900, compactCap = 1000f).apply { expandPx = 300f }
+        s.refit(intArrayOf(901), 0)
+        s.refit(intArrayOf(900), 0)
+        s.drag(-900f)
+        assertEquals(Detent.Full, s.detent)
+        var keyboard = 0f
+        s.follow(Detent.Compact) { keyboard }
+        assertEquals(Detent.Compact, s.detent)
+        assertEquals(900f, s.height)
+        // Read straight from the keyboard's progress: nothing has to run in between.
+        keyboard = 0.5f
+        assertEquals(750f, s.height)
+        keyboard = 1f
+        assertEquals(600f, s.height)
+        // A finger on the sheet stops following where it is.
+        keyboard = 0.5f
+        s.follow(Detent.Compact) { keyboard }
+        val held = s.height
+        s.grab()
+        keyboard = 1f
+        assertEquals(held, s.height)
+    }
 }

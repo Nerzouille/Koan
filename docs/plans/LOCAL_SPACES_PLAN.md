@@ -47,7 +47,7 @@ the data model is shaped so a later two-way sync can push local spaces without r
   Firefox's container palette only: blue, turquoise, green, yellow, orange, red, pink, purple,
   grey ("toolbar"); hex values taken from Firefox's source when coding, not guessed.
 
-## Steps (each on its own branch from `dev`, shown before commit, merged into `review`)
+## Steps (all on `feat/local-spaces`, shown before commit, merged into `dev` when beta.4 is ready)
 
 ### Step 0 — Two checks, no product code (branch `research/local-spaces`)
 1. **Zen's containers, read-only:** decode the owner's `spaces` collection (records of kind
@@ -61,7 +61,7 @@ the data model is shaped so a later two-way sync can push local spaces without r
    `clearDataFromBaseDomain` / `clearData` reach every context (Gecko 160).
 - **Owner tests:** none. **Owner reads:** the summary; picks guid mapping if Zen's differs.
 
-### Step 1 — Data model v9 and local spaces that survive sync (branch `local/1-model`)
+### Step 1 — Data model v9 and local spaces that survive sync
 - `SpaceEntity`: keep `zenOrigin`; `order` becomes the phone's order for all spaces. `ZenDiff`
   deletes only `zenOrigin` spaces missing from the pull; local spaces and their tabs stay where
   they are. New Zen spaces are inserted after their Zen predecessor (like `stackPositions`).
@@ -88,20 +88,21 @@ the data model is shaped so a later two-way sync can push local spaces without r
 - **Owner tests (Koan Test):** update from the current review build: tabs, pins, Essentials and
   spaces all kept; a sync and a sign-out / sign-in leave the "Phone" space and its tabs in place.
 
-### Step 2 — Manage spaces on the phone (branch `local/2-spaces`)
+### Step 2 — Manage spaces on the phone
 - **Settings › Spaces:** every space in order, drag to reorder (the stack's lift/drop motion), a
   "+ New space" row. Tap a local space: name, icon (preset glyph grid + any emoji), colour (the
   space gradient swatches from the design system), default container (step 6 fills the list),
   Delete. A Zen space opens read-only ("From Zen: change it in Zen").
-- **Overview:** long-press the space header → the same edit page. "New space" also in the space
-  switcher's end.
+- **Overview:** long-press the space header → the same edit page (no visible change to the
+  overview, a haptic only). No "New space" in the dock's switcher (owner, 2026-12-18): creating
+  stays in Settings › Spaces, plus a small "+" at the end of the edit sheet's space strip.
 - **Delete:** a confirm card ("Close its N tabs? They go to Recently closed"), Undo toast that
   restores the same space (same uuid, so pins, Essentials bucket and container come back as they
   were); the last space can't be deleted.
 - **Owner tests:** create, rename, change icon and colour, reorder (switcher, pager and dock follow),
   delete with tabs and undo; process death on the edit page.
 
-### Step 3 — Pins, Essentials, move (branch `local/3-tabs`)
+### Step 3 — Pins, Essentials, move
 - Card long-press menu (decision above): Pin / Unpin, Add to / Remove from Essentials, Move to
   space… (a sheet listing spaces), Close. Hold-and-drag still reorders.
 - Drawer: long-press a pin → Unpin, Move to space; drag to reorder pins. Essentials grid: long-press
@@ -119,7 +120,7 @@ the data model is shaped so a later two-way sync can push local spaces without r
   the same container share theirs, a space with another container has its own; switching the
   setting back and forth loses nothing; a long-press with a tiny wobble still opens the menu.
 
-### Step 4 — Export / Import (branch `local/4-export`)
+### Step 4 — Export / Import
 - **Settings › Spaces › Export / Import:** a JSON file (`koan-spaces-<date>.json`, Android's
   file picker, no new permission) with a format version, spaces (uuid, name, icon, colour, default
   container, order), pins and folders (urls, titles, order), Essentials per bucket, containers
@@ -135,7 +136,7 @@ the data model is shaped so a later two-way sync can push local spaces without r
 - **Owner tests:** export, wipe Koan Test (owner's OK), import, everything back; import twice
   changes nothing.
 
-### Step 5 — Onboarding without Zen (branch `local/5-onboarding`)
+### Step 5 — Onboarding without Zen
 - First run: one local space ("Phone", 📱) ready, overview empty state "No open tabs" + New tab;
   no Connect card in the overview or the drawer's status row.
 - **Settings › Sync** (the account card at the top of Settings becomes this row): signed out, a
@@ -146,7 +147,7 @@ the data model is shaped so a later two-way sync can push local spaces without r
 - **Owner tests:** fresh install on Koan Test (its own data: needs the owner's OK to clear Koan
   Test, never the real app), first run without signing in, then Settings › Sync › connect.
 
-### Step 6 — Containers the Zen way (branch `local/6-containers`)
+### Step 6 — Containers the Zen way
 - `containers` table: seeded Personal and Work; Zen's container records (read-only, step 0
   format) upserted with `zen = true` so Zen spaces show real names and colours.
 - `contextId` stored per container: existing jars keep their cookies on migration
@@ -170,7 +171,7 @@ the data model is shaped so a later two-way sync can push local spaces without r
 - **Owner tests:** two spaces with different containers logged into the same test site as two
   accounts; the dots; migration of today's switches keeps the logins.
 
-### Step 7 — Forget site and Clear cookies across containers (branch `local/7-clear`)
+### Step 7 — Forget site and Clear cookies across containers
 - From step 0's result: if Gecko's calls already reach every jar, only a test and a doc line.
   If not, `clearSiteData` / `clearAll` also run per container `contextId`
   (`StorageController.clearDataForSessionContext` for Clear cookies; per-host clearing per
@@ -201,6 +202,63 @@ VISION (Koan works without Zen), ROADMAP status, HANDOFF.
 - Phone: each step's owner tests on Koan Test (review build), process death on each new page,
   then one R8 release build at the end.
 - Rule 4: no request other than GET to `spaces` (`SpacesWriteGateTest` unchanged).
+
+## Step 2 as built, part 1 (2026-12-11 → 12-18, not committed yet)
+
+- Settings › Spaces (General, first row, new `KoanIcons.Spaces` glyph): the Settings page pattern
+  (frame and wash, a section, rows with the space's icon in its accent, "From Zen" or the tab
+  count, chevron; hold and drag to reorder; "New space" makes one at once and opens its sheet).
+- The space edit sheet (designs 2B and 6c, docs/DESIGN_SYSTEM.md "Edit sheet"): the dock's own
+  space switcher on top (glide or tap: which space the sheet edits, never the active space), the
+  name, Icon | Colour (a chip row "Zen icons", Recent, the emoji categories over one grid: Zen's 87
+  icons or the category's emoji from emoji2-emojipicker's bundled lists; "None" + Zen's 63 presets),
+  Delete. Two heights (2 rows / 5 rows), the content laid out at full size and revealed by the
+  sheet's height; opens compact, rides up with the keyboard, goes compact in step with the
+  keyboard's slide and stays there. A Zen space's sheet only says where it changes. Recent emoji
+  are a DataStore setting (`space_recent_emoji`, 27 at most).
+- Reorder: the dropped order stays on screen until Room emits the same order
+  (`ListReorder.shown`), Room writes all the positions in one transaction
+  (`KoanDao.setSpaceOrders`), and a drop resets the rows' offsets in the same frame as the new
+  order (no one-frame jump).
+- Storage (v10, `MIGRATION_9_10`): `spaces.theme`, the theme JSON as Zen syncs it. A Zen space keeps
+  the raw synced theme (`ZenSpaceTheme.raw`); a preset picked on the phone is stored as Zen's
+  picker saves it (`SpaceTheme.of`: the primary at the preset's position with its exact colour,
+  analogous points ±50° at the same distance, `algorithm` "floating"/"analogous", `lightness`,
+  `type`, opacity 0.5, texture 0, textureType "grain"). `gradientColors` stays the derived colours.
+  Light/dark is a Zen window setting (`zen.view.window.scheme`), not part of a space theme.
+- New dependency: `androidx.emoji2:emoji2-emojipicker` 1.7.0 (owner-asked; only its emoji lists),
+  plus `androidx.emoji2:emoji2` declared (already in the app through Compose, same version) to keep
+  only emoji the phone can draw.
+- Golden images `spaces-list`, `space-sheet`, `space-sheet-expanded`, `space-sheet-colour`,
+  `space-sheet-colour-expanded`, `space-sheet-emoji`, `space-sheet-zen`; `settings-page` now draws the page wash and the Spaces row; the dock images
+  show emoji of other spaces greyed.
+- Delete: the confirmation card says "Its N tabs close with it. Undo brings the space and its
+  tabs back."; `SpaceEdits.delete` removes the rows, Undo puts the same ones back.
+- Part 2 (2026-12-18, smaller than planned): the overview's long press (already wired in part 1,
+  its gesture no longer restarts on each recomposition) and the strip's "+". No "New space" in the
+  dock. Colours ordered by tone family (`swatchOrder`).
+- Not yet: the default-container row (step 6).
+
+## Step 1 as built (2026-12-11)
+
+Done as planned (v9 migration, ZenDiff, sign-out, Essentials per set, `containers` table, the
+repository operations, the setting), with these additions:
+- `SpaceEntity.zenOrder` (Zen's position on the last pull), so the phone's space order holds until
+  Zen itself reorders its spaces, the way stack cards already work (`ZenDiff.spaceOrders`). At first
+  sign-in Zen's spaces come first, the phone's after them.
+- Essentials are shared rows, so an essential opened in a space gets its card there
+  (`KoanRoot.openTab` → `TabManager.open` → `dao.placeCard`); a pull keeps that card's space.
+- Zen doesn't sync `zen.workspaces.separate-essentials`: essentials kept in a container's set count
+  as "on" (Zen's own inference); otherwise the phone's setting decides.
+- The migration renames Zen essentials to the id a pull gives them (`zen:ess:default:<tabId>`) and
+  records each rename (`tab_renames`); on the next start `TabManager` moves the engine's saved
+  session to the new id (`TabRenames`), so an open card keeps its page and back history.
+- At the first sign-in the starting Phone space stays only if something is in it (a tab, a pin, an
+  essential opened there); an empty one goes, as before.
+- `SpacesRepository` (what the overview reads, the stack) holds `edits` (`SpaceEdits`), `pins`
+  (`PinEdits`) and `essentials` (`EssentialEdits`).
+- Everything lands on the long-lived `feat/local-spaces` branch (steps 1–7), merged into `dev` for
+  beta.4. Owner tests: on Koan Test from the beta.3 build.
 
 ## Step 0 results (2026-12-09)
 

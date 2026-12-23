@@ -133,6 +133,8 @@ fun <T : Any> KoanSheet(
     state: SheetState,
     nav: SheetNav<T>,
     modifier: Modifier = Modifier,
+    /** A sheet with a text field: the whole sheet rides up on the keyboard (read in layout/draw only). */
+    liftWithKeyboard: Boolean = false,
     page: @Composable ColumnScope.(T, SheetPageScope) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -151,6 +153,7 @@ fun <T : Any> KoanSheet(
     val view = LocalView.current
     val palette = KoanTheme.colors
     var heights by remember { mutableStateOf(IntArray(0)) }
+    val liftPx = keyboardLift(liftWithKeyboard)
     LaunchedEffect(state, nav) {
         // Only once the page on screen has been measured: refitting to an unmeasured (0 px) page
         // would start settling the sheet to nothing.
@@ -160,7 +163,7 @@ fun <T : Any> KoanSheet(
         modifier
             .fillMaxSize()
             .drawBehind { drawRect(palette.SheetScrim, alpha = state.progress) }
-            .sheetGestures(state, view) { boxHeight -> boxHeight - state.height },
+            .sheetGestures(state, view) { boxHeight -> boxHeight - state.height - liftPx() },
     ) {
         Layout(
             content = {
@@ -183,7 +186,7 @@ fun <T : Any> KoanSheet(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    translationY = size.height - state.height
+                    translationY = size.height - state.height - liftPx()
                     clip = true
                     shape = RoundedCornerShape(topStart = SheetTokens.TopRadius, topEnd = SheetTokens.TopRadius)
                 }
@@ -314,4 +317,16 @@ private fun Modifier.sheetDrags(state: SheetState, view: View, sheetTop: (Float)
             if (!released) state.release(0f, fling)
         }
     }
+}
+
+/**
+ * How far a sheet with a text field rides up: the keyboard's height above the navigation bar (the
+ * page already pads for that bar), 0 when [enabled] is off. Read it in layout or draw only.
+ */
+@Composable
+private fun keyboardLift(enabled: Boolean): () -> Float {
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    val nav = WindowInsets.navigationBars
+    return { if (enabled) (ime.getBottom(density) - nav.getBottom(density)).coerceAtLeast(0).toFloat() else 0f }
 }

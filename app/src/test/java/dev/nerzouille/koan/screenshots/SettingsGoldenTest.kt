@@ -2,6 +2,7 @@ package dev.nerzouille.koan.screenshots
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.settings.SettingsDivider
@@ -39,8 +40,15 @@ class SettingsGoldenTest {
 
     @Test
     fun settingsPage() = compose.golden("settings-page", LightDark, height = PHONE_HEIGHT) {
+        SettingsBackdrop { SettingsPage() }
+    }
+
+    @Composable
+    private fun SettingsPage() {
         SettingsPageFrame("Settings", interactive = true, onBack = {}) {
             SettingsSection("General")
+            SettingsRow(KoanIcons.Spaces, "Spaces", interactive = true, value = "4", chevron = true)
+            SettingsDivider()
             SettingsRow(KoanIcons.Globe, "Search engine", interactive = true, value = "Example", chevron = true)
             SettingsDivider()
             SettingsRow(KoanIcons.Play, "Start page", interactive = true, subtitle = "After 1 hour unused")

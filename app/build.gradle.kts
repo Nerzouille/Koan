@@ -324,6 +324,10 @@ dependencies {
     implementation(libs.androidx.fragment)
     // Passwords: reveal/copy only after the fingerprint or the device PIN (approved for M5).
     implementation(libs.androidx.biometric)
+    // The space sheet's emoji lists (emoji2-emojipicker's bundled Unicode categories, owner-approved
+    // 2026-12-17) and EmojiCompat, which Compose already pulls in, to keep only drawable emoji.
+    implementation(libs.androidx.emoji2.emojipicker)
+    implementation(libs.androidx.emoji2)
     // Custom Tabs provider (KoanCustomTabsService); android-components already brings the same version.
     implementation(libs.androidx.browser)
     implementation(libs.androidx.lifecycle.runtime)

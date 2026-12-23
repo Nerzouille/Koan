@@ -17,11 +17,99 @@ section 4 are empty there. The export is older than this document (v0.4.0 + the 
 |---|---|
 | `tokens/tokens.json` | All foundations: colours (light, dark, usage), brand, typography, spacing, radii, sizes, motion, and every component token with its line |
 | `brand/` | App icon, 3D K, monochrome K (SVG + PNG), 24-grid K |
-| `icons/` | 40 of Koan's icons as SVG (`currentColor`), `_overview.png` (older export: the code now has 62) |
+| `icons/` | 40 of Koan's icons as SVG (`currentColor`), `_overview.png` (older export: the code now has 63) |
 | `screens/light/`, `screens/dark/` | Screenshots of every main screen and component (taken in the real app on demo pages, email shown as `you@example.com`; some show real space names and pinned tabs) |
 
-Contents: 1. Foundations · 2. Brand · 3. Components (A dock and bar, B overview and stack, C sheets,
+Contents: 0. Patterns · 1. Foundations · 2. Brand · 3. Components (A dock and bar, B overview and stack, C sheets,
 prompts and kit, D pages, sign-in, tour and icons) · 4. Screens
+
+## 0. Patterns (start here for a new screen)
+
+A new screen is built from these patterns and their kit pieces, never from scratch. When a design
+asks for something they don't cover, the pattern gets extended here first, then used.
+
+### Settings page
+
+A page under Settings: `SettingsPageFrame(title)` (page bar, large title that collapses into it),
+on `Base` under the brand wash (`settingsWash`, drawn by `SettingsScreen` for every page). Then for
+each part a `SettingsSection("Label")` (13sp SemiBold, `TextSecondary`), its `SettingsRow`s
+separated by `SettingsDivider`, and, when the list needs explaining, one `SettingsFootnote` under
+it (12sp `TextSecondary`). No cards, avatars or custom headers inside a page; no explanatory
+paragraph above the rows. Example: Settings › Spaces (`ui/settings/SpacesPage.kt`).
+
+### List row
+
+One thing per row: `SettingsRow` (54dp, 62dp with a subtitle): a 20dp glyph in `TextPrimary` on
+the left (a `KoanIcons` glyph; `leading` for the two exceptions: a site's favicon, a space's icon
+via `ZenIcon`), the title, a quiet value on the right (14sp `TextSecondary`: "From Zen", "3 tabs",
+a count), and a chevron when it opens something. No coloured circles or tiles behind a row's
+glyph. A list you can reorder: hold, then drag (`ListReorder`; the row lifts +2% with a 12dp
+shadow, `Motion.Lift`, the others slide with `Motion.CardSlot`, a tick per row passed,
+`Motion.Drop` home), said in the footnote. Landing, the shadow is gone by half-way down while
+the row is still opaque, then the row's background fades (`shadowPart`, `backgroundPart`): a
+see-through row with a shadow shows a grey ring. The dropped order shows until Room has it. In a sheet the same row is `SheetRow` in a `SheetGroup`.
+
+### Edit sheet
+
+Editing one thing (a space) opens a `KoanSheet` over where it was asked from, not a full page,
+built from existing components only (rule 18 in CLAUDE.md). Layout = designs 2B and 6c (the space
+sheet, `ui/settings/SpaceSheet.kt`, opened from Settings › Spaces and by a long press on the
+overview's space title):
+- **Top: the dock's own space switcher** (`WorkspaceSwitcher` + `SpacePager`, glided with the
+  dock's `SpaceScrub`: space by space, a tick each, the switch on release; taps too) on a
+  `GroupedRow` surface (48dp, 18dp corners), `ui/settings/SheetSpaceSwitcher.kt`. Its selection
+  is the edited space: gliding switches which space the sheet edits, never the active space.
+  A small "+" at its end (`KoanIconButton`, `TextSecondary`) makes a space ("New space N") and
+  edits it in the same sheet; otherwise new spaces are made in Settings › Spaces, never from the
+  dock.
+  The edited space shows its colour in its pill; the others are the switcher's neutral glyphs (an
+  emoji greyed until selected).
+- **The name**, a Settings field without a label (`KoanField`); an empty name keeps the old one
+  (said under the field).
+- **Icon | Colour**, the Settings `Segmented` control.
+- **Two heights**, the same for both tabs: compact (2 rows of 46dp tiles) and full (pulled up: 5
+  rows), every grid scrolling sideways and holding **every item at both heights** (owner,
+  2026-12-18: nothing out of reach in compact). Each grid has two layouts, filled column by
+  column: 2 rows and 5 (colours 3 and 6). While the sheet moves, each item glides from its compact
+  place to its full one, interpolated with the sheet's progress (`1 − hiddenPx / expandPx`): no
+  pop, nothing hidden. Draw-only translations, one per item; only the items in view are composed
+  (`ui/settings/GlideGrid.kt`, the positions in `GlideLayout.kt`). The scroll is kept as the cell
+  at the left edge, so what was in view stays at the left as the rows change. The content is laid
+  out once at its full size (`SheetState.expandPx`); Delete follows under the grid. The keyboard
+  takes a full sheet to compact in step with its own slide (the IME inset animation,
+  `SheetState.follow`) and the sheet stays compact when it goes; pulling the sheet up closes the
+  keyboard. Switching tabs or layers never changes the height.
+  - Icon: a chip row (`KoanChip`: "Zen icons", Recent when there is any, then Smileys, People,
+    Nature, Food, Travel, Activities, Objects, Symbols, Flags), then one grid: "+ Emoji" (both
+    rows tall at both heights) and Zen's 87 icons, or the chosen category's emoji (emoji2-emojipicker's Unicode
+    lists, drawable ones only). The chosen Zen icon in the space's accent.
+  - Colour: "None" then all 63 of Zen's preset themes (`data/ZenPresets.kt`), one tone family per
+    column (`swatchOrder`): first "None" and the greys light to dark, then per hue its pastel,
+    bright and dark colour, then the same three as gradients. Every row is one tier at both heights
+    (3 rows: a hue's colours then its gradients side by side; 6 rows: a hue per column). Round 34dp swatches, one row more than the Icon grid (3 compact,
+    6 full, closer together) so both tabs are the same height.
+  - Each opens with the chosen item in view at both heights (at the start of a full-layout column,
+    `GlideLayout.openingAnchor`); the chosen chip stays in view.
+- **One selection style: a 2dp `TextPrimary` ring** around the chosen tile, swatch or chip.
+- **No Save button**: every change applies as it's made.
+- The destructive row last (below).
+- The sheet opens compact and rides up with the keyboard (`KoanSheet(liftWithKeyboard = true)`).
+
+### Destructive row
+
+Deleting, signing out, clearing: a row whose title is `Destructive` red, no glyph, alone in its
+own group at the bottom (`SettingsRow(null, …, titleColor = Destructive)` on a page, `SheetRow`
+in its own `SheetGroup` in a sheet). It always asks first (`Overlays.ask`, the red-confirm card)
+and, when it can, the toast offers Undo. Never a red filled button.
+
+### Icon style
+
+Koan's UI icons are its own stroked set (`KoanIcons`, 1.9): 24 grid, 2-unit stroke, round caps and
+joins, one colour; no other icon library. A missing glyph is drawn into `KoanIcons` (e.g.
+`Spaces`). **The one deliberate exception is a space's icon**, drawn as Zen draws it
+(`ui/icons/ZenIcon.kt`): one of Zen's 87 selectable icons (`res/drawable/zen_<name>.xml`, Zen's
+names kept for sync) or an emoji: the icon at 82% of its slot, tinted `TextPrimary`, an emoji at 0.78 × the slot (3.D "Icons"). Pickers offer Zen's
+own icons and store Zen's address, never a Koan or other library name.
 
 ## 1. Foundations
 
@@ -139,6 +227,16 @@ take the first colour of the Zen gradient; below 12% saturation it counts as gre
 `DefaultAccent` (`#5B6CFF` light / `#8EA2FF` dark); otherwise keep the hue, raise saturation to at
 least 55%, clamp lightness to 45–62% (light) / 62–74% (dark). Pill = accent at 14% / 18% alpha;
 text on the pill ("ink") = the accent at 38% / 80% lightness.
+
+Where it shows: the current space's pill (overview switcher, the space sheet's strip) and the space
+icons in Settings › Spaces' list. Other spaces in the switcher and the strip stay neutral (glyphs
+untinted, emoji greyed until their space is current); the chosen icon in the sheet's Icon tab
+takes the accent.
+
+A space made on the phone takes one of Zen's 63 preset themes (`data/ZenPresets.kt`) or "None"
+(`DefaultAccent`). The preset is stored as the theme Zen itself saves for it (`data/SpaceTheme.kt`,
+`spaces.theme`); its colours fill the gradient and the accent is derived like any Zen space. A Zen
+space keeps its synced theme as Zen sent it. The picker: see "Edit sheet" in Patterns.
 
 #### Scrims and dims
 
@@ -381,7 +479,7 @@ Koan's own stroked icon set (`ui/icons/KoanIcons.kt`): **24×24 grid, 2-unit str
 joins, single colour** (tinted by the caller). No Material icons library. Filled exceptions:
 `star-filled`, `contrast` (half filled), `more` (three dots), and GitHub's mark (Octicons, MIT, only
 on What's new's changelog card; not exported), and the video player's filled glyphs (`PlayFilled`,
-`PauseFilled`, `SkipBackFilled`, `SkipAheadFilled`, `ReplayFilled`). The code has **62** icons
+`PauseFilled`, `SkipBackFilled`, `SkipAheadFilled`, `ReplayFilled`). The code has **63** icons
 (`ImageVector`s, `Retry` an alias of `Reload`); the export in `icons/` is older and has 40 of them
 as SVG (`currentColor`), overview sheet `icons/_overview.png`.
 
@@ -391,7 +489,8 @@ glyph 14; drawer pinned glyph 16; space icons 20 (switcher, header box 32dp), 14
 sign-in choice 24 (44dp box); tour icon tiles 44 (96dp tile, 28dp radius); history chevron 18,
 sync glyph 16; download file glyph 18 (40dp tile).
 
-Space icons are Zen's own (emoji or Zen's SVG icon names), drawn by `ui/icons/ZenIcon.kt`.
+Space icons are Zen's own (emoji or Zen's SVG icon names), drawn by `ui/icons/ZenIcon.kt`: the one
+exception to Koan's own set (Patterns, "Icon style").
 
 The home-screen widget has its own vector drawables in the same style: `icon-mic` and the new
 **`icon-qr-scan`** (four rounded corner brackets and three QR marks, `res/drawable/ic_widget_qr.xml`).
@@ -2964,6 +3063,7 @@ Without live blur only the first **3** (`SPARKLES_SIMPLE`).
 | Desktop | menu Desktop site row `menu/BrowserMenu.kt` (18dp); History synced mark `history/HistoryScreen.kt` (16dp); permission (VR) `menu/PermissionPrompt.kt`; sign-in choice card `signin/SignInPages.kt` (24dp) |
 | StatusBar | Settings "Hide status bar" `settings/SettingsScreen.kt` (20dp) |
 | Reader | menu `menu/BrowserMenu.kt`, `menu/SiteSettings.kt` (18dp); Settings "Search suggestions" `settings/SettingsScreen.kt` (20dp) |
+| Spaces | Settings "Spaces" `settings/SpacesPage.kt` (20dp): a card in front of another |
 | Essentials | menu rows `menu/BrowserMenu.kt` (18dp); link menu `menu/LinkMenu.kt` (18dp); search group/scope `search/SearchSheet.kt` (14dp); Settings "Start page" `settings/SettingsScreen.kt` (20dp); About card `settings/AboutPage.kt` (20dp) |
 | Download | menu row `menu/BrowserMenu.kt` (18dp); download prompt `menu/DownloadPrompt.kt` (20dp); link menu `menu/LinkMenu.kt` (18dp); About chip `settings/AboutPage.kt` (13dp); Settings row `settings/SettingsScreen.kt` (20dp) |
 | Settings (gear) | overview bar `bar/AddressRow.kt` (24dp); menu row `menu/BrowserMenu.kt` (18dp) |

@@ -155,7 +155,9 @@ class TabManager(
         dao.deleteBlankTabs()
         // Before the restore: it selects the last tab, and the page view would load it.
         held = crashLoop?.tabToHold()
-        val restored = restore()
+        val restoredId = restore()
+        val renames = adoptRenames()
+        val restored = renamed(restoredId, renames)
         val place = lastPlace?.read()
         val rooms = spaces.first { it.isNotEmpty() }
         val byId = rooms.allTabs().associateBy { it.koanTabId }
@@ -163,7 +165,7 @@ class TabManager(
         val orphans = mine().map { it.id }.filter { it !in byId || !byId.getValue(it).hasCard() }
         if (orphans.isNotEmpty()) tabsUseCases.removeTabs(orphans)
         recent.addAll(mine().sortedByDescending { it.lastAccess }.map { it.id })
-        val tab = (restored ?: place?.tabId)?.let(byId::get)?.takeIf { it.hasCard() || it.pinned || it.essential }
+        val tab = (restored ?: renamed(place?.tabId, renames))?.let(byId::get)?.takeIf { it.hasCard() || it.pinned || it.essential }
         if (isPrivate) {
             _current.value = tab?.koanTabId
         } else if (tab != null && tab.koanTabId == held) {
@@ -184,6 +186,24 @@ class TabManager(
         watchEngine()
         watchRoom()
     }
+
+    /**
+     * Ids a migration changed: the engine's restored sessions move to the new ids, once, before
+     * anything matches them to Room. Returns old → new for the ids saved elsewhere (last place).
+     */
+    private suspend fun adoptRenames(): Map<String, String> {
+        val renames = dao.tabRenames().associate { it.oldId to it.newId }
+        if (renames.isNotEmpty()) {
+            TabRenames.apply(store, renames, isPrivate)
+            // At once: the page view asks for the selected tab under its new id.
+            held = renamed(held, renames)
+            crashLoop?.rename(renames)
+            dao.deleteTabRenames()
+        }
+        return renames
+    }
+
+    private fun renamed(id: String?, renames: Map<String, String>): String? = id?.let { renames[it] ?: it }
 
     // ---- opening / closing -------------------------------------------------------------------
 
@@ -221,7 +241,8 @@ class TabManager(
         setCurrent(id)
         appScope.launch {
             if ((tab.pinned || tab.essential) && tab.cardOrder == null) {
-                dao.setCardOrder(id, dao.maxStackOrder(tab.spaceUuid) + 1)
+                // An essential is shared by spaces: [tab] carries the space it opens in.
+                dao.placeCard(id, tab.spaceUuid, dao.maxStackOrder(tab.spaceUuid) + 1)
             }
             dao.setLastAccessed(id, System.currentTimeMillis())
         }

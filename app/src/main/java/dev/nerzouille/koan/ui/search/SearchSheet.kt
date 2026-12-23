@@ -42,6 +42,7 @@ import dev.nerzouille.koan.search.Scope
 import dev.nerzouille.koan.search.SearchEngine
 import dev.nerzouille.koan.search.Shortcut
 import dev.nerzouille.koan.ui.icons.KoanIcons
+import dev.nerzouille.koan.ui.kit.KoanChip
 import dev.nerzouille.koan.ui.kit.rememberPresence
 import dev.nerzouille.koan.ui.overview.Favicon
 import dev.nerzouille.koan.ui.theme.KoanTheme
@@ -136,26 +137,6 @@ fun SearchSheet(
 private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.swallowTouches() {
     awaitPointerEventScope {
         while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() }
-    }
-}
-
-@Composable
-internal fun Chip(text: String, icon: ImageVector?, onClick: () -> Unit) {
-    val palette = KoanTheme.colors
-    Row(
-        Modifier
-            .height(SearchTokens.ChipHeight)
-            .clip(CircleShape)
-            .background(palette.GroupedRow)
-            .clickable(onClick = onClick)
-            .padding(horizontal = SearchTokens.RowPadding),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Icon(icon, null, tint = palette.TextSecondary, modifier = Modifier.size(SearchTokens.ChipIcon))
-            Spacer(Modifier.width(SearchTokens.ChipGap / 2))
-        }
-        Text(text, color = palette.TextPrimary, fontSize = SearchTokens.ChipTextSize, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
@@ -257,7 +238,12 @@ internal fun Picker(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(SearchTokens.ChipGap)) {
                 scopes.forEach { scope ->
-                    Chip(scope.label, when (scope) { Scope.Tabs -> KoanIcons.Essentials; Scope.History -> KoanIcons.Reload; Scope.Bookmarks -> KoanIcons.Star }) {
+                    val icon = when (scope) {
+                        Scope.Tabs -> KoanIcons.Essentials
+                        Scope.History -> KoanIcons.Reload
+                        Scope.Bookmarks -> KoanIcons.Star
+                    }
+                    KoanChip(scope.label, icon) {
                         actions.pick("@${scope.key} ")
                     }
                 }

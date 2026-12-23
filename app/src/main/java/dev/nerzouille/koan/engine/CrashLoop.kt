@@ -38,6 +38,12 @@ class CrashLoop(private val place: LastPlace, private val exits: () -> List<Exit
         if (record.tabId in ids) place.saveCrashes(record.copy(tabId = null, count = 0))
     }
 
+    /** Tab ids a migration changed (old → new). */
+    suspend fun rename(renames: Map<String, String>) {
+        val record = place.crashes() ?: return
+        renames[record.tabId]?.let { place.saveCrashes(record.copy(tabId = it)) }
+    }
+
     companion object {
         const val LIMIT = 2
 

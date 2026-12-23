@@ -72,13 +72,14 @@ class HeldTabTest {
     }
 
     /** Koan starts with tabs a and b, on b, after [crashes] crashes there. */
-    private fun launch(crashes: Int) {
+    private fun launch(crashes: Int, prepare: () -> Unit = {}) {
         runBlocking {
             database.dao().upsertSpaces(listOf(SpaceEntity("s", "Space", "", emptyList(), order = 0)))
             database.dao().upsertTabs(listOf(row("a", 0), row("b", 1)))
             place.saveTab("b")
             place.saveCrashes(CrashLoop.Record("b", crashes - 1, seenAt = 1))
         }
+        prepare()
         exits += CrashLoop.Exit(2, crash = true)
         val recorder: Middleware<BrowserState, BrowserAction> = { _, next, action ->
             if (action is EngineAction.CreateEngineSessionAction) loaded += action.tabId else next(action)
@@ -146,5 +147,17 @@ class HeldTabTest {
         tabs.close(listOf("b"), listOf(row("b", 1)))
         waitFor("forgotten") { runBlocking { place.crashes() }?.count == 0 }
         assertNull(tabs.held)
+    }
+
+    @Test
+    fun `a migration that renames the tab doesn't let it go`() {
+        launch(crashes = 2) {
+            runBlocking { database.dao().upsertTabs(listOf(row("b2", 2))) }
+            database.openHelper.writableDatabase.execSQL("INSERT INTO tab_renames (oldId, newId) VALUES ('b', 'b2')")
+        }
+        assertEquals("b2", tabs.held)
+        assertNull(tabs.current.value)
+        assertEquals(emptyList<String>(), loaded)
+        assertEquals("b2", runBlocking { place.crashes() }?.tabId)
     }
 }

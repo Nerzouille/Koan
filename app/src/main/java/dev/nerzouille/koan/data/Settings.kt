@@ -226,6 +226,15 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
         store.edit { it[tourSeen] = version }
     }
 
+    private val recentEmoji = stringPreferencesKey("space_recent_emoji")
+
+    /** The emoji last picked for a space icon, newest first (the space sheet's "Recent"). */
+    val spaceRecentEmoji: Flow<List<String>> = store.safeData.map { prefs -> RecentEmoji.decode(prefs[recentEmoji]) }
+
+    suspend fun addSpaceRecentEmoji(emoji: String) {
+        store.edit { it[recentEmoji] = RecentEmoji.encode(RecentEmoji.push(RecentEmoji.decode(it[recentEmoji]), emoji)) }
+    }
+
     private val engine = stringPreferencesKey("search_engine")
     private val customEngines = stringPreferencesKey("custom_search_engines")
 
@@ -270,6 +279,29 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
     suspend fun setStartPageAfter(value: StartPageAfter) {
         store.edit { it[startAfter] = value.name }
     }
+
+    // ---- spaces (docs/plans/LOCAL_SPACES_PLAN.md) ----
+
+    private val separateEssentialsKey = booleanPreferencesKey("separate_essentials")
+    private val zenSeparateEssentialsKey = stringPreferencesKey("zen_separate_essentials")
+
+    /** "Separate Essentials per container", the phone's own choice. Off by default (Zen's default). */
+    val separateEssentials: Flow<Boolean> = store.safeData.map { it[separateEssentialsKey] ?: false }
+
+    suspend fun setSeparateEssentials(on: Boolean) {
+        store.edit { it[separateEssentialsKey] = on }
+    }
+
+    /** Zen's value from the last pull ("true"/"false"); absent when Zen didn't say, or signed out. */
+    val zenSeparateEssentials: Flow<Boolean?> = store.safeData.map { it[zenSeparateEssentialsKey]?.toBooleanStrictOrNull() }
+
+    suspend fun setZenSeparateEssentials(value: Boolean?) {
+        store.edit { if (value == null) it.remove(zenSeparateEssentialsKey) else it[zenSeparateEssentialsKey] = value.toString() }
+    }
+
+    /** What the overview follows: Zen's value while it sends one, otherwise the phone's. */
+    val separateEssentialsInEffect: Flow<Boolean> =
+        kotlinx.coroutines.flow.combine(zenSeparateEssentials, separateEssentials) { zen, phone -> zen ?: phone }
 
     // ---- private mode (OVERVIEW_PRIVATE.md, owner's decisions 2026-11-11) ----
 

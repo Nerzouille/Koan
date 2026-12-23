@@ -88,12 +88,14 @@ perf scripts (`tools/perf`).
 
 ## Storage
 
-### Room (`data/KoanDatabase.kt`, `koan.db`, version 8)
+### Room (`data/KoanDatabase.kt`, `koan.db`, version 10)
 
-- `spaces`: `SpaceEntity(uuid, name, icon, gradientColors (comma-separated longs), containerGuid?, order, zenOrigin)`
+- `spaces`: `SpaceEntity(uuid, name, icon, gradientColors (comma-separated longs), theme? (JSON as Zen
+  syncs it, `data/SpaceTheme.kt`; v10), containerGuid?, order, zenOrigin, zenOrder)`. `order` is the phone's order for every space; `zenOrder` is Zen's on the last pull
+  (-1 for a space made on the phone, id `{uuid}` like Zen's).
 - `tabs`: `TabEntity(koanTabId, zenTabId?, spaceUuid, folderId?, splitId?, url, title, iconUrl?,
   staticIcon, pinned, essential, order, zenOrder, lastAccessed, thumbnailKey?, origin: ZEN|LOCAL,
-  dirty, closed, cardOrder?, zenUrl?)`
+  dirty, closed, cardOrder?, zenUrl?, containerGuid?, essentialBucket?)`
 - `folders`: `FolderEntity(folderId, spaceUuid, parentFolderId?, name, icon?, collapsed, order)`
 - `splits`: `SplitEntity(splitId, spaceUuid, tabIds (JSON), gridType)`
 - `sync_meta`: `SyncMetaEntity(collection, lastModified, lastSyncAt)`
@@ -102,9 +104,25 @@ perf scripts (`tools/perf`).
 - `logins`: `LoginEntity(guid, origin, formActionOrigin?, httpRealm?, usernameField, passwordField,
   secret (sealed username + password), timeCreated, timeLastUsed, timePasswordChanged, local)`
 - `closed_tabs`: `ClosedTabEntity(koanTabId, tab (embedded TabEntity), closedAt, engineState?)`, 25 kept
+- `containers`: `ContainerEntity(guid, name, color, icon, contextId, zen, order)` (empty until local
+  spaces step 6, `docs/plans/LOCAL_SPACES_PLAN.md`)
+- `tab_renames`: `TabRenameEntity(oldId, newId)`: ids a migration changed; `TabManager.start` moves
+  the engine's saved session to the new id once, then empties it
 
-`zenTabId` is set for tabs that came from Zen; phone-only tabs are `LOCAL`. Ids of Zen rows are
-`zen:<tabId>`, essentials `zen:<spaceUuid>:<tabId>`. `order` uses a stride of 8. Migrations 2→8 are
+`zenTabId` is set for tabs that came from Zen, and for phone tabs once they become a pin or an
+essential (`<ms>-<uuid>`, Zen's format); phone-only tabs are `LOCAL`. Ids of Zen rows are
+`zen:<tabId>`, essentials `zen:ess:<bucket>:<tabId>`.
+
+Essentials belong to a set (`essentialBucket`: `default` or a container guid), as in Zen, not to a
+space: `SpaceLayout.essentials` picks what a space shows ("Separate Essentials per container" off:
+every set merged, the same url once; on: the space's container set, or `default` plus unused
+sets). An essential's `spaceUuid` is the space its card opens in (`KoanRoot.openTab` moves it to
+the current space). Spaces made on the phone survive pulls and sign-out (`ZenDiff`, `dropZenData`);
+the starting Phone space goes at the first sign-in only when nothing is in it. Changes go through
+`SpacesRepository.edits` / `.pins` / `.essentials` (a Zen tab that is pinned or moved becomes a
+phone copy, the Zen one hidden).
+
+`order` uses a stride of 8. Migrations 2→9 are
 written by hand (v1 falls back to a destructive migration); schemas are exported to `app/schemas`.
 Private tabs use a second, in-memory `KoanDatabase` with the same schema.
 
@@ -407,7 +425,9 @@ Both versions move together (`gradle/libs.versions.toml`). After a bump, check b
 ## Dependencies (ask before adding others)
 
 In use (`gradle/libs.versions.toml`, `app/build.gradle.kts`): AndroidX core-ktx, activity-compose,
-fragment, lifecycle-runtime(-compose), biometric, browser; Compose BOM (ui, ui-graphics,
+fragment, lifecycle-runtime(-compose), biometric, browser, emoji2-emojipicker (only its bundled
+Unicode emoji lists, for the space sheet's emoji grid, owner-approved 2026-12-17) and emoji2
+(EmojiCompat, already pulled in by Compose, declared to check which emoji draw); Compose BOM (ui, ui-graphics,
 foundation, animation, material3); Room (KSP); DataStore Preferences;
 kotlinx.coroutines; GeckoView omni and the AC modules listed under "Engine"; androidsvg (favicons);
 zxing-core (QR sign-in, decoding only). Tests: JUnit, `org.json:json`, kotlinx-coroutines-test,
