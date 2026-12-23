@@ -116,6 +116,7 @@ import dev.nerzouille.koan.ui.landscape.SidebarState
 import dev.nerzouille.koan.ui.landscape.besideSidebar
 import dev.nerzouille.koan.ui.landscape.landscapeOffered
 import dev.nerzouille.koan.ui.landscape.overlayArea
+import dev.nerzouille.koan.ui.landscape.overviewPlace
 import dev.nerzouille.koan.ui.landscape.pageEdge
 import dev.nerzouille.koan.ui.overview.CardHero
 import dev.nerzouille.koan.ui.overview.LocalCardHero
@@ -329,6 +330,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
 
     // The ⋯ menu, the long-press menu, find, Settings (see KoanOverlays).
     val overlays = remember(density) { Overlays(scope, density) }
+    sidebar.menu = overlays.menu
     // The address field's text while editing, and what it finds.
     val searchField = remember { SearchField() }
     val suggestions by components.settings.searchSuggestions.collectAsStateWithLifecycle(true)
@@ -1001,8 +1003,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 models = models,
                 pager = pager,
                 dock = if (sidebarOn) 0.dp else barZone(overview = true),
-                beside = if (sidebarOn) Modifier.besideSidebar(sidebar) else null,
-                pageEdge = sidebar.pageEdge,
+                beside = if (sidebarOn) sidebar.overviewPlace() else null,
                 onOpenTab = ::openTab,
                 onNewTab = ::newTab,
                 onCloseTab = ::closeCard,
@@ -1251,7 +1252,6 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         val gearDot by components.updates.dot.collectAsStateWithLifecycle()
         // Opening Settings (from the gear or ⋯'s long press) takes the gear's dot away for that version.
         LaunchedEffect(overlays.settingsOpen) { if (overlays.settingsOpen) components.updates.settingsOpened() }
-        LaunchedEffect(overlays.menu.open) { sidebar.makeRoom(overlays.menu.open) }
         if (sidebarOn && !fullScreen && !turningBack) {
             // Turned with the search open: it is there at once, the pill doesn't grow again.
             val searchShown = dev.nerzouille.koan.ui.kit.rememberPresence(searchOpen, BarTokens.SearchMorph, startShown = true)

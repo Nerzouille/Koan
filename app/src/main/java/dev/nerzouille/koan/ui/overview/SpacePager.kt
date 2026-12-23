@@ -10,10 +10,10 @@ import androidx.compose.runtime.setValue
 import dev.nerzouille.koan.ui.kit.NeighbourDrag
 import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.PagerTokens
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /**
  * Pager across spaces, driven only by the workspace switcher. [pos] is fractional while dragging;
@@ -40,6 +40,9 @@ class SpacePager(initial: Int, private val scope: CoroutineScope) {
     var pageWidthPx = 1f
     private var job: Job? = null
 
+    /** Where the finger alone would have the pages: the rubber band is worked out from it, never from a place it already held back. */
+    private var wanted = 0f
+
     /** Jump without animation, e.g. when the overview opens on the current space. */
     fun snapTo(index: Int) {
         job?.cancel()
@@ -54,12 +57,14 @@ class SpacePager(initial: Int, private val scope: CoroutineScope) {
         job?.cancel()
         settled = pos.roundToInt().coerceIn(0, count - 1)
         target = settled
+        wanted = pos
         moving = true
     }
 
     /** 1:1 with the finger; never more than one page away from the settled one. */
     fun dragBy(dxPx: Float) {
-        pos = NeighbourDrag.follow(settled, count - 1, pos - dxPx / pageWidthPx)
+        wanted -= dxPx / pageWidthPx
+        pos = NeighbourDrag.follow(settled, count - 1, wanted)
     }
 
     /**

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -106,9 +105,7 @@ fun OverviewScreen(
     /** Long press on a space's title: that space's edit sheet. */
     onEditSpace: (uuid: String) -> Unit = {},
     /** Landscape: the place beside the sidebar, where there is no dock ([dock] 0). Null = the whole screen. */
-    beside: Modifier? = null,
-    /** …and the screen edge that place runs to. */
-    pageEdge: WindowInsetsSides = WindowInsetsSides.Right,
+    beside: OverviewPlace? = null,
 ) {
     BackHandler(onBack = onBack)
     if (spaces.isEmpty() || models.size != spaces.size) return
@@ -261,7 +258,7 @@ fun OverviewScreen(
         }
     }
     // Landscape: the camera hole can be on this side; the colour runs under it, the content doesn't.
-    val cameraSide = if (beside == null) Modifier else Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(pageEdge))
+    val cameraSide = if (beside == null) Modifier else Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(beside.edge))
     val emptyPrivate = privateList.firstOrNull()?.stack?.isEmpty() == true
     Box(
         modifier
@@ -269,7 +266,7 @@ fun OverviewScreen(
             // Inside the open zoom: the stacks measure their cards from here (CardHero).
             .onGloballyPositioned { hero.overview = it }
             // Inside the zoom too: it stays centred on the window, as the flying card expects.
-            .then(beside ?: Modifier)
+            .then(beside?.place ?: Modifier)
             .drawBehind {
                 drawRect(normalBase)
                 val k = m()
@@ -304,69 +301,71 @@ fun OverviewScreen(
                     .fillMaxWidth()
                     .topSafePadding(),
             ) {
-                for (page in pages) {
-                    val space = page.space
-                    val i = page.index
-                    val real = page.real
-                    key(space.uuid) {
-                        val offset = page.offset
-                        val pageBase = if (page.private) privateBase else normalBase
-                        // The whole space moves as one unit, a gap between spaces, and fades into
-                        // the backdrop (drawn over it, never an offscreen layer) as it leaves.
-                        val motion = remember(offset) {
-                            Modifier.graphicsLayer {
-                                val f = offset()
-                                translationX = f * (size.width + PagerTokens.PageGap.toPx())
-                                alpha = if (abs(f) >= 1f) 0f else 1f
-                            }
-                        }
-                        val fade = remember(offset, pageBase) {
-                            Modifier.drawWithContent {
-                                val e = abs(offset()).coerceIn(0f, 1f)
-                                if (e == 0f) return@drawWithContent drawContent()
-                                // Cut at its sides while it moves: no shadow or card edge over the other page.
-                                clipRect(top = -size.height, bottom = 2f * size.height) { this@drawWithContent.drawContent() }
-                                drawRect(pageBase, alpha = e)
-                            }
-                        }
-                        val newTabHere = remember(i) { { latestNewTab.value(i) } }
-                        val openTabHere = remember(i) { { id: String -> latestSpaces.value.getOrNull(i)?.findTab(id)?.let { latestOpenTab.value(i, it) } ?: Unit } }
-                        // Each page in its own mode's palette.
-                        KoanPrivateTheme(page.private && flip != null) {
-                            // Back to a ghost (a page dropped off): its next real page fades in over it again.
-                            var ghostGone by remember(real) { mutableStateOf(false) }
-                            if (real) {
-                                // Composed while on screen (just landed): it fades in over its ghost.
-                                val appear = remember { Animatable(if (!latestSettled || abs(offset()) >= 1f) 1f else 0f) }
-                                LaunchedEffect(Unit) {
-                                    appear.animateTo(1f, tween(PagerTokens.PAGE_APPEAR_MS))
-                                    ghostGone = true
+                Box(Modifier.fillMaxSize().slideToMiddle(beside)) {
+                    for (page in pages) {
+                        val space = page.space
+                        val i = page.index
+                        val real = page.real
+                        key(space.uuid) {
+                            val offset = page.offset
+                            val pageBase = if (page.private) privateBase else normalBase
+                            // The whole space moves as one unit, a gap between spaces, and fades into
+                            // the backdrop (drawn over it, never an offscreen layer) as it leaves.
+                            val motion = remember(offset) {
+                                Modifier.graphicsLayer {
+                                    val f = offset()
+                                    translationX = f * (size.width + PagerTokens.PageGap.toPx())
+                                    alpha = if (abs(f) >= 1f) 0f else 1f
                                 }
-                                if (!ghostGone) GhostSpace(space, currentIndex(space), offset, motion.then(fade))
-                                SpacePage(
-                                    space = space,
-                                    stack = stackFor(space),
-                                    active = page.active,
-                                    sync = sync,
-                                    pageOffset = offset,
-                                    onNewTab = newTabHere,
-                                    onOpenTab = openTabHere,
-                                    onCloseTab = onCloseTab,
-                                    onReorder = onReorder,
-                                    onConnect = onConnect,
-                                    settled = settled,
-                                    privatePage = page.private,
-                                    beside = beside != null,
-                                    modifier = motion
-                                        .graphicsLayer {
-                                            alpha = appear.value * reveal.value
-                                            // Only the fade-in after a landing uses a layer at partial alpha.
-                                            compositingStrategy = CompositingStrategy.Auto
-                                        }
-                                        .then(fade),
-                                )
-                            } else {
-                                GhostSpace(space, currentIndex(space), offset, motion.then(fade))
+                            }
+                            val fade = remember(offset, pageBase) {
+                                Modifier.drawWithContent {
+                                    val e = abs(offset()).coerceIn(0f, 1f)
+                                    if (e == 0f) return@drawWithContent drawContent()
+                                    // Cut at its sides while it moves: no shadow or card edge over the other page.
+                                    clipRect(top = -size.height, bottom = 2f * size.height) { this@drawWithContent.drawContent() }
+                                    drawRect(pageBase, alpha = e)
+                                }
+                            }
+                            val newTabHere = remember(i) { { latestNewTab.value(i) } }
+                            val openTabHere = remember(i) { { id: String -> latestSpaces.value.getOrNull(i)?.findTab(id)?.let { latestOpenTab.value(i, it) } ?: Unit } }
+                            // Each page in its own mode's palette.
+                            KoanPrivateTheme(page.private && flip != null) {
+                                // Back to a ghost (a page dropped off): its next real page fades in over it again.
+                                var ghostGone by remember(real) { mutableStateOf(false) }
+                                if (real) {
+                                    // Composed while on screen (just landed): it fades in over its ghost.
+                                    val appear = remember { Animatable(if (!latestSettled || abs(offset()) >= 1f) 1f else 0f) }
+                                    LaunchedEffect(Unit) {
+                                        appear.animateTo(1f, tween(PagerTokens.PAGE_APPEAR_MS))
+                                        ghostGone = true
+                                    }
+                                    if (!ghostGone) GhostSpace(space, currentIndex(space), offset, motion.then(fade))
+                                    SpacePage(
+                                        space = space,
+                                        stack = stackFor(space),
+                                        active = page.active,
+                                        sync = sync,
+                                        pageOffset = offset,
+                                        onNewTab = newTabHere,
+                                        onOpenTab = openTabHere,
+                                        onCloseTab = onCloseTab,
+                                        onReorder = onReorder,
+                                        onConnect = onConnect,
+                                        settled = settled,
+                                        privatePage = page.private,
+                                        beside = beside != null,
+                                        modifier = motion
+                                            .graphicsLayer {
+                                                alpha = appear.value * reveal.value
+                                                // Only the fade-in after a landing uses a layer at partial alpha.
+                                                compositingStrategy = CompositingStrategy.Auto
+                                            }
+                                            .then(fade),
+                                    )
+                                } else {
+                                    GhostSpace(space, currentIndex(space), offset, motion.then(fade))
+                                }
                             }
                         }
                     }
@@ -385,6 +384,7 @@ fun OverviewScreen(
                     },
                     badge = sync.badge, onBack = onDismiss, onBadge = onBadge, private = private,
                     onEdit = here?.let { { onEditSpace(it.uuid) } },
+                    beside = beside,
                 )
             }
             // The stack runs on under the dock's rounded top: the dock covers the cards, no gap.
@@ -395,7 +395,7 @@ fun OverviewScreen(
         if (revealing) {
             Column(Modifier.fillMaxSize().then(cameraSide).topSafePadding().graphicsLayer { alpha = 1f - reveal.value }) {
                 Spacer(Modifier.height(OverviewTokens.HeaderHeight))
-                SkeletonStack(Modifier.weight(1f))
+                SkeletonStack(Modifier.weight(1f).slideToMiddle(beside))
                 if (beside == null) Spacer(Modifier.navigationBarsPadding().height(dock - StackTokens.UnderDock))
             }
         }
@@ -438,7 +438,8 @@ private fun skyAvoid(
     val dockZone = Rect(0f, dockTop - PrivateTokens.DockMargin.value * px, size.width.toFloat(), size.height.toFloat())
     val content = if (empty && beside) {
         // The state and its facts side by side, centred: they take nearly all the height.
-        val half = OverviewTokens.MaxWidth.value * px / 2f
+        // Wherever the sidebar has them.
+        val half = (OverviewTokens.MaxWidth + OverviewPlace.Travel).value * px / 2f
         Rect(size.width / 2f - half, headerBottom, size.width / 2f + half, size.height.toFloat())
     } else if (empty) {
         Rect(20f * px, 214f * px, size.width - 20f * px, 660f * px)

@@ -461,6 +461,8 @@ object LandscapeTokens {
     val EssentialRowGap = 8.dp
     val EssentialsBottom = 6.dp
     val SpaceRowHeight = 60.dp
+    /** Between two spaces' lists while a swipe turns from one to the other. */
+    val SpaceGap = 24.dp
     /** Lifts the dock's switcher (built for the dock's bottom edge) to the row's middle. */
     val SwitcherLift = 8.dp
     val FadeStart = 10.dp

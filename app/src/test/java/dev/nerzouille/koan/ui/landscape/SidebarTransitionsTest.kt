@@ -22,6 +22,7 @@ import dev.nerzouille.koan.ui.overview.SpacePager
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
+import dev.nerzouille.koan.ui.theme.PagerTokens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -172,6 +173,18 @@ class SidebarTransitionsTest {
         assertEquals(androidx.compose.ui.graphics.lerp(Color.Black, Color.White, 0.5f), turningColor(pager, colors))
         pager.dragBy(125f)
         assertEquals(androidx.compose.ui.graphics.lerp(Color.Red, Color.Black, 0.25f).red, turningColor(pager, colors).red, 0.01f)
+    }
+
+    /** Every event used to hold back a place already held back: the end never gave (2026-12-23). */
+    @Test
+    fun `past the first space the drag stretches as far in ten events as in one`() {
+        fun pager() = SpacePager(0, CoroutineScope(Dispatchers.Unconfined)).apply { count = 3; pageWidthPx = 100f; grab() }
+        val once = pager().apply { dragBy(50f) }
+        val steps = pager().apply { repeat(10) { dragBy(5f) } }
+        assertEquals(-0.5f * PagerTokens.RUBBER_BAND, once.pos, 0.001f)
+        assertEquals(once.pos, steps.pos, 0.001f)
+        steps.dragBy(-50f)
+        assertEquals("back under the finger", 0f, steps.pos, 0.001f)
     }
 
     private companion object {

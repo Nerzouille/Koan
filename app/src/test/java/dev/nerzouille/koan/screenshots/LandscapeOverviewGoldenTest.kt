@@ -18,7 +18,7 @@ import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
 import dev.nerzouille.koan.ui.landscape.SidebarState
 import dev.nerzouille.koan.ui.landscape.SpaceTint
-import dev.nerzouille.koan.ui.landscape.besideSidebar
+import dev.nerzouille.koan.ui.landscape.overviewPlace
 import dev.nerzouille.koan.ui.overview.OverviewScreen
 import dev.nerzouille.koan.ui.overview.PrivateOverview
 import dev.nerzouille.koan.ui.overview.SpaceModel
@@ -110,7 +110,7 @@ class LandscapeOverviewGoldenTest {
                 onBadge = {}, onConnect = {}, focusRequest = remember { mutableStateOf(null) },
                 private = PrivateOverview(flip) {}, normalModels = models,
                 privateModels = if (state == State.Private) models.take(1) else emptyList(),
-                beside = Modifier.besideSidebar(sidebar),
+                beside = sidebar.overviewPlace(),
             )
             LandscapeSidebar(
                 state = sidebar, space = models.first(), spaces = models, pager = pager, scrub = remember { SpaceScrub(scope) },

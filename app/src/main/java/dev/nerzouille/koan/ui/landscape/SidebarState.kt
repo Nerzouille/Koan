@@ -3,6 +3,7 @@ package dev.nerzouille.koan.ui.landscape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import dev.nerzouille.koan.data.SidebarSide
 import dev.nerzouille.koan.ui.overview.CardModel
+import dev.nerzouille.koan.ui.sheet.SheetState
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import dev.nerzouille.koan.ui.theme.Motion
 import kotlinx.coroutines.CoroutineScope
@@ -26,15 +28,25 @@ import kotlinx.coroutines.launch
  * Landscape draft (Design lab `landscape`, docs/design/LANDSCAPE_SPEC.md): the sidebar's state.
  * [open] 0 = collapsed (66dp), 1 = expanded (300dp), on the dock's bar morph spring; read in
  * layers and draw only. [moving] is true for the whole motion, so the page resizes once.
+ *
+ * Expanded, it folds for the ⋯ [menu]'s panel and unfolds as that goes, on the panel's own motion
+ * (a finger's too). Only its looks: the page stays as wide as it is ([pageInset], [pageStart]).
  */
 @Stable
 class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = false) {
-    var expanded by mutableStateOf(startExpanded)
-        private set
-    var moving by mutableStateOf(false)
-        private set
+    /** What the user chose, and its motion: the page's. */
+    private var chosen by mutableStateOf(startExpanded)
+    private var choosing by mutableStateOf(false)
     private val anim = Animatable(if (startExpanded) 1f else 0f)
-    val open: Float get() = anim.value
+
+    /** The ⋯ menu's panel, which comes out beside it. */
+    var menu by mutableStateOf<SheetState?>(null)
+    private val folds: Boolean get() = chosen && !choosing
+    private val folding by derivedStateOf { menu?.let { it.progress > 0f && it.progress < 1f } == true }
+
+    val expanded: Boolean get() = chosen && menu?.open != true
+    val moving: Boolean get() = choosing || (folds && folding)
+    val open: Float get() = if (folds) 1f - (menu?.progress ?: 0f) else anim.value
 
     /** The tab held and let go (HeldTabCard), and the top of its row on the screen (px). */
     var held by mutableStateOf<CardModel?>(null)
@@ -77,29 +89,24 @@ class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = f
     private var motion: Job? = null
 
     fun toggle() {
-        expanded = !expanded
+        chosen = !chosen
         // Set here, not in the coroutine: the first frame already has the motion's layout. A second
         // toggle on the way cancels the first motion, which then leaves [moving] alone.
-        moving = true
+        choosing = true
         motion?.cancel()
         motion = scope.launch {
-            anim.animateTo(if (expanded) 1f else 0f, Motion.Overview)
-            moving = false
+            anim.animateTo(if (chosen) 1f else 0f, Motion.Overview)
+            choosing = false
         }
     }
 
-    /** Folded for the ⋯ menu's panel ([makeRoom]): it opens again after. */
-    private var folded = false
-
-    /** The ⋯ menu's panel is open ([on]) beside it: an expanded sidebar collapses meanwhile. */
-    fun makeRoom(on: Boolean) {
-        val turn = if (on) expanded else folded && !expanded
-        folded = on && (expanded || folded)
-        if (turn) toggle()
-    }
-
     /** The panel's width now. */
-    fun width(): Dp = lerp(LandscapeTokens.CollapsedWidth, LandscapeTokens.ExpandedWidth, open) + cutoutExtra
+    fun width(): Dp = widthAt(open)
+
+    /** Where the page starts now: the panel's edge, except while it is folded for the menu. */
+    fun pageStart(): Dp = widthAt(anim.value)
+
+    private fun widthAt(open: Float) = lerp(LandscapeTokens.CollapsedWidth, LandscapeTokens.ExpandedWidth, open) + cutoutExtra
 
     /**
      * How far the tab list sits below its laid-out place: while moving, the tools have their
@@ -114,7 +121,7 @@ class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = f
         if (laidOutMoving) (LandscapeTokens.StackedToolsExtra - essentials) * (1f - open) else 0.dp
 
     /** The width the page leaves room for: the narrow one while moving, so it resizes once (at the start or end). */
-    val pageInset: Dp get() = (if (expanded && !moving) LandscapeTokens.ExpandedWidth else LandscapeTokens.CollapsedWidth) + cutoutExtra
+    val pageInset: Dp get() = (if (folds) LandscapeTokens.ExpandedWidth else LandscapeTokens.CollapsedWidth) + cutoutExtra
 }
 
 /** Measured [extra] taller than its place, which it keeps: the rest hangs below. */

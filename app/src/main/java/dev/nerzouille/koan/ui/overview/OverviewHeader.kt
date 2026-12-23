@@ -44,6 +44,8 @@ internal fun OverviewHeader(
     /** Long press on the space's title (null: none, Private's). */
     onEdit: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /** Landscape: its two ends follow the sidebar. */
+    beside: OverviewPlace? = null,
 ) {
     // Page ↔ overview: slides in from above and fades in with the cards (CardHero). Gone a third of
     // the way out, before it reaches the status bar.
@@ -61,11 +63,12 @@ internal fun OverviewHeader(
             .padding(start = OverviewTokens.HeaderPadding, end = OverviewTokens.HeaderPaddingEnd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        KoanIconButton(KoanIcons.Back, onBack, OverviewTokens.HeaderIcon, OverviewTokens.HeaderGlyph, KoanTheme.colors.TextPrimary)
-        Box(Modifier.weight(1f).fillMaxHeight().clipToBounds().holdToEdit(onEdit)) {
+        val start = Modifier.slideWithStart(beside)
+        KoanIconButton(KoanIcons.Back, onBack, OverviewTokens.HeaderIcon, OverviewTokens.HeaderGlyph, KoanTheme.colors.TextPrimary, start)
+        Box(Modifier.weight(1f).clearOfEnd(beside).then(start).fillMaxHeight().clipToBounds().holdToEdit(onEdit)) {
             for (title in titles) key(title.key) { RollingTitle(title, badge, onBadge) }
         }
-        if (private != null) PrivateToggle(private.flip, private.onToggle)
+        if (private != null) Box(Modifier.slideWithEnd(beside)) { PrivateToggle(private.flip, private.onToggle) }
     }
 }
 

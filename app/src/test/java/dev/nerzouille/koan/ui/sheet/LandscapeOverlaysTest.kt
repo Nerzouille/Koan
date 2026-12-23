@@ -159,17 +159,34 @@ class LandscapeOverlaysTest {
     }
 
     @Test
-    fun `an expanded sidebar folds for the menu and opens again after`() {
+    fun `an expanded sidebar folds for the menu, the page keeps its place, and it opens again after`() {
         show { }
-        fun room(on: Boolean): Boolean {
-            compose.runOnIdle { sidebar.makeRoom(on) }
+        compose.runOnIdle { state.snapClosed(); sidebar.menu = state }
+        fun menu(to: Detent) {
+            compose.runOnIdle { state.animateTo(to) }
             compose.waitForIdle()
-            return sidebar.expanded
         }
-        assertFalse("collapsed stays so", room(true) || room(false))
+        menu(Detent.Compact)
+        assertEquals("collapsed, nothing changes", LandscapeTokens.CollapsedWidth, sidebar.width())
+        menu(Detent.Closed)
         compose.runOnIdle { sidebar.toggle() }
-        assertFalse("folds", room(true))
-        assertTrue("opens again", room(false))
+        compose.waitForIdle()
+        val page = sidebar.pageInset to sidebar.pageStart()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { state.animateTo(Detent.Compact) }
+        repeat(6) {
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals(page, sidebar.pageInset to sidebar.pageStart())
+        }
+        assertTrue(sidebar.moving)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertFalse("folds", sidebar.expanded || sidebar.moving)
+        assertEquals(LandscapeTokens.CollapsedWidth, sidebar.width())
+        assertEquals(page, sidebar.pageInset to sidebar.pageStart())
+        menu(Detent.Closed)
+        assertTrue("opens again", sidebar.expanded)
+        assertEquals(LandscapeTokens.ExpandedWidth, sidebar.width())
     }
 
     @Test

@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nerzouille.koan.data.TabEntity
@@ -126,6 +127,10 @@ internal fun MenuOverlays(
         value = if (showingSite && page.url.isNotEmpty()) components.sitePermissions.decisions(page.url) else null
     }
     fun close() = menu.animateTo(Detent.Closed)
+    // A full page opens over the panel, which stays put under it (CoversMenu): in landscape the
+    // panel leaving and the sidebar unfolding would cross its way up.
+    val beside = LocalOverlayArea.current != null
+    fun closeForPage() { if (!beside) close() }
 
     // ⋯ › Translate page, from the menu's row or from the translated page's icon in the pill.
     fun openTranslatePage() {
@@ -235,15 +240,15 @@ internal fun MenuOverlays(
                         close()
                     },
                     settings = {
-                        close()
+                        closeForPage()
                         overlays.settingsOpen = true
                     },
                     downloads = {
-                        close()
+                        closeForPage()
                         overlays.downloadsOpen = true
                     },
                     history = {
-                        close()
+                        closeForPage()
                         overlays.openHistory(fromPage = activeTabId != null)
                     },
                     siteSettings = { overlays.menuNav.push(MenuPage.SiteSettings) },
@@ -265,7 +270,7 @@ internal fun MenuOverlays(
                     translate = ::openTranslatePage,
                     addSearchEngine = {
                         val draft = newEngine
-                        close()
+                        if (draft != null) closeForPage() else close()
                         if (draft != null) {
                             overlays.settingsOpen = true
                             overlays.settingsNav.push(SettingsPage.SearchEngines)
@@ -322,6 +327,18 @@ internal fun MenuOverlays(
         }
     }
 }
+
+/** The ⋯ menu a full page opened over: gone, unseen, once the page ([shown] 0…1) covers it. */
+@Composable
+internal fun CoversMenu(menu: SheetState, shown: () -> Float) {
+    LaunchedEffect(menu) {
+        snapshotFlow { shown() >= PAGE_COVERS }.first { it }
+        menu.snapClosed()
+    }
+}
+
+/** The end of the spring is under a pixel. */
+private const val PAGE_COVERS = 0.999f
 
 /** Downloads still going (for the menu's "2 active"). */
 private val ACTIVE = setOf(DownloadState.Status.INITIATED, DownloadState.Status.DOWNLOADING, DownloadState.Status.PAUSED)

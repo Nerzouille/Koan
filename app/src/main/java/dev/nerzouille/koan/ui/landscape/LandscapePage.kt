@@ -13,8 +13,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.kit.DesignLab
+import dev.nerzouille.koan.ui.overview.OverviewPlace
 import dev.nerzouille.koan.ui.overview.StackLab
 import dev.nerzouille.koan.ui.sheet.OverlayArea
+import dev.nerzouille.koan.ui.theme.LandscapeTokens
 
 /** Landscape is still a Design lab option: the sidebar, and what is only there with it, exist when it is on. */
 internal fun landscapeOffered(): Boolean = StackLab.available && DesignLab.option(DesignLab.LANDSCAPE) == 1
@@ -30,7 +32,18 @@ fun Modifier.besideSidebar(state: SidebarState): Modifier {
     if (state.onRight) return fillMaxSize().absolutePadding(right = inset)
     return fillMaxSize()
         .absolutePadding(left = inset)
-        .graphicsLayer { translationX = (state.width() - inset).toPx() }
+        .graphicsLayer { translationX = (state.pageStart() - inset).toPx() }
+}
+
+/**
+ * The overview's place: always as wide as beside the collapsed sidebar, so nothing in it is laid
+ * out again. As the sidebar opens over it, its cards slide to the middle of what is left.
+ */
+fun SidebarState.overviewPlace(): OverviewPlace {
+    val inset = LandscapeTokens.CollapsedWidth + cutoutExtra
+    val right = onRight
+    val place = Modifier.fillMaxSize().absolutePadding(left = if (right) 0.dp else inset, right = if (right) inset else 0.dp)
+    return OverviewPlace(place, right, pageEdge) { pageStart() - inset }
 }
 
 /** The screen's edge the page runs to, where the camera hole can be: the side without the sidebar. */

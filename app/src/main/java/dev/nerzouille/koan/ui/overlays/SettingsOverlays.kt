@@ -130,6 +130,7 @@ internal fun SettingsOverlays(
     }
     val settingsVisible by remember { derivedStateOf { overlays.settingsOpen || slide.value > 0f } }
     if (settingsVisible) {
+        CoversMenu(overlays.menu) { slide.value }
         val signedIn = account as? AccountState.SignedIn
         val spacesUi = rememberSpacesUi(components, overlays, scope)
         SettingsScreen(
