@@ -266,11 +266,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         sideScrub.maxStepPx = BarTokens.ScrubStepMax.toPx()
         sideScrub.edgePx = BarTokens.ScrubEdge.toPx()
     }
-    val turnActivity = LocalContext.current as? Activity
-    LaunchedEffect(landscapeLab) {
-        turnActivity?.requestedOrientation =
-            if (landscapeLab) ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-    }
+    // Applied by rememberFullscreen, which owns the activity's orientation.
+    val restOrientation = if (landscapeLab) ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     pager.count = spaces.size.coerceAtLeast(1)
     val density = LocalDensity.current
     pager.pageWidthPx = LocalWindowInfo.current.containerSize.width + with(density) { PagerTokens.PageGap.toPx() }
@@ -889,7 +886,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     // overview, the menu and other sheets, Settings, the tour…) brings the status bar back. The
     // page keeps its size meanwhile (BrowserScreen's toTop): the bar draws over its top row.
     val pageOnly = !overviewVisible && !covered && !editing
-    val fullScreen = rememberFullscreen(components, activeTabId, hideStatus && pageOnly)
+    val fullScreen = rememberFullscreen(components, activeTabId, hideStatus && pageOnly, rest = restOrientation)
     val pipHost by components.pip.collectAsStateWithLifecycle()
     val noPip = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
     val inPip by (pipHost?.inPip ?: noPip).collectAsStateWithLifecycle()

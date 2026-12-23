@@ -20,10 +20,17 @@ import mozilla.components.browser.state.selector.findTab
  * a moment), the screen turns to the video's orientation, and Back leaves fullscreen first.
  * Outside fullscreen, the status bar follows [hideStatus] ("Hide status bar", the same swipe
  * shows it for a moment). Returns whether the page is fullscreen, for the page view (no dock, no
- * status bar inset) and the bar (hidden).
+ * status bar inset) and the bar (hidden). [rest]: the orientation outside fullscreen. This is the
+ * only place that asks for one while a page shows: a second one would be undone at the next start.
  */
 @Composable
-fun rememberFullscreen(components: Components, tabId: String?, hideStatus: Boolean, rotated: Boolean = false): Boolean {
+fun rememberFullscreen(
+    components: Components,
+    tabId: String?,
+    hideStatus: Boolean,
+    rotated: Boolean = false,
+    rest: Int = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+): Boolean {
     val fullScreen by components.store.observeSlice(tabId) { s -> tabId?.let { s.findTab(it) }?.content?.fullScreen == true }
     // The video's shape, when the page told it (a landscape video unless it says otherwise).
     val portrait by components.store.observeSlice(tabId) { s ->
@@ -39,9 +46,8 @@ fun rememberFullscreen(components: Components, tabId: String?, hideStatus: Boole
     val shapePortrait = portrait != (rotated || components.player.fullscreenRotated)
     val rotationLocked = dev.nerzouille.koan.ui.player.rememberRotationLocked()
     val turned = dev.nerzouille.koan.ui.player.rememberTurned(fullScreen && !rotationLocked, shapePortrait)
-    LaunchedEffect(fullScreen, shapePortrait, rotationLocked, turned) {
-        activity?.requestedOrientation = dev.nerzouille.koan.ui.player.fullscreenOrientation(fullScreen, shapePortrait, rotationLocked, turned)
-    }
+    val wanted = if (fullScreen) dev.nerzouille.koan.ui.player.fullscreenOrientation(true, shapePortrait, rotationLocked, turned) else rest
+    LaunchedEffect(wanted, rotationLocked) { activity?.requestedOrientation = wanted }
     // Again after each rotation: HyperOS brings the bars back (grey, with their contrast scrim)
     // when a fullscreen video turns the screen.
     val orientation = androidx.compose.ui.platform.LocalConfiguration.current.orientation
@@ -58,9 +64,7 @@ fun rememberFullscreen(components: Components, tabId: String?, hideStatus: Boole
         }
     }
     // After each change (not the first composition): the sizes are checked and repaired (LayoutWatch).
-    val latestOrientation = androidx.compose.runtime.rememberUpdatedState(
-        dev.nerzouille.koan.ui.player.fullscreenOrientation(fullScreen, shapePortrait, rotationLocked, turned),
-    )
+    val latestOrientation = androidx.compose.runtime.rememberUpdatedState(wanted)
     val firstState = androidx.compose.runtime.remember { fullScreen }
     var changed by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     LaunchedEffect(fullScreen) {
