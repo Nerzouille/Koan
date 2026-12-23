@@ -19,13 +19,16 @@ import java.io.StringWriter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import mozilla.components.lib.state.ext.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -75,6 +78,8 @@ class TabManager(
     /** The engine's saved state back from its JSON (recently closed tabs). */
     private val readState: (String) -> EngineSessionState,
     private val isPrivate: Boolean = false,
+    /** A tab that keeps crashing Koan isn't reopened by itself; null for the private tabs. */
+    private val crashLoop: CrashLoop? = null,
 ) {
     /** This manager's engine tabs: the normal ones, or the private ones. */
     private fun mine(state: BrowserState = store.state): List<TabSessionState> = state.tabs.filter { it.content.private == isPrivate }
@@ -99,6 +104,18 @@ class TabManager(
 
     /** Restored from disk; the UI may now open tabs. */
     val started: StateFlow<Boolean> = _started
+
+    /** The tab that crashed Koan twice ([CrashLoop]): nothing loads it until the user opens it. */
+    @Volatile
+    var held: String? = null
+        private set
+
+    private val _notices = Channel<String>(Channel.CONFLATED)
+
+    /** Short notes for the toast; one sent before the UI is there waits for it. */
+    val notices: Flow<String> = _notices.receiveAsFlow()
+
+    private var steady: Job? = null
 
     /** Most recently opened first; decides which sessions stay live. */
     private val recent = ArrayDeque<String>()
@@ -136,6 +153,8 @@ class TabManager(
     fun start(restore: suspend () -> String?) = main.launch {
         if (_started.value) return@launch
         dao.deleteBlankTabs()
+        // Before the restore: it selects the last tab, and the page view would load it.
+        held = crashLoop?.tabToHold()
         val restored = restore()
         val place = lastPlace?.read()
         val rooms = spaces.first { it.isNotEmpty() }
@@ -147,6 +166,8 @@ class TabManager(
         val tab = (restored ?: place?.tabId)?.let(byId::get)?.takeIf { it.hasCard() || it.pinned || it.essential }
         if (isPrivate) {
             _current.value = tab?.koanTabId
+        } else if (tab != null && tab.koanTabId == held) {
+            _notices.trySend(HELD_NOTICE)
         } else if (tab != null) {
             open(tab, captureLeaving = false)
         }
@@ -179,6 +200,9 @@ class TabManager(
         // Any screenshot still in flight now would show this tab's page, not its own.
         switches++
 
+        // Opened by the user: it loads again (a held tab may be selected already, see below).
+        val wasHeld = held == id
+        if (wasHeld) held = null
         val engineTab = store.state.findTab(id)
         when {
             // A desktop-only page (local file…): the page view keeps its placeholder.
@@ -192,6 +216,7 @@ class TabManager(
                 addEngineTab(id, tab.url)
             }
             store.state.selectedTabId != id -> tabsUseCases.selectTab(id)
+            wasHeld -> store.dispatch(EngineAction.CreateEngineSessionAction(id))
         }
         setCurrent(id)
         appScope.launch {
@@ -301,6 +326,8 @@ class TabManager(
         if (_current.value in ids) setCurrent(null)
         if (_blank.value in ids) _blank.value = null
         removeEngineTabs(ids)
+        if (held in ids) held = null
+        crashLoop?.let { loop -> appScope.launch { loop.forget(ids) } }
         appScope.launch {
             keep.forEach { dao.setCardOrder(it, null) }
             val gone = ids.filter { it !in keep }
@@ -407,6 +434,20 @@ class TabManager(
         _current.value = id
         if (id != null) touch(id)
         lastPlace?.let { place -> appScope.launch { place.saveTab(id) } }
+        watchSteady(id)
+    }
+
+    /** [id] in front for a while without a crash: it is fine again ([CrashLoop]). */
+    private fun watchSteady(id: String?) {
+        steady?.cancel()
+        steady = if (id == null || crashLoop == null) {
+            null
+        } else {
+            main.launch {
+                delay(CrashLoop.STEADY_MS)
+                crashLoop.forget(listOf(id))
+            }
+        }
     }
 
     private fun touch(id: String) {
@@ -744,6 +785,8 @@ class TabManager(
 
         /** How long a close waits for a live tab's fresh engine state. */
         private const val STATE_FLUSH_TIMEOUT_MS = 500L
+
+        const val HELD_NOTICE = "Koan closed twice on this tab. Tap it to try again."
     }
 }
 
