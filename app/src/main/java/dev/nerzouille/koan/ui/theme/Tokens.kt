@@ -474,8 +474,7 @@ object LandscapeTokens {
     /** The field's share of the page's width, the list beside it. */
     const val SEARCH_FIELD_SHARE = 0.46f
 
-    /** The overview's Connect card and row, no wider than this beside the sidebar. */
-    val ConnectWidth = 440.dp
+    /** The overview's empty states on a short page: above and below them. */
     val EmptyMargin = 12.dp
     /** Compact window height: under this, landscape gets the sidebar. */
     const val MAX_HEIGHT_DP = 480
@@ -804,6 +803,9 @@ object CardTokens {
 }
 
 object OverviewTokens {
+    /** The card stack and the empty states, centred on a page wider than this. */
+    val MaxWidth = 480.dp
+
     val HeaderHeight = 52.dp
     val HeaderPadding = 6.dp
     val HeaderPaddingEnd = 10.dp
@@ -950,6 +952,8 @@ object FirstRunTokens {
     /** The app icon at the top of the Connect card. */
     val AppIcon = 64.dp
     val AppIconRadius = 16.dp
+    /** The wide card's title column, to the text's 1. */
+    const val WIDE_TITLE_SHARE = 0.8f
 
     /** Placeholder cards breathe between these alphas, slowly. */
     const val SKELETON_ALPHA_MIN = 0.55f
@@ -2067,7 +2071,6 @@ object PrivateTokens {
     val EmptyButtonGlyph = 20.dp
     val EmptyButtonGlyphGap = 8.dp
     /** Landscape: the title and the facts side by side. */
-    val WideEmptyWidth = 680.dp
     val WideEmptySide = 24.dp
     val WideEmptyGap = 24.dp
 

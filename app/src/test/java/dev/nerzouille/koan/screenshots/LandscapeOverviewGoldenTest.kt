@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.screenshots
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -9,6 +10,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import dev.nerzouille.koan.data.SpaceEntity
 import dev.nerzouille.koan.data.SpaceWithTabs
 import dev.nerzouille.koan.ui.bar.SpaceScrub
@@ -23,10 +25,12 @@ import dev.nerzouille.koan.ui.overview.SpaceModel
 import dev.nerzouille.koan.ui.overview.SpacePager
 import dev.nerzouille.koan.ui.overview.SyncUi
 import dev.nerzouille.koan.ui.privacy.PrivateFlip
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -40,6 +44,11 @@ import org.robolectric.annotation.GraphicsMode
 class LandscapeOverviewGoldenTest {
     @get:Rule
     val compose = createComposeRule()
+
+    /** Private's stars are drawn from a seed made once per install: always the same one here. */
+    @Before
+    fun sameSky() = RuntimeEnvironment.getApplication().getSharedPreferences("private_sky", Context.MODE_PRIVATE)
+        .edit(commit = true) { putLong("seed", 1L) }
 
     private fun golden(name: String, looks: List<Look> = LightDark, content: @Composable () -> Unit) =
         compose.golden("landscape-overview-$name", looks, width = PHONE_HEIGHT, height = SHORT_HEIGHT, content = content)

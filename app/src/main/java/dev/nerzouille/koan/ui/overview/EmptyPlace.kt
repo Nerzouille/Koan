@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import dev.nerzouille.koan.ui.privacy.PrivateEmptyWide
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
+import dev.nerzouille.koan.ui.theme.OverviewTokens
 
 /**
  * Where a space with no cards says so: the middle of the page. [beside] the landscape sidebar the
@@ -33,5 +34,11 @@ internal fun BoxScope.EmptyPlace(beside: Boolean, content: @Composable () -> Uni
 @Composable
 internal fun BoxScope.PrivateEmptyBeside(onNewTab: () -> Unit) = EmptyPlace(beside = true) { PrivateEmptyWide(onNewTab) }
 
-/** The Connect card's width [beside] the sidebar: a card, not a banner across the page. */
-internal fun Modifier.shortWidth(beside: Boolean): Modifier = if (beside) widthIn(max = LandscapeTokens.ConnectWidth) else this
+/** Signed out, no tab yet: the way to the sign-in. */
+@Composable
+internal fun BoxScope.ConnectPlace(beside: Boolean, onConnect: () -> Unit) = EmptyPlace(beside) {
+    if (beside) ConnectCardWide(onConnect, Modifier.stackWidth()) else ConnectCard(onConnect)
+}
+
+/** The card stack's width at most ([OverviewTokens.MaxWidth]): what isn't a stack lines up with one. */
+internal fun Modifier.stackWidth(): Modifier = widthIn(max = OverviewTokens.MaxWidth)

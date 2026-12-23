@@ -1219,8 +1219,9 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 **Beside the landscape sidebar** (`beside`, `EmptyPlace.kt`, `PrivateEmpty.kt`, `LandscapeTokens`)
 - The content starts at the sidebar's edge, collapsed or expanded, and stops before the camera hole when it is on the other side. Backgrounds run under the camera; content and toasts don't. No dock space at the bottom.
 - The zoom of the page ↔ overview transition stays centred on the window.
-- The Connect card is at most `ConnectWidth` 440dp wide. Empty states are centred and scroll when the page is too short for them. An empty space points to the sidebar, not the drawer.
-- Private's empty state has two columns: title and button, then the facts (`WideEmptyWidth` 680dp).
+- The card stack, the Connect card and row and the empty states are at most 480dp wide (`OverviewTokens.MaxWidth`), centred in the page area. Nothing fills the sides. The cap is in `StackFrame`: the stack itself keeps the page's width, so a swiped card isn't cut.
+- The Connect card has two columns (`ConnectCardWide`): icon and title, then the text and Sign in. Empty states are centred and scroll when the page is too short for them. An empty space points to the sidebar, not the drawer.
+- Private's empty state has two columns: title and button, then the facts.
 - Rotating keeps the overview open. Its space row then turns the overview's page instead of leaving it.
 
 ---

@@ -448,7 +448,7 @@ private fun skyAvoid(
     val dockZone = Rect(0f, dockTop - PrivateTokens.DockMargin.value * px, size.width.toFloat(), size.height.toFloat())
     val content = if (empty && beside) {
         // The state and its facts side by side, centred: they take nearly all the height.
-        val half = PrivateTokens.WideEmptyWidth.value * px / 2f
+        val half = OverviewTokens.MaxWidth.value * px / 2f
         Rect(size.width / 2f - half, headerBottom, size.width / 2f + half, size.height.toFloat())
     } else if (empty) {
         Rect(20f * px, 214f * px, size.width - 20f * px, 660f * px)

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.theme.ButtonTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
+import dev.nerzouille.koan.ui.theme.OverviewTokens
 import dev.nerzouille.koan.ui.theme.PrivateTokens
 
 /** What the empty state says private mode does (§4.7, docs/FEATURES.md "Private browsing"). */
@@ -52,7 +53,7 @@ fun PrivateEmptyState(onNewTab: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 fun PrivateEmptyWide(onNewTab: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.widthIn(max = PrivateTokens.WideEmptyWidth).padding(horizontal = PrivateTokens.WideEmptySide),
+        modifier.widthIn(max = OverviewTokens.MaxWidth).padding(horizontal = PrivateTokens.WideEmptySide),
         horizontalArrangement = Arrangement.spacedBy(PrivateTokens.WideEmptyGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {

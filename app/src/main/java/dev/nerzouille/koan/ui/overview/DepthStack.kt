@@ -54,6 +54,7 @@ import dev.nerzouille.koan.ui.theme.CardTokens
 import dev.nerzouille.koan.ui.theme.KoanPalette
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.Motion
+import dev.nerzouille.koan.ui.theme.OverviewTokens
 import dev.nerzouille.koan.ui.theme.StackTokens
 import kotlin.math.PI
 import kotlin.math.abs
@@ -502,7 +503,8 @@ private val CardShape = RoundedCornerShape(CardTokens.Radius)
  * sits. Shared by the real stack and the overview's ghost of a space not composed yet.
  */
 internal class StackFrame(width: Float, private val viewportHeight: Float, density: Float) {
-    val cardWidth = width - 2 * StackTokens.CardSideMargin.value * density
+    /** On a wide page (landscape) the pile stays a pile of cards: no wider than [OverviewTokens.MaxWidth], centred. */
+    val cardWidth = min(width, OverviewTokens.MaxWidth.value * density) - 2 * StackTokens.CardSideMargin.value * density
 
     /** The viewport runs on under the dock's rounded top; the layout ends at the dock's edge. */
     private val visibleBottom = viewportHeight - StackTokens.UnderDock.value * density

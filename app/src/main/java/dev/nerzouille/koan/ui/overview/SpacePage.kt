@@ -131,7 +131,7 @@ fun SpacePage(
         )
         val connect = sync.connect && !space.zen
         if (connect && space.stack.isNotEmpty()) {
-            ConnectCard(onConnect, compact = true, Modifier.align(Alignment.CenterHorizontally).shortWidth(beside))
+            ConnectRow(onConnect, Modifier.align(Alignment.CenterHorizontally).stackWidth())
         }
         Box(
             Modifier
@@ -142,9 +142,7 @@ fun SpacePage(
             when {
                 privatePage && space.stack.isEmpty() -> if (beside) PrivateEmptyBeside(onNewTab) else PrivateEmpty(onNewTab)
                 space.stack.isEmpty() && sync.firstSync -> SkeletonStack()
-                connect && space.stack.isEmpty() -> EmptyPlace(beside) {
-                    ConnectCard(onConnect, compact = false, Modifier.shortWidth(beside))
-                }
+                connect && space.stack.isEmpty() -> ConnectPlace(beside, onConnect)
                 space.stack.isEmpty() -> EmptyPlace(beside) {
                     EmptySpace(space, onNewTab, pinnedIn = if (beside) "sidebar" else "drawer below")
                 }
