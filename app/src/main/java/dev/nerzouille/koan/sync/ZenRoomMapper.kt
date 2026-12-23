@@ -8,6 +8,7 @@ import dev.nerzouille.koan.data.SpaceEntity
 import dev.nerzouille.koan.data.SplitEntity
 import dev.nerzouille.koan.data.TabEntity
 import dev.nerzouille.koan.data.TabOrigin
+import dev.nerzouille.koan.toHex
 import java.security.MessageDigest
 
 /** Everything one Zen pull contributes to Room, plus the inline favicons to store on disk. */
@@ -159,6 +160,6 @@ object ZenRoomMapper {
     /** Stable, short key for an inline icon: the same image always maps to the same file. */
     fun inlineIconKey(dataUrl: String): String {
         val digest = MessageDigest.getInstance("SHA-1").digest(dataUrl.toByteArray(Charsets.UTF_8))
-        return INLINE_ICON_PREFIX + digest.joinToString("") { "%02x".format(it) }
+        return INLINE_ICON_PREFIX + digest.toHex()
     }
 }

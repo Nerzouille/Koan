@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.search
 
+import dev.nerzouille.koan.ui.kit.KoanIconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -188,10 +189,7 @@ internal fun SuggestionRow(text: String, typed: String, onSearch: () -> Unit, on
             styled, color = palette.TextPrimary, fontSize = T.SuggestionText, lineHeight = T.SuggestionLine,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
         )
-        Box(
-            Modifier.size(T.FillButton).clip(CircleShape).clickable(onClick = onFill),
-            contentAlignment = Alignment.Center,
-        ) { Icon(KoanIcons.FillIn, "Fill in", tint = palette.TextSecondary, modifier = Modifier.size(T.FillGlyph)) }
+        KoanIconButton(KoanIcons.FillIn, onFill, T.FillButton, T.FillGlyph, palette.TextSecondary, contentDescription = "Fill in")
     }
 }
 

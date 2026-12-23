@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
 import androidx.core.graphics.drawable.toBitmap
+import dev.nerzouille.koan.search.isWebUrl
 import dev.nerzouille.koan.search.siteHost
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,7 +89,7 @@ class ExternalLinks(
             ?: return InterceptionResponse.Deny
         intent.addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val tapped = hasUserGesture || isDirectNavigation
-        val fallback = intent.getStringExtra(FALLBACK_URL)?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+        val fallback = intent.getStringExtra(FALLBACK_URL)?.takeIf(::isWebUrl)
         // An app Koan can't see (a scheme outside the manifest's <queries>) may still be there:
         // the card asks for "another app", and Android says at the tap whether it exists.
         val app = resolve(intent) ?: if (fallback == null && mayBeHidden(intent)) HIDDEN else null
@@ -134,7 +135,7 @@ class ExternalLinks(
         log("typed scheme=$scheme")
         val intent = (if (scheme == "intent") safeIntent(uri) else Intent(Intent.ACTION_VIEW, Uri.parse(uri))) ?: return null
         intent.addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val fallback = intent.getStringExtra(FALLBACK_URL)?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+        val fallback = intent.getStringExtra(FALLBACK_URL)?.takeIf(::isWebUrl)
         if (resolve(intent) != null || (fallback == null && mayBeHidden(intent))) {
             launch(intent)
             return null

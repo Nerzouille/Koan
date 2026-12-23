@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.LruCache
 import android.util.Size
+import dev.nerzouille.koan.toHex
 import java.io.File
 import java.security.MessageDigest
 
@@ -88,7 +89,7 @@ class FileThumbs(private val context: Context) {
     }.getOrNull().orEmpty()
 
     private fun sha1(text: String): String =
-        MessageDigest.getInstance("SHA-1").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+        MessageDigest.getInstance("SHA-1").digest(text.toByteArray()).toHex()
 
     private companion object {
         /** 40dp tiles at up to 3.5x density, with room for a crop. */

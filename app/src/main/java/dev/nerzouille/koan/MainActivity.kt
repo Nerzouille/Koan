@@ -66,7 +66,6 @@ class MainActivity : FragmentActivity() {
         dev.nerzouille.koan.ui.overview.StackLab.load(this)
         dev.nerzouille.koan.ui.browser.PullLab.load(this)
         dev.nerzouille.koan.ui.browser.StatusLab.load(this)
-        dev.nerzouille.koan.ui.search.SearchLab.load(this)
         debugLooks(intent)
         val app = application as KoanApp
         val components = app.components
@@ -228,9 +227,6 @@ class MainActivity : FragmentActivity() {
         val pull = intent?.getStringExtra("debug_pull")?.takeIf { lab }
         val style = dev.nerzouille.koan.ui.browser.PullStyle.entries.firstOrNull { it.name == pull }
         style?.let(dev.nerzouille.koan.ui.browser.PullLab::select)
-        val sheet = intent?.getStringExtra("debug_search")?.takeIf { lab }
-        val sheetStyle = dev.nerzouille.koan.ui.search.SearchSheetStyle.entries.firstOrNull { it.name == sheet }
-        sheetStyle?.let(dev.nerzouille.koan.ui.search.SearchLab::select)
         val theme = intent?.getStringExtra("debug_theme")?.takeIf { lab }
         dev.nerzouille.koan.data.ThemeMode.entries.firstOrNull { it.name == theme }?.let { mode ->
             lifecycleScope.launch { (application as KoanApp).components.settings.setThemeMode(mode) }
@@ -242,7 +238,7 @@ class MainActivity : FragmentActivity() {
             val version = dev.nerzouille.koan.ui.tour.featureVersion(BuildConfig.VERSION_NAME)
             (application as KoanApp).components.tour.value = dev.nerzouille.koan.ui.tour.TourSheet.WhatsNew(version)
         }
-        return pull != null || theme != null || sheet != null || page != null
+        return pull != null || theme != null || page != null
     }
 
     /**

@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.overview
 
+import dev.nerzouille.koan.ui.kit.KoanIconButton
 import dev.nerzouille.koan.ui.kit.KoanHaptics
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -290,9 +291,7 @@ internal fun SpaceHeader(
 
 @Composable
 private fun HeaderIcon(icon: ImageVector, onClick: () -> Unit) {
-    Box(Modifier.size(OverviewTokens.HeaderIcon).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = KoanTheme.colors.TextPrimary, modifier = Modifier.size(OverviewTokens.HeaderGlyph))
-    }
+    KoanIconButton(icon, onClick, OverviewTokens.HeaderIcon, OverviewTokens.HeaderGlyph, KoanTheme.colors.TextPrimary)
 }
 
 /**

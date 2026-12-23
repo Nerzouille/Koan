@@ -10,6 +10,7 @@ import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import dev.nerzouille.koan.DeviceProfile
+import dev.nerzouille.koan.toHex
 import dev.nerzouille.koan.ui.theme.ThumbTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -230,8 +231,7 @@ object ThumbnailStore {
 
     private fun fileFor(key: String): File? {
         val folder = dir ?: return null
-        if (key.contains('/') || key.startsWith(".")) return null
-        return File(folder, key).takeIf { it.exists() }
+        return safeChild(folder, key)?.takeIf { it.exists() }
     }
 
     /**
@@ -256,5 +256,5 @@ object ThumbnailStore {
     private const val BLANK_SCAN_MARKER = "thumbs-blank-scan-1"
 
     private fun hash(id: String): String =
-        MessageDigest.getInstance("SHA-1").digest(id.toByteArray()).take(10).joinToString("") { "%02x".format(it) }
+        MessageDigest.getInstance("SHA-1").digest(id.toByteArray()).copyOf(10).toHex()
 }

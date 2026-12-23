@@ -75,9 +75,10 @@ fun KoanFieldFrame(
             input(fieldTextStyle())
         }
         if (onClear != null && !empty) {
-            Box(Modifier.size(FieldTokens.ClearTouch).clip(CircleShape).clickable(onClick = onClear), contentAlignment = Alignment.Center) {
-                Icon(KoanIcons.Close, "Clear", tint = palette.FieldHint, modifier = Modifier.size(FieldTokens.ClearGlyph))
-            }
+            KoanIconButton(
+                KoanIcons.Close, onClear, FieldTokens.ClearTouch, FieldTokens.ClearGlyph, palette.FieldHint,
+                contentDescription = "Clear",
+            )
         }
     }
 }

@@ -1,5 +1,7 @@
 package dev.nerzouille.koan.ui.menu
 
+import dev.nerzouille.koan.ui.kit.EmptyLine
+import dev.nerzouille.koan.ui.kit.KoanIconButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -216,10 +218,10 @@ private fun LanguagePicker(
     val palette = KoanTheme.colors
     var query by remember { mutableStateOf("") }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(TranslateTokens.Close).clip(CircleShape).clickable(enabled = interactive, onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) { Icon(KoanIcons.Back, "Back", tint = palette.TextPrimary, modifier = Modifier.size(SheetTokens.RowGlyph)) }
+        KoanIconButton(
+            KoanIcons.Back, onBack, TranslateTokens.Close, SheetTokens.RowGlyph, palette.TextPrimary,
+            interactive = interactive, contentDescription = "Back",
+        )
         Spacer(Modifier.width(SheetTokens.Gap / 2))
         Text(title, color = palette.TextPrimary, style = KoanType.headline(SheetTokens.CardTitleSize))
     }
@@ -235,7 +237,7 @@ private fun LanguagePicker(
         listOf("Recent" to recents, "On this phone" to onPhone, "All languages" to rest).filter { it.second.isNotEmpty() }
     }
     if (sections.all { it.second.isEmpty() }) {
-        Text("No language matches “$q”.", color = palette.TextSecondary, fontSize = SheetTokens.CardTextSize)
+        EmptyLine("No language matches “$q”.", size = SheetTokens.CardTextSize)
     }
     sections.forEach { (heading, list) ->
         if (list.isEmpty()) return@forEach
@@ -317,10 +319,10 @@ fun TranslateOffer(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Box(
-                Modifier.size(TranslateTokens.Close).clip(CircleShape).clickable(onClick = onDismiss),
-                contentAlignment = Alignment.Center,
-            ) { Icon(KoanIcons.Close, "Not now", tint = palette.TextSecondary, modifier = Modifier.size(SheetTokens.RowGlyph * 0.8f)) }
+            KoanIconButton(
+                KoanIcons.Close, onDismiss, TranslateTokens.Close, SheetTokens.RowGlyph * 0.8f, palette.TextSecondary,
+                contentDescription = "Not now",
+            )
         }
         PrimaryButton("Translate to ${languageName(target)}", onClick = onTranslate, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {

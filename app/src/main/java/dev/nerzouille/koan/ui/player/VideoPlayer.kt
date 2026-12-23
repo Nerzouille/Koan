@@ -12,10 +12,8 @@ import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -87,9 +85,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanHaptics
-import dev.nerzouille.koan.ui.kit.animationsOff
 import dev.nerzouille.koan.ui.kit.blockTouches
 import dev.nerzouille.koan.ui.kit.pressScale
+import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.kit.rememberPresence
 import dev.nerzouille.koan.ui.theme.Motion
 import kotlin.math.abs
@@ -140,7 +138,7 @@ fun VideoPlayer(
     val view = LocalView.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val noMotion = remember { animationsOff(context) }
+    val noMotion = rememberAnimationsOff()
     val live = rememberUpdatedState(state)
     val ctl = rememberUpdatedState(controls)
 
@@ -317,7 +315,7 @@ fun VideoPlayer(
         launch { turn.snapTo(30f * seekSide); turn.animateTo(0f, PlayerTokens.GlyphTurn) }
         if (noMotion) glow.snapTo(1f) else glow.animateTo(1f, Motion.FadeQuick)
         delay(PlayerTokens.GLOW_HOLD_MS)
-        if (noMotion) glow.snapTo(0f) else glow.animateTo(0f, tween(400, easing = LinearOutSlowInEasing))
+        if (noMotion) glow.snapTo(0f) else glow.animateTo(0f, PlayerTokens.GlowOut)
         seekSide = 0
         seekSteps = 0
     }

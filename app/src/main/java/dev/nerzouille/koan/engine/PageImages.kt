@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.engine
 
+import dev.nerzouille.koan.search.isWebUrl
 import kotlinx.coroutines.CoroutineScope
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.Engine
@@ -39,4 +40,4 @@ class PageImages(engine: Engine, store: BrowserStore, scope: CoroutineScope) : P
 
 /** The full image's address in the page's reply: a web address only (null otherwise). */
 internal fun fullImageUrl(reply: JSONObject): String? =
-    reply.optString("url").takeIf { it.startsWith("https://") || it.startsWith("http://") }
+    reply.optString("url").takeIf(::isWebUrl)

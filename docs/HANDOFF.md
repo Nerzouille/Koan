@@ -5,6 +5,11 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
 
 ## Where things stand
 
+- **Night 2026-12-18 (unattended, unmerged):** `night/refactor` (on `feat/local-spaces`: Old search
+  sheet removed, kit dedupes, CPD ratchet `tools/cpd/check.sh`, new design-system rules),
+  `fix/security` (5 fixes from an audit), `deps/night` (#31, #27, #25, dependabot.yml),
+  `deps/gecko-162` (AC 162.0.1 / GV 162, not phone-tested). Report, test list and merge commands:
+  `docs/plans/NIGHT_PLAN.md` › Night report. Koan Test on the POCO runs the night build.
 - **Latest release: v1.0.0-beta.3**, published 2026-12-11 as a GitHub pre-release. Tag on `main`
   at `1db86a6`; versionName `1.0.0-beta.3`, versionCode **12** (the next release needs ≥ 13).
   APK 228,076,043 bytes, SHA-256 `15d074ce…eadc38`, same signing cert as beta.2; the APK and the
@@ -17,9 +22,9 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
   and the final 1.0 shows nothing extra after the betas unless it gets its own highlights. Each
   beta with user-visible highlights adds its key to `highlights`. Preview a page in dev, debug or
   staging builds: `adb shell am start -n <app id>/dev.nerzouille.koan.MainActivity --ei debug_whatsnew <page>`.
-- **Dev-only switchers** (Settings › Debug: stack style, pull to refresh; the Old/New chip on the
-  search sheet; the `debug_*` intents) exist in debug, dev and staging builds only
-  (`StackLab.available`). Release builds always use New search, the Cast stack and Arc pull, and
+- **Dev-only switchers** (Settings › Debug: stack style, pull to refresh; the `debug_*` intents)
+  exist in debug, dev and staging builds only (`StackLab.available`). Release builds always use
+  the Cast stack and Arc pull, and
   ignore any saved lab choice.
 - **The owner's phones:** the POCO's real Koan runs the beta.3 R8 release build; its Koan Test
   (staging) and Koan bp (`.bp`, the perf copy, 8 public test tabs) run beta.3 too. The Xiaomi's
@@ -221,8 +226,12 @@ All from the repo root. Gradle has configuration cache, build cache and parallel
   - CI's recording of the first set (2026-12-11) was byte-identical to the local one (Linux
     x86_64 on both), so a local recording is fine to iterate with; still check the CI result.
 - **Duplicate code:** CI's analysis job runs PMD CPD (Kotlin, 75+ tokens) on `app/src/main` and
-  writes the repeated blocks to the run's summary (artifact `cpd-report`). A report only, it never
-  fails. Merge a repeated block when you touch it; small look-alike Compose code is fine.
+  writes the repeated blocks to the run's summary (artifact `cpd-report`). Then the **ratchet**
+  (`tools/cpd/check.sh`, since 2026-12-18) fails the job when the duplicated tokens at 50+ tokens
+  per block go above `tools/cpd/baseline`. When a change removes duplication, the script prints
+  the new number: lower the baseline in the same commit. Locally: `tools/cpd/check.sh` (PMD in
+  `~/.local/opt/pmd-bin-*`, or pass its path). Merge a repeated block when you touch it; small
+  look-alike Compose code is fine.
 
 ## Perf scripts (`tools/perf`)
 

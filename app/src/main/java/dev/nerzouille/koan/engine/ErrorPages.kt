@@ -3,6 +3,7 @@ package dev.nerzouille.koan.engine
 import android.content.SharedPreferences
 import android.os.SystemClock
 import androidx.core.content.edit
+import dev.nerzouille.koan.toHex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -37,7 +38,7 @@ class ErrorPages(
 ) {
     /** Koan's own stand-in loads, token-checked ([StandIns]). */
     private val standIns = StandIns(newToken = {
-        ByteArray(TOKEN_BYTES).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+        ByteArray(TOKEN_BYTES).also { SecureRandom().nextBytes(it) }.toHex()
     })
     private val tabs = ErrorTabs(store)
     private val watch = ErrorWatch(store, net, scope, tabs, standIns, reload, load, stop, goBack)

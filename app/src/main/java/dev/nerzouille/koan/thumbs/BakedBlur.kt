@@ -195,8 +195,7 @@ object BakedBlur {
 
     private fun write(key: String, stacked: Pair<Bitmap, Int>) {
         val folder = dir ?: return
-        if (key.contains('/') || key.startsWith(".")) return
-        val file = File(folder, key)
+        val file = safeChild(folder, key) ?: return
         val tmp = File(folder, "$key.tmp")
         runCatching {
             tmp.outputStream().use { stacked.first.compress(Bitmap.CompressFormat.WEBP_LOSSY, ThumbTokens.QUALITY, it) }
@@ -206,8 +205,7 @@ object BakedBlur {
 
     private fun fileFor(key: String): File? {
         val folder = dir ?: return null
-        if (key.contains('/') || key.startsWith(".")) return null
-        return File(folder, key).takeIf { it.exists() }
+        return safeChild(folder, key)?.takeIf { it.exists() }
     }
 
     /**

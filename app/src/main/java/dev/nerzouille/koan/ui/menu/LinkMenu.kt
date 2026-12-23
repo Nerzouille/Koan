@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import dev.nerzouille.koan.favicon.SvgRasterizer
+import dev.nerzouille.koan.search.isWebUrl
 import dev.nerzouille.koan.ui.overview.Favicon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -55,15 +56,13 @@ data class LinkTarget(val link: String?, val image: String?, val label: String, 
     companion object {
         /** Null for what Koan has no menu for (text, phone numbers, media…). */
         fun of(hit: HitResult): LinkTarget? = when (hit) {
-            is HitResult.UNKNOWN -> hit.src.takeIf(::isWeb)?.let { LinkTarget(it, null, hit.linkText ?: "") }
-            is HitResult.IMAGE_SRC -> LinkTarget(hit.uri.takeIf(::isWeb), hit.src.takeIf(::isWeb), "")
-            is HitResult.IMAGE -> hit.src.takeIf(::isWeb)?.let { LinkTarget(null, it, hit.title ?: "") }
+            is HitResult.UNKNOWN -> hit.src.takeIf(::isWebUrl)?.let { LinkTarget(it, null, hit.linkText ?: "") }
+            is HitResult.IMAGE_SRC -> LinkTarget(hit.uri.takeIf(::isWebUrl), hit.src.takeIf(::isWebUrl), "")
+            is HitResult.IMAGE -> hit.src.takeIf(::isWebUrl)?.let { LinkTarget(null, it, hit.title ?: "") }
             // A video: only a plain file (mp4, webm) has a menu (download, open, copy); a stream has none.
             is HitResult.VIDEO -> dev.nerzouille.koan.ui.player.downloadableVideo(hit.src)?.let { LinkTarget(null, null, hit.title ?: "", video = it) }
             else -> null
         }
-
-        private fun isWeb(url: String) = url.startsWith("http://") || url.startsWith("https://")
 
         /**
          * Google's small preview of an image (encrypted-tbn0.gstatic.com/images?q=tbn:…), shown

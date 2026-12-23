@@ -191,22 +191,17 @@ fun DownloadsScreen(
         modifier = modifier,
         headerTrailing = {
             if (private) {
-                PrivatePill(privateOnly) { privateOnly = !privateOnly }
+                // Private's filter: filled while it narrows the list to private downloads.
+                DownloadChip(
+                    KoanIcons.Private,
+                    "Private",
+                    filled = privateOnly,
+                    onClick = { privateOnly = !privateOnly },
+                    onClickLabel = if (privateOnly) "Show all downloads" else "Show only private downloads",
+                )
                 Spacer(Modifier.width(DownloadTokens.PillGap))
             }
-            Row(
-                Modifier
-                    .height(DownloadTokens.ChipHeight)
-                    .clip(CircleShape)
-                    .background(palette.Card)
-                    .clickable(onClick = actions::showFolder)
-                    .padding(horizontal = SettingsTokens.RowInset),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(KoanIcons.Folder, null, tint = palette.TextSecondary, modifier = Modifier.size(SettingsTokens.RowGlyph * 0.8f))
-                Spacer(Modifier.width(SettingsTokens.Divider * 6))
-                Text(folder, color = palette.TextSecondary, fontSize = DownloadTokens.ChipTextSize, maxLines = 1)
-            }
+            DownloadChip(KoanIcons.Folder, folder, filled = false, onClick = actions::showFolder)
         },
         selectionHeader = if (!selection.active) null else {
             { SelectionHeader(checked.size, interactive = true, onCancel = selection::clear, onSelectAll = { selection.set(done.mapTo(HashSet()) { it.id }) }) }
@@ -334,23 +329,23 @@ private fun RunningRow(d: DownloadState, actions: Downloads) {
     }
 }
 
-/** Private's filter: the mask and "Private", filled while it narrows the list to private downloads. */
+/** A chip in the Downloads header: a small glyph and a word, [filled] with Primary when on. */
 @Composable
-private fun PrivatePill(on: Boolean, onClick: () -> Unit) {
+private fun DownloadChip(icon: ImageVector, text: String, filled: Boolean, onClick: () -> Unit, onClickLabel: String? = null) {
     val palette = KoanTheme.colors
-    val content = if (on) palette.OnPrimary else palette.TextSecondary
+    val content = if (filled) palette.OnPrimary else palette.TextSecondary
     Row(
         Modifier
             .height(DownloadTokens.ChipHeight)
             .clip(CircleShape)
-            .background(if (on) palette.Primary else palette.Card)
-            .clickable(onClickLabel = if (on) "Show all downloads" else "Show only private downloads", onClick = onClick)
+            .background(if (filled) palette.Primary else palette.Card)
+            .clickable(onClickLabel = onClickLabel, onClick = onClick)
             .padding(horizontal = SettingsTokens.RowInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        androidx.compose.material3.Icon(KoanIcons.Private, null, tint = content, modifier = Modifier.size(SettingsTokens.RowGlyph * 0.8f))
+        Icon(icon, null, tint = content, modifier = Modifier.size(SettingsTokens.RowGlyph * 0.8f))
         Spacer(Modifier.width(SettingsTokens.Divider * 6))
-        Text("Private", color = content, fontSize = DownloadTokens.ChipTextSize, maxLines = 1)
+        Text(text, color = content, fontSize = DownloadTokens.ChipTextSize, maxLines = 1)
     }
 }
 

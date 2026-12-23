@@ -5,6 +5,7 @@ package dev.nerzouille.koan.favicon
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.LruCache
+import dev.nerzouille.koan.toHex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -404,7 +405,7 @@ object FaviconLoader {
 
     private fun diskKey(url: String): String =
         MessageDigest.getInstance("MD5").digest(url.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) } + ".bin"
+            .toHex() + ".bin"
 
     /** Decode an inline synced icon. Raster (PNG/ICO/…) or SVG. */
     fun dataBytes(dataURL: String): ByteArray? {

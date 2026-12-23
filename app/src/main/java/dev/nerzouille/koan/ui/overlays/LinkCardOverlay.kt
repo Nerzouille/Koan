@@ -44,6 +44,7 @@ import dev.nerzouille.koan.ui.menu.LinkMenu
 import dev.nerzouille.koan.ui.menu.LinkTarget
 import dev.nerzouille.koan.ui.sheet.Detent
 import dev.nerzouille.koan.ui.sheet.KoanCard
+import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.SheetTokens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -133,7 +134,7 @@ internal fun LinkCardOverlay(
                 cardPage,
                 transitionSpec = {
                     (fadeIn(tween(SheetTokens.CARD_MORPH_MS)) togetherWith fadeOut(tween(SheetTokens.CARD_MORPH_MS / 2)))
-                        .using(SizeTransform(clip = false) { _, _ -> spring(dampingRatio = 1f, stiffness = 420f) })
+                        .using(SizeTransform(clip = false) { _, _ -> spring(dampingRatio = 1f, stiffness = Motion.CARD_SLOT_STIFFNESS) })
                 },
                 label = "card",
             ) { shown ->

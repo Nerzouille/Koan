@@ -123,7 +123,7 @@ class KoanPalette(
     val InkLightness: Float,
     /** Alpha of the active space pill's tint. */
     val PillAlpha: Float,
-    /** The search sheet's card stack (SearchSheetStyle.New). */
+    /** The search sheet's card stack. */
     val SearchCards: SearchCardColors,
 ) {
     companion object {
@@ -1497,10 +1497,8 @@ object SearchTokens {
     const val COPIED_LINK_MIN_CONFIDENCE = 0.5f
     const val COPIED_LINK_MAX_LENGTH = 2048
     val Margin = 10.dp
-    val GroupGap = 8.dp
     val GroupRadius = SharedTokens.GroupRadius
     val LabelSize = 12.sp
-    val LabelPadding = 12.dp
     val RowHeight = 54.dp
     val RowPadding = 12.dp
     val Favicon = 26.dp
@@ -1512,17 +1510,11 @@ object SearchTokens {
     val ChipIcon = 14.dp
     /** A chosen chip (ui/kit/KoanChip.kt): the ring every Koan picker uses. */
     val ChipRing = 2.dp
-    val SpaceIcon = 14.dp
     val TileHeight = 58.dp
-    val PickerRadius = 28.dp
     val PickerPadding = 16.dp
-
-    /** The results never go higher than the status bar plus this. */
-    val StatusGap = 16.dp
-
 }
 
-/** The search sheet's card stack (SearchSheetStyle.New, Claude Design "refined cards", 412 × 892 dp). */
+/** The search sheet's card stack (Claude Design "refined cards", 412 × 892 dp). */
 object SearchCardTokens {
     /** The page behind, blurred (CSS sigma; owner's pick "B", 2026-12-04). */
     val BlurRadius = 32.dp
@@ -1591,8 +1583,6 @@ object SearchCardTokens {
     val HeaderTracking = 0.4.sp
     val CardEnd = 4.dp
 
-    // The Old / New chip (dev builds).
-    val LabChip = 26.dp
 }
 
 object PullTokens {
@@ -1860,7 +1850,9 @@ object Motion {
      * it is over in about 300 ms; damping StackTokens.LAND_DAMPING (0.8: a barely visible settle).
      */
     const val STACK_LAND_STIFFNESS = 400f
-    val CardSlot: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 420f)
+    /** A card settling into its slot; also the link card resizing to its next content. */
+    const val CARD_SLOT_STIFFNESS = 420f
+    val CardSlot: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = CARD_SLOT_STIFFNESS)
     const val FLY_OFF_MS = 180
     val SwipeReturn: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 500f)
     val Lift: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 600f)

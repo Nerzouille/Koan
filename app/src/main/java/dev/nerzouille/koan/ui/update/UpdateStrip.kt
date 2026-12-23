@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.update
 
+import dev.nerzouille.koan.ui.kit.KoanIconButton
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -81,15 +82,10 @@ fun UpdateStrip(update: UpdateStatus.Available, onUpdate: (String) -> Unit, onDi
         ) {
             Text("Update", color = palette.TextPrimary, fontSize = UpdateStripTokens.TextSize, fontWeight = FontWeight.SemiBold)
         }
-        Box(
-            Modifier
-                .size(UpdateStripTokens.CloseTouch)
-                .clip(CircleShape)
-                .clickable(onClick = onDismiss),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(KoanIcons.Close, "Dismiss", Modifier.size(UpdateStripTokens.Close), tint = palette.TextSecondary)
-        }
+        KoanIconButton(
+            KoanIcons.Close, onDismiss, UpdateStripTokens.CloseTouch, UpdateStripTokens.Close, palette.TextSecondary,
+            contentDescription = "Dismiss",
+        )
         Spacer(Modifier.width(UpdateStripTokens.PaddingEnd))
     }
 }

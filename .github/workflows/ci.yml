@@ -106,8 +106,9 @@ jobs:
         if: success() || failure()
         run: ./gradlew :app:lintDebug --stacktrace
 
-      # Duplicated code (PMD CPD), a report only: it never fails the job. Blocks of 75+ tokens
-      # repeated in app/src/main go to the run's summary and the cpd-report artifact.
+      # Duplicated code (PMD CPD), a report: blocks of 75+ tokens repeated in app/src/main go to the
+      # run's summary and the cpd-report artifact. The ratchet step below is the one that can fail.
+      # PMD_VERSION: keep in step with the ratchet step's path.
       - name: Duplicate code report
         if: success() || failure()
         continue-on-error: true
@@ -131,6 +132,12 @@ jobs:
               echo "| $tokens | $lines | $where |"
             done
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # The ratchet: fails when app/src/main has more duplicated code (CPD, 50+ tokens) than
+      # tools/cpd/baseline. It uses the PMD the report step downloaded (same version).
+      - name: Duplicate code ratchet
+        if: success() || failure()
+        run: tools/cpd/check.sh "$RUNNER_TEMP/pmd-bin-7.30.0/bin/pmd"
 
       - name: Duplicate code CSV
         if: success() || failure()

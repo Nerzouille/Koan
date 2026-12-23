@@ -2,9 +2,6 @@ package dev.nerzouille.koan.engine
 
 import java.util.WeakHashMap
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.store.BrowserStore
@@ -12,8 +9,6 @@ import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.webextension.MessageHandler
 import mozilla.components.concept.engine.webextension.Port
-import mozilla.components.lib.state.ext.flow
-import mozilla.components.support.webextensions.BuiltInWebExtensionController
 import org.json.JSONObject
 
 /**
@@ -24,8 +19,7 @@ import org.json.JSONObject
  * Main thread only (GeckoView's callbacks and the page view).
  */
 class PageHeights(private val engine: Engine, private val store: BrowserStore, private val scope: CoroutineScope) {
-    private val controller = BuiltInWebExtensionController(ID, URL, PORT)
-    private val registered = WeakHashMap<EngineSession, Unit>()
+    private val extension = PageExtension(engine, store, scope, ID, URL, PORT)
     private val heights = WeakHashMap<EngineSession, Float>()
     private val changedAt = WeakHashMap<EngineSession, Long>()
 
@@ -48,20 +42,7 @@ class PageHeights(private val engine: Engine, private val store: BrowserStore, p
     }
 
     /** Installs the extension, then listens on every tab's page. Once, at launch. */
-    fun start() {
-        controller.install(engine, onSuccess = { scope.launch(Dispatchers.Main) { watch() } }, onError = {})
-    }
-
-    private suspend fun watch() {
-        store.flow()
-            .map { s -> s.tabs.mapNotNull { it.engineState.engineSession } }
-            .distinctUntilChanged()
-            .collect { sessions ->
-                sessions.forEach { session ->
-                    if (registered.put(session, Unit) == null) controller.registerContentMessageHandler(session, handler)
-                }
-            }
-    }
+    fun start() = extension.start(handler)
 
     /** The page height of [tabId] in screen px, or null while unknown. */
     fun heightPx(tabId: String?): Float? = session(tabId)?.let { heights[it] }

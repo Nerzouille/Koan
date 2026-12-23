@@ -106,6 +106,9 @@ object PlayerTokens {
     // §5 motion
     val ControlsIn: TweenSpec<Float> = tween(200, easing = CubicBezierEasing(0.2f, 0.8f, 0.3f, 1f))
     val ControlsOut: TweenSpec<Float> = tween(160, easing = FastOutLinearInEasing)
+
+    /** The seek glow fading out after GLOW_HOLD_MS. */
+    val GlowOut: TweenSpec<Float> = tween(400, easing = LinearOutSlowInEasing)
     val ControlsSpring: SpringSpec<Float> = Motion.Toast
     val MistBlurIn = 12.dp
     val MistBlurOut = 8.dp
