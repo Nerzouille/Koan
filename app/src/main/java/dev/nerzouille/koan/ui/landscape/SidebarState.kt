@@ -1,12 +1,12 @@
 package dev.nerzouille.koan.ui.landscape
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
@@ -75,6 +75,16 @@ class SidebarState(private val scope: CoroutineScope, startExpanded: Boolean = f
             anim.animateTo(if (expanded) 1f else 0f, Motion.Overview)
             moving = false
         }
+    }
+
+    /** Folded for the ⋯ menu's panel ([makeRoom]): it opens again after. */
+    private var folded = false
+
+    /** The ⋯ menu's panel is open ([on]) beside it: an expanded sidebar collapses meanwhile. */
+    fun makeRoom(on: Boolean) {
+        val turn = if (on) expanded else folded && !expanded
+        folded = on && (expanded || folded)
+        if (turn) toggle()
     }
 
     /** The panel's width now. */

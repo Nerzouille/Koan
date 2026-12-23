@@ -42,6 +42,7 @@ import dev.nerzouille.koan.ui.kit.SelectionDayHeader
 import dev.nerzouille.koan.ui.kit.SelectionHeader
 import dev.nerzouille.koan.ui.kit.SwipeRow
 import dev.nerzouille.koan.ui.kit.byDay
+import dev.nerzouille.koan.ui.kit.contentColumnSide
 import dev.nerzouille.koan.ui.kit.dayLabel
 import dev.nerzouille.koan.ui.kit.dayRowShape
 import dev.nerzouille.koan.ui.kit.rememberSelection
@@ -158,9 +159,10 @@ fun HistoryScreen(
     ) {
         BackHandler(enabled = selection.active, onBack = selection::clear)
         val selecting = selection.active
+        val side = contentColumnSide()
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(start = SettingsTokens.Padding, end = SettingsTokens.Padding, bottom = SettingsTokens.SectionTop),
+            contentPadding = PaddingValues(start = side, end = side, bottom = SettingsTokens.SectionTop),
         ) {
             if (shownClosed.isNotEmpty()) {
                 val more = closed.size - shownClosed.size

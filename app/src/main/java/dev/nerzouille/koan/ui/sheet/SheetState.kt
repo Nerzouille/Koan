@@ -84,6 +84,9 @@ class SheetState(private val scope: CoroutineScope, private val decay: DecayAnim
 
     /** Natural (unscrolled) content height of each space's page, and the page on screen. */
     private var pageHeights = IntArray(0)
+
+    /** The room it was last fitted to: less of it (the keyboard, a turned phone) fits it again. */
+    private var fittedCapPx = 0f
     private var page = 0
     private val ownPx: Float get() = pageHeights.getOrElse(page) { 0 }.toFloat()
     private val contentPx: Float get() = when (pageHeight) {
@@ -230,8 +233,9 @@ class SheetState(private val scope: CoroutineScope, private val decay: DecayAnim
      * keeps its detent, at the new content's height, and the list starts from its top.
      */
     internal fun refit(heights: IntArray, settled: Int) {
-        val changed = !heights.contentEquals(pageHeights) || settled != page
+        val changed = !heights.contentEquals(pageHeights) || settled != page || compactCapPx != fittedCapPx
         if (!changed) return
+        fittedCapPx = compactCapPx
         if (settled != page) scroll = 0f
         pageHeights = heights
         page = settled

@@ -1,21 +1,8 @@
 package dev.nerzouille.koan.ui
 
-import dev.nerzouille.koan.ui.overview.StackLab
-import dev.nerzouille.koan.ui.theme.LandscapeTokens
-import dev.nerzouille.koan.ui.landscape.SidebarState
-import dev.nerzouille.koan.ui.landscape.LandscapeSearch
-import dev.nerzouille.koan.ui.landscape.SearchItemsInput
-import dev.nerzouille.koan.ui.landscape.besideSidebar
-import dev.nerzouille.koan.ui.landscape.BehindSearch
-import dev.nerzouille.koan.ui.landscape.SidebarShadow
-import dev.nerzouille.koan.ui.landscape.HeldTabCard
-import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
-import dev.nerzouille.koan.ui.kit.DesignLab
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.unit.LayoutDirection
-import android.content.res.Configuration
-import android.content.pm.ActivityInfo
 import android.app.Activity
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -27,30 +14,33 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -58,31 +48,30 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nerzouille.koan.DeviceProfile
 import dev.nerzouille.koan.data.AccountState
+import dev.nerzouille.koan.data.StatusBarMode
 import dev.nerzouille.koan.data.SyncStatus
 import dev.nerzouille.koan.data.TabEntity
 import dev.nerzouille.koan.data.TabOrigin
 import dev.nerzouille.koan.engine.ClosedTab
 import dev.nerzouille.koan.engine.Components
-import dev.nerzouille.koan.data.StatusBarMode
 import dev.nerzouille.koan.engine.ErrorPageUrl
 import dev.nerzouille.koan.engine.Opener
 import dev.nerzouille.koan.engine.returnToApp
 import dev.nerzouille.koan.privacy.PrivateTabs
 import dev.nerzouille.koan.search.Hit
-import dev.nerzouille.koan.search.Source
 import dev.nerzouille.koan.search.SearchEngine
 import dev.nerzouille.koan.search.Shortcut
+import dev.nerzouille.koan.search.Source
 import dev.nerzouille.koan.search.completion
 import dev.nerzouille.koan.search.displayHost
 import dev.nerzouille.koan.search.parseQuery
@@ -94,9 +83,8 @@ import dev.nerzouille.koan.ui.bar.BarGestures
 import dev.nerzouille.koan.ui.bar.DrawerContent
 import dev.nerzouille.koan.ui.bar.DrawerStatus
 import dev.nerzouille.koan.ui.bar.KoanBar
-import dev.nerzouille.koan.ui.bar.PageLoadLine
-import dev.nerzouille.koan.ui.root.SidebarTabs
 import dev.nerzouille.koan.ui.bar.PageInfo
+import dev.nerzouille.koan.ui.bar.PageLoadLine
 import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.bar.SwipeTarget
 import dev.nerzouille.koan.ui.bar.WorkspaceSwitcher
@@ -110,20 +98,31 @@ import dev.nerzouille.koan.ui.browser.TabSwipe
 import dev.nerzouille.koan.ui.browser.TranslateOfferHost
 import dev.nerzouille.koan.ui.browser.observeSlice
 import dev.nerzouille.koan.ui.browser.rememberFullscreen
-import dev.nerzouille.koan.ui.downloads.visibleIn
 import dev.nerzouille.koan.ui.downloads.DownloadRingState
-import dev.nerzouille.koan.ui.downloads.nextRingState
 import dev.nerzouille.koan.ui.downloads.host
+import dev.nerzouille.koan.ui.downloads.nextRingState
 import dev.nerzouille.koan.ui.downloads.sizeText
+import dev.nerzouille.koan.ui.downloads.visibleIn
+import dev.nerzouille.koan.ui.kit.DesignLab
 import dev.nerzouille.koan.ui.kit.KoanToastHost
 import dev.nerzouille.koan.ui.kit.Toast
 import dev.nerzouille.koan.ui.kit.ToastState
+import dev.nerzouille.koan.ui.landscape.BehindSearch
+import dev.nerzouille.koan.ui.landscape.HeldTabCard
+import dev.nerzouille.koan.ui.landscape.LandscapeSearch
+import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
+import dev.nerzouille.koan.ui.landscape.SearchItemsInput
+import dev.nerzouille.koan.ui.landscape.SidebarShadow
+import dev.nerzouille.koan.ui.landscape.SidebarState
+import dev.nerzouille.koan.ui.landscape.besideSidebar
+import dev.nerzouille.koan.ui.landscape.overlayArea
 import dev.nerzouille.koan.ui.overview.CardHero
 import dev.nerzouille.koan.ui.overview.LocalCardHero
 import dev.nerzouille.koan.ui.overview.OverviewScreen
 import dev.nerzouille.koan.ui.overview.PageHeroLayer
 import dev.nerzouille.koan.ui.overview.PrivateOverview
 import dev.nerzouille.koan.ui.overview.SpacePager
+import dev.nerzouille.koan.ui.overview.StackLab
 import dev.nerzouille.koan.ui.overview.SyncBadge
 import dev.nerzouille.koan.ui.overview.SyncUi
 import dev.nerzouille.koan.ui.overview.findTab
@@ -137,6 +136,7 @@ import dev.nerzouille.koan.ui.privacy.flipTextDip
 import dev.nerzouille.koan.ui.privacy.unlockPrivate
 import dev.nerzouille.koan.ui.root.IncomingLinks
 import dev.nerzouille.koan.ui.root.PrivateSwitch
+import dev.nerzouille.koan.ui.root.SidebarTabs
 import dev.nerzouille.koan.ui.root.ownPlayer
 import dev.nerzouille.koan.ui.root.rememberRootState
 import dev.nerzouille.koan.ui.root.standaloneActions
@@ -144,33 +144,35 @@ import dev.nerzouille.koan.ui.search.SearchActions
 import dev.nerzouille.koan.ui.search.SearchField
 import dev.nerzouille.koan.ui.search.SearchSheet
 import dev.nerzouille.koan.ui.search.TabTarget
+import dev.nerzouille.koan.ui.search.rememberCopiedLink
 import dev.nerzouille.koan.ui.search.rememberSearch
 import dev.nerzouille.koan.ui.search.searchResultsOpen
 import dev.nerzouille.koan.ui.sheet.Detent
+import dev.nerzouille.koan.ui.sheet.LocalOverlayArea
 import dev.nerzouille.koan.ui.sheet.SheetState
 import dev.nerzouille.koan.ui.signin.FxAWeb
 import dev.nerzouille.koan.ui.signin.SignInScreen
 import dev.nerzouille.koan.ui.start.StartPage
-import dev.nerzouille.koan.ui.search.rememberCopiedLink
-import dev.nerzouille.koan.ui.theme.SearchCardTokens
-import dev.nerzouille.koan.ui.theme.DownloadTokens
 import dev.nerzouille.koan.ui.theme.BarTokens
+import dev.nerzouille.koan.ui.theme.DownloadTokens
 import dev.nerzouille.koan.ui.theme.DrawerTokens
 import dev.nerzouille.koan.ui.theme.KoanNormalTheme
 import dev.nerzouille.koan.ui.theme.KoanPalette
 import dev.nerzouille.koan.ui.theme.KoanPrivateTheme
 import dev.nerzouille.koan.ui.theme.KoanTheme
+import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.PageTokens
 import dev.nerzouille.koan.ui.theme.PagerTokens
-import kotlinx.coroutines.flow.first
+import dev.nerzouille.koan.ui.theme.SearchCardTokens
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import mozilla.components.lib.state.ext.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.state.content.DownloadState
+import mozilla.components.lib.state.ext.flow
 
 /**
  * Page view and Space overview, with the one bottom bar on top of both: it morphs into the
@@ -1243,6 +1245,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         val gearDot by components.updates.dot.collectAsStateWithLifecycle()
         // Opening Settings (from the gear or ⋯'s long press) takes the gear's dot away for that version.
         LaunchedEffect(overlays.settingsOpen) { if (overlays.settingsOpen) components.updates.settingsOpened() }
+        LaunchedEffect(overlays.menu.open) { sidebar.makeRoom(overlays.menu.open) }
         if (sidebarOn && !fullScreen) {
             // Turned with the search open: it is there at once, the pill doesn't grow again.
             val searchShown = dev.nerzouille.koan.ui.kit.rememberPresence(searchOpen, BarTokens.SearchMorph, startShown = true)
@@ -1407,7 +1410,9 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         dev.nerzouille.koan.ui.search.SearchPicker(searchOpen && !sidebarOn, pickMorph, searchField, searchEngine, shortcuts, searchActions)
 
         // Settings, History, Downloads and the ⋯ sheet keep the normal palette in Private.
-        KoanNormalTheme { KoanOverlays(
+        val sidebarCovered = overlays.settingsOpen || overlays.downloadsOpen || overlays.historyOpen
+        val overlayArea = if (sidebarOn) sidebar.overlayArea(sidebarCovered) else null
+        KoanNormalTheme { CompositionLocalProvider(LocalOverlayArea provides overlayArea) { KoanOverlays(
             components = components,
             private = privateOn,
             overlays = overlays,
@@ -1425,14 +1430,16 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             onToast = toasts::show,
             onRestoreClosed = ::restoreClosed,
             currentSpaceUuid = spaces.getOrNull(currentSpace)?.space?.uuid,
-        ) }
+        ) } }
 
-        TranslateOfferHost(
-            components, activeTabId,
-            allowed = !overviewVisible && !editing && !covered && !fullScreen,
-            findOpen = overlays.finding,
-            onToast = toasts::show,
-        )
+        CompositionLocalProvider(LocalOverlayArea provides overlayArea) {
+            TranslateOfferHost(
+                components, activeTabId,
+                allowed = !overviewVisible && !editing && !covered && !fullScreen,
+                findOpen = overlays.finding,
+                onToast = toasts::show,
+            )
+        }
         // ---- Koan's own video player (Downloads, "Play video", files from other apps) ----
         val player = components.player
         player.standalone?.let { video ->

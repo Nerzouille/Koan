@@ -67,6 +67,7 @@ import androidx.compose.ui.util.lerp
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.animationsOff
 import dev.nerzouille.koan.ui.kit.brandWash
+import dev.nerzouille.koan.ui.kit.contentColumn
 import dev.nerzouille.koan.ui.theme.ButtonTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.KoanType
@@ -150,7 +151,7 @@ fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, o
                 .welcomeBackdrop(palette.isDark, motion, welcome)
                 .navigationBarsPadding(),
         ) {
-            Box(Modifier.fillMaxWidth().padding(top = TourTokens.SkipTop).height(TourTokens.SkipHeight).padding(horizontal = TourTokens.Padding / 2)) {
+            Box(Modifier.contentColumn().fillMaxWidth().padding(top = TourTokens.SkipTop).height(TourTokens.SkipHeight).padding(horizontal = TourTokens.Padding / 2)) {
                 TourButton("Skip", filled = false, welcome, Modifier.align(Alignment.CenterEnd)) { if (open) onClosed() }
             }
             if (sheet is TourSheet.WhatsNew) {
@@ -180,7 +181,7 @@ fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, o
             PageDots(pager, welcome, Modifier.align(Alignment.CenterHorizontally))
             Spacer(Modifier.height(TourTokens.Gap))
             val last = pager.currentPage == cards.lastIndex
-            TourButton(if (!last) "Next" else if (sheet is TourSheet.WhatsNew) "Got it" else "Get started", filled = true, welcome, Modifier.fillMaxWidth().padding(horizontal = TourTokens.Padding)) {
+            TourButton(if (!last) "Next" else if (sheet is TourSheet.WhatsNew) "Got it" else "Get started", filled = true, welcome, Modifier.contentColumn().fillMaxWidth().padding(horizontal = TourTokens.Padding)) {
                 if (!open) return@TourButton
                 if (last) onClosed() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1, animationSpec = Motion.PagerSettle) }
             }

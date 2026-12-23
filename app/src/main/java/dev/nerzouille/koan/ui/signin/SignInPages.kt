@@ -22,8 +22,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,18 +34,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.Density
-import dev.nerzouille.koan.DeviceProfile
-import dev.nerzouille.koan.ui.scan.QrScanner
-import dev.nerzouille.koan.ui.scan.aimBrackets
-import dev.nerzouille.koan.ui.kit.animationsOff
-import dev.nerzouille.koan.ui.kit.frameClock
-import dev.nerzouille.koan.ui.tour.Sparkle
-import dev.nerzouille.koan.ui.tour.sparkles
-import kotlin.math.PI
-import kotlin.math.sin
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,17 +41,30 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
+import dev.nerzouille.koan.DeviceProfile
 import dev.nerzouille.koan.R
 import dev.nerzouille.koan.sync.PairingFlow
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.SecondaryButton
+import dev.nerzouille.koan.ui.kit.animationsOff
+import dev.nerzouille.koan.ui.kit.contentColumn
+import dev.nerzouille.koan.ui.kit.frameClock
+import dev.nerzouille.koan.ui.scan.QrScanner
+import dev.nerzouille.koan.ui.scan.aimBrackets
 import dev.nerzouille.koan.ui.theme.BrandTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SignInTokens
+import dev.nerzouille.koan.ui.tour.Sparkle
+import dev.nerzouille.koan.ui.tour.sparkles
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** The first page: the K, the title, and the two ways in as cards in the thumb zone. */
 @Composable
@@ -69,6 +72,9 @@ internal fun Choice(onComputer: () -> Unit, onPassword: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
+            // A phone in landscape is too short for it.
+            .verticalScroll(rememberScrollState())
+            .contentColumn()
             .navigationBarsPadding()
             .padding(horizontal = SignInTokens.PagePadding),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -225,6 +231,9 @@ internal fun FromComputer(
     Column(
         Modifier
             .fillMaxSize()
+            // A phone in landscape is too short for it.
+            .verticalScroll(rememberScrollState())
+            .contentColumn()
             .navigationBarsPadding()
             .padding(horizontal = SignInTokens.PagePadding),
         horizontalAlignment = Alignment.CenterHorizontally,

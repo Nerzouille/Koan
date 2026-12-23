@@ -16,12 +16,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.viewinterop.AndroidView
+import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanToggle
+import dev.nerzouille.koan.ui.sheet.LocalOverlayArea
 import dev.nerzouille.koan.ui.sheet.SheetHeader
 import dev.nerzouille.koan.ui.sheet.SheetPageScope
 import dev.nerzouille.koan.ui.sheet.SheetRow
-import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SheetTokens
 import mozilla.components.browser.engine.gecko.GeckoEngineView
@@ -54,6 +57,10 @@ fun UBlockRow(ui: UBlockUi?, interactive: Boolean, onToggle: (Boolean) -> Unit, 
 @Composable
 fun UBlockPage(popup: EngineSession?, scope: SheetPageScope, onClosed: () -> Unit) {
     val context = LocalContext.current
+    // Landscape: no taller than the menu's panel, which can't be scrolled from over it.
+    val screen = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val room = screen - SheetTokens.HeaderHeight - SheetTokens.Padding * 4
+    val height = if (LocalOverlayArea.current == null) SheetTokens.UBlockPanelHeight else minOf(SheetTokens.UBlockPanelHeight, room)
     Column(
         Modifier
             .fillMaxWidth()
@@ -65,7 +72,7 @@ fun UBlockPage(popup: EngineSession?, scope: SheetPageScope, onClosed: () -> Uni
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(SheetTokens.UBlockPanelHeight)
+                .height(height)
                 .clip(RoundedCornerShape(SheetTokens.GroupRadius))
                 .background(KoanTheme.colors.GroupedRow),
             contentAlignment = Alignment.Center,
@@ -74,7 +81,7 @@ fun UBlockPage(popup: EngineSession?, scope: SheetPageScope, onClosed: () -> Uni
                 Text("…", color = KoanTheme.colors.TextSecondary)
             } else {
                 val view = remember { GeckoEngineView(context) }
-                AndroidView(factory = { view }, modifier = Modifier.fillMaxWidth().height(SheetTokens.UBlockPanelHeight)) { it.render(popup) }
+                AndroidView(factory = { view }, modifier = Modifier.fillMaxWidth().height(height)) { it.render(popup) }
                 DisposableEffect(popup) { onDispose { view.release() } }
             }
         }

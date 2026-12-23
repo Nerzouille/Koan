@@ -1,9 +1,11 @@
 package dev.nerzouille.koan.screenshots
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.settings.SettingsDivider
 import dev.nerzouille.koan.ui.settings.SettingsPageFrame
@@ -14,8 +16,6 @@ import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.update.UpdateStrip
 import dev.nerzouille.koan.update.UpdateStatus
-import androidx.compose.foundation.background
-import androidx.compose.ui.test.junit4.createComposeRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +40,13 @@ class SettingsGoldenTest {
 
     @Test
     fun settingsPage() = compose.golden("settings-page", LightDark, height = PHONE_HEIGHT) {
+        SettingsBackdrop { SettingsPage() }
+    }
+
+    /** Landscape: the content in a column, the wash as wide as the screen. */
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-xhdpi")
+    fun settingsPageLandscape() = compose.golden("landscape-settings-page", LightDark, width = PHONE_HEIGHT, height = SHORT_HEIGHT) {
         SettingsBackdrop { SettingsPage() }
     }
 

@@ -1164,7 +1164,7 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 - Bare, square with a corner of 25% (9dp at 36), laid out once at the current tab's size and scaled in the layer: 36dp, and 44 the current tab when collapsed. The letter is the same square. Rows are 48dp in both states and the icon's 48dp slot stays in the same column: expanding adds labels (17sp), it doesn't change the scale.
 - A source under 64px is drawn at its own size, down to 62.5% of the icon's (22.5dp of 36): only past that is it scaled up. From 64px up it fills the icon to 32dp, and past 32dp is scaled up 1.4 times at most.
 - Expanded, the current tab has one highlight: `BarField`, radius 12dp. Only the Essentials have tiles (radius 10dp, `Glass`; the tile itself turns `IconBacking` for a dark icon in dark theme).
-- Essentials: expanded only, 4 per row, tiles 48dp tall, from the pill's left edge to ⋯'s right one, with a 36dp favicon: what can be seen of it measures 36dp (`exact`), a source's see-through margin let out (`IconStore.Icon.visible`) and a small one scaled up. One row of them takes the place ⋯ leaves, so the tabs move by 12dp only, in the layer. Without Essentials they move up by 40dp.
+- Essentials: expanded only, 4 per row, tiles 48dp tall, from the pill's left edge to ⋯'s right one, with a 36dp favicon: what can be seen of it measures 36dp (`exact`), a source's see-through margin let out (`IconStore.Icon.visible`) and a small one scaled up. One row of them takes the place ⋯ leaves, so the tabs move by 8dp only, in the layer. Without Essentials they move up by 46dp.
 - One hairline, between the pinned tabs and the tabs. The list's top and bottom ones show only while something is scrolled under them.
 - Panel: 66dp collapsed, 300dp expanded, plus what the camera hole takes; nothing is drawn closer than 4dp to the hole's inset (`CutoutGap`).
 - Expanded, the tab counter sits between the pill and ⋯: the overview, there and back. The pill keeps 182dp (180 at least, `SidebarMotionTest`). Long press on ⋯, in both states: the overview too, as "Tabs overview" in its menu (landscape only).
@@ -1174,7 +1174,8 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 - **Load line:** the dock's, along the bottom edge of the screen, right of the sidebar (`PageLoadLine`).
 - **Expanding and collapsing** (`SidebarTools.kt`, `ToolsPlace.kt`): one pill and one ⋯ for both widths. The search circle grows into the address pill and back, the magnifier leaving over the first 40% and the address coming in after; ⋯ goes straight from under the circle to the end of the row, never over the pill; the tab counter comes in over the last quarter, once there is room.
 - **A closed tab** (`SidebarLeaving.kt`): its row slides up under the one above, cut at that one's edge, and every row below comes up with it (`Motion.CardSlot`, no overshoot). At the end of a scrolled list, the rows above come down instead. In the layers: the list is laid out at the start and at the end only.
-- Address pill (expanded) 48dp, host 17sp; search circle (collapsed) 40dp in a 48dp target, glyph 20dp. ⋯ and the chevron 27dp, plus 25dp, in both states. ✕ and the pin 24dp in 48dp targets. 4dp above the tools, 4dp under them (12dp under the expanded pill), nothing between search and ⋯.
+- Address pill (expanded) 48dp, host 17sp; search circle (collapsed) 40dp in a 48dp target, glyph 20dp. ⋯ and the chevron 27dp, plus 25dp, in both states. ✕ and the pin 24dp in 48dp targets. 6dp above the pill, 6dp under it and 6dp after the Essentials (collapsed: 6dp above search, 4dp under ⋯, nothing between the two).
+- The page runs to the bottom edge, the gesture bar over it, as it does under the camera hole: `env(safe-area-inset-*)` tells the site about both (`browser/SafeArea.kt`). A site that ignores it keeps its bottom buttons where they are, tappable around the bar.
 
 **Sizes used:** card header 24dp (`CardTokens.Favicon`), placeholder 64dp (`CardTokens.PlaceholderFavicon`), essentials tile 26dp (`DrawerTokens.EssentialFavicon`).
 
@@ -1597,6 +1598,9 @@ app/src/main/java/dev/nerzouille/koan/ui/theme/Brand.kt).
 ---
 
 ### Sheet container (KoanSheet, KoanCard, SheetState, SheetKit)
+
+**In landscape** (`sheet/OverlayArea.kt`, `sheet/SidePanel.kt`; `LocalOverlayArea`, null in portrait): sheets and cards are 420dp wide at most (`SheetTokens.SideMaxWidth`), in the middle of the page, not of the screen (over Settings, History or Downloads, of the screen: they cover the sidebar). A tap beside them closes them. A sheet opens as tall as its content, up to 12dp under the top (no 55% stop); a card taller than the screen scrolls; the link card is half way up the screen, the others at the bottom.
+The **⋯ menu** is a panel instead: 360dp (`PanelWidth`), as tall as the screen, sliding out from under the sidebar's edge, only the page dimmed. An expanded sidebar collapses while it is open and opens again after (`SidebarState.makeRoom`). A tap beside it (the sidebar too), a drag towards the sidebar or Back closes it.
 
 **Purpose:** one detent engine for every sheet: the over-page sheet (the ⋯ menu) and the small
 floating card (prompts, confirmations, link menu); the pins drawer uses the same engine.
@@ -2240,6 +2244,8 @@ dock's own control; the ⋯ menu's address chip is a button.
 ---
 
 ### Page header (`PageBar`, `CollapsingBar`) (app/src/main/java/dev/nerzouille/koan/ui/kit/PageHeader.kt)
+
+**In landscape** the content of a full page (Settings and its pages, History, Downloads, the sign-in choice) is a column of 560dp at most, in the middle (`SettingsTokens.ColumnMaxWidth`, `kit/ContentColumn.kt`): the bar's back and title too. The surface, the wash and the scrolling stay as wide as the screen.
 
 **Purpose:** one header for every full page (UI_SPEC "Page header").
 

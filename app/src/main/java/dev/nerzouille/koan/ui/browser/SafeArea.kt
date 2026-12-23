@@ -4,6 +4,7 @@ import android.graphics.Region
 import android.view.View
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -15,8 +16,9 @@ import mozilla.components.browser.state.store.BrowserStore
 import org.mozilla.geckoview.GeckoView
 
 /**
- * Landscape: tells the page about the camera hole (`env(safe-area-inset-*)`), live, so a site made
- * for it (`viewport-fit=cover`) keeps its own content clear while the page runs under the hole.
+ * Landscape: tells the page about the camera hole and the gesture bar (`env(safe-area-inset-*)`),
+ * live, so a site made for them (`viewport-fit=cover`) keeps its own content clear while the page
+ * runs under both.
  *
  * GeckoView does it itself on each layout (`GeckoDisplay.screenOriginChanged` and
  * `safeAreaInsetsChanged`), from [View.gatherTransparentRegion]: Compose's view holder answers that
@@ -34,10 +36,11 @@ internal fun SafeAreaRelay(gecko: GeckoView?, store: BrowserStore, on: Boolean) 
     val density = LocalDensity.current
     val left = WindowInsets.displayCutout.getLeft(density, LayoutDirection.Ltr)
     val right = WindowInsets.displayCutout.getRight(density, LayoutDirection.Ltr)
+    val bar = WindowInsets.navigationBars.getBottom(density)
     val page by store.observeSlice(Unit) { s ->
         s.selectedTab?.let { Triple(it.id, it.content.loading, it.content.firstContentfulPaint) }
     }
-    LaunchedEffect(gecko, on, left, right, if (on) page else page?.first) { gecko.tellSafeArea() }
+    LaunchedEffect(gecko, on, left, right, bar, if (on) page else page?.first) { gecko.tellSafeArea() }
     DisposableEffect(gecko, on) {
         val moved = View.OnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> (v as GeckoView).tellSafeArea() }
         if (on) gecko.addOnLayoutChangeListener(moved)

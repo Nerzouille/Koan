@@ -127,7 +127,7 @@ internal fun LinkCardOverlay(
         if (components.duplicateAsk.value != null) answerDuplicate(null)
         if (components.downloadAsk.value != null) answerDownload(start = false)
     }
-    KoanCard(actionCard) { interactive ->
+    KoanCard(actionCard, centred = true) { interactive ->
         val cardPage: ActionPage? = dupAsk?.let { ActionPage.Duplicate } ?: downloadAsk?.let { ActionPage.Download } ?: overlays.link?.let { ActionPage.Link }
         SharedTransitionLayout {
             AnimatedContent(

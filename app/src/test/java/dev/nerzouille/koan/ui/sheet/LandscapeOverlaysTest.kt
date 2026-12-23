@@ -1,0 +1,173 @@
+package dev.nerzouille.koan.ui.sheet
+
+import androidx.compose.animation.splineBasedDecay
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
+import dev.nerzouille.koan.ui.landscape.SidebarState
+import dev.nerzouille.koan.ui.settings.SettingsPageFrame
+import dev.nerzouille.koan.ui.theme.KoanTheme
+import dev.nerzouille.koan.ui.theme.LandscapeTokens
+import dev.nerzouille.koan.ui.theme.SettingsTokens
+import dev.nerzouille.koan.ui.theme.SheetTokens
+import kotlinx.coroutines.CoroutineScope
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** In landscape, what comes over the page keeps to the page: cards, sheets, the ⋯ menu's panel, full pages. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w891dp-h411dp-land-xhdpi")
+class LandscapeOverlaysTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private lateinit var state: SheetState
+    private lateinit var sidebar: SidebarState
+    private val area = OverlayArea(left = LEFT, right = RIGHT, sidebar = { LEFT })
+
+    private fun show(area: OverlayArea? = this.area, content: @Composable (CoroutineScope) -> Unit) {
+        compose.setContent {
+            KoanTheme(true) {
+                val scope = rememberCoroutineScope()
+                val density = LocalDensity.current
+                state = remember { SheetState(scope, splineBasedDecay(density)) }
+                sidebar = remember { SidebarState(scope) }
+                CompositionLocalProvider(LocalOverlayArea provides area) {
+                    Box(Modifier.fillMaxSize().testTag("screen")) { content(scope) }
+                }
+            }
+        }
+        compose.runOnIdle { state.animateTo(Detent.Compact) }
+        compose.waitForIdle()
+    }
+
+    @Composable
+    private fun Block(height: Dp = 200.dp) = Box(Modifier.fillMaxWidth().height(height).testTag("content"))
+
+    private fun content(): DpRect = compose.onNodeWithTag("content").getUnclippedBoundsInRoot()
+
+    private fun tapAt(x: Dp, y: Dp) {
+        compose.onNodeWithTag("screen").performTouchInput { click(Offset(x.toPx(), y.toPx())) }
+        compose.waitForIdle()
+    }
+
+    private val middle = LEFT + (SCREEN - LEFT - RIGHT) / 2
+
+    private fun assertMiddle(of: DpRect, width: Dp, at: Dp = middle) {
+        assertEquals(width.value, (of.right - of.left).value, 1f)
+        assertEquals(at.value, ((of.left + of.right) / 2).value, 1f)
+    }
+
+    @Test
+    fun `the link card is in the middle of the page, not of the screen`() {
+        show { KoanCard(state, centred = true) { Block() } }
+        assertMiddle(content(), SheetTokens.SideMaxWidth - SheetTokens.CardPadding * 2)
+        assertEquals(HEIGHT.value / 2, ((content().top + content().bottom) / 2).value, 1f)
+    }
+
+    @Test
+    fun `a tap beside a card closes it, one on it doesn't`() {
+        show { KoanCard(state, centred = true) { Block() } }
+        tapAt(middle, HEIGHT / 2)
+        assertTrue(state.open)
+        tapAt(middle - SheetTokens.SideMaxWidth / 2 - 8.dp, HEIGHT / 2)
+        assertFalse(state.open)
+    }
+
+    @Test
+    fun `a card taller than the screen scrolls to its end`() {
+        show { KoanCard(state) { Block(600.dp) } }
+        val before = content().top
+        compose.onNodeWithTag("screen").performTouchInput {
+            down(Offset(middle.toPx(), 300.dp.toPx()))
+            repeat(40) { moveBy(Offset(0f, -20.dp.toPx())) }
+            up()
+        }
+        compose.waitForIdle()
+        assertTrue(state.open)
+        assertTrue("$before", before >= 0.dp)
+        assertTrue("${content()}", content().bottom <= HEIGHT)
+    }
+
+    @Test
+    fun `a bottom sheet is capped too, and closes from its sides`() {
+        show { scope -> KoanSheet(state, remember { SheetNav(scope, Unit) }) { _, _ -> Block() } }
+        assertMiddle(content(), SheetTokens.SideMaxWidth)
+        tapAt(middle + SheetTokens.SideMaxWidth / 2 + 8.dp, HEIGHT - 20.dp)
+        assertFalse(state.open)
+    }
+
+    @Test
+    fun `the menu's panel stands beside the sidebar, a tap on either side closes it`() {
+        show { scope -> SidePanel(state, remember { SheetNav(scope, Unit) }, area) { _, _ -> Block(900.dp) } }
+        assertEquals(LEFT.value, content().left.value, 1f)
+        assertEquals((LEFT + SheetTokens.PanelWidth).value, content().right.value, 1f)
+        tapAt(LEFT + 50.dp, 200.dp)
+        assertTrue(state.open)
+        tapAt(LEFT / 2, 200.dp)
+        assertFalse(state.open)
+        compose.runOnIdle { state.animateTo(Detent.Compact) }
+        compose.waitForIdle()
+        tapAt(LEFT + SheetTokens.PanelWidth + 20.dp, 200.dp)
+        assertFalse(state.open)
+    }
+
+    @Test
+    fun `the panel goes back with a swipe to the sidebar`() {
+        show { scope -> SidePanel(state, remember { SheetNav(scope, Unit) }, area) { _, _ -> Block() } }
+        compose.onNodeWithTag("content").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertFalse(state.open)
+    }
+
+    @Test
+    fun `an expanded sidebar folds for the menu and opens again after`() {
+        show { }
+        fun room(on: Boolean): Boolean {
+            compose.runOnIdle { sidebar.makeRoom(on) }
+            compose.waitForIdle()
+            return sidebar.expanded
+        }
+        assertFalse("collapsed stays so", room(true) || room(false))
+        compose.runOnIdle { sidebar.toggle() }
+        assertFalse("folds", room(true))
+        assertTrue("opens again", room(false))
+    }
+
+    @Test
+    fun `a full page's content is a column in the middle of the screen`() {
+        show { SettingsPageFrame("Settings", interactive = true, onBack = {}) { Block() } }
+        assertMiddle(content(), SettingsTokens.ColumnMaxWidth, at = SCREEN / 2)
+    }
+
+    private companion object {
+        val SCREEN = 891.dp
+        val HEIGHT = 411.dp
+        val LEFT = LandscapeTokens.CollapsedWidth
+        val RIGHT = 36.dp
+    }
+}

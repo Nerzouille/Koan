@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.overlays
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +44,11 @@ import dev.nerzouille.koan.ui.menu.UBlockUi
 import dev.nerzouille.koan.ui.settings.SettingsPage
 import dev.nerzouille.koan.ui.sheet.Detent
 import dev.nerzouille.koan.ui.sheet.KoanSheet
+import dev.nerzouille.koan.ui.sheet.LocalOverlayArea
+import dev.nerzouille.koan.ui.sheet.SheetNav
+import dev.nerzouille.koan.ui.sheet.SheetPageScope
+import dev.nerzouille.koan.ui.sheet.SheetState
+import dev.nerzouille.koan.ui.sheet.SidePanel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -173,7 +179,7 @@ internal fun MenuOverlays(
             }
         },
     )
-    KoanSheet(menu, overlays.menuNav) { p, pageScope ->
+    MenuPlace(menu, overlays.menuNav) { p, pageScope ->
         when (p) {
             MenuPage.Root -> MenuRoot(
                 page = page,
@@ -354,4 +360,11 @@ internal fun DockMenus(
             activeTabId?.let { components.sessionUseCases.goToHistoryIndex(index, it) }
         },
     )
+}
+
+/** The menu's place: a sheet from the bottom edge, or in landscape a panel beside the sidebar ⋯ is in. */
+@Composable
+private fun MenuPlace(state: SheetState, nav: SheetNav<MenuPage>, page: @Composable ColumnScope.(MenuPage, SheetPageScope) -> Unit) {
+    val area = LocalOverlayArea.current
+    if (area == null) KoanSheet(state, nav, page = page) else SidePanel(state, nav, area, page)
 }

@@ -397,15 +397,16 @@ object LandscapeTokens {
     val EdgeInset = 12.dp
     /** Between the camera hole and anything drawn beside it. */
     val CutoutGap = 4.dp
-    /** Above the tools, and between them and the list (or the Essentials). */
-    val TopGap = 4.dp
+    /** Above the tools. 6dp too between the pill and what is under it ([PillGap] + [ListGap]), and after the Essentials. */
+    val TopGap = 6.dp
+    /** Between the tools and the list (or the Essentials). */
     val ListGap = 4.dp
     val SearchGlyph = 20.dp
     /** ⋯ and the chevron, in both states. */
     val Glyph = 27.dp
     val PlusGlyph = 25.dp
-    /** Under the address pill, expanded. */
-    val PillGap = 8.dp
+    /** Under the address pill, expanded, over [ListGap]. */
+    val PillGap = 2.dp
     /** Collapsed, ⋯ sits under search: the tools are this much taller than the expanded row. */
     val StackedToolsExtra = BarTokens.IconTouch - PillGap
     /** The address pill, expanded. */
@@ -458,7 +459,7 @@ object LandscapeTokens {
     val LineGap = 5.dp
     const val ESSENTIAL_COLUMNS = 4
     val EssentialRowGap = 8.dp
-    val EssentialsBottom = 4.dp
+    val EssentialsBottom = 6.dp
     val SpaceRowHeight = 60.dp
     /** Lifts the dock's switcher (built for the dock's bottom edge) to the row's middle. */
     val SwitcherLift = 8.dp
@@ -1245,6 +1246,10 @@ object SheetTokens {
     /** A pushed page slides in from the right over this spring; the page under it trails. */
     const val PUSH_PARALLAX = 0.3f
 
+    /** Landscape: sheets and cards are this wide at most, the ⋯ menu's panel this wide. */
+    val SideMaxWidth = 420.dp
+    val PanelWidth = 360.dp
+
     /** Floating card: side and bottom margins, corners. */
     val CardMargin = 10.dp
     val CardRadius = 28.dp
@@ -1320,6 +1325,8 @@ object PromptTokens {
 
 /** Settings and its pages (design 7n / 7o): full screen, rows straight on the base. */
 object SettingsTokens {
+    /** A full page's content in landscape: this wide at most, in the middle. */
+    val ColumnMaxWidth = 560.dp
     val Padding = 20.dp
     /** The page bar (back + compact title), one for every full page (docs/UI_SPEC.md "Page header"). */
     val TopBar = 56.dp

@@ -123,4 +123,4 @@ class LandscapeOverviewGoldenTest {
 }
 
 /** 393dp less the 16dp gesture bar. */
-private const val SHORT_HEIGHT = 377
+internal const val SHORT_HEIGHT = 377

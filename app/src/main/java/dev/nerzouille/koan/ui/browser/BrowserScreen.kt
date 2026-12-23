@@ -16,25 +16,26 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -55,14 +56,13 @@ import dev.nerzouille.koan.ui.theme.PullTokens
 import kotlin.math.roundToInt
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
-import androidx.compose.runtime.rememberUpdatedState
-import mozilla.components.browser.state.selector.selectedTab
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.browser.state.selector.findTab
+import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.feature.session.SessionFeature
 import mozilla.components.lib.state.ext.flow
 
@@ -336,6 +336,8 @@ fun BrowserScreen(
     val statusStripPx = statusRowPx + with(density) { PullTokens.StatusStripMargin.toPx() }
     val base = KoanTheme.colors.Base
 
+    val bottomPx = if (docked) maxOf(navPx, keyboardPx) else keyboardPx
+
     Box(
         Modifier
             .fillMaxSize()
@@ -349,7 +351,8 @@ fun BrowserScreen(
                 val below = dock.statusShift
                 if (below > 0f) drawRect(base, Offset(0f, size.height), Size(size.width, below))
             }
-            .then(if (fullScreen) Modifier else Modifier.padding(bottom = with(density) { maxOf(navPx, keyboardPx).toDp() }))
+            // Landscape: down to the bottom edge, the gesture bar over it (SafeAreaRelay tells the page).
+            .then(if (fullScreen) Modifier else Modifier.padding(bottom = with(density) { bottomPx.toDp() }))
             // Find, or a short page (PageFit): the page ends above the dock, no dynamic toolbar.
             .then(if ((findOpen || shortPage) && !fullScreen) Modifier.padding(bottom = barZone(overview = false)) else Modifier)
             // Where the card flying to and from the overview starts and ends.
