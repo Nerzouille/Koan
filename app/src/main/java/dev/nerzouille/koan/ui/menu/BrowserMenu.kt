@@ -101,6 +101,8 @@ class MenuActions(
     val openInApp: () -> Unit = {},
     val translate: () -> Unit = {},
     val protections: (Boolean) -> Unit = {},
+    /** "Tabs overview", where the screen has no tab counter for it (landscape); null = no row. */
+    val overview: (() -> Unit)? = null,
 )
 
 /**
@@ -129,6 +131,7 @@ fun MenuRoot(page: PageInfo, state: MenuState, actions: MenuActions, scope: Shee
             SheetTile(KoanIcons.Share, "Share", on, enabled = hasPage, onClick = actions.share)
             SheetTile(KoanIcons.Search, "Find", on, enabled = hasPage, onClick = actions.find)
         }
+        actions.overview?.let { open -> SheetGroup { SheetRow(KoanIcons.Spaces, "Tabs overview", on, onClick = open) } }
         state.openInApp?.let { app -> OpenInAppRow(app, on, actions.openInApp) }
         // Order (owner, 2026-12-09): what's used daily first, so History shows without a scroll.
         // The page: Translate, Desktop site, Reader view (only when the page has one).

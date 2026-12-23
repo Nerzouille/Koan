@@ -65,6 +65,7 @@ class MainActivity : FragmentActivity() {
         DeviceProfile.initialize(this)
         dev.nerzouille.koan.ui.overview.StackLab.load(this)
         dev.nerzouille.koan.ui.browser.PullLab.load(this)
+        dev.nerzouille.koan.ui.kit.DesignLab.load(this)
         dev.nerzouille.koan.ui.browser.StatusLab.load(this)
         debugLooks(intent)
         val app = application as KoanApp
@@ -238,6 +239,8 @@ class MainActivity : FragmentActivity() {
             val version = dev.nerzouille.koan.ui.tour.featureVersion(BuildConfig.VERSION_NAME)
             (application as KoanApp).components.tour.value = dev.nerzouille.koan.ui.tour.TourSheet.WhatsNew(version)
         }
+        // `--es debug_lab <key>=<option>`: a Design lab look (ui/kit/DesignLab.kt).
+        if (lab && dev.nerzouille.koan.ui.kit.DesignLab.fromIntent(intent?.getStringExtra("debug_lab"))) return true
         return pull != null || theme != null || page != null
     }
 

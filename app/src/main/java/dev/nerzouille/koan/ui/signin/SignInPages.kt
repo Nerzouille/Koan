@@ -22,8 +22,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,7 +38,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Density
 import dev.nerzouille.koan.DeviceProfile
 import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
-import dev.nerzouille.koan.ui.scan.QrScanner
 import dev.nerzouille.koan.ui.scan.aimBrackets
 import dev.nerzouille.koan.ui.kit.frameClock
 import dev.nerzouille.koan.ui.tour.Sparkle
@@ -55,9 +56,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import dev.nerzouille.koan.R
-import dev.nerzouille.koan.sync.PairingFlow
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.SecondaryButton
+import dev.nerzouille.koan.ui.kit.contentColumn
 import dev.nerzouille.koan.ui.theme.BrandTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SignInTokens
@@ -68,6 +69,9 @@ internal fun Choice(onComputer: () -> Unit, onPassword: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
+            // A phone in landscape is too short for it.
+            .verticalScroll(rememberScrollState())
+            .contentColumn()
             .navigationBarsPadding()
             .padding(horizontal = SignInTokens.PagePadding),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -223,6 +227,9 @@ internal fun FromComputer(
     Column(
         Modifier
             .fillMaxSize()
+            // A phone in landscape is too short for it.
+            .verticalScroll(rememberScrollState())
+            .contentColumn()
             .navigationBarsPadding()
             .padding(horizontal = SignInTokens.PagePadding),
         horizontalAlignment = Alignment.CenterHorizontally,

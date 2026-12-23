@@ -2,70 +2,73 @@ package dev.nerzouille.koan.ui.overview
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.ui.layout.onGloballyPositioned
-import dev.nerzouille.koan.ui.topSafePadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import dev.nerzouille.koan.data.PinnedEntry
 import dev.nerzouille.koan.data.SpaceWithTabs
 import dev.nerzouille.koan.data.TabEntity
-import dev.nerzouille.koan.ui.theme.FirstRunTokens
-import dev.nerzouille.koan.ui.theme.KoanTheme
-import dev.nerzouille.koan.ui.theme.KoanPalette
-import dev.nerzouille.koan.ui.theme.KoanPrivateTheme
-import dev.nerzouille.koan.ui.theme.OverviewTokens
-import dev.nerzouille.koan.ui.theme.SpaceColors
-import dev.nerzouille.koan.ui.theme.PagerTokens
-import dev.nerzouille.koan.ui.theme.StackTokens
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.first
-import kotlin.math.abs
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
+import dev.nerzouille.koan.ui.kit.KoanHaptics
+import dev.nerzouille.koan.ui.landscape.swipeSpaces
 import dev.nerzouille.koan.ui.privacy.PrivateAtmosphere
 import dev.nerzouille.koan.ui.privacy.PrivateFlip
+import dev.nerzouille.koan.ui.theme.FirstRunTokens
+import dev.nerzouille.koan.ui.theme.KoanPalette
+import dev.nerzouille.koan.ui.theme.KoanPrivateTheme
+import dev.nerzouille.koan.ui.theme.KoanTheme
+import dev.nerzouille.koan.ui.theme.OverviewTokens
+import dev.nerzouille.koan.ui.theme.PagerTokens
 import dev.nerzouille.koan.ui.theme.PrivateTokens
+import dev.nerzouille.koan.ui.theme.SpaceColors
+import dev.nerzouille.koan.ui.theme.StackTokens
 import dev.nerzouille.koan.ui.topSafe
+import dev.nerzouille.koan.ui.topSafePadding
+import kotlin.math.abs
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 
 /**
  * The Space overview: one page per space, switched only from the workspace switcher in the bottom
@@ -104,6 +107,8 @@ fun OverviewScreen(
     onBack: () -> Unit = onDismiss,
     /** Long press on a space's title: that space's edit sheet. */
     onEditSpace: (uuid: String) -> Unit = {},
+    /** Landscape: the place beside the sidebar, where there is no dock ([dock] 0). Null = the whole screen. */
+    beside: OverviewPlace? = null,
 ) {
     BackHandler(onBack = onBack)
     if (spaces.isEmpty() || models.size != spaces.size) return
@@ -255,12 +260,16 @@ fun OverviewScreen(
             }
         }
     }
+    // Landscape: the camera hole can be on this side; the colour runs under it, the content doesn't.
+    val cameraSide = if (beside == null) Modifier else Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(beside.edge))
     val emptyPrivate = privateList.firstOrNull()?.stack?.isEmpty() == true
     Box(
         modifier
             .fillMaxSize()
             // Inside the open zoom: the stacks measure their cards from here (CardHero).
             .onGloballyPositioned { hero.overview = it }
+            // Inside the zoom too: it stays centred on the window, as the flying card expects.
+            .then(beside?.place ?: Modifier)
             .drawBehind {
                 drawRect(normalBase)
                 val k = m()
@@ -283,125 +292,128 @@ fun OverviewScreen(
             PrivateAtmosphere(
                 flip = flip,
                 dark = palette.isDark,
-                avoid = { size -> skyAvoid(size, density, statusTop, navBottom, dock, emptyPrivate) },
+                avoid = { size -> skyAvoid(size, density, statusTop, navBottom, dock, emptyPrivate, beside != null) },
                 // The sky travels with the private page.
                 modifier = Modifier.graphicsLayer { translationX = (1f - m()) * (size.width + PagerTokens.PageGap.toPx()) },
             )
         }
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().then(cameraSide)) {
+            // Landscape has no dock to turn the pages from: a swipe beside the cards does, and the
+            // header's title opens into the row of spaces.
+            val turns = beside != null && !privateShown && !flipping && models.size > 1
+            val picker = rememberHeaderSpaces(pager, turns, open, beside)
+            val view = LocalView.current
             Box(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .then(if (turns) Modifier.swipeSpaces(pager, PagerTokens.PageGap) { KoanHaptics.tick(view) } else Modifier)
                     .topSafePadding(),
             ) {
-                for (page in pages) {
-                    val space = page.space
-                    val i = page.index
-                    val real = page.real
-                    key(space.uuid) {
-                        val offset = page.offset
-                        val pageBase = if (page.private) privateBase else normalBase
-                        // The whole space moves as one unit, a gap between spaces, and fades into
-                        // the backdrop (drawn over it, never an offscreen layer) as it leaves.
-                        val motion = remember(offset) {
-                            Modifier.graphicsLayer {
-                                val f = offset()
-                                val away = abs(f) >= 1f
-                                // Unseen, and twice as far: its stack trails it (stackParallax), so one page
-                                // away it would still lie over this page's edge and take the touches there.
-                                translationX = f * (size.width + PagerTokens.PageGap.toPx()) * (if (away) 2f else 1f)
-                                alpha = if (away) 0f else 1f
-                            }
-                        }
-                        val fade = remember(offset, pageBase) {
-                            Modifier.drawWithContent {
-                                drawContent()
-                                val e = abs(offset()).coerceIn(0f, 1f)
-                                if (e > 0f) drawRect(pageBase, alpha = e)
-                            }
-                        }
-                        val newTabHere = remember(i) { { latestNewTab.value(i) } }
-                        val openTabHere = remember(i) { { id: String -> latestSpaces.value.getOrNull(i)?.findTab(id)?.let { latestOpenTab.value(i, it) } ?: Unit } }
-                        // Each page in its own mode's palette.
-                        KoanPrivateTheme(page.private && flip != null) {
-                            // Back to a ghost (a page dropped off): its next real page fades in over it again.
-                            var ghostGone by remember(real) { mutableStateOf(false) }
-                            if (real) {
-                                // Composed while on screen (just landed): it fades in over its ghost.
-                                val appear = remember { Animatable(if (!latestSettled || abs(offset()) >= 1f) 1f else 0f) }
-                                LaunchedEffect(Unit) {
-                                    appear.animateTo(1f, tween(PagerTokens.PAGE_APPEAR_MS))
-                                    ghostGone = true
+                Box(Modifier.fillMaxSize().slideToMiddle(beside)) {
+                    for (page in pages) {
+                        val space = page.space
+                        val i = page.index
+                        val real = page.real
+                        key(space.uuid) {
+                            val offset = page.offset
+                            val pageBase = if (page.private) privateBase else normalBase
+                            // The whole space moves as one unit, a gap between spaces, and fades into
+                            // the backdrop (drawn over it, never an offscreen layer) as it leaves.
+                            val motion = remember(offset) {
+                                Modifier.graphicsLayer {
+                                    val f = offset()
+                                    translationX = f * (size.width + PagerTokens.PageGap.toPx())
+                                    alpha = if (abs(f) >= 1f) 0f else 1f
                                 }
-                                if (!ghostGone) GhostSpace(space, sync.badge, currentIndex(space), offset, motion.then(fade))
-                                SpacePage(
-                                    space = space,
-                                    stack = stackFor(space),
-                                    active = page.active,
-                                    sync = sync,
-                                    pageOffset = offset,
-                                    onDismiss = onDismiss,
-                                    onNewTab = newTabHere,
-                                    onOpenTab = openTabHere,
-                                    onCloseTab = onCloseTab,
-                                    onReorder = onReorder,
-                                    onBadge = onBadge,
-                                    onConnect = onConnect,
-                                    onEditSpace = { onEditSpace(space.uuid) },
-                                    settled = settled,
-                                    private = private,
-                                    privatePage = page.private,
-                                    modifier = motion
-                                        .graphicsLayer {
-                                            alpha = appear.value * reveal.value
-                                            // Only the fade-in after a landing uses a layer at partial alpha.
-                                            compositingStrategy = CompositingStrategy.Auto
-                                        }
-                                        .then(fade),
-                                )
-                            } else {
-                                GhostSpace(space, sync.badge, currentIndex(space), offset, motion.then(fade))
+                            }
+                            val fade = remember(offset, pageBase) {
+                                Modifier.drawWithContent {
+                                    val e = abs(offset()).coerceIn(0f, 1f)
+                                    if (e == 0f) return@drawWithContent drawContent()
+                                    // Cut at its sides while it moves: no shadow or card edge over the other page.
+                                    clipRect(top = -size.height, bottom = 2f * size.height) { this@drawWithContent.drawContent() }
+                                    drawRect(pageBase, alpha = e)
+                                }
+                            }
+                            val newTabHere = remember(i) { { latestNewTab.value(i) } }
+                            val openTabHere = remember(i) { { id: String -> latestSpaces.value.getOrNull(i)?.findTab(id)?.let { latestOpenTab.value(i, it) } ?: Unit } }
+                            // Each page in its own mode's palette.
+                            KoanPrivateTheme(page.private && flip != null) {
+                                // Back to a ghost (a page dropped off): its next real page fades in over it again.
+                                var ghostGone by remember(real) { mutableStateOf(false) }
+                                if (real) {
+                                    // Composed while on screen (just landed): it fades in over its ghost.
+                                    val appear = remember { Animatable(if (!latestSettled || abs(offset()) >= 1f) 1f else 0f) }
+                                    LaunchedEffect(Unit) {
+                                        appear.animateTo(1f, tween(PagerTokens.PAGE_APPEAR_MS))
+                                        ghostGone = true
+                                    }
+                                    if (!ghostGone) GhostSpace(space, currentIndex(space), offset, motion.then(fade))
+                                    SpacePage(
+                                        space = space,
+                                        stack = stackFor(space),
+                                        active = page.active,
+                                        sync = sync,
+                                        pageOffset = offset,
+                                        onNewTab = newTabHere,
+                                        onOpenTab = openTabHere,
+                                        onCloseTab = onCloseTab,
+                                        onReorder = onReorder,
+                                        onConnect = onConnect,
+                                        settled = settled,
+                                        privatePage = page.private,
+                                        beside = beside != null,
+                                        modifier = motion
+                                            .graphicsLayer {
+                                                alpha = appear.value * reveal.value
+                                                // Only the fade-in after a landing uses a layer at partial alpha.
+                                                compositingStrategy = CompositingStrategy.Auto
+                                            }
+                                            .then(fade),
+                                    )
+                                } else {
+                                    GhostSpace(space, currentIndex(space), offset, motion.then(fade))
+                                }
                             }
                         }
                     }
                 }
-                // Mid-flip the headers slide with their pages: the toggle's place stays a toggle,
-                // so a tap there always switches (and turns the flip around).
-                if (flip != null && flipping && private != null) {
-                    val view = androidx.compose.ui.platform.LocalView.current
-                    Box(
-                        Modifier
-                            .align(androidx.compose.ui.Alignment.TopEnd)
-                            .padding(end = OverviewTokens.HeaderPaddingEnd)
-                            .height(OverviewTokens.HeaderHeight),
-                        contentAlignment = androidx.compose.ui.Alignment.Center,
-                    ) {
-                        Box(
-                            Modifier
-                                .size(PrivateTokens.ToggleTouchWidth, PrivateTokens.ToggleTouchHeight)
-                                .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
-                                    dev.nerzouille.koan.ui.kit.KoanHaptics.tick(view)
-                                    private.onToggle()
-                                },
+                if (picker != null) CloseHeaderSpaces(picker)
+                // Over the pages, still: only its title turns with them. Mid-flip too, its toggle takes
+                // taps and turns the flip around.
+                val here = models.getOrNull(pager.settled)?.takeIf { !privateShown }
+                OverviewHeader(
+                    titles = when {
+                        flipping -> listOfNotNull(
+                            normalList.getOrNull(anchorIndex)?.let { HeaderTitle(it.uuid, it, anchoredFlip) },
+                            HeaderTitle(PRIVATE_TITLE, null, privateFlip),
                         )
-                    }
-                }
+                        privateShown -> listOf(HeaderTitle(PRIVATE_TITLE, null) { 0f })
+                        else -> spaceTitles(normalList, pager)
+                    },
+                    badge = sync.badge, onBack = onDismiss, onBadge = onBadge, private = private,
+                    onEdit = here?.let { { onEditSpace(it.uuid) } },
+                    picker = picker, spaces = models,
+                    beside = beside,
+                )
             }
             // The stack runs on under the dock's rounded top: the dock covers the cards, no gap.
-            Spacer(Modifier.navigationBarsPadding().height(dock - StackTokens.UnderDock))
+            if (beside == null) Spacer(Modifier.navigationBarsPadding().height(dock - StackTokens.UnderDock))
         }
         // The placeholders fade out while the real spaces fade in (one-off, after the first sync).
         val revealing by remember { derivedStateOf { reveal.value < 1f } }
         if (revealing) {
-            Column(Modifier.fillMaxSize().topSafePadding().graphicsLayer { alpha = 1f - reveal.value }) {
+            Column(Modifier.fillMaxSize().then(cameraSide).topSafePadding().graphicsLayer { alpha = 1f - reveal.value }) {
                 Spacer(Modifier.height(OverviewTokens.HeaderHeight))
-                SkeletonStack(Modifier.weight(1f))
-                Spacer(Modifier.navigationBarsPadding().height(dock - StackTokens.UnderDock))
+                SkeletonStack(Modifier.weight(1f).slideToMiddle(beside))
+                if (beside == null) Spacer(Modifier.navigationBarsPadding().height(dock - StackTokens.UnderDock))
             }
         }
     }
 }
+
+private const val PRIVATE_TITLE = "private"
 
 /** One page drawn by the overview: a space of either mode, where it sits and whether it takes taps. */
 private class Page(val space: SpaceModel, val index: Int, val private: Boolean, val offset: () -> Float, val real: Boolean, val active: Boolean)
@@ -419,7 +431,15 @@ class PrivateOverview(val flip: PrivateFlip, val onToggle: () -> Unit)
  * Where the stars may never go (OVERVIEW_PRIVATE.md §5.3), in px of the overview: the header row,
  * the card pile (its full width, under the header) or the empty state's column, and the dock zone.
  */
-private fun skyAvoid(size: IntSize, density: Density, statusTop: Float, navBottom: Float, dock: Dp, empty: Boolean): List<Rect> {
+private fun skyAvoid(
+    size: IntSize,
+    density: Density,
+    statusTop: Float,
+    navBottom: Float,
+    dock: Dp,
+    empty: Boolean,
+    beside: Boolean,
+): List<Rect> {
     if (size == IntSize.Zero) return emptyList()
     val px = density.density
     val margin = PrivateTokens.StarMargin.value * px
@@ -427,7 +447,12 @@ private fun skyAvoid(size: IntSize, density: Density, statusTop: Float, navBotto
     val dockTop = size.height - navBottom - dock.value * px
     val header = Rect(0f, statusTop - margin, size.width.toFloat(), headerBottom + margin)
     val dockZone = Rect(0f, dockTop - PrivateTokens.DockMargin.value * px, size.width.toFloat(), size.height.toFloat())
-    val content = if (empty) {
+    val content = if (empty && beside) {
+        // The state and its facts side by side, centred: they take nearly all the height.
+        // Wherever the sidebar has them.
+        val half = (OverviewTokens.MaxWidth + OverviewPlace.Travel).value * px / 2f
+        Rect(size.width / 2f - half, headerBottom, size.width / 2f + half, size.height.toFloat())
+    } else if (empty) {
         Rect(20f * px, 214f * px, size.width - 20f * px, 660f * px)
     } else {
         val side = StackTokens.CardSideMargin.value * px - margin

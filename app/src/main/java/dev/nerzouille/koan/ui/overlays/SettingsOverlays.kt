@@ -23,6 +23,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nerzouille.koan.BuildConfig
 import dev.nerzouille.koan.data.AccountState
 import dev.nerzouille.koan.data.Login
+import dev.nerzouille.koan.data.SidebarSide
+import dev.nerzouille.koan.data.SidebarTint
 import dev.nerzouille.koan.data.StartPageAfter
 import dev.nerzouille.koan.data.SyncBackChoice
 import dev.nerzouille.koan.data.ThemeMode
@@ -34,6 +36,7 @@ import dev.nerzouille.koan.ui.bar.DrawerStatus
 import dev.nerzouille.koan.ui.kit.Toast
 import dev.nerzouille.koan.ui.kit.copiedToast
 import dev.nerzouille.koan.ui.kit.slideUpPage
+import dev.nerzouille.koan.ui.landscape.landscapeOffered
 import dev.nerzouille.koan.ui.menu.SignOutConfirm
 import dev.nerzouille.koan.ui.menu.TranslateActions
 import dev.nerzouille.koan.ui.menu.UBlockUi
@@ -87,6 +90,8 @@ internal fun SettingsOverlays(
     val updateAvailable by components.updates.available.collectAsStateWithLifecycle()
     val translateOffer by components.settings.translateOffer.collectAsStateWithLifecycle(true)
     val suggestionsOn by components.settings.searchSuggestions.collectAsStateWithLifecycle(true)
+    val sidebarTint by components.settings.sidebarTint.collectAsStateWithLifecycle(SidebarTint.OnSwitch)
+    val sidebarSide by components.settings.sidebarSide.collectAsStateWithLifecycle(SidebarSide.Left)
     val statusBar by components.settings.statusBarMode.collectAsStateWithLifecycle(dev.nerzouille.koan.data.StatusBarMode.Shown)
     val syncBack by components.settings.syncBack.collectAsStateWithLifecycle(SyncBackChoice())
     val syncBackEdits by components.settings.syncBackPasswordEdits.collectAsStateWithLifecycle(false)
@@ -127,6 +132,7 @@ internal fun SettingsOverlays(
     }
     val settingsVisible by remember { derivedStateOf { overlays.settingsOpen || slide.value > 0f } }
     if (settingsVisible) {
+        CoversMenu(overlays.menu) { slide.value }
         val signedIn = account as? AccountState.SignedIn
         val spacesUi = rememberSpacesUi(components, overlays, scope)
         SettingsScreen(
@@ -167,6 +173,10 @@ internal fun SettingsOverlays(
                 onSyncBackPasswordEdits = { on -> scope.launch { components.settings.setSyncBackPasswordEdits(on) } },
                 syncWriteStatus = syncWriteStatus,
                 statusBar = statusBar,
+                sidebarSide = sidebarSide.takeIf { landscapeOffered() },
+                onSidebarSide = { side -> scope.launch { components.settings.setSidebarSide(side) } },
+                sidebarTint = sidebarTint,
+                onSidebarTint = { tint -> scope.launch { components.settings.setSidebarTint(tint) } },
                 onStatusBar = { mode -> scope.launch { components.settings.setStatusBarMode(mode) } },
                 pictureInPicture = pictureInPicture,
                 onPictureInPicture = { on -> scope.launch { components.settings.setPictureInPicture(on) } },

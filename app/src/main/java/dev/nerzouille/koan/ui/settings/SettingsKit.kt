@@ -49,6 +49,7 @@ import dev.nerzouille.koan.ui.kit.KoanToggle
 import dev.nerzouille.koan.ui.kit.RowTexts
 import dev.nerzouille.koan.ui.kit.SELECTION_FADE_MS
 import dev.nerzouille.koan.ui.kit.brandWash
+import dev.nerzouille.koan.ui.kit.contentColumn
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.KoanType
 import dev.nerzouille.koan.ui.theme.SettingsTokens
@@ -89,6 +90,7 @@ fun SettingsPageFrame(
                 .verticalScroll(scroll)
                 .topSafePadding()
                 .navigationBarsPadding()
+                .contentColumn()
                 .padding(horizontal = SettingsTokens.Padding),
         ) {
             Spacer(Modifier.height(SettingsTokens.TopBar))

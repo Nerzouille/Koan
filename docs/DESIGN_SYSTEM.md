@@ -214,7 +214,8 @@ active, or holds your focus**.
 | The "@" search mode: ring (2dp) and cursor | Body text |
 | Settings' wash behind the top of the screen (320dp, 20% light / 16% dark, also on About); the account card outline (1.5dp), **not while it says "Couldn't sync"** | Behind web content |
 | First-run "Connect your Zen Spaces" card outline (1.5dp) | Primary buttons (always black / white) |
-| Find in page: the find field's ring (1.5dp) while find is open; the matches in the page in Koan's find blues (`FindCurrent`, `FindMatch`) | Static, non-tappable cards (About "Built to pair with Zen" is a plain card) |
+| | The find-in-page field (the neutral typing ring; the matches in the page use Koan's find blues `FindCurrent` / `FindMatch`) |
+| | Static, non-tappable cards (About "Built to pair with Zen" is a plain card) |
 | "Moment" toasts (outline) | A failure state (the account card while sync fails) |
 | Tour / What's new: faint glow behind each title (240dp, 16% light / 12% dark), the welcome card (whole sheet) | Random gradients on cards |
 | The faint glow behind the K on the sign-in choice page (owner's one exception) | |
@@ -222,7 +223,8 @@ active, or holds your focus**.
 #### Space colours
 
 A Zen space's theme colour only marks **tiny space indicators**: the active space pill in the
-switcher (with the space name) and the space's icon. Derivation (`ui/theme/Theme.kt` `SpaceColors`):
+switcher (with the space name) and the space's icon. One exception: the landscape sidebar's panel
+can take it (below). Derivation (`ui/theme/Theme.kt` `SpaceColors`):
 take the first colour of the Zen gradient; below 12% saturation it counts as grey and the space uses
 `DefaultAccent` (`#5B6CFF` light / `#8EA2FF` dark); otherwise keep the hue, raise saturation to at
 least 55%, clamp lightness to 45–62% (light) / 62–74% (dark). Pill = accent at 14% / 18% alpha;
@@ -232,6 +234,24 @@ Where it shows: the current space's pill (overview switcher, the space sheet's s
 icons in Settings › Spaces' list. Other spaces in the switcher and the strip stay neutral (glyphs
 untinted, emoji greyed until their space is current); the chosen icon in the sheet's Icon tab
 takes the accent.
+
+**The landscape sidebar's tint** (`SidebarInk.kt`, `SidebarTint.kt`, `LandscapeTokens`; Settings ›
+Display › Sidebar colour, `SidebarTint`): the accent laid flat over `Dock`, on the whole panel, the
+part around the camera hole included. No gradient, glow or blur.
+
+| Setting | What it does |
+|---|---|
+| On space switch (default) | A change of space tints the panel in 180ms; 1s after the switch it goes back to neutral in 420ms |
+| Always | The panel keeps the tint. A swipe or a tap to another space crossfades the two colours with the pager's own place, 1:1 under the finger (`turningColor`); any other change of space fades in 180ms |
+
+- Strength, the same for both: 24% in dark, 16% in light. Lowest contrast over every colour: 6.6:1 in light, 4.52:1 in dark (a hint in a field).
+- One colour with one target, read while drawing only: a new switch starts from whatever shows. No
+  animation at the app's start, on rotation or on a theme change. "Remove animations": it changes at once.
+- Secondary text, hints and glyphs are `TextPrimary` at 80%, fields, tiles and the
+  current tab 8% (dark) / 6% (light), hairlines 10%, and the space's name on its pill is
+  `TextPrimary`. The palette's greys fall to 2.6:1 on a dark tint; these stay at 4.5:1 or more for
+  any space colour (`SidebarTintTest`). They don't change during the fade.
+- Never in Private: its panel is violet already, and it is no space.
 
 A space made on the phone takes one of Zen's 63 preset themes (`data/ZenPresets.kt`) or "None"
 (`DefaultAccent`). The preset is stored as the theme Zen itself saves for it (`data/SpaceTheme.kt`,
@@ -665,7 +685,7 @@ address row; in the overview it grows a space-switcher row and further into the 
 | Disabled (back with no history) | glyph `TextDisabled`, no tap, no long press | `bar/AddressRow.kt` |
 | Overview (morph 0 → 1) | back → History, ⋯ → Settings, host → "Search or type URL" (all alpha crossfades); counter stays. Tap pill = new tab with search. Long press History = Recently closed; ⋯'s long press (page view) = Settings | `bar/AddressRow.kt`, `ui/KoanRoot.kt` |
 | Editing (address input) | see below | `bar/AddressRow.kt` |
-| Find in page | find bar replaces the row | `bar/AddressRow.kt` |
+| Find in page | find bar replaces the row (landscape: the sidebar's tools) | `bar/FindBar.kt`, `landscape/SidebarFind.kt` |
 | Downloading | progress ring at the pill's end | `bar/AddressRow.kt` |
 | Tab swipe | host slides out, neighbour's favicon + host slides in | `bar/AddressRow.kt` |
 | Space mode (long press on pill) | host gives way to the current space's icon + name, 140ms crossfade | `bar/AddressRow.kt`, `Motion.SPACE_MODE_FADE_MS` |
@@ -683,7 +703,7 @@ address row; in the overview it grows a space-switcher row and further into the 
 - Focus ring (`searchRing`, `bar/SearchRing.kt`): neutral 1.5dp stroke in `FocusRing` while typing (`SearchFieldTokens.Ring`, `bar/AddressRow.kt`).
 - "@" mode (text starts with "@"): brand sweep gradient flows in from the left around both halves of the pill, stroke grows 1.5 → 2dp (`SearchFieldTokens.AtRing`, `bar/SearchRing.kt`), halo 1.5dp each side at alpha 0.14 (`SearchFieldTokens.Halo`, `SearchFieldTokens.HALO_ALPHA`, `bar/SearchRing.kt`); neutral ring fades as `1 − f²` (`bar/SearchRing.kt`). Flow spring dampingRatio 1, stiffness 140 (`bar/AddressRow.kt`). Gradient turns 48°/s with wobbles 14° / 3.1s and 10° / 4.7s (`SearchFieldTokens`, `bar/SearchRing.kt`); turning off when animator scale is 0 (`bar/AddressRow.kt`). Cursor becomes `BrandHorizontal` (`bar/AddressRow.kt`).
 
-**Find bar** — `bar/AddressRow.kt`: same 50dp `BarField` pill and padding as the input; search glyph 18dp + 10dp gap; hint "Find in page" (`FieldHint`, 17sp); match count ("3/12", "No matches") in `TextSecondary` at 12sp × 1.15 = 13.8sp (`bar/AddressRow.kt`); then three 48dp buttons: ArrowUp (previous), ChevronDown (next), Close. IME action Search = next.
+**Find bar** — `bar/FindBar.kt`: same 50dp `BarField` pill and padding as the input; search glyph 18dp + 10dp gap; hint "Find in page" (`FieldHint`, 17sp); match count ("3/12", "No matches") in `TextSecondary` at 12sp × 1.15 = 13.8sp (`bar/AddressRow.kt`); then three 48dp buttons: ArrowUp (previous), ChevronDown (next), Close. IME action Search = next.
 
 **Download ring** — `bar/AddressRow.kt`: own 48dp circular hit target at the pill's end (text area loses 48 − 18 = 30dp of end padding, `bar/AddressRow.kt`); ring 18dp, stroke 2dp (`DownloadTokens.Ring`, `DownloadTokens.RingStroke`); track `Glass` full circle, progress arc `TextSecondary` from 12 o'clock, round cap; unknown size = fixed 90° arc. Tap: `CLOCK_TICK` + opens Downloads. Hidden in the overview (`bar/AddressRow.kt`).
 
@@ -788,7 +808,7 @@ address row; in the overview it grows a space-switcher row and further into the 
 | Full detent exists only if ≥ 48dp above compact | | `SheetTokens.MinDetentStep`, `ui/sheet/SheetState.kt` |
 | Compact / full height | min(content, cap) | `ui/sheet/SheetState.kt` |
 
-Status texts (`bar/SpaceDrawer.kt`): "Connect your Zen Spaces", "Syncing with Zen…", "Synced {n min ago} · Sync now", amber: "Couldn't sync · tap to retry", "Offline · showing your spaces from {ago}", "Sign in again to keep your Zen Spaces in sync".
+Status texts (`bar/SpaceDrawer.kt`; none signed out): "Syncing with Zen…", "Synced {n min ago} · Sync now", amber: "Couldn't sync · tap to retry", "Offline · showing your spaces from {ago}", "Sign in again to keep your Zen Spaces in sync".
 
 **States**
 - Closed / Compact / Full detents (`ui/sheet/SheetState.kt`). Compact never scrolls; full scrolls a list taller than the screen (nested: up grows then scrolls, down scrolls back then shrinks) (`ui/sheet/SheetState.kt`).
@@ -863,7 +883,7 @@ Status texts (`bar/SpaceDrawer.kt`): "Connect your Zen Spaces", "Syncing with Ze
 - Layout: centred when all items fit; otherwise the open pill stays centred, ends clamped; rubber band past an end keeps that end in view (`bar/WorkspaceSwitcher.kt`).
 
 **Motion and gestures**
-- Overview: horizontal drag anywhere on the dock moves the space pager (`bar/BarGestures.kt`); commit past 25% of the width or a fling > 500dp/s (`PagerTokens.COMMIT_FRACTION`, `PagerTokens.FlingVelocity`, `ui/overview/SpacePager.kt`, `bar/BarGestures.kt`); rubber band 0.3 (`ui/overview/SpacePager.kt`); settle spring dampingRatio 0.86, stiffness 300 (`Motion.PagerSettle`, `ui/overview/SpacePager.kt`). One `CLOCK_TICK` per committed switch on release (`bar/BarGestures.kt`).
+- Overview: horizontal drag anywhere on the dock moves the space pager (`bar/BarGestures.kt`); commit past 25% of the width or a fling > 500dp/s (`PagerTokens.COMMIT_FRACTION`, `PagerTokens.FlingVelocity`, `ui/overview/SpacePager.kt`, `bar/BarGestures.kt`); rubber band 0.3 of the finger's whole way (`ui/overview/SpacePager.kt`); settle spring dampingRatio 0.86, stiffness 300 (`Motion.PagerSettle`, `ui/overview/SpacePager.kt`). One `CLOCK_TICK` per committed switch on release (`bar/BarGestures.kt`).
 - Tap an icon = jump to that space, one `CLOCK_TICK` (`bar/WorkspaceSwitcher.kt`).
 - Page-view **scrub** (`bar/SpaceScrub.kt`): long press (system timeout) on the address pill only, held still → space mode, `CLOCK_TICK` (`bar/BarGestures.kt`). The switcher row grows out of the dock (spring `Motion.Overview` dampingRatio 1, stiffness 600: `bar/SpaceScrub.kt`) and the pill label shows the space (see Dock). Sideways moves step the highlight: step = (distance from finger to the screen edge − 48dp) / spaces on that side, clamped to 24…90dp (smaller only if that many spaces would not fit) (`BarTokens.ScrubStepMin`, `BarTokens.ScrubStepMax`, `BarTokens.ScrubEdge`, `bar/SpaceScrub.kt`). Travel limited to half a step past the ends (`bar/SpaceScrub.kt`). Each step: `CLOCK_TICK` (`bar/BarGestures.kt`); highlight spring dampingRatio 0.85, stiffness 900 (`Motion.ScrubHighlight`, `bar/SpaceScrub.kt`). Release on another space switches to it; on the start space cancels (`bar/SpaceScrub.kt`, `bar/BarGestures.kt`).
 
@@ -932,7 +952,7 @@ Status texts (`bar/SpaceDrawer.kt`): "Connect your Zen Spaces", "Syncing with Ze
 
 ### Code vs docs/UI_SPEC.md (code wins)
 
-- Space pager parallax: UI_SPEC "Bottom bar" says the stack trails at 0.85× and scales 0.96 → 1; code has `PagerTokens.PARALLAX = 0.2` (0.8×) and `INCOMING_SCALE = 0.06` (0.94 → 1). Not part of this export's components, noted for whoever documents the overview.
+- Space pager: UI_SPEC "Bottom bar" has the stack trailing at 0.85×; the parallax is gone since 2026-12-23 (see SpacePager).
 - UI_SPEC "One sheet everywhere" lists 32dp top corners for sheets over a page; that is `SheetTokens.TopRadius` for the ⋯ menu only. The drawer uses 28dp (`DrawerTokens.TopRadius`), as the drawer section of UI_SPEC also says.
 - Otherwise the dock, popups, drawer and switcher values in UI_SPEC match the code.
 
@@ -1136,7 +1156,29 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
   cache key (`FaviconDiscovery.iconHost`, `siteKey`), so `m.example.com` and `example.com` show
   the same icon and tile. The page that is fetched to find the icon is unchanged.
 - Real favicon: fitted in the same rounded square; fades in over the letter tile in 140ms (`Favicon.kt`). An icon already in memory draws in the first frame without a fade.
-- Dark: an icon detected as dark is placed on an `IconBacking` tile (#E9E9EE) at 72% of the size (`Favicon.kt`). Light: no backing (`IconBacking` = Unspecified).
+- Dark: an icon detected as dark is placed on an `IconBacking` tile (#E9E9EE) at 72% of the size (`Favicon.kt`). Light: no backing (`IconBacking` = Unspecified). A full dark square with a light drawing (most touch icons) is not "dark": it shows by itself.
+- **Large icons first** (`FaviconLoader.discover`): the first at least 64px wide (`LARGE_ICON_PX`) among the page's touch icon, its large icons, its SVG, its small ones, `/apple-touch-icon.png`, `/favicon.ico`, then its web app manifest; else the largest found. A small icon kept from before is looked for again once, in the background, and shows from the next launch. An icon Zen synced under 64px gives way to a larger one only if the phone already has it (never fetched for that).
+- Icons are kept at up to 192px (48dp at 4px per dp) and never stored scaled up; `IconStore.Icon.px` is the real size.
+
+**In the landscape sidebar** (`ui/landscape/SidebarIcon.kt`, `LandscapeTokens`; Design lab). Rule: never more than one shape around a favicon.
+- Bare, square with a corner of 25% (9dp at 36), laid out once at the current tab's size and scaled in the layer: 36dp, and 44 the current tab when collapsed. The letter is the same square. Rows are 48dp in both states and the icon's 48dp slot stays in the same column: expanding adds labels (17sp), it doesn't change the scale.
+- A source under 64px is drawn at its own size, down to 62.5% of the icon's (22.5dp of 36): only past that is it scaled up. From 64px up it fills the icon to 32dp, and past 32dp is scaled up 1.4 times at most.
+- Expanded, the current tab has one highlight: `BarField`, radius 12dp. Only the Essentials have tiles (radius 10dp, `Glass`; the tile itself turns `IconBacking` for a dark icon in dark theme).
+- Essentials: expanded only, 4 per row, tiles 48dp tall, from the pill's left edge to ⋯'s right one, with a 36dp favicon: what can be seen of it measures 36dp (`exact`), a source's see-through margin let out (`IconStore.Icon.visible`) and a small one scaled up. One row of them takes the place ⋯ leaves, so the tabs move by 8dp only, in the layer. Without Essentials they move up by 46dp.
+- One hairline, between the pinned tabs and the tabs. The list's top and bottom ones show only while something is scrolled under them.
+- **Where a list starts** (`SidebarPlace.kt`): each time a space's list comes in (a swipe's first frame, another space picked, the phone turned), its current tab is in the middle, or as near as the list's ends allow. Set before the first frame is drawn: nothing scrolls on the screen. After that the scroll is the user's.
+- Panel: 66dp collapsed, 300dp expanded, plus what the camera hole takes; nothing is drawn closer than 4dp to the hole's inset (`CutoutGap`).
+- Expanded, the tab counter sits between the pill and ⋯: the overview, there and back. The pill keeps 182dp (180 at least, `SidebarMotionTest`). ⋯ is the dock's button (`BarIcon`) in the panel's ink, at 27dp: a tap opens the menu, a long press Settings, in both states. A long press on the address pill, or on the search circle, opens the overview (`LONG_PRESS`).
+- **Find in page** (`SidebarFind.kt`): the pill is the field (query, count, ✕), previous and next take the places of the tab counter and ⋯, 48dp each; the panel's own neutral inks, no ring. A collapsed sidebar opens for it and collapses after (`SidebarState.openForFind`); collapsing it by hand closes find. While the keyboard is up (from the moment it starts to come), everything under the field fades out in 160ms (`GoneWhile`, `FIND_FADE_MS`) and only the panel's colour is left; it fades back as the keyboard goes, with its scroll. Opening a tab from there, the current one too, ends the find. Turning the phone keeps the find going in the other field. The page ends at the keyboard, so each match shows above it.
+- The collapse chevron is under the icons' column in both states and never moves; the spaces are beside it.
+- **Sideways swipe** on the expanded list: the next space, its list under the finger (`SidebarSwipe.kt`, the overview's pager), one space at a time, 24dp between two lists (`LandscapeTokens.SpaceGap`). Past the first or last space the list stretches at 0.3 of the finger and springs back. A space with no tab opens its overview.
+- **Hold a tab** (`RowReorder`, the same as Settings › Spaces): drag to move it (pins among pins, tabs among tabs; the list scrolls at its edges; the lifted row draws over every other one until it is in its slot), or let go for its card (`HeldTabCard.kt`): the page's preview and Pin / Unpin, Add to Essentials, Close in one 372dp card, radius 24dp, beside the row, the page dimmed. Any tap beside the card closes it and does nothing else, on the sidebar too. All of it stays on the phone, Zen tabs included; what can't be done isn't shown (`tabActions`): a Zen pin has no Unpin, split views and private tabs only close, pins in a space with folders and private tabs keep their order.
+- **Side** (`SidebarSide`, `SidebarState.place`; Settings › Display › Sidebar side): left, right, or opposite the camera, read from the live cutout insets. On the right it is the same panel against the other edge, not a mirror image: icons stay before titles, and the outer inset (`EdgeInset`, camera hole) is on its right. The chevron points at its own edge to collapse. What is anchored to it asks `onRight` or `pageEdge` (the ⋯ panel, a held tab's card, toasts, overview, start page, search's camera columns). Expanding, a page on its right moves with it; a page on its left stays put and is covered.
+- **Load line:** the dock's, along the bottom edge of the screen, beside the sidebar (`PageLoadLine`).
+- **Expanding and collapsing** (`SidebarTools.kt`, `ToolsPlace.kt`): one pill and one ⋯ for both widths. The search circle grows into the address pill and back, the magnifier leaving over the first 40% and the address coming in after; ⋯ goes straight from under the circle to the end of the row, never over the pill; the tab counter comes in over the last quarter, once there is room.
+- **A closed tab** (`SidebarLeaving.kt`): its row slides up under the one above, cut at that one's edge, and every row below comes up with it (`Motion.CardSlot`, no overshoot). At the end of a scrolled list, the rows above come down instead. In the layers: the list is laid out at the start and at the end only.
+- Address pill (expanded) 48dp, host 17sp; search circle (collapsed) 40dp in a 48dp target, glyph 20dp. ⋯ and the chevron 27dp, plus 25dp, in both states. ✕ and the pin 24dp in 48dp targets. 6dp above the pill, 6dp under it and 6dp after the Essentials (collapsed: 6dp above search, 4dp under ⋯, nothing between the two).
+- The page runs to the bottom edge, the gesture bar over it, as it does under the camera hole: `env(safe-area-inset-*)` tells the site about both (`browser/SafeArea.kt`). A site that ignores it keeps its bottom buttons where they are, tappable around the bar.
 
 **Sizes used:** card header 24dp (`CardTokens.Favicon`), placeholder 64dp (`CardTokens.PlaceholderFavicon`), essentials tile 26dp (`DrawerTokens.EssentialFavicon`).
 
@@ -1156,17 +1198,19 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 
 ---
 
-### Overview screen (OverviewScreen + SpacePage + SpaceHeader)
+### Overview screen (OverviewScreen + SpacePage + OverviewHeader)
 
-**Purpose:** the space overview: one page per space with a compact header and the depth stack; the dock/bar is drawn over the bottom zone by KoanRoot.
+**Purpose:** the space overview: a compact header over one page per space, the depth stack; the dock/bar is drawn over the bottom zone by KoanRoot.
 
 **Anatomy** (`OV/OverviewScreen.kt`, `OV/SpacePage.kt`)
 - Full-screen background: flat `Base` (`OverviewScreen.kt`). **No gradient background per space**: the code paints only `Base` in both themes; the space gradient is used only to derive the small accent (`Theme.kt`). UI_SPEC agrees ("no space-colour wash anywhere").
 - Column: the space pages area (top safe-area padding, `topSafePadding`) then a bottom spacer of navigation-bar inset + (dock height − 24dp) so the stack runs 24dp under the dock (`OverviewScreen.kt`).
-- Per space page: `SpaceHeader`, optionally a compact Connect card (phone-only space, signed out, with tabs), then a box with the stack, the skeleton stack, the full Connect card or the empty state (`SpacePage.kt`).
+- `OverviewHeader`, over the pages.
+- Per space page: the header's place, optionally a compact Connect card (phone-only space, signed out, with tabs), then a box with the stack, the skeleton stack, the full Connect card or the empty state (`SpacePage.kt`).
 - **Essentials grid and pinned row are not on the overview**: they live in the bar's drawer (`SpacePage.kt`; drawer in `UI/bar/SpaceDrawer.kt`). The start page reuses the essentials grid (see Start page).
 
-**SpaceHeader** (`SpacePage.kt`)
+**OverviewHeader** (`OverviewHeader.kt`, `HeaderTitle.kt`)
+- One for all the pages: back and the Private toggle never move. Only the title (icon, name, sync dot) rolls, one row up to the next space and down to the previous one, fading, with the pager's place; Private's title too, during a flip. A space further away is one roll.
 - Height 52dp (`OverviewTokens.HeaderHeight`), padding start 6dp / end 10dp, row centred vertically. No meta line.
 - Back button: 44dp circular touch (`OverviewTokens.HeaderIcon`), back glyph 22dp (`OverviewTokens.HeaderGlyph`) `TextPrimary`, ripple via `clickable`.
 - Space icon box: 32dp (`OverviewTokens.SpaceIconBox`), corner 10dp (`OverviewTokens.SpaceIconRadius`), `Glass` fill, Zen icon 20dp (`OverviewTokens.SpaceIconGlyph`) tinted `TextPrimary`.
@@ -1185,23 +1229,33 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 
 **Screenshot needed:** (1) overview at rest on a space with fake tabs, header with icon + name; (2) the empty-space state; (3) header with the amber sync-failed dot; (4) the Private toggle off and on. Light and Dark for (1).
 
+**Beside the landscape sidebar** (`beside`, `EmptyPlace.kt`, `PrivateEmpty.kt`, `LandscapeTokens`)
+- Always laid out as wide as beside the collapsed sidebar, which opens over it (`OverviewPlace.kt`): as it does, the cards slide to the middle of what is left and the header's end on that side follows its edge, all in layers. Nothing is laid out again. The content stops before the camera hole when it is on the other side. Backgrounds run under the camera; content and toasts don't. No dock space at the bottom.
+- The zoom of the page ↔ overview transition stays centred on the window.
+- **Turning the phone:** the system's own rotation, nothing of Koan's on top. The page is never hidden, not even while the engine lays it out again (up to half a second on a heavy page). A crossfade, then a cover in the page's own colour, were tried and dropped (2026-12-24).
+- The card stack, the Connect card and row and the empty states are at most 480dp wide (`OverviewTokens.MaxWidth`), centred in the page area. Nothing fills the sides. The cap is in `StackFrame`: the stack itself keeps the page's width, so a swiped card isn't cut.
+- The Connect card has two columns (`ConnectCardWide`): icon and title, then the text and Sign in. Empty states are centred and scroll when the page is too short for them. An empty space points to the sidebar, not the drawer.
+- Private's empty state has two columns: title and button, then the facts.
+- Rotating keeps the overview open. Its space row then turns the overview's page instead of leaving it.
+- Changing space without that row (collapsed sidebar): a sideways swipe beside the cards or on the header turns the page (`swipeSpaces`; on the focused card it still closes the tab), and a tap on the title opens it in place into the dock's row of space pills (`HeaderSpaces.kt`, `WorkspaceSwitcher` with `unfold`: from the start, each pill coming out of the title's place while the title fades). Picking one, a tap outside (which opens no card) or Back closes it; the swipe still turns the page, the row following. A long press on the title still opens the space's sheet. The collapsed sidebar's icons fade from one space to the other.
+
 ---
 
-### SpacePager (space switching + parallax)
+### SpacePager (space switching)
 
-**Purpose:** horizontal pager between spaces, driven only by the workspace switcher in the bottom bar (never by swipes in the card area).
+**Purpose:** horizontal pager between spaces, driven only by the workspace switcher in the bottom bar (never by swipes in the card area; in landscape, by swipes beside the cards too).
 
 **Motion** (`OV/SpacePager.kt`, `OV/OverviewScreen.kt`, `SpacePage.kt`)
 - One page of travel = window width + `PageGap` 40dp (`KoanRoot.kt`); the finger drives it 1:1.
 - Each page: translationX = (i − pos) × (width + 40dp); alpha 0 once a full page away; a `Base` overlay at alpha abs(i − pos) fades it into the background as it leaves (`OverviewScreen.kt`).
-- A page fully away is parked twice as far. The parallax would otherwise leave its unseen stack over the current page's right edge, taking the touches meant for the card's ✕ (`OverviewEdgeTouchTest`).
-- Parallax of the stack inside the page: translationX = −f × width × 0.2 (`PARALLAX`) and scale = 1 − 0.06 × abs(f) (`INCOMING_SCALE`), f = page offset; the header moves with the page, so the stack trails it (0.8× speed) and grows from 0.94 to 1.
+- While it moves, a page is cut at its sides: nothing of it shows over the other one, and one page away it is out of the way of touches (`OverviewEdgeTouchTest`). No parallax (it drew one space's cards over the other's).
+- The stack inside the page: scale = 1 − 0.06 × abs(f) (`INCOMING_SCALE`), f = page offset, so it grows from 0.94 to 1.
 - The cards' own alpha also × (1 − abs(f)) (`SpacePage.kt`).
 - Rubber band at the first/last space: × 0.3 (`PagerTokens.RUBBER_BAND`; `SpacePager.kt`); never more than one page from the settled one.
 - Release: commits to the neighbour past 0.25 of a page (`COMMIT_FRACTION`) or on a fling > 500dp/s in the drag direction (`FlingVelocity`; `BarGestures.kt`); settle spring `Motion.PagerSettle` dampingRatio 0.86, stiffness 300, carrying the release velocity. A committed change gives a haptic tick (`BarGestures.kt`).
 - A page composed on landing fades in over its ghost in 160ms (`PAGE_APPEAR_MS`).
 
-**Screenshot needed:** mid-switch frame (about 40% between two spaces) showing the outgoing page fading and the incoming stack slightly smaller and trailing its header.
+**Screenshot needed:** mid-switch frame (about 40% between two spaces) showing the outgoing page fading and the incoming stack slightly smaller, the two titles mid-roll.
 
 ---
 
@@ -1209,7 +1263,7 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 
 **Purpose:** a cheap stand-in for a neighbour space's page before it is composed for real, so a swipe never pops a page in.
 
-**Anatomy** (`OV/GhostSpace.kt`): the real `SpaceHeader`, then one canvas drawing the stack at rest with the same frame: for each integer depth from min(focus, 8) down to −1 (−1 only if a card exists in front): card rect in `Card` × the depth alpha, scaled per `DepthCurve.scale`, corner 28dp × scale; the focused card's screenshot only if already in memory; header band `CardStrip` (44dp × scale); fade overlay (`DimColor`, the stack's fade × DimGain); 1dp `CardBorder` outline. No favicons, titles, blur or contact shadows. Hidden while the page ↔ overview hero is flying (`GhostSpace.kt`). Same parallax as the real page.
+**Anatomy** (`OV/GhostSpace.kt`): the header's place, then one canvas drawing the stack at rest with the same frame: for each integer depth from min(focus, 8) down to −1 (−1 only if a card exists in front): card rect in `Card` × the depth alpha, scaled per `DepthCurve.scale`, corner 28dp × scale; the focused card's screenshot only if already in memory; header band `CardStrip` (44dp × scale); fade overlay (`DimColor`, the stack's fade × DimGain); 1dp `CardBorder` outline. No favicons, titles, blur or contact shadows. Hidden while the page ↔ overview hero is flying (`GhostSpace.kt`). Same growth as the real page.
 
 **States:** shown, then faded out under the real page (160ms).
 
@@ -1228,9 +1282,9 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 - When the first real spaces arrive, they crossfade in over the skeletons in 420ms (`REVEAL_MS`; `OverviewScreen.kt`).
 
 **Connect card, full** (`OV/FirstRun.kt`): side margin 14dp (`FirstRunTokens.SideMargin`), corner 28dp, `Card` fill, 1.5dp brand-gradient outline, padding 24dp (`FirstRunTokens.Padding`), items centred, spaced 10dp (`FirstRunTokens.Gap`): app icon 64dp (`FirstRunTokens.AppIcon`) with 16dp corners (`FirstRunTokens.AppIconRadius`); "Connect your Zen Spaces" 20sp Bold `TextPrimary` centred (`FirstRunTokens.TitleSize`); body 14sp `TextSecondary` centred (`FirstRunTokens.BodySize`); an extra 10dp spacer; `PrimaryButton` "Sign in".
-**Connect card, compact** (phone-only space already has tabs): full-width pill (CircleShape), `Card` fill, brand outline, vertical padding 12dp (`FirstRunTokens.CompactPadding`), "Connect your Zen Spaces" 15sp Medium `TextPrimary` (`FirstRunTokens.ButtonSize`). Tap = sign in (ripple).
+Signed out with tabs already open, the overview and the drawer say nothing: sign-in is on this card (an empty space) and in Settings only.
 
-**Screenshot needed:** (1) first-run overview signed out with the full Connect card on an empty phone-only space; (2) the skeleton stack during first sync; (3) compact Connect pill above a stack of fake tabs.
+**Screenshot needed:** (1) first-run overview signed out with the full Connect card on an empty phone-only space; (2) the skeleton stack during first sync.
 
 ---
 
@@ -1464,7 +1518,7 @@ per install. Static at rest.
 
 **Transition** (`PrivateFlip`, owner's change 2026-11-11, replaces the spec's §6 mist): Private
 is one more page beside the space you were on, and a flip is the space pager's own motion between
-the two (`Motion.PagerSettle`, page + 40dp gap, same parallax and fade): into Private from the
+the two (`Motion.PagerSettle`, page + 40dp gap, same growth and fade, the title rolling in the still header): into Private from the
 right, back to normal from the left. The overview gets both modes' models; during a flip it draws
 only those two pages, each in its own palette. Both stay ready: the normal one stays composed
 while Private shows, and Private's page is composed off screen once the overview has settled, so
@@ -1555,6 +1609,9 @@ app/src/main/java/dev/nerzouille/koan/ui/theme/Brand.kt).
 ---
 
 ### Sheet container (KoanSheet, KoanCard, SheetState, SheetKit)
+
+**In landscape** (`sheet/OverlayArea.kt`, `sheet/SidePanel.kt`; `LocalOverlayArea`, null in portrait): sheets and cards are 420dp wide at most (`SheetTokens.SideMaxWidth`), in the middle of the page, not of the screen (over Settings, History or Downloads, of the screen: they cover the sidebar). A tap beside them closes them. A sheet opens as tall as its content, up to 12dp under the top (no 55% stop); a card taller than the screen scrolls; the link card is half way up the screen, the others at the bottom. An image's link card is 560dp wide (`LinkImageMaxWidth`): two columns, the picture beside or over its rows, so it fits.
+The **⋯ menu** is a panel instead: 360dp (`PanelWidth`), as tall as the screen, sliding out from under the sidebar's edge, no shadow, only the page dimmed. An expanded sidebar folds as it comes out and unfolds as it goes, on the panel's own motion (`SidebarState.menu`); the page under them neither moves nor resizes. Settings, History and Downloads open over the panel, which stays put and is gone once they cover it (`CoversMenu`): one motion, as in portrait. A tap beside it (the sidebar too), a drag towards the sidebar or Back closes it.
 
 **Purpose:** one detent engine for every sheet: the over-page sheet (the ⋯ menu) and the small
 floating card (prompts, confirmations, link menu); the pins drawer uses the same engine.
@@ -1713,6 +1770,19 @@ further up. Reference screen 412 × 892dp.
 Private (Dusk / Night) uses derived values: Dusk card #FFFFFF edge #CFCAE8, scrims on #DEDAF0;
 Night card #2B2848 edge #FFFFFF1A, scrims on #110F24; the Private notice stays the furthest card.
 
+### Landscape search (`ui/landscape/LandscapeSearch.kt`, `SearchItems.kt`, `SearchResults.kt`)
+
+The exception to the bottom-anchored rule: in landscape the field goes to the top, because the keyboard leaves 144dp (POCO X4 GT, 393dp tall, Gboard split: 248dp of keyboard). Field, gap and cards take 130dp of them.
+
+- **Motion:** the sidebar's pill (the search circle when collapsed) is the field at 0. Its shape grows into the field at the top (`AddressInput`'s `morph`, as portrait's), on `BarTokens.SearchMorph` (damping 1, no overshoot), and goes back the same way. The sidebar and its shadow fade out over the same value; the cards come in after 60% of it, never over the sidebar's text.
+- **Field:** 50dp, from edge to edge less `SearchGap` 8dp and the camera hole's inset, on the cards' surface.
+- **Results:** one row of cards under it, 56dp tall, 3 in view (`SEARCH_CARDS`), the best on the left, more scroll sideways. Portrait's results, flattened, in this order: what Enter does, one open tab that matches, web suggestions, the rest. A page is listed once, whatever it was found in; "@tabs" lists every tab. Over a taller keyboard the cards shrink, to 40dp at least (`searchCardHeight`): field and cards fit from 114dp up. A search shows the query first, then its engine. New results always show from the first card.
+- **Camera column:** beside the hole, on either side, the panel's colour stays (tint included); only the sidebar's content goes. On the page's side it fades in with the search.
+- **Private:** the notice is the row's last card, two cards wide; with nothing typed it is the first thing there.
+- **Behind:** `SearchBackdrop` as in portrait, over the whole window. The page keeps its height under the keyboard (`keyboardOver`): it is covered, and resizing it back showed a blank half on close.
+- **Turning the phone** keeps the text, the focus and the search open (`ShownFields`, `AddressInputTurnTest`). What is behind stays blurred all along: one `SearchBackdrop` for both orientations, under both searches (`KoanRoot.kt`), which keeps its picture and fills the new shape with it.
+- **Start page:** a tap beside the results closes the field back into the pill and leaves the start page usable; the pill opens it again, Back leaves. Leaving it goes back to the page's own space (`cancelSearch` in `KoanRoot.kt`).
+
 ### Search field (one for every editing state: SearchField, SearchState, AddressRow)
 
 **Purpose:** the address field while editing, on a page, on the start page (new page) and from
@@ -1806,6 +1876,8 @@ between blocks:
      the address.
 2. Quick tiles row, 8dp gaps (`TileGap`): New tab (Plus), Bookmark / Bookmarked (Star /
    StarFilled), Share, Find. Tiles = `SheetTile`; all but New tab disabled without a page.
+   In landscape, over a page: "Tabs overview" (Spaces glyph), its own group, next (no dock, so no tab counter when the
+   sidebar is collapsed).
 3. "Open in [app]" (`OpenInAppRow`), its own group, only when an app opens the site.
 4. Page group: optional Translate page (chevron) · Desktop site (toggle) · Reader view / Leave
    reader view (only when available or active; value "On" while active) · Protections (private
@@ -1867,7 +1939,9 @@ view; "…" in `TextSecondary` until it arrives. The panel's own look is uBlock'
 
 #### Link context menu (LinkMenu) (app/src/main/java/dev/nerzouille/koan/ui/menu/LinkMenu.kt)
 
-**Purpose:** long press on a link or image: what to do with it. On a `KoanCard`, with a haptic
+**Purpose:** long press on a link or image: what to do with it. On a `still` `KoanCard`: 1.5 times `SheetScrim` (`STILL_SCRIM`),
+`Card` surface with a 1dp `CardHairline` edge, and no drag or scroll (a tap outside or Back closes
+it; it scrolls only when the keyboard leaves it too little room). With a haptic
 `CLOCK_TICK` as it opens (app/src/main/java/dev/nerzouille/koan/ui/KoanOverlays.kt).
 
 **Anatomy** (column, 10dp gaps):
@@ -2183,6 +2257,8 @@ dock's own control; the ⋯ menu's address chip is a button.
 ---
 
 ### Page header (`PageBar`, `CollapsingBar`) (app/src/main/java/dev/nerzouille/koan/ui/kit/PageHeader.kt)
+
+**In landscape** the content of a full page (Settings and its pages, History, Downloads, the sign-in choice) is a column of 560dp at most, in the middle (`SettingsTokens.ColumnMaxWidth`, `kit/ContentColumn.kt`): the bar's back and title too. The surface, the wash and the scrolling stay as wide as the screen.
 
 **Purpose:** one header for every full page (UI_SPEC "Page header").
 
@@ -2880,6 +2956,8 @@ Without live blur (Android 11, `DeviceProfile.liveBlur` = SDK ≥ 31, `DevicePro
 
 **Screenshot.** About › Take the tour, card 2 ("Your Zen Spaces, on your phone") at rest, light and dark; a mid-swipe from card 1 to 2 showing the gradient fading into the sheet; the last card showing "Get started".
 
+- **Always upright** (`TourOverlays`, `Overlays.tourTurn`): asked for in landscape, the phone turns to portrait first, then the sheet rises; it may turn back only once the sheet has gone, to the same page and the same sidebar. With auto-rotate off HyperOS keeps the upright turn as its own, so the side is held until auto-rotate is on again or Koan leaves the screen (`TourTurn`). No landscape layout for these two; About, under them, has one like the other settings.
+
 ### Tour card (`TourPage`, `TourCard`) and clip frame (`PhoneFrame`, `TourVideo`)
 
 **Purpose.** One tour/What's new card: title, one line, then a looping clip, still or drawn scene in a phone frame.
@@ -3056,7 +3134,6 @@ Definition: `BrandTokens.Colors` = Pink `#FF5FA2` → Violet `#B46BFF` → Blue 
 | Download progress bars | `BrandHorizontal` fill | `ui/downloads/DownloadsScreen.kt` |
 | Download-done toast ("moment") | `brandOutline` | `ui/kit/KoanToast.kt` |
 | Account card (not while sync fails) | `brandOutline` 1.5dp | `ui/settings/SettingsScreen.kt` `AccountCard` |
-| Find-in-page field | `brandOutline(CircleShape)` 1.5dp while find is open | `ui/bar/AddressRow.kt` `FindBar` |
 | First-run Connect card / pill | `brandOutline` | `ui/overview/FirstRun.kt` |
 | Settings / History / Downloads wash | 3 radial spots @ 0.20 light / 0.16 dark | `ui/settings/SettingsKit.kt`, `ui/kit/ListPage.kt` |
 | Tour title glow | 3 radial spots @ 0.16 / 0.12 | `ui/tour/TourOverlay.kt` |

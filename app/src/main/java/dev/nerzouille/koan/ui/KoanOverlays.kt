@@ -155,6 +155,9 @@ class Overlays(scope: CoroutineScope, density: Density) {
     var tourSheet by mutableStateOf<TourSheet?>(null)
     var tourOpen by mutableStateOf(false)
 
+    /** The orientation it asks for: upright while it is there, then the side the phone was on (TourOverlays). */
+    var tourTurn by mutableStateOf<Int?>(null)
+
     fun showTour(sheet: TourSheet) {
         tourSheet = sheet
         tourOpen = true
@@ -211,6 +214,8 @@ fun KoanOverlays(
     private: Boolean = false,
     /** The tab counter's New page: the start page. */
     onNewPage: () -> Unit = onNewTab,
+    /** ⋯ › Tabs overview (landscape, on a page); null = no such row. */
+    onOverview: (() -> Unit)? = null,
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val context = LocalContext.current
@@ -293,7 +298,7 @@ fun KoanOverlays(
     // ---- the ⋯ menu ----
     MenuOverlays(
         components, overlays, scope, page, activeTabId, activeTab, private, engines, downloads, ublockUi,
-        translateUi, translateActions, phoneLanguage, clipboard, onEditAddress, onNewTab, onToast, ::share,
+        translateUi, translateActions, phoneLanguage, clipboard, onEditAddress, onNewTab, onToast, ::share, onOverview,
     )
 
     // ---- a site asks for something (location, camera…); a page wants an app ----
@@ -334,6 +339,7 @@ fun rememberFindUi(components: Components, overlays: Overlays, activeTabId: Stri
     val hit by components.pageTools.findHit.collectAsStateWithLifecycle()
     val count = findCount(activeTabId, overlays.findQuery, hit)
     return FindUi(
+        query = overlays.findQuery,
         count = count,
         onQuery = { q ->
             overlays.findQuery = q

@@ -101,7 +101,8 @@ class DesignSystemRulesTest {
     }
 
     /**
-     * One container around the field: what is behind the results is drawn by SearchSheet alone,
+     * One container around the field: what is behind the results is drawn once, by KoanRoot, under
+     * SearchSheet and LandscapeSearch both (turning the phone keeps it),
      * and the dock's tray by KoanBar alone (each declared in its own file), whatever the state.
      */
     @Test
@@ -109,8 +110,8 @@ class DesignSystemRulesTest {
         fun usedIn(call: String) = files.filter { Regex("""\b$call\s*\(""").containsMatchIn(it.code()) }.map { it.path.relative() }.toSet()
         val backdrops = usedIn("SearchBackdrop")
         assertTrue(
-            "SearchBackdrop is drawn by SearchSheet only: $backdrops",
-            backdrops == setOf("ui/search/SearchBackdrop.kt", "ui/search/SearchSheet.kt"),
+            "SearchBackdrop is drawn by KoanRoot only: $backdrops",
+            backdrops == setOf("ui/search/SearchBackdrop.kt", "ui/KoanRoot.kt"),
         )
         val trays = usedIn("drawSearchTray")
         assertTrue("The search tray is drawn by KoanBar only: $trays", trays == setOf("ui/bar/TrayPaths.kt", "ui/bar/KoanBar.kt"))
@@ -167,10 +168,11 @@ class DesignSystemRulesTest {
             "ui/search/SearchCardRows.kt",
         )
 
-        /** Files that may call BasicTextField: the kit's field, the address field, two prompts with their own look. */
+        /** Files that may call BasicTextField: the kit's field, the address and find fields, two prompts with their own look. */
         val textFieldFiles = setOf(
             "ui/kit/KoanField.kt",
             "ui/bar/AddressRow.kt",
+            "ui/bar/FindBar.kt",
             "ui/menu/PagePrompts.kt",
             "ui/menu/DuplicateDownloadPrompt.kt",
         )

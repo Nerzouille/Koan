@@ -67,6 +67,7 @@ import androidx.compose.ui.util.lerp
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.brandWash
 import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
+import dev.nerzouille.koan.ui.kit.contentColumn
 import dev.nerzouille.koan.ui.theme.ButtonTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.KoanType
@@ -81,13 +82,16 @@ import kotlinx.coroutines.launch
  * The tour (or a "What's new"): a tall sheet over Koan's dimmed UI, swipeable cards with Skip at
  * the top and the dots and Next at the bottom. The welcome card paints the whole sheet with the
  * brand gradient, which fades into the sheet's own colour as the next card slides in. Skip, Get
- * started or a swipe down on the sheet leave it, then [onClosed]; Back only steps to the previous
- * card.
+ * started or a swipe down on the sheet leave it, then [onClosed], and [onGone] once it has slid
+ * away; Back only steps to the previous card.
  */
 @Composable
-fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, onClosed: () -> Unit) {
+fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, onClosed: () -> Unit, onGone: () -> Unit = {}) {
     val shown = remember { Animatable(0f) }
-    LaunchedEffect(open) { shown.animateTo(if (open) 1f else 0f, Motion.Sheet) }
+    LaunchedEffect(open) {
+        shown.animateTo(if (open) 1f else 0f, Motion.Sheet)
+        if (!open) onGone()
+    }
     val visible by remember { derivedStateOf { open || shown.value > 0f } }
     val cards = sheet?.cards
     if (!visible || cards == null) return
@@ -150,7 +154,7 @@ fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, o
                 .welcomeBackdrop(palette.isDark, motion, welcome)
                 .navigationBarsPadding(),
         ) {
-            Box(Modifier.fillMaxWidth().padding(top = TourTokens.SkipTop).height(TourTokens.SkipHeight).padding(horizontal = TourTokens.Padding / 2)) {
+            Box(Modifier.contentColumn().fillMaxWidth().padding(top = TourTokens.SkipTop).height(TourTokens.SkipHeight).padding(horizontal = TourTokens.Padding / 2)) {
                 TourButton("Skip", filled = false, welcome, Modifier.align(Alignment.CenterEnd)) { if (open) onClosed() }
             }
             if (sheet is TourSheet.WhatsNew) {
@@ -180,7 +184,7 @@ fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, o
             PageDots(pager, welcome, Modifier.align(Alignment.CenterHorizontally))
             Spacer(Modifier.height(TourTokens.Gap))
             val last = pager.currentPage == cards.lastIndex
-            TourButton(if (!last) "Next" else if (sheet is TourSheet.WhatsNew) "Got it" else "Get started", filled = true, welcome, Modifier.fillMaxWidth().padding(horizontal = TourTokens.Padding)) {
+            TourButton(if (!last) "Next" else if (sheet is TourSheet.WhatsNew) "Got it" else "Get started", filled = true, welcome, Modifier.contentColumn().fillMaxWidth().padding(horizontal = TourTokens.Padding)) {
                 if (!open) return@TourButton
                 if (last) onClosed() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1, animationSpec = Motion.PagerSettle) }
             }

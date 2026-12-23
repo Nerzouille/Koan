@@ -102,7 +102,7 @@ fun BoxScope.CollapsingBar(
             title,
             interactive,
             onBack,
-            modifier = Modifier.topSafePadding(),
+            modifier = Modifier.topSafePadding().contentColumn(),
             titleAlpha = {
                 val from = SettingsTokens.BAR_TITLE_FROM
                 ((collapse() - from) / (1f - from)).coerceIn(0f, 1f)

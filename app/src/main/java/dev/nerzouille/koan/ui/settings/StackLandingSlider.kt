@@ -41,3 +41,15 @@ internal fun StackLandingSlider(on: Boolean) {
         )
     }
 }
+
+/** Settings › Debug: one selector per Design lab switch (ui/kit/DesignLab.kt). */
+@Composable
+internal fun DesignLabRows(on: Boolean) {
+    for (s in dev.nerzouille.koan.ui.kit.DesignLab.switches) {
+        SettingsDivider()
+        SettingsRow(null, s.title, on, subtitle = "Design lab · ${s.key}")
+        val options = s.options.mapIndexed { i, label -> i to label }
+        val lab = dev.nerzouille.koan.ui.kit.DesignLab
+        Segmented(options, lab.option(s.key), on) { lab.select(s.key, it) }
+    }
+}

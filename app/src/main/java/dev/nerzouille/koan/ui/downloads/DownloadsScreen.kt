@@ -33,27 +33,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import dev.nerzouille.koan.engine.downloads.Downloads
 import dev.nerzouille.koan.engine.downloads.missingDownloads
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import dev.nerzouille.koan.search.displayHost
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.DayCard
 import dev.nerzouille.koan.ui.kit.EmptyLine
 import dev.nerzouille.koan.ui.kit.FileKind
 import dev.nerzouille.koan.ui.kit.FileTypeTile
-import dev.nerzouille.koan.ui.kit.fileKind
-import dev.nerzouille.koan.ui.kit.hasThumbnail
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import dev.nerzouille.koan.ui.kit.LibraryRowFrame
 import dev.nerzouille.koan.ui.kit.LibraryRowSubtitle
 import dev.nerzouille.koan.ui.kit.LibraryRowTitle
@@ -65,7 +61,10 @@ import dev.nerzouille.koan.ui.kit.SelectionHeader
 import dev.nerzouille.koan.ui.kit.SwipeRow
 import dev.nerzouille.koan.ui.kit.Toast
 import dev.nerzouille.koan.ui.kit.byDay
+import dev.nerzouille.koan.ui.kit.contentColumn
 import dev.nerzouille.koan.ui.kit.dayRowShape
+import dev.nerzouille.koan.ui.kit.fileKind
+import dev.nerzouille.koan.ui.kit.hasThumbnail
 import dev.nerzouille.koan.ui.kit.rememberSelection
 import dev.nerzouille.koan.ui.kit.undoToast
 import dev.nerzouille.koan.ui.settings.SettingsDivider
@@ -74,6 +73,8 @@ import dev.nerzouille.koan.ui.theme.BrandHorizontal
 import dev.nerzouille.koan.ui.theme.DownloadTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SettingsTokens
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.state.content.DownloadState
 import mozilla.components.browser.state.state.content.DownloadState.Status
 
@@ -216,6 +217,7 @@ fun DownloadsScreen(
             Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
+                .contentColumn()
                 .padding(horizontal = SettingsTokens.Padding),
         ) {
             if (shown.isEmpty()) {

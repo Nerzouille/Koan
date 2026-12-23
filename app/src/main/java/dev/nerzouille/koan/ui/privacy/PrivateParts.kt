@@ -3,7 +3,6 @@ package dev.nerzouille.koan.ui.privacy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -182,57 +180,6 @@ fun PrivateSearchNotice(modifier: Modifier = Modifier) {
     }
 }
 
-/** What the empty state says private mode does (§4.7, docs/FEATURES.md "Private browsing"). */
-val PRIVATE_FACTS = listOf(
-    "History, cookies and site data are deleted when you close the last private tab",
-    "Private tabs stay open, but sites sign you out when Koan restarts",
-    "Downloads and bookmarks you save are kept",
-    "Sites, your network and your employer can still see what you visit",
-)
-
-/** No private tabs (§4.7): the mask, a title, what Private does and doesn't, and "New private tab". */
-@Composable
-fun PrivateEmptyState(onNewTab: () -> Unit, modifier: Modifier = Modifier) {
-    val palette = KoanTheme.colors
-    Column(modifier.fillMaxWidth().padding(horizontal = PrivateTokens.EmptySide), horizontalAlignment = Alignment.CenterHorizontally) {
-        PrivateIconTile()
-        Spacer(Modifier.height(18.dp))
-        Text("No private tabs", color = palette.TextPrimary, fontSize = PrivateTokens.EmptyTitle, lineHeight = PrivateTokens.EmptyTitleLine, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(6.dp))
-        Text("Browse without leaving a trace on this phone.", color = palette.TextSecondary, fontSize = PrivateTokens.EmptyBody, lineHeight = PrivateTokens.EmptyBodyLine)
-        Spacer(Modifier.height(20.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(PrivateTokens.EmptyFactGap)) {
-            for (fact in PRIVATE_FACTS) {
-                Row {
-                    Box(
-                        Modifier
-                            .padding(top = PrivateTokens.EmptyFactDotTop)
-                            .size(PrivateTokens.EmptyFactDot)
-                            .clip(CircleShape)
-                            .background(palette.PrivateAccent),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(fact, color = palette.TextSecondary, fontSize = PrivateTokens.EmptyBody, lineHeight = PrivateTokens.EmptyFactLine)
-                }
-            }
-        }
-        Spacer(Modifier.height(24.dp))
-        Row(
-            Modifier
-                .height(PrivateTokens.EmptyButtonHeight)
-                .clip(RoundedCornerShape(PrivateTokens.EmptyButtonHeight / 2))
-                .background(palette.Primary)
-                .clickable(onClick = onNewTab)
-                .padding(horizontal = PrivateTokens.EmptyButtonPadding),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(KoanIcons.Plus, null, tint = palette.OnPrimary, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("New private tab", color = palette.OnPrimary, fontSize = dev.nerzouille.koan.ui.theme.ButtonTokens.TextSize, fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
 /**
  * Over everything while the private tabs are locked (after 1 min away or the screen off): the
  * private palette's base and the mask, nothing of the tabs. [onUnlock] asks for the fingerprint;
@@ -281,7 +228,7 @@ fun PrivateLockCover(onUnlock: () -> Unit, onLeave: () -> Unit) {
 
 /** Private's icon on its pill-coloured tile (empty state, lock cover). */
 @Composable
-private fun PrivateIconTile() {
+internal fun PrivateIconTile() {
     val palette = KoanTheme.colors
     Box(
         Modifier.size(PrivateTokens.EmptyIconBox).clip(RoundedCornerShape(PrivateTokens.EmptyIconRadius)).background(palette.PrivatePill),

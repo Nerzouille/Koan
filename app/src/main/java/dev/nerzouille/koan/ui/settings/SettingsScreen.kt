@@ -26,6 +26,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import dev.nerzouille.koan.data.SidebarSide
+import dev.nerzouille.koan.data.SidebarTint
 import dev.nerzouille.koan.data.StartPageAfter
 import dev.nerzouille.koan.data.SyncBackChoice
 import dev.nerzouille.koan.data.ThemeMode
@@ -96,6 +98,11 @@ class SettingsUi(
     /** The status bar in the page view: shown, hidden while scrolled down, or hidden. */
     val statusBar: dev.nerzouille.koan.data.StatusBarMode,
     val onStatusBar: (dev.nerzouille.koan.data.StatusBarMode) -> Unit,
+    /** The landscape sidebar's side. Null: there is no sidebar, its rows aren't shown. */
+    val sidebarSide: SidebarSide? = null,
+    val onSidebarSide: (SidebarSide) -> Unit = {},
+    val sidebarTint: SidebarTint = SidebarTint.OnSwitch,
+    val onSidebarTint: (SidebarTint) -> Unit = {},
     val pictureInPicture: Boolean = true,
     val onPictureInPicture: (Boolean) -> Unit = {},
     val email: String?,
@@ -249,6 +256,7 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
         )
         Spacer(Modifier.height(SettingsTokens.Divider * 10))
         SettingsDivider()
+        SidebarRows(ui.sidebarSide, ui.sidebarTint, on, ui.onSidebarSide, ui.onSidebarTint)
         SettingsToggleRow(
             KoanIcons.Play, "Picture-in-picture", on, checked = ui.pictureInPicture, onChange = ui.onPictureInPicture,
             subtitle = "A fullscreen video keeps playing in a small window when you leave Koan",
@@ -309,6 +317,7 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
             SettingsToggleRow(null, "Start page after 15 s away", on, lab.shortStartPage, onChange = lab::shortStartPage)
             SettingsDivider()
             StackLandingSlider(on)
+            DesignLabRows(on)
             ui.onFakeUpdate?.let { fake ->
                 SettingsDivider()
                 val what = "A made-up newer version: the dock's strip, the row above and the gear's dot"
@@ -441,4 +450,26 @@ private fun UpdateRow(update: UpdateStatus.Available, on: Boolean, onOpenUrl: (S
             )
         },
     )
+}
+
+/** The landscape sidebar's side and when it takes its space's colour; nothing where there is none ([side] null). */
+@Composable
+internal fun SidebarRows(
+    side: SidebarSide?,
+    tint: SidebarTint,
+    on: Boolean,
+    onSide: (SidebarSide) -> Unit,
+    onTint: (SidebarTint) -> Unit,
+) {
+    if (side == null) return
+    val how = if (side == SidebarSide.AwayFromCamera) "Changes sides when you flip the phone" else "With the phone held sideways"
+    SettingsRow(KoanIcons.Sidebar, "Sidebar side", on, subtitle = how)
+    Segmented(SidebarSide.entries.map { it to it.label }, side, on, onSide)
+    Spacer(Modifier.height(SettingsTokens.Divider * 10))
+    SettingsDivider()
+    val seen = if (tint == SidebarTint.Always) "Keeps the colour of its space" else "Takes the new space's colour for a moment"
+    SettingsRow(KoanIcons.Spaces, "Sidebar colour", on, subtitle = seen)
+    Segmented(SidebarTint.entries.map { it to it.label }, tint, on, onTint)
+    Spacer(Modifier.height(SettingsTokens.Divider * 10))
+    SettingsDivider()
 }

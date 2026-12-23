@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -24,32 +26,32 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.foundation.layout.imeAnimationTarget
-import androidx.compose.foundation.layout.ime
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.kit.KoanField
 import dev.nerzouille.koan.ui.sheet.Detent
+import dev.nerzouille.koan.ui.sheet.LocalOverlayArea
 import dev.nerzouille.koan.ui.sheet.SheetGroup
 import dev.nerzouille.koan.ui.sheet.SheetPageScope
 import dev.nerzouille.koan.ui.sheet.SheetRow
 import dev.nerzouille.koan.ui.sheet.SheetState
+import dev.nerzouille.koan.ui.sheet.across
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SearchTokens
 import dev.nerzouille.koan.ui.theme.SettingsTokens
@@ -70,7 +72,8 @@ internal fun gridHeight(rows: Int): Dp = SpacesTokens.IconTile * rows + SpacesTo
 @Composable
 internal fun visibleColumns(): Int {
     val density = LocalDensity.current
-    val width = LocalWindowInfo.current.containerSize.width - with(density) { (SheetTokens.Padding * 2).roundToPx() }
+    val sheet = LocalOverlayArea.current.across(LocalWindowInfo.current.containerSize.width, SheetTokens.SideMaxWidth, density).second
+    val width = sheet - with(density) { (SheetTokens.Padding * 2).roundToPx() }
     return (width / with(density) { (SpacesTokens.IconTile + SpacesTokens.IconGap).toPx() }).toInt() - 1
 }
 

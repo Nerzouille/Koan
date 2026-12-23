@@ -1,12 +1,6 @@
 package dev.nerzouille.koan.ui.overview
 
-import dev.nerzouille.koan.ui.kit.KoanIconButton
-import dev.nerzouille.koan.ui.kit.KoanHaptics
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -18,7 +12,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -50,10 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.PrimaryButton
-import dev.nerzouille.koan.ui.kit.swipeDownToDismiss
 import dev.nerzouille.koan.ui.privacy.PrivateEmptyState
-import dev.nerzouille.koan.ui.privacy.PrivateTitle
-import dev.nerzouille.koan.ui.privacy.PrivateToggle
 import dev.nerzouille.koan.ui.theme.FirstRunTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.KoanType
@@ -95,7 +84,7 @@ sealed interface DrawerRow {
 }
 
 /**
- * One space in the overview: compact header and the depth stack. Essentials and pinned tabs live
+ * One space in the overview: the depth stack, under the place of the header ([OverviewHeader]). Essentials and pinned tabs live
  * in the bar's drawer. [pageOffset] is this page's distance from the settled one while switching
  * spaces (-1..1).
  */
@@ -106,40 +95,34 @@ fun SpacePage(
     active: Boolean,
     sync: SyncUi,
     pageOffset: () -> Float,
-    onDismiss: () -> Unit,
     onNewTab: () -> Unit,
     onOpenTab: (String) -> Unit,
     onCloseTab: (String, String?) -> Unit,
     onReorder: (List<String>) -> Unit,
-    onBadge: () -> Unit,
     onConnect: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Long press on the header's space title: the space's edit sheet. */
-    onEditSpace: () -> Unit = {},
     /** The overview's open motion has finished (see [DepthStack]'s `settled`). */
     settled: Boolean = true,
-    private: PrivateOverview? = null,
-    /** This page is Private's (its title, its empty state). */
+    /** This page is Private's (its empty state). */
     privatePage: Boolean = false,
+    /** Landscape, beside the sidebar: a short page with no dock under it. */
+    beside: Boolean = false,
 ) {
     Column(modifier.fillMaxSize()) {
-        SpaceHeader(
-            space, sync.badge, onBack = onDismiss, onBadge = onBadge, private = private, privatePage = privatePage,
-            onEdit = onEditSpace,
-        )
-        val connect = sync.connect && !space.zen
-        if (connect && space.stack.isNotEmpty()) ConnectCard(onConnect, compact = true)
+        Spacer(Modifier.height(OverviewTokens.HeaderHeight))
         Box(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .stackParallax(pageOffset),
+                .growIn(pageOffset),
         ) {
             when {
-                privatePage && space.stack.isEmpty() -> PrivateEmpty(onNewTab)
+                privatePage && space.stack.isEmpty() -> if (beside) PrivateEmptyBeside(onNewTab) else PrivateEmpty(onNewTab)
                 space.stack.isEmpty() && sync.firstSync -> SkeletonStack()
-                connect && space.stack.isEmpty() -> ConnectCard(onConnect, compact = false, Modifier.align(Alignment.Center))
-                space.stack.isEmpty() -> EmptySpace(space, onNewTab, Modifier.align(Alignment.Center))
+                sync.connect && !space.zen && space.stack.isEmpty() -> ConnectPlace(beside, onConnect)
+                space.stack.isEmpty() -> EmptyPlace(beside) {
+                    EmptySpace(space, onNewTab, pinnedIn = if (beside) "sidebar" else "drawer below")
+                }
                 else -> DepthStack(
                     cards = space.stack,
                     state = stack,
@@ -151,6 +134,7 @@ fun SpacePage(
                     onScreen = { abs(pageOffset()) < 1f },
                     pageFade = { 1f - abs(pageOffset()).coerceAtMost(1f) },
                     settled = settled,
+                    sidesTurn = beside && !privatePage,
                 )
             }
         }
@@ -173,11 +157,9 @@ private fun BoxScope.PrivateEmpty(onNewTab: () -> Unit) {
     )
 }
 
-/** The incoming stack trails the header (parallax) and grows to full size as it comes in. */
-internal fun Modifier.stackParallax(pageOffset: () -> Float): Modifier = graphicsLayer {
-    val f = pageOffset()
-    translationX = -f * size.width * PagerTokens.PARALLAX
-    val s = 1f - PagerTokens.INCOMING_SCALE * abs(f).coerceAtMost(1f)
+/** The incoming stack grows to full size as it comes in. */
+internal fun Modifier.growIn(pageOffset: () -> Float): Modifier = graphicsLayer {
+    val s = 1f - PagerTokens.INCOMING_SCALE * abs(pageOffset()).coerceAtMost(1f)
     scaleX = s
     scaleY = s
 }
@@ -187,8 +169,8 @@ internal fun Modifier.stackParallax(pageOffset: () -> Float): Modifier = graphic
  * keyboard, but starting a tab is still one tap.
  */
 @Composable
-private fun EmptySpace(space: SpaceModel, onNewTab: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.padding(horizontal = OverviewTokens.EmptyPadding), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun EmptySpace(space: SpaceModel, onNewTab: () -> Unit, pinnedIn: String) {
+    Column(Modifier.padding(horizontal = OverviewTokens.EmptyPadding), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             "No open tabs in ${space.name}",
             color = KoanTheme.colors.TextPrimary,
@@ -197,7 +179,7 @@ private fun EmptySpace(space: SpaceModel, onNewTab: () -> Unit, modifier: Modifi
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(OverviewTokens.EmptyGap))
-        Text("Its pinned tabs are in the drawer below.", color = KoanTheme.colors.TextSecondary, fontSize = OverviewTokens.EmptyBodySize)
+        Text("Its pinned tabs are in the $pinnedIn.", color = KoanTheme.colors.TextSecondary, fontSize = OverviewTokens.EmptyBodySize)
         Spacer(Modifier.height(OverviewTokens.EmptyButtonGap))
         PrimaryButton("New tab", onClick = onNewTab) {
             Icon(KoanIcons.Plus, null, tint = KoanTheme.colors.OnPrimary, modifier = Modifier.size(OverviewTokens.NewTabGlyph))
@@ -228,79 +210,13 @@ internal fun SkeletonStack(modifier: Modifier = Modifier) {
     )
 }
 
-/** Compact header: back, space icon + name, sync badge. Swipe down on it = back to the current tab. */
-@Composable
-internal fun SpaceHeader(
-    space: SpaceModel,
-    badge: SyncBadge,
-    onBack: () -> Unit,
-    onBadge: () -> Unit,
-    private: PrivateOverview? = null,
-    privatePage: Boolean = false,
-    /** Long press on the space's title (null: none, e.g. Private's page or a ghost). */
-    onEdit: (() -> Unit)? = null,
-) {
-    val view = LocalView.current
-    // Read at the long press: the gesture never restarts when the page recomposes (a new lambda each time).
-    val edit by rememberUpdatedState(onEdit)
-    // Page ↔ overview: slides in from above and fades in with the cards (CardHero), the stand-in
-    // space's header (GhostSpace) too. Gone a third of the way out, before it reaches the status bar.
-    val hero = LocalCardHero.current
-    Row(
-        Modifier
-            .graphicsLayer {
-                val e = hero.entrance()
-                alpha = (1.5f * e - 0.5f).coerceIn(0f, 1f)
-                translationY = -(1f - e) * size.height
-            }
-            .fillMaxWidth()
-            .height(OverviewTokens.HeaderHeight)
-            .swipeDownToDismiss(OverviewTokens.SwipeDownToDismiss, onBack)
-            .padding(start = OverviewTokens.HeaderPadding, end = OverviewTokens.HeaderPaddingEnd),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        HeaderIcon(KoanIcons.Back, onBack)
-        Row(
-            Modifier
-                .weight(1f)
-                .then(
-                    if (onEdit != null && !privatePage) {
-                        Modifier.pointerInput(Unit) {
-                            detectTapGestures(onLongPress = {
-                                val open = edit ?: return@detectTapGestures
-                                KoanHaptics.hold(view)
-                                open()
-                            })
-                        }
-                    } else {
-                        Modifier
-                    },
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (privatePage) {
-                PrivateTitle()
-            } else {
-                SpaceTitle(space.icon, space.name, Modifier.weight(1f, fill = false))
-                SyncBadgeView(badge, onBadge)
-            }
-        }
-        if (private != null) PrivateToggle(private.flip, private.onToggle)
-    }
-}
-
-@Composable
-private fun HeaderIcon(icon: ImageVector, onClick: () -> Unit) {
-    KoanIconButton(icon, onClick, OverviewTokens.HeaderIcon, OverviewTokens.HeaderGlyph, KoanTheme.colors.TextPrimary)
-}
-
 /**
  * Sync failed at a glance (OVERVIEW_PRIVATE.md §3.1): an amber dot 8dp after the space name when
  * the last sync failed or the account needs signing in again; nothing while syncing or synced.
  * Tap = retry (or sign in).
  */
 @Composable
-private fun SyncBadgeView(badge: SyncBadge, onClick: () -> Unit) {
+internal fun SyncBadgeView(badge: SyncBadge, onClick: () -> Unit) {
     if (badge != SyncBadge.Attention) return
     Spacer(Modifier.width(OverviewTokens.SyncDotGap - (FirstRunTokens.BadgeTouch - FirstRunTokens.BadgeDot) / 2))
     Box(

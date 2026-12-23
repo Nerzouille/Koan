@@ -34,6 +34,8 @@ fun ComposeContentTestRule.golden(
     looks: List<Look>,
     width: Int = PHONE_WIDTH,
     height: Int? = null,
+    /** A tap or so before the capture, once in each look. */
+    prepare: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     var current by mutableStateOf(looks.first())
@@ -66,6 +68,11 @@ fun ComposeContentTestRule.golden(
         mainClock.advanceTimeByFrame()
         waitForIdle()
         mainClock.advanceTimeBy(SETTLE_MS)
+        if (prepare != null) {
+            prepare()
+            runOnIdle { Snapshot.sendApplyNotifications() }
+            mainClock.advanceTimeBy(SETTLE_MS)
+        }
         check(composed == look) { "golden $name: asked for $look, the content was composed in $composed" }
         onRoot().captureRoboImage("src/test/screenshots/$name-${look.name.lowercase()}.png", roborazziOptions = OPTIONS)
     }

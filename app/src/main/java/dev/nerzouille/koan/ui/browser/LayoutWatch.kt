@@ -75,18 +75,18 @@ private fun firstSurface(view: View): View? {
 
 /**
  * After a fullscreen change ([fullScreen]: its new state): waits for the configuration to match
- * what Koan asked for (portrait after leaving), applies the orientation again and forces a relayout
+ * what Koan asked for (portrait after leaving, unless Koan may turn), applies the orientation again and forces a relayout
  * once (leaving), then checks the sizes a few times and repairs what stayed behind.
  */
 suspend fun watchLayout(activity: Activity, fullScreen: Boolean, orientation: () -> Int) {
     if (activity.isInMultiWindowMode || activity.isInPictureInPictureMode) return
     if (!fullScreen) {
         // Leaving: once the configuration is portrait again, the orientation once more and a relayout.
-        repeat(40) {
+        repeat(if (orientation() == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT) 40 else 0) {
             if (activity.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) return@repeat
             delay(50)
         }
-        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        activity.requestedOrientation = orientation()
         activity.window.decorView.requestLayout()
     }
     var attempt = 0

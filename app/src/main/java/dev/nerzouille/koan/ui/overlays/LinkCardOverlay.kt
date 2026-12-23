@@ -44,6 +44,7 @@ import dev.nerzouille.koan.ui.menu.LinkMenu
 import dev.nerzouille.koan.ui.menu.LinkTarget
 import dev.nerzouille.koan.ui.sheet.Detent
 import dev.nerzouille.koan.ui.sheet.KoanCard
+import dev.nerzouille.koan.ui.sheet.LocalOverlayArea
 import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.SheetTokens
 import kotlinx.coroutines.CoroutineScope
@@ -127,7 +128,9 @@ internal fun LinkCardOverlay(
         if (components.duplicateAsk.value != null) answerDuplicate(null)
         if (components.downloadAsk.value != null) answerDownload(start = false)
     }
-    KoanCard(actionCard) { interactive ->
+    // Landscape: an image's card has its picture beside its rows, so it fits without scrolling.
+    val wide = LocalOverlayArea.current != null && overlays.link?.image != null && dupAsk == null && downloadAsk == null
+    KoanCard(actionCard, still = true, maxWidth = if (wide) SheetTokens.LinkImageMaxWidth else SheetTokens.SideMaxWidth) { interactive ->
         val cardPage: ActionPage? = dupAsk?.let { ActionPage.Duplicate } ?: downloadAsk?.let { ActionPage.Download } ?: overlays.link?.let { ActionPage.Link }
         SharedTransitionLayout {
             AnimatedContent(
@@ -198,6 +201,7 @@ internal fun LinkCardOverlay(
                             ),
                             imageModifier = image,
                             waiting = overlays.imageWaiting,
+                            wide = wide,
                         )
                     }
                     ActionPage.Download -> {

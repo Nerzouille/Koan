@@ -29,6 +29,9 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
   and the final 1.0 shows nothing extra after the betas unless it gets its own highlights. Each
   beta with user-visible highlights adds its key to `highlights`. Preview a page in dev, debug or
   staging builds: `adb shell am start -n <app id>/dev.nerzouille.koan.MainActivity --ei debug_whatsnew <page>`.
+- **Design lab** (since 2026-12-19, `ui/kit/DesignLab.kt`): looks under test, one selector each
+  at the end of Settings › Debug, option 0 = today's look and the only one a release build gets;
+  from adb: `--es debug_lab <key>=<option index>`. Each lab branch adds its switch to `switches`.
 - **Dev-only switchers** (Settings › Debug: stack style, pull to refresh; the `debug_*` intents)
   exist in debug, dev and staging builds only (`StackLab.available`). Release builds always use
   the Cast stack and Arc pull, and

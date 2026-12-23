@@ -20,6 +20,9 @@ object FaviconDiscovery {
         "workspace.google.com",
     )
 
+    private const val TARGET_PX = IconStore.MAX_PX
+    private val googleApps = setOf("maps", "travel", "finance")
+
     private val linkTag = Regex("<link\\b[^>]*>", RegexOption.IGNORE_CASE)
     private val baseTag = Regex("<base\\b[^>]*>", RegexOption.IGNORE_CASE)
     private val comment = Regex("<!--[\\s\\S]*?-->")
@@ -63,11 +66,14 @@ object FaviconDiscovery {
             else -> "$host:$port"
         }
         var key = "$scheme://$authority"
-        if (host == "docs.google.com") {
-            val segment = uri.path.orEmpty().split('/').firstOrNull { it.isNotEmpty() }?.lowercase().orEmpty()
-            if (segment.isNotEmpty()) key += "/$segment"
-        }
+        appSegment(host, uri)?.let { key += "/$it" }
         return key
+    }
+
+    /** The path segment of an app with its own icon under a shared host (Koan: google.com/maps too). */
+    private fun appSegment(host: String, uri: URI): String? {
+        val segment = uri.path.orEmpty().split('/').firstOrNull { it.isNotEmpty() }?.lowercase()
+        return segment?.takeIf { host == "docs.google.com" || (host == "google.com" && it in googleApps) }
     }
 
     /**
@@ -82,7 +88,9 @@ object FaviconDiscovery {
             urls += declaredIcons(html, document)
         }
         knownIcon(pageURL)?.let { urls += it }
-        originFavicon(document ?: pageURL)?.let { urls += it }
+        // Koan: the touch icon at its usual address too, for a page that refuses us or declares nothing.
+        originFile(document ?: pageURL, "/apple-touch-icon.png")?.let { urls += it }
+        originFile(document ?: pageURL, "/favicon.ico")?.let { urls += it }
         return urls.distinct()
     }
 
@@ -130,14 +138,25 @@ object FaviconDiscovery {
         val rich = raster.filter { it.rich }.sortedWith(
             compareBy({ rank(it, 128).first }, { rank(it, 128).second }, { rank(it, 128).third }, { it.url }),
         )
-        val plain = raster.filter { !it.rich && it.kind == Kind.RASTER }.sortedWith(
-            compareBy({ rank(it, 64).first }, { rank(it, 64).second }, { rank(it, 64).third }, { it.url }),
-        )
+        // Koan: 128 instead of 64, and a small (or unsized) one goes after an SVG, sharp at any size.
+        val (plain, small) = raster.filter { !it.rich && it.kind == Kind.RASTER }.sortedWith(
+            compareBy({ rank(it, TARGET_PX).first }, { rank(it, TARGET_PX).second }, { rank(it, TARGET_PX).third }, { it.url }),
+        ).partition { it.width >= LARGE_ICON_PX }
         val icos = raster.filter { !it.rich && it.kind == Kind.ICO }
         // SVG is a real declaration; the loader fetches and rasterizes it, so it
         // beats the guessed `/favicon.ico`. Many sites only ship an SVG icon.
         val svgs = icons.filter { it.kind == Kind.SVG }
-        return (rich + plain + icos + svgs).map { it.url }
+        return (rich + plain + svgs + small + icos).map { it.url }
+    }
+
+    /** Koan: the page's web app manifest ([ManifestIcons]), if it links one. */
+    fun manifest(html: String, document: URI): URI? {
+        val href = linkTag.findAll(head(html)).map { it.value }
+            .firstOrNull { attribute("rel", it)?.lowercase()?.split(' ')?.contains("manifest") == true }
+            ?.let { attribute("href", it) }
+            ?.let { decodeEntities(it.trim()) }
+            ?.takeIf { it.isNotEmpty() }
+        return href?.let { runCatching { resolutionBase(html, document).resolve(it) }.getOrNull() }?.let(::httpURL)
     }
 
     private fun rank(icon: Icon, target: Int): Triple<Int, Int, Int> {
@@ -196,11 +215,9 @@ object FaviconDiscovery {
         return stripped.substring(0, end + 1)
     }
 
-    private fun originFavicon(page: URI): String? {
-        val scheme = page.scheme?.lowercase() ?: return null
+    private fun originFile(page: URI, path: String): String? {
         val host = page.host ?: return null
-        val port = page.port
-        return runCatching { URI(scheme, null, host, port, "/favicon.ico", null, null).toString() }.getOrNull()
+        return page.scheme?.lowercase()?.let { runCatching { URI(it, null, host, page.port, path, null, null).toString() }.getOrNull() }
     }
 
     private fun isInterstitial(url: URI): Boolean {

@@ -35,6 +35,7 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
   **Next**; **Skip** or a swipe down on the sheet closes it, Back goes to the previous card. It
   shows once (also after updating from 0.2.x), and not when a link from another app opens Koan.
   Replay it from **Settings › About Koan › Take the tour**.
+  The tour and What's new always show upright: in landscape the screen turns for them, and back after.
 - **What's new:** after an update that brings new features, a short sheet of the same kind shows
   the highlights once: it opens on the tour's welcome look ("What's new in 1.0 beta 2"), then one
   card per highlight (a clip, a screenshot or a small drawn animation). The last card links to
@@ -50,8 +51,7 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
 
 ### Signing in with a Mozilla account
 
-- Where: the **Connect your Zen Spaces** card in the overview, the status row at the bottom of the
-  drawer, or **⋯ › Settings › Connect your Zen Spaces** (the card at the top of Settings).
+- Where: the **Connect your Zen Spaces** card in the overview of an empty space, or **⋯ › Settings › Connect your Zen Spaces** (the card at the top of Settings).
 - Two ways in, chosen on the first page (each page has a small link at the bottom to switch to the
   other).
   Mozilla's pages follow Koan's theme (Android 13+):
@@ -404,6 +404,9 @@ History shows without scrolling when the menu opens at half height.
 - Enter or ↓ goes to the next match, ↑ to the previous one. You can tap the page to hide the
   keyboard and keep using ↑ / ↓.
 - The page ends above the find bar while it's open, so a match on the last line still shows.
+- In landscape with the sidebar, find is at the top of the sidebar, with the arrows beside it. A
+  collapsed sidebar opens for it, and collapses again when you close find. While you type, the rest
+  of the sidebar is hidden; it comes back with the keyboard closed, and opening a tab ends the find.
 - ✕ or Back closes it.
 
 ### Reader view
@@ -557,7 +560,7 @@ video's orientation (a landscape video flips by itself between the two landscape
 you turn the phone to the other shape a small rotate button shows for about 3 s where the
 full-screen button is (above the bottom bar while the controls show): tap it to turn the player,
 or leave it and nothing changes.
-The screen stays black while it turns. If Koan's layout ever stays at the old size after a turn,
+The screen stays black while it turns, also when it turns back after you leave full screen. If Koan's layout ever stays at the old size after a turn,
 or after leaving full screen, it notices and fixes itself within about 2 seconds. Swipe from an edge to see the system bars for a moment: swipes that start on
 the top or bottom edge (the notification shade, going home) never move brightness, volume or the
 timeline. Leaving Private, or Private locking, takes a private video out of full screen. Koan's own player then takes over from the site's controls: see
@@ -771,6 +774,8 @@ closes it).
 | Default browser | Opens Android's choice to make Koan the default browser |
 | Theme (Display) | Light, Dark, Follow system (pages follow it too) |
 | Status bar (Display) | Show (default) or Hide on scroll. Hide on scroll: the status bar hides as the dock slides away and comes back with it (scroll up, or the top of the page), once the finger is up and the page has stopped moving, or at most 0.4 s after you lift your finger when you keep flicking (near the top, at once); while it's hidden, pages use the whole screen up to the camera and a swipe down from the top edge shows it for a moment. The page may jump for a frame as it comes back. Earlier "Hide" or "Hide status bar" settings become Hide on scroll. The search sheet, the overview, menus, Settings and the other pages still show it. In every mode, a pull to refresh never starts in the status bar's strip at the top of the screen |
+| Sidebar side (Display) | Only while the landscape sidebar is on (a test option for now). Left (default), Right, or Opposite camera: the sidebar changes sides when you turn the phone over, so the camera is always on the page's side. The ⋯ menu, a held tab's card and the toasts follow it |
+| Sidebar colour (Display) | Also only with the landscape sidebar. On space switch (default): the sidebar takes the colour of the space you change to, for a second. Always: it keeps it. Never in Private |
 | Picture-in-picture (Display) | On by default: a full-screen video keeps playing in a small window when you leave Koan (see [Video player](#video-player)) |
 | Passwords | See [Passwords and autofill](#8-passwords-and-autofill) |
 | uBlock Origin | On/off, blocked this week, or Install |

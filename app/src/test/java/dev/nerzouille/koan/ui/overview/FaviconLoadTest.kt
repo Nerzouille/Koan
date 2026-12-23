@@ -40,6 +40,8 @@ class FaviconLoadTest {
 
     @Test
     fun `a loaded icon covers the letter`() {
+        // Golden tests leave it on, and a private page's icon is never kept in memory.
+        IconStore.isPrivatePage = { false }
         IconStore.initialize(ApplicationProvider.getApplicationContext())
         val key = ZenRoomMapper.INLINE_ICON_PREFIX + "abc123"
         runBlocking { IconStore.storeInline(mapOf(key to redIcon()), setOf(key)) }

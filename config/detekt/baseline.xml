@@ -83,7 +83,7 @@
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val TextDisabled: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val TextPrimary: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val TextSecondary: Color</ID>
-    <ID>CyclomaticComplexMethod:AddressRow.kt:@Composable private fun AddressInput</ID>
+    <ID>CyclomaticComplexMethod:AddressRow.kt:@Composable internal fun AddressInput</ID>
     <ID>CyclomaticComplexMethod:BarGestures.kt:fun Modifier.barGestures: Modifier</ID>
     <ID>CyclomaticComplexMethod:BrowserMenu.kt:@Composable fun MenuRoot</ID>
     <ID>CyclomaticComplexMethod:BrowserScreen.kt:@OptIn(ExperimentalLayoutApi::class) @Composable fun BrowserScreen</ID>
@@ -98,7 +98,6 @@
     <ID>CyclomaticComplexMethod:FaviconLoader.kt:FaviconLoader$private fun isPrivateHost: Boolean</ID>
     <ID>CyclomaticComplexMethod:FileKind.kt:fun fileKind: FileKind</ID>
     <ID>CyclomaticComplexMethod:FilePrompt.kt:@Composable fun FilePrompt</ID>
-    <ID>CyclomaticComplexMethod:Fullscreen.kt:@Composable fun rememberFullscreen: Boolean</ID>
     <ID>CyclomaticComplexMethod:HistoryScreen.kt:@Composable fun HistoryScreen</ID>
     <ID>CyclomaticComplexMethod:ImportPage.kt:@Composable internal fun ImportPage</ID>
     <ID>CyclomaticComplexMethod:ImportParsers.kt:ImportParsers$fun csvRows: List&lt;List&lt;String&gt;&gt;</ID>

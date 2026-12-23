@@ -25,6 +25,12 @@ internal fun opaqueBounds(px: IntArray, w: Int, h: Int): OpaqueBounds? {
     return if (r < 0) null else OpaqueBounds(l, t, r, b)
 }
 
+/** The longer side of a bitmap's visible part, as a share of its own: under 1, it has a see-through margin. */
+internal fun Bitmap.visibleShare(): Float {
+    val content = opaqueBounds(argbPixels(), width, height) ?: return 1f
+    return maxOf(content.width, content.height).toFloat() / maxOf(width, height)
+}
+
 /** Alpha at or below this counts as transparent (anti-aliasing haze around a padded icon). */
 private const val VISIBLE_ALPHA = 16
 private const val ALPHA_SHIFT = 24

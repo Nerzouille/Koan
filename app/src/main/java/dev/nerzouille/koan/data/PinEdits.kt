@@ -31,6 +31,14 @@ class PinEdits(private val dao: KoanDao) {
         return normal.koanTabId
     }
 
+    suspend fun row(id: String): TabEntity? = dao.tab(id)
+
+    /** Undo of [pin] or [unpin]: [before] as it was, the phone copy [now] made from one of Zen's gone. */
+    suspend fun undo(before: TabEntity, now: String) {
+        dao.upsertTabs(listOf(before))
+        if (now != before.koanTabId) dao.deleteLocal(listOf(now))
+    }
+
     /** [entries] = the space's top-level drawer rows (loose pins and root folders) in their new order. */
     suspend fun reorder(entries: List<PinnedEntry>) = entries.forEachIndexed { i, e ->
         when (e) {

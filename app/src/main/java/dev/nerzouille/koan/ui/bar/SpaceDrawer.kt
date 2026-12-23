@@ -297,8 +297,8 @@ private fun StatusRow(status: DrawerStatus, interactive: Boolean, onClick: () ->
 
 /** What the status says, and whether it needs attention (amber). Null = nothing to show. */
 fun DrawerStatus.label(): Pair<String, Boolean>? = when (this) {
-    DrawerStatus.None -> null
-    DrawerStatus.Connect -> "Connect your Zen Spaces" to false
+    // Signed out: the sign-in is on the empty overview's card and in Settings only.
+    DrawerStatus.None, DrawerStatus.Connect -> null
     DrawerStatus.Syncing -> "Syncing with Zen…" to false
     DrawerStatus.SignInAgain -> "Sign in again to keep your Zen Spaces in sync" to true
     is DrawerStatus.Synced -> when {

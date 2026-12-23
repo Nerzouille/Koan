@@ -12,29 +12,28 @@ import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -55,14 +54,12 @@ import dev.nerzouille.koan.ui.theme.PullTokens
 import kotlin.math.roundToInt
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
-import androidx.compose.runtime.rememberUpdatedState
-import mozilla.components.browser.state.selector.selectedTab
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.browser.state.selector.findTab
+import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.feature.session.SessionFeature
 import mozilla.components.lib.state.ext.flow
 
@@ -91,6 +88,10 @@ fun BrowserScreen(
     /** Status bar "Hide on scroll": [dock] hides it once the page is scrolled down ([DockState.statusHidden]). */
     statusScroll: Boolean,
     swipe: TabSwipe,
+    /** Landscape draft (Design lab): false = no dock under the page (the sidebar is beside it). */
+    docked: Boolean = true,
+    /** The keyboard is for Koan's own search, which covers the page: the page keeps its height under it. */
+    keyboardOver: Boolean = false,
 ) {
     val hero = LocalCardHero.current
     val context = LocalContext.current
@@ -145,6 +146,7 @@ fun BrowserScreen(
         if (gecko?.isAttachedToWindow == true) dropKeyboard()
         onDispose { gecko?.removeOnAttachStateChangeListener(onAttach) }
     }
+    SafeAreaRelay(engineView.getChildAt(0) as? org.mozilla.geckoview.GeckoView, store, on = !docked)
     // A fullscreen video turning (portrait ↔ landscape): Gecko clears its resized surface with its
     // clear colour, white by default, which flashed. Black while fullscreen, Gecko's white after.
     LaunchedEffect(fullScreen) {
@@ -162,14 +164,15 @@ fun BrowserScreen(
     val ime = WindowInsets.ime
     val imeTarget = WindowInsets.imeAnimationTarget
     var keyboardPx by remember { mutableIntStateOf(0) }
+    val over by rememberUpdatedState(keyboardOver)
     LaunchedEffect(density) {
         snapshotFlow { ime.getBottom(density) to imeTarget.getBottom(density) }.collect { (now, target) ->
-            if (target <= now) keyboardPx = target
+            if (target <= now) keyboardPx = if (over) 0 else target
         }
     }
     val dockZonePx = with(density) { barZone(overview = false).roundToPx() }
     // The dock slides off the screen entirely, the strip under the page included.
-    dock.heightPx = if (fullScreen) 0f else (dockZonePx + navPx).toFloat()
+    dock.heightPx = if (fullScreen || !docked) 0f else (dockZonePx + navPx).toFloat()
     dock.deadZonePx = with(density) { PageTokens.DockDeadZone.toPx() }
     // A field in the page has the keyboard (not the address field, find, the overview): the dock
     // steps aside and the page runs exactly down to the keyboard, no room kept for the dock.
@@ -183,9 +186,11 @@ fun BrowserScreen(
     // is open (a plain bar the page ends above; as a dynamic toolbar, the page's last lines would
     // only show once it hides).
     // A short page keeps its dock (PageFit): no dynamic toolbar, the page view stops above the dock.
+    // No dock (landscape): nothing to make room for.
     val fit = remember { PageFit() }
-    val shortPage = fit.short && !typingInPage
-    val plainBar = fullScreen || findOpen || shortPage
+    val shortPage = docked && fit.short && !typingInPage
+    val aboveDock = shortPage || (findOpen && docked)
+    val plainBar = fullScreen || !docked || findOpen || shortPage
     val toolbarPx = if (plainBar || (typingInPage && keyboardPx > navPx)) 0 else dockZonePx
     LaunchedEffect(toolbarPx) {
         engineView.setDynamicToolbarMaxHeight(toolbarPx)
@@ -200,7 +205,7 @@ fun BrowserScreen(
     LaunchedEffect(fit.short) { if (fit.short) dock.show() }
     // Judge the page on screen: once its load has settled (loaded, height unchanged for a while),
     // with no finger down and the page still, never mid-gesture or mid-fling.
-    val canJudge by rememberUpdatedState(!fullScreen && !findOpen && !typingInPage)
+    val canJudge by rememberUpdatedState(docked && !fullScreen && !findOpen && !typingInPage)
     val shortPadPx by rememberUpdatedState(dockZonePx)
     LaunchedEffect(engineView) {
         var lastY = Float.NaN
@@ -329,6 +334,8 @@ fun BrowserScreen(
     val statusStripPx = statusRowPx + with(density) { PullTokens.StatusStripMargin.toPx() }
     val base = KoanTheme.colors.Base
 
+    val bottomPx = if (docked) maxOf(navPx, keyboardPx) else keyboardPx
+
     Box(
         Modifier
             .fillMaxSize()
@@ -342,9 +349,10 @@ fun BrowserScreen(
                 val below = dock.statusShift
                 if (below > 0f) drawRect(base, Offset(0f, size.height), Size(size.width, below))
             }
-            .then(if (fullScreen) Modifier else Modifier.padding(bottom = with(density) { maxOf(navPx, keyboardPx).toDp() }))
+            // Landscape: down to the bottom edge, the gesture bar over it (SafeAreaRelay tells the page).
+            .then(if (fullScreen) Modifier else Modifier.padding(bottom = with(density) { bottomPx.toDp() }))
             // Find, or a short page (PageFit): the page ends above the dock, no dynamic toolbar.
-            .then(if ((findOpen || shortPage) && !fullScreen) Modifier.padding(bottom = barZone(overview = false)) else Modifier)
+            .then(if (aboveDock && !fullScreen) Modifier.padding(bottom = barZone(overview = false)) else Modifier)
             // Where the card flying to and from the overview starts and ends.
             .onGloballyPositioned { hero.pageRect = it.boundsInRoot() }
             .pullToRefresh(

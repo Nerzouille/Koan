@@ -6,12 +6,16 @@ import dev.nerzouille.koan.search.SearchEngine
 import dev.nerzouille.koan.search.Shortcut
 import dev.nerzouille.koan.search.Source
 import dev.nerzouille.koan.search.rank
+import dev.nerzouille.koan.ui.kit.rememberPresence
+import dev.nerzouille.koan.ui.search.BehindSearch
 import dev.nerzouille.koan.ui.search.CopiedLink
 import dev.nerzouille.koan.ui.search.SearchActions
+import dev.nerzouille.koan.ui.search.SearchBackdrop
 import dev.nerzouille.koan.ui.search.SearchField
 import dev.nerzouille.koan.ui.search.SearchSheet
 import dev.nerzouille.koan.ui.search.SearchState
 import dev.nerzouille.koan.ui.search.TabTarget
+import dev.nerzouille.koan.ui.theme.Motion
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,6 +55,7 @@ class SearchGoldenTest {
         private: Boolean = false,
         copied: CopiedLink? = null,
     ) = @androidx.compose.runtime.Composable {
+        SearchBackdrop(true, rememberPresence(true, Motion.SearchScrim), BehindSearch(null, toTop = false, shot = null))
         SearchSheet(
             open = true,
             field = field,

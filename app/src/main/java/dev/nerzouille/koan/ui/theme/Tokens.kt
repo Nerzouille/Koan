@@ -386,6 +386,112 @@ class KoanPalette(
 
 /** A Zen space colour → its small accent (the switcher pill and the space's icon). */
 /** Values several surfaces share on purpose: change them here, not per screen. */
+/**
+ * Landscape draft (docs/design/LANDSCAPE_SPEC.md, Design lab `landscape`): only the spec's NEW
+ * values; everything else reuses BarTokens, DrawerTokens and CardTokens.
+ */
+object LandscapeTokens {
+    val CollapsedWidth = 66.dp
+    val ExpandedWidth = 300.dp
+    /** Screen-edge side: no touch target in the back-gesture zone. */
+    val EdgeInset = 12.dp
+    /** Between the camera hole and anything drawn beside it. */
+    val CutoutGap = 4.dp
+    /** Above the tools. 6dp too between the pill and what is under it ([PillGap] + [ListGap]), and after the Essentials. */
+    val TopGap = 6.dp
+    /** Between the tools and the list (or the Essentials). */
+    val ListGap = 4.dp
+    val SearchGlyph = 20.dp
+    /** ⋯ and the chevron, in both states. */
+    val Glyph = 27.dp
+    val PlusGlyph = 25.dp
+    /** Under the address pill, expanded, over [ListGap]. */
+    val PillGap = 2.dp
+    /** Collapsed, ⋯ sits under search: the tools are this much taller than the expanded row. */
+    val StackedToolsExtra = BarTokens.IconTouch - PillGap
+    /** The address pill, expanded. */
+    val PillHeight = 48.dp
+    val PillTextSize = 17.sp
+    /** The search button's circle, collapsed, in its 48dp target. */
+    val SearchCircle = 40.dp
+    /** On the way to expanded: the magnifier has left the pill, the address comes in. */
+    const val GLYPH_GONE = 0.4f
+    /** …and from here, the pill and ⋯ leave room for the tab counter between them. */
+    const val TABS_FROM = 0.75f
+    val TitleSize = 17.sp
+    /** A row's icon slot: the whole collapsed button, so an icon's centre never moves. */
+    val IconSlot = 48.dp
+    /** A tab's icon, in both states. */
+    val TabIcon = 36.dp
+    /** The current tab, collapsed. */
+    val IconCurrent = 44.dp
+    /** ✕ and the pin at a row's end, in their 48dp targets. */
+    val RowGlyph = 24.dp
+    /** Of the icon's size: 9dp at 36. */
+    const val ICON_CORNER = 0.25f
+    /** A small source is drawn at its own size, down to this share of the icon's (22.5dp of 36). */
+    const val SMALL_ICON_MIN = 0.625f
+    /** A source of 64px or more fills up to [SharpIcon]; past it, it is scaled up by this much at most. */
+    const val MAX_STRETCH = 1.4f
+    val SharpIcon = 32.dp
+
+    // The space's colour on the panel : the accent's share over Dock, flat, in each theme.
+    const val TINT_LIGHT = 0.16f
+    const val TINT_DARK = 0.24f
+    const val TINT_IN_MS = 180
+    /** After the way in: with it, the panel starts back to neutral 1 s after the switch. */
+    const val TINT_HOLD_MS = 820L
+    const val TINT_OUT_MS = 420
+    /** Shares of TextPrimary on a panel that can be tinted: secondary text and glyphs, fields, hairlines. */
+    const val TINT_TEXT = 0.80f
+    const val TINT_FIELD_DARK = 0.08f
+    const val TINT_FIELD_LIGHT = 0.06f
+    const val TINT_LINE = 0.10f
+
+    /** The current tab's highlight, expanded. */
+    val RowRadius = 12.dp
+    val EssentialRadius = 10.dp
+    val EssentialHeight = 48.dp
+    val EssentialIcon = 36.dp
+    /** The list's edge lines, shown only while something is scrolled under them. */
+    const val EDGE_LINE_MS = 140
+    /** The tabs and the space row leave for find's keyboard, and come back. */
+    const val FIND_FADE_MS = 160
+    val LineGap = 5.dp
+    const val ESSENTIAL_COLUMNS = 4
+    val EssentialRowGap = 8.dp
+    val EssentialsBottom = 6.dp
+    val SpaceRowHeight = 60.dp
+    /** Between two spaces' lists while a swipe turns from one to the other. */
+    val SpaceGap = 24.dp
+    /** Lifts the dock's switcher (built for the dock's bottom edge) to the row's middle. */
+    val SwitcherLift = 8.dp
+    val FadeStart = 10.dp
+    // A held tab's card: its page, then what can be done with it.
+    val HeldWidth = 372.dp
+    val HeldPage = 208.dp
+    val HeldPadding = 10.dp
+    val HeldRadius = 24.dp
+    val HeldGap = 16.dp
+    val HeldAbove = 70.dp
+    val HeldMargin = 20.dp
+    /** It grows from this size, out of the sidebar's edge. */
+    const val HELD_FROM = 0.92f
+    // Search, at the top of the screen: 144dp in all over Gboard on a 393dp tall one.
+    val SearchCardHeight = 56.dp
+    /** Over a keyboard that leaves less: both lines still fit. */
+    val SearchCardMinHeight = 40.dp
+    val SearchCardMinWidth = 176.dp
+    const val SEARCH_CARDS = 3
+    /** Around the field and between it and the cards. */
+    val SearchGap = 8.dp
+
+    /** The overview's empty states on a short page: above and below them. */
+    val EmptyMargin = 12.dp
+    /** Compact window height: under this, landscape gets the sidebar. */
+    const val MAX_HEIGHT_DP = 480
+}
+
 object SharedTokens {
     /** Every 1dp line: dividers, card hairlines and borders. */
     val Hairline = 1.dp
@@ -427,6 +533,8 @@ object SpacesTokens {
     /** Long-press reorder: the lifted row grows this much and casts this shadow (the stack's lift). */
     const val LIFT_SCALE = 0.02f
     val LiftShadow = 12.dp
+    /** A long list scrolls by this much a frame while the lifted row is held against its edge. */
+    val LiftScrollStep = 5.dp
 }
 
 /**
@@ -709,6 +817,9 @@ object CardTokens {
 }
 
 object OverviewTokens {
+    /** The card stack and the empty states, centred on a page wider than this. */
+    val MaxWidth = 480.dp
+
     val HeaderHeight = 52.dp
     val HeaderPadding = 6.dp
     val HeaderPaddingEnd = 10.dp
@@ -850,11 +961,12 @@ object FirstRunTokens {
     val TitleSize = 20.sp
     val BodySize = 14.sp
     val ButtonSize = 15.sp
-    val CompactPadding = 12.dp
 
     /** The app icon at the top of the Connect card. */
     val AppIcon = 64.dp
     val AppIconRadius = 16.dp
+    /** The wide card's title column, to the text's 1. */
+    const val WIDE_TITLE_SHARE = 0.8f
 
     /** Placeholder cards breathe between these alphas, slowly. */
     const val SKELETON_ALPHA_MIN = 0.55f
@@ -1137,10 +1249,19 @@ object SheetTokens {
     /** A pushed page slides in from the right over this spring; the page under it trails. */
     const val PUSH_PARALLAX = 0.3f
 
+    /** Landscape: sheets and cards are this wide at most, the ⋯ menu's panel this wide. */
+    val SideMaxWidth = 420.dp
+    val PanelWidth = 360.dp
+    /** …and the link card with an image, its picture beside its rows: never taller than the screen. */
+    val LinkImageMaxWidth = 560.dp
+
     /** Floating card: side and bottom margins, corners. */
     val CardMargin = 10.dp
     val CardRadius = 28.dp
     val CardPadding = 20.dp
+
+    /** Behind the link card, alone in the middle of a page of any colour: this much more of the scrim. */
+    const val STILL_SCRIM = 1.5f
 
     // Rows, groups and tiles on a sheet (design 7k / 7l).
     val GroupRadius = SharedTokens.GroupRadius
@@ -1212,6 +1333,8 @@ object PromptTokens {
 
 /** Settings and its pages (design 7n / 7o): full screen, rows straight on the base. */
 object SettingsTokens {
+    /** A full page's content in landscape: this wide at most, in the middle. */
+    val ColumnMaxWidth = 560.dp
     val Padding = 20.dp
     /** The page bar (back + compact title), one for every full page (docs/UI_SPEC.md "Page header"). */
     val TopBar = 56.dp
@@ -1715,8 +1838,7 @@ object PagerTokens {
     val FlingVelocity = 500.dp // per second
     val PageGap = 40.dp
 
-    /** The incoming stack trails the header (0.8× speed) and grows from 0.94. */
-    const val PARALLAX = 0.2f
+    /** The incoming stack grows from 0.94. */
     const val INCOMING_SCALE = 0.06f
 
     /** A space's real page fading in over its ghost when it is composed on screen (after a landing). */
@@ -1761,6 +1883,9 @@ object PageTokens {
 
     /** Never cover a page longer than this, even if it never reports a paint. */
     const val COVER_MAX_MS = 2500L
+
+    /** After a fullscreen video, how long the screen may take to turn back; it stays black meanwhile. */
+    const val TURN_BACK_MAX_MS = 800L
 
     /** The dock always shows when the page is scrolled less than this from the top. */
     val DockNearTop = 48.dp
@@ -1964,6 +2089,16 @@ object PrivateTokens {
     val EmptyFactGap = 8.dp
     val EmptyButtonHeight = 48.dp
     val EmptyButtonPadding = 22.dp
+    val EmptyTileGap = 18.dp
+    val EmptyTitleGap = 6.dp
+    val EmptyTextGap = 20.dp
+    val EmptyButtonGap = 24.dp
+    val EmptyFactIndent = 10.dp
+    val EmptyButtonGlyph = 20.dp
+    val EmptyButtonGlyphGap = 8.dp
+    /** Landscape: the title and the facts side by side. */
+    val WideEmptySide = 24.dp
+    val WideEmptyGap = 24.dp
 
     // §5.2 atmosphere
     val GradientDusk = Color(0xFFAFA4E4)

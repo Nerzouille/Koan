@@ -3,16 +3,16 @@ package dev.nerzouille.koan.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import dev.nerzouille.koan.search.CustomEngines
 import dev.nerzouille.koan.search.SearchEngine
 import dev.nerzouille.koan.update.UpdateMemory
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 private val Context.settingsStore: DataStore<Preferences> by safePreferencesDataStore(name = "settings")
 
@@ -28,6 +28,27 @@ enum class ThemeMode(val label: String) {
  * the top edge shows it for a moment. ("Hide", always hidden, was dropped for Scroll.)
  */
 enum class StatusBarMode { Shown, Scroll }
+
+/** The side the landscape sidebar is on. [AwayFromCamera]: it changes sides when the phone is flipped. */
+enum class SidebarSide(val label: String) {
+    Left("Left"),
+    Right("Right"),
+    AwayFromCamera("Opposite camera"),
+    ;
+
+    /** Whether that is the right side, with the camera hole taking [holeLeft] and [holeRight] (one of them, or none). */
+    fun onRight(holeLeft: Float, holeRight: Float): Boolean = when (this) {
+        Left -> false
+        Right -> true
+        AwayFromCamera -> holeLeft > holeRight
+    }
+}
+
+/** When the landscape sidebar takes the colour of its space: for a moment on a change of space, or all the time. */
+enum class SidebarTint(val label: String) {
+    OnSwitch("On space switch"),
+    Always("Always"),
+}
 
 /** How long Koan stays unused before it comes back on the start page instead of the last tab. */
 enum class StartPageAfter(val label: String, val millis: Long?) {
@@ -78,6 +99,28 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
             it[statusMode] = mode.name
             it.remove(hideStatus)
         }
+    }
+
+    private val side = stringPreferencesKey("sidebar_side")
+
+    /** The landscape sidebar's side; left by default. */
+    val sidebarSide: Flow<SidebarSide> = store.safeData.map { prefs ->
+        SidebarSide.entries.firstOrNull { it.name == prefs[side] } ?: SidebarSide.Left
+    }
+
+    suspend fun setSidebarSide(to: SidebarSide) {
+        store.edit { it[side] = to.name }
+    }
+
+    private val tint = stringPreferencesKey("sidebar_tint")
+
+    /** The space's colour on the landscape sidebar; on a change of space by default. */
+    val sidebarTint: Flow<SidebarTint> = store.safeData.map { prefs ->
+        SidebarTint.entries.firstOrNull { it.name == prefs[tint] } ?: SidebarTint.OnSwitch
+    }
+
+    suspend fun setSidebarTint(to: SidebarTint) {
+        store.edit { it[tint] = to.name }
     }
 
     private val sendPasswords = booleanPreferencesKey("send_passwords")

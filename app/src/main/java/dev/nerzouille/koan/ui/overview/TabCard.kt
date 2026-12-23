@@ -100,6 +100,8 @@ fun TabCard(
     blurFor: (Float) -> RenderEffect?,
     dimColor: Color,
     modifier: Modifier = Modifier,
+    /** False inside another card (the sidebar's held tab): no edge of its own and no ✕. */
+    framed: Boolean = true,
 ) {
     val palette = KoanTheme.colors
     val private = dev.nerzouille.koan.ui.theme.LocalPrivateBrowsing.current
@@ -199,8 +201,8 @@ fun TabCard(
                 }
                 .background(dimColor),
         )
-        CardHeader(card, depth, dimColor)
-        CardEdge()
+        CardHeader(card, depth, dimColor, close = framed)
+        if (framed) CardEdge()
     }
 }
 
@@ -227,7 +229,7 @@ private val SurfaceLight =
 private val SurfaceDark = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(LabTokens.SurfaceTopDark, LabTokens.SurfaceBottomDark))
 
 @Composable
-internal fun CardHeader(card: CardModel, depth: () -> Float, dimColor: Color) {
+internal fun CardHeader(card: CardModel, depth: () -> Float, dimColor: Color, close: Boolean = true) {
     val palette = KoanTheme.colors
     Box(Modifier.fillMaxWidth().height(CardTokens.HeaderHeight)) {
         Row(
@@ -274,7 +276,7 @@ internal fun CardHeader(card: CardModel, depth: () -> Float, dimColor: Color) {
                 }
             }
             // ✕ only on the focused card; the stack's gesture handler does the hit-testing.
-            Box(
+            if (close) Box(
                 Modifier
                     .size(CardTokens.CloseTouch)
                     .graphicsLayer {

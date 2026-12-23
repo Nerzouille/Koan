@@ -59,6 +59,28 @@ class LocalSpacesRepositoryTest {
     }
 
     @Test
+    fun undoingAPinPutsEitherKindOfTabBack() = runTest {
+        dao.upsertSpaces(listOf(zen, phone))
+        val mine = tab("mine", phone.uuid, 0)
+        val zens = tab("zens", zen.uuid, 0, zen = true)
+        dao.upsertTabs(listOf(mine, zens))
+        val pins = repo().pins
+
+        val same = pins.pin(mine)
+        assertEquals("mine", same)
+        pins.undo(mine, same)
+        assertEquals(mine, dao.tab("mine"))
+
+        // Zen's tab: a phone copy is pinned and Zen's hidden; undone, only Zen's is left.
+        val copy = pins.pin(zens)
+        assertNotEquals("zens", copy)
+        assertTrue(dao.tab("zens")!!.closed)
+        pins.undo(zens, copy)
+        assertEquals(zens, dao.tab("zens"))
+        assertNull(dao.tab(copy))
+    }
+
+    @Test
     fun theLastSpaceCantBeDeleted() = runTest {
         dao.upsertSpaces(listOf(phone))
         assertNull(repo().edits.delete(phone.uuid))
