@@ -225,7 +225,7 @@ object FaviconLoader {
         if (bytes.looksLikeSvg()) {
             val svg = runCatching { String(bytes, Charsets.UTF_8) }.getOrNull()
             if (svg != null) {
-                val png = SvgRasterizer.rasterize(svg, size = 128)
+                val png = SvgRasterizer.rasterize(svg, size = IconStore.MAX_PX)
                 if (png != null) {
                     storeDiskPng(urlString, png)
                     return png

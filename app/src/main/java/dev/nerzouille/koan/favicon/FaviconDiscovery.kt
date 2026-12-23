@@ -20,7 +20,7 @@ object FaviconDiscovery {
         "workspace.google.com",
     )
 
-    private const val TARGET_PX = 128
+    private const val TARGET_PX = IconStore.MAX_PX
     private val googleApps = setOf("maps", "travel", "finance")
 
     private val linkTag = Regex("<link\\b[^>]*>", RegexOption.IGNORE_CASE)

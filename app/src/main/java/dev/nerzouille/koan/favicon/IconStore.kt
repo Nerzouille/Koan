@@ -22,7 +22,8 @@ import java.io.File
  * icon there draws it in the first frame (no pop-in on recomposition or page switches).
  */
 object IconStore {
-    const val MAX_PX = 128
+    /** The largest icon drawn (48dp, the landscape sidebar) at 3.5–4 px per dp. */
+    const val MAX_PX = 192
     private const val FILE_VERSION = 3
     /** Files up to this version were scaled up to [MAX_PX]; shown until the next sync writes them again. */
     private const val UPSCALED_VERSION = 2

@@ -11,7 +11,7 @@ const val LARGE_ICON_PX = 64
  * ones when the page itself declares just a 16 or 32px favicon.
  */
 internal object ManifestIcons {
-    private const val TARGET_PX = 128
+    private const val TARGET_PX = IconStore.MAX_PX
     private val size = Regex("([1-9][0-9]*)x[1-9][0-9]*", RegexOption.IGNORE_CASE)
 
     private class Entry(val url: String, val px: Int, val maskable: Boolean)

@@ -39,7 +39,7 @@ class LargeIconsTest {
     }
 
     @Test
-    fun `manifest icons, the closest to 128 from above first, never a silhouette`() {
+    fun `manifest icons, the closest to 192 from above first, never a silhouette`() {
         val json = """{"icons":[
             {"src":"48.png","sizes":"48x48"}, {"src":"512.png","sizes":"512x512"}, {"src":"/192.png","sizes":"192x192","purpose":"any maskable"},
             {"src":"mask.png","sizes":"192x192","purpose":"maskable"}, {"src":"mono.png","sizes":"192x192","purpose":"monochrome"},
