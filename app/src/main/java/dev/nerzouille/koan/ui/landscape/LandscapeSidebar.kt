@@ -83,12 +83,12 @@ fun LandscapeSidebar(
             Tools(state, host, space?.stack?.size ?: 0, onSearch, onMore, onTabs)
             val swipe = if (state.expanded && !state.moving && spaces.size > 1) {
                 val view = LocalView.current
-                Modifier.swipeSpaces(pager) { KoanHaptics.tick(view) }
+                Modifier.swipeSpaces(pager, LandscapeTokens.SpaceGap) { KoanHaptics.tick(view) }
             } else {
                 Modifier
             }
             Box(Modifier.weight(1f).clipToBounds().then(swipe)) {
-                SpaceStrip(space, spaces, pager) { shown ->
+                SpaceStrip(space, spaces, pager, narrow = !state.expanded && !state.moving) { shown ->
                     val list = state.list(shown?.uuid)
                     TabList(state, list, shown, activeId, onOpen, onNewTab, onCloseCurrent, tabActions, Modifier.fillMaxSize())
                 }

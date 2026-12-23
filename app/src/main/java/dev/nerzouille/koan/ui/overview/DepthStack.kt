@@ -98,6 +98,8 @@ fun DepthStack(
      * open's first frame is the costly one); the margin and the cards ahead come after.
      */
     settled: Boolean = true,
+    /** Landscape: a sideways drag that starts beside the focused card isn't its swipe, it turns the page (OverviewScreen). */
+    sidesTurn: Boolean = false,
 ) {
     val density = LocalDensity.current
     val view = LocalView.current
@@ -326,6 +328,8 @@ fun DepthStack(
                         val tracker = VelocityTracker()
                         tracker.addPosition(down.uptimeMillis, down.position)
 
+                        val beside = sidesTurn && abs(down.position.x - width / 2f) > geo.cardWidth / 2f
+
                         // Decide: tap, drag (scroll or swipe) or long press.
                         var slop = Offset.Zero
                         val result = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
@@ -338,7 +342,7 @@ fun DepthStack(
                                 total += change.positionChange()
                                 if (total.getDistance() > StackTokens.GestureSlop.toPx()) {
                                     slop = total
-                                    change.consume()
+                                    if (!beside || abs(total.x) <= abs(total.y)) change.consume()
                                     return@withTimeoutOrNull Gesture.Drag
                                 }
                             }
@@ -356,7 +360,9 @@ fun DepthStack(
                             }
                             Gesture.Drag -> {
                                 val focusedId = currentIds.getOrNull(state.pos.roundToInt())
-                                if (abs(slop.x) > abs(slop.y) && focusedId != null) {
+                                if (abs(slop.x) > abs(slop.y) && beside) {
+                                    state.release()
+                                } else if (abs(slop.x) > abs(slop.y) && focusedId != null) {
                                     // Sideways always swipes the focused card, wherever the finger is (prototype).
                                     state.release()
                                     swipeCard(state, state.anim(focusedId, 0), down.id, slop.x, geo.cardWidth) { dir -> flyOff(focusedId, dir) }

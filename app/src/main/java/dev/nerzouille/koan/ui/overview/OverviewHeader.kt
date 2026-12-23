@@ -18,6 +18,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.KoanIconButton
@@ -44,6 +46,8 @@ internal fun OverviewHeader(
     /** Long press on the space's title (null: none, Private's). */
     onEdit: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /** Tap on it: the list of spaces (null: none). */
+    onSpaces: (() -> Unit)? = null,
     /** Landscape: its two ends follow the sidebar. */
     beside: OverviewPlace? = null,
 ) {
@@ -65,7 +69,7 @@ internal fun OverviewHeader(
     ) {
         val start = Modifier.slideWithStart(beside)
         KoanIconButton(KoanIcons.Back, onBack, OverviewTokens.HeaderIcon, OverviewTokens.HeaderGlyph, KoanTheme.colors.TextPrimary, start)
-        Box(Modifier.weight(1f).clearOfEnd(beside).then(start).fillMaxHeight().clipToBounds().holdToEdit(onEdit)) {
+        Box(Modifier.weight(1f).clearOfEnd(beside).then(start).fillMaxHeight().clipToBounds().titleTaps(onSpaces, onEdit)) {
             for (title in titles) key(title.key) { RollingTitle(title, badge, onBadge) }
         }
         if (private != null) Box(Modifier.slideWithEnd(beside)) { PrivateToggle(private.flip, private.onToggle) }
@@ -96,15 +100,21 @@ private fun RollingTitle(title: HeaderTitle, badge: SyncBadge, onBadge: () -> Un
 }
 
 @Composable
-private fun Modifier.holdToEdit(onEdit: (() -> Unit)?): Modifier {
+private fun Modifier.titleTaps(onTap: (() -> Unit)?, onHold: (() -> Unit)?): Modifier {
     val view = LocalView.current
-    // Read at the long press: the gesture never restarts when the overview recomposes (a new lambda each time).
-    val edit by rememberUpdatedState(onEdit)
-    return pointerInput(onEdit != null) {
-        if (edit == null) return@pointerInput
-        detectTapGestures(onLongPress = {
-            KoanHaptics.hold(view)
-            edit?.invoke()
-        })
+    // Read at the tap: the gesture never restarts when the overview recomposes (a new lambda each time).
+    val tap by rememberUpdatedState(onTap)
+    val hold by rememberUpdatedState(onHold)
+    val taps = pointerInput(onHold != null) {
+        if (hold == null) return@pointerInput
+        detectTapGestures(
+            onTap = { tap?.invoke() },
+            onLongPress = {
+                KoanHaptics.hold(view)
+                hold?.invoke()
+            },
+        )
     }
+    if (onTap == null) return taps
+    return taps.semantics { onClick("Spaces") { onTap(); true } }
 }

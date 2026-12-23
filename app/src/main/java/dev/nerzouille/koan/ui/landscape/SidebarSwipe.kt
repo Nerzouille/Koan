@@ -16,27 +16,41 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.unit.Dp
 import dev.nerzouille.koan.ui.overview.SpaceModel
 import dev.nerzouille.koan.ui.overview.SpacePager
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import dev.nerzouille.koan.ui.theme.PagerTokens
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
  * The spaces' lists side by side while [pager] turns, [LandscapeTokens.SpaceGap] between two of them,
  * each under the finger; [space]'s alone at rest. Past the first or last one there is nothing: its
- * list stretches away from the edge and comes back.
+ * list stretches away from the edge and comes back. [narrow] (collapsed, the overview turns them): one
+ * fades out, then the other in; sliding, their titles would cross the icons' column.
  */
 @Composable
-internal fun SpaceStrip(space: SpaceModel?, spaces: List<SpaceModel>, pager: SpacePager, list: @Composable (SpaceModel?) -> Unit) {
+internal fun SpaceStrip(
+    space: SpaceModel?,
+    spaces: List<SpaceModel>,
+    pager: SpacePager,
+    narrow: Boolean,
+    list: @Composable (SpaceModel?) -> Unit,
+) {
     val turning by remember(pager) { derivedStateOf { if (pager.moving) floor(pager.pos).toInt()..ceil(pager.pos).toInt() else null } }
     val rest = spaces.indexOfFirst { it.uuid == space?.uuid }
     for (i in turning ?: rest..rest) {
         val shown = spaces.getOrNull(i) ?: if (turning == null) space else continue
         key(shown?.uuid) {
             val turn = Modifier.graphicsLayer {
-                translationX = if (pager.moving) (i - pager.pos) * (size.width + LandscapeTokens.SpaceGap.toPx()) else 0f
+                val away = if (pager.moving) i - pager.pos else 0f
+                if (narrow) {
+                    alpha = (1f - 2f * abs(away)).coerceIn(0f, 1f)
+                } else {
+                    translationX = away * (size.width + LandscapeTokens.SpaceGap.toPx())
+                }
             }
             Box(turn) { list(shown) }
         }
@@ -44,14 +58,15 @@ internal fun SpaceStrip(space: SpaceModel?, spaces: List<SpaceModel>, pager: Spa
 }
 
 /**
- * A sideways swipe on the list turns to the next space, one at a time, the list under the finger.
- * [pager] counts in window widths (the overview's pages): this turns it by list widths.
+ * A sideways swipe turns to the next space, one at a time, what is swiped under the finger: the
+ * sidebar's list, or the overview's page. [pager] counts in window widths (portrait's pages): this
+ * turns it by the width of what is swiped, and the [gap] between two.
  */
-internal fun Modifier.swipeSpaces(pager: SpacePager, onTurn: () -> Unit) = pointerInput(pager) {
+internal fun Modifier.swipeSpaces(pager: SpacePager, gap: Dp, onTurn: () -> Unit) = pointerInput(pager, gap) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
-        val scale = pager.pageWidthPx / (size.width + LandscapeTokens.SpaceGap.toPx())
+        val scale = pager.pageWidthPx / (size.width + gap.toPx())
         val velocity = VelocityTracker()
         pager.grab()
         val up = horizontalDrag(slop.id) { change ->

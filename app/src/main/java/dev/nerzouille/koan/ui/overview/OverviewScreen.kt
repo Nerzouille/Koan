@@ -44,12 +44,15 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import dev.nerzouille.koan.data.PinnedEntry
 import dev.nerzouille.koan.data.SpaceWithTabs
 import dev.nerzouille.koan.data.TabEntity
+import dev.nerzouille.koan.ui.kit.KoanHaptics
+import dev.nerzouille.koan.ui.landscape.swipeSpaces
 import dev.nerzouille.koan.ui.privacy.PrivateAtmosphere
 import dev.nerzouille.koan.ui.privacy.PrivateFlip
 import dev.nerzouille.koan.ui.theme.FirstRunTokens
@@ -295,10 +298,16 @@ fun OverviewScreen(
             )
         }
         Column(Modifier.fillMaxSize().then(cameraSide)) {
+            // Landscape has no dock to turn the pages from: a swipe beside the cards does, and the
+            // header's title opens the list of spaces.
+            val turns = beside != null && !privateShown && !flipping && models.size > 1
+            var listOpen by remember(turns) { mutableStateOf(false) }
+            val view = LocalView.current
             Box(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .then(if (turns) Modifier.swipeSpaces(pager, PagerTokens.PageGap) { KoanHaptics.tick(view) } else Modifier)
                     .topSafePadding(),
             ) {
                 Box(Modifier.fillMaxSize().slideToMiddle(beside)) {
@@ -384,8 +393,19 @@ fun OverviewScreen(
                     },
                     badge = sync.badge, onBack = onDismiss, onBadge = onBadge, private = private,
                     onEdit = here?.let { { onEditSpace(it.uuid) } },
+                    onSpaces = if (turns) ({ listOpen = true }) else null,
                     beside = beside,
                 )
+                if (turns) {
+                    SpaceList(
+                        open = listOpen, spaces = models, current = pager.settled, onDismiss = { listOpen = false },
+                        onPick = { i ->
+                            listOpen = false
+                            pager.animateTo(i)
+                        },
+                        modifier = Modifier.slideWithStart(beside),
+                    )
+                }
             }
             // The stack runs on under the dock's rounded top: the dock covers the cards, no gap.
             if (beside == null) Spacer(Modifier.navigationBarsPadding().height(dock - StackTokens.UnderDock))
