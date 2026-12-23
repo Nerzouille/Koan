@@ -56,6 +56,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.fragment.app.FragmentActivity
@@ -613,13 +617,13 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     }
     bar.onTabSwipe = { tab -> openTab(currentCard()?.first ?: currentSpace, tab) }
     // Landscape draft: a tap or scrub on the sidebar's space row switches like the dock's scrub;
-    // the overview has no place beside the sidebar, so it gives way to the page.
+    // with the overview open it only turns its page, as the switcher does in portrait.
     LaunchedEffect(sidebarOn) {
         if (!sidebarOn) return@LaunchedEffect
-        if (overviewOpen) dismissOverview()
         snapshotFlow { pager.target }.collect { t ->
             if (t != currentSpace && t in spaces.indices) {
                 currentSpace = t
+                if (overviewOpen) return@collect
                 val tab = lastTabOf(t)
                 if (tab != null) openTab(t, tab) else openStartPage(t)
             }
@@ -966,7 +970,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 spaces = spaces,
                 models = models,
                 pager = pager,
-                dock = barZone(overview = true),
+                dock = if (sidebarOn) 0.dp else barZone(overview = true),
+                beside = if (sidebarOn) Modifier.besideSidebar(sidebar) else null,
                 onOpenTab = ::openTab,
                 onNewTab = ::newTab,
                 onCloseTab = ::closeCard,
@@ -1132,7 +1137,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             val target = TabTarget(currentSpace, tab.koanTabId, startSpace?.name.orEmpty(), startSpace?.icon)
             Hit(tab.url, tab.title, Source.Tab, payload = target)
         }
-        StartPage(
+        Box(if (sidebarOn) Modifier.besideSidebar(sidebar) else Modifier.fillMaxSize()) { StartPage(
             open = startPage,
             space = startSpace,
             bottom = searchBottom,
@@ -1144,7 +1149,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 keyboard?.hide()
             },
             shot = startShot,
-        )
+        ) }
         val searchActions = SearchActions(
             open = ::openHit,
             search = ::loadHere,
@@ -1385,8 +1390,16 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         }
         // Above the update strip while it's on the dock.
         val stripZone = if (stripOpen) dev.nerzouille.koan.ui.theme.BarTokens.StripHeight else androidx.compose.ui.unit.Dp(0f)
-        val toastBottom = barZone(overviewOpen) + stripZone
-        KoanToastHost(toasts, bottom = toastBottom, modifier = Modifier.align(Alignment.BottomCenter))
+        // Beside the landscape sidebar there is no dock to clear.
+        val toastBottom = if (sidebarOn) 0.dp else barZone(overviewOpen) + stripZone
+        val toastArea = if (sidebarOn) {
+            Modifier.besideSidebar(sidebar).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End))
+        } else {
+            Modifier.fillMaxSize()
+        }
+        Box(toastArea, contentAlignment = Alignment.BottomCenter) {
+            KoanToastHost(toasts, bottom = toastBottom)
+        }
 
         // Sign-in slides up over everything and back down when done.
         val signIn = remember { Animatable(0f) }

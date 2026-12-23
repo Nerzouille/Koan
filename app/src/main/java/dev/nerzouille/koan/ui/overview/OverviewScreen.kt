@@ -53,7 +53,11 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -104,6 +108,8 @@ fun OverviewScreen(
     onBack: () -> Unit = onDismiss,
     /** Long press on a space's title: that space's edit sheet. */
     onEditSpace: (uuid: String) -> Unit = {},
+    /** Landscape: the place beside the sidebar, where there is no dock ([dock] 0). Null = the whole screen. */
+    beside: Modifier? = null,
 ) {
     BackHandler(onBack = onBack)
     if (spaces.isEmpty() || models.size != spaces.size) return
@@ -255,12 +261,16 @@ fun OverviewScreen(
             }
         }
     }
+    // Landscape: the camera hole can be on this side; the colour runs under it, the content doesn't.
+    val cameraSide = if (beside == null) Modifier else Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End))
     val emptyPrivate = privateList.firstOrNull()?.stack?.isEmpty() == true
     Box(
         modifier
             .fillMaxSize()
             // Inside the open zoom: the stacks measure their cards from here (CardHero).
             .onGloballyPositioned { hero.overview = it }
+            // Inside the zoom too: it stays centred on the window, as the flying card expects.
+            .then(beside ?: Modifier)
             .drawBehind {
                 drawRect(normalBase)
                 val k = m()
@@ -283,12 +293,12 @@ fun OverviewScreen(
             PrivateAtmosphere(
                 flip = flip,
                 dark = palette.isDark,
-                avoid = { size -> skyAvoid(size, density, statusTop, navBottom, dock, emptyPrivate) },
+                avoid = { size -> skyAvoid(size, density, statusTop, navBottom, dock, emptyPrivate, beside != null) },
                 // The sky travels with the private page.
                 modifier = Modifier.graphicsLayer { translationX = (1f - m()) * (size.width + PagerTokens.PageGap.toPx()) },
             )
         }
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().then(cameraSide)) {
             Box(
                 Modifier
                     .weight(1f)
@@ -352,6 +362,7 @@ fun OverviewScreen(
                                     settled = settled,
                                     private = private,
                                     privatePage = page.private,
+                                    beside = beside != null,
                                     modifier = motion
                                         .graphicsLayer {
                                             alpha = appear.value * reveal.value
@@ -389,15 +400,15 @@ fun OverviewScreen(
                 }
             }
             // The stack runs on under the dock's rounded top: the dock covers the cards, no gap.
-            Spacer(Modifier.navigationBarsPadding().height(dock - StackTokens.UnderDock))
+            if (beside == null) Spacer(Modifier.navigationBarsPadding().height(dock - StackTokens.UnderDock))
         }
         // The placeholders fade out while the real spaces fade in (one-off, after the first sync).
         val revealing by remember { derivedStateOf { reveal.value < 1f } }
         if (revealing) {
-            Column(Modifier.fillMaxSize().topSafePadding().graphicsLayer { alpha = 1f - reveal.value }) {
+            Column(Modifier.fillMaxSize().then(cameraSide).topSafePadding().graphicsLayer { alpha = 1f - reveal.value }) {
                 Spacer(Modifier.height(OverviewTokens.HeaderHeight))
                 SkeletonStack(Modifier.weight(1f))
-                Spacer(Modifier.navigationBarsPadding().height(dock - StackTokens.UnderDock))
+                if (beside == null) Spacer(Modifier.navigationBarsPadding().height(dock - StackTokens.UnderDock))
             }
         }
     }
@@ -419,7 +430,15 @@ class PrivateOverview(val flip: PrivateFlip, val onToggle: () -> Unit)
  * Where the stars may never go (OVERVIEW_PRIVATE.md §5.3), in px of the overview: the header row,
  * the card pile (its full width, under the header) or the empty state's column, and the dock zone.
  */
-private fun skyAvoid(size: IntSize, density: Density, statusTop: Float, navBottom: Float, dock: Dp, empty: Boolean): List<Rect> {
+private fun skyAvoid(
+    size: IntSize,
+    density: Density,
+    statusTop: Float,
+    navBottom: Float,
+    dock: Dp,
+    empty: Boolean,
+    beside: Boolean,
+): List<Rect> {
     if (size == IntSize.Zero) return emptyList()
     val px = density.density
     val margin = PrivateTokens.StarMargin.value * px
@@ -427,7 +446,11 @@ private fun skyAvoid(size: IntSize, density: Density, statusTop: Float, navBotto
     val dockTop = size.height - navBottom - dock.value * px
     val header = Rect(0f, statusTop - margin, size.width.toFloat(), headerBottom + margin)
     val dockZone = Rect(0f, dockTop - PrivateTokens.DockMargin.value * px, size.width.toFloat(), size.height.toFloat())
-    val content = if (empty) {
+    val content = if (empty && beside) {
+        // The state and its facts side by side, centred: they take nearly all the height.
+        val half = PrivateTokens.WideEmptyWidth.value * px / 2f
+        Rect(size.width / 2f - half, headerBottom, size.width / 2f + half, size.height.toFloat())
+    } else if (empty) {
         Rect(20f * px, 214f * px, size.width - 20f * px, 660f * px)
     } else {
         val side = StackTokens.CardSideMargin.value * px - margin

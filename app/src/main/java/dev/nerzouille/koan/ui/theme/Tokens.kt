@@ -464,6 +464,10 @@ object LandscapeTokens {
     val PreviewGap = 16.dp
     val PreviewAbove = 70.dp
     val PreviewMargin = 12.dp
+
+    /** The overview's Connect card and row, no wider than this beside the sidebar. */
+    val ConnectWidth = 440.dp
+    val EmptyMargin = 12.dp
     /** Compact window height: under this, landscape gets the sidebar. */
     const val MAX_HEIGHT_DP = 480
 }
@@ -2046,6 +2050,17 @@ object PrivateTokens {
     val EmptyFactGap = 8.dp
     val EmptyButtonHeight = 48.dp
     val EmptyButtonPadding = 22.dp
+    val EmptyTileGap = 18.dp
+    val EmptyTitleGap = 6.dp
+    val EmptyTextGap = 20.dp
+    val EmptyButtonGap = 24.dp
+    val EmptyFactIndent = 10.dp
+    val EmptyButtonGlyph = 20.dp
+    val EmptyButtonGlyphGap = 8.dp
+    /** Landscape: the title and the facts side by side. */
+    val WideEmptyWidth = 680.dp
+    val WideEmptySide = 24.dp
+    val WideEmptyGap = 24.dp
 
     // §5.2 atmosphere
     val GradientDusk = Color(0xFFAFA4E4)

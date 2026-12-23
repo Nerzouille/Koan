@@ -121,6 +121,8 @@ fun SpacePage(
     private: PrivateOverview? = null,
     /** This page is Private's (its title, its empty state). */
     privatePage: Boolean = false,
+    /** Landscape, beside the sidebar: a short page with no dock under it. */
+    beside: Boolean = false,
 ) {
     Column(modifier.fillMaxSize()) {
         SpaceHeader(
@@ -128,7 +130,9 @@ fun SpacePage(
             onEdit = onEditSpace,
         )
         val connect = sync.connect && !space.zen
-        if (connect && space.stack.isNotEmpty()) ConnectCard(onConnect, compact = true)
+        if (connect && space.stack.isNotEmpty()) {
+            ConnectCard(onConnect, compact = true, Modifier.align(Alignment.CenterHorizontally).shortWidth(beside))
+        }
         Box(
             Modifier
                 .weight(1f)
@@ -136,10 +140,14 @@ fun SpacePage(
                 .stackParallax(pageOffset),
         ) {
             when {
-                privatePage && space.stack.isEmpty() -> PrivateEmpty(onNewTab)
+                privatePage && space.stack.isEmpty() -> if (beside) PrivateEmptyBeside(onNewTab) else PrivateEmpty(onNewTab)
                 space.stack.isEmpty() && sync.firstSync -> SkeletonStack()
-                connect && space.stack.isEmpty() -> ConnectCard(onConnect, compact = false, Modifier.align(Alignment.Center))
-                space.stack.isEmpty() -> EmptySpace(space, onNewTab, Modifier.align(Alignment.Center))
+                connect && space.stack.isEmpty() -> EmptyPlace(beside) {
+                    ConnectCard(onConnect, compact = false, Modifier.shortWidth(beside))
+                }
+                space.stack.isEmpty() -> EmptyPlace(beside) {
+                    EmptySpace(space, onNewTab, pinnedIn = if (beside) "sidebar" else "drawer below")
+                }
                 else -> DepthStack(
                     cards = space.stack,
                     state = stack,
@@ -187,8 +195,8 @@ internal fun Modifier.stackParallax(pageOffset: () -> Float): Modifier = graphic
  * keyboard, but starting a tab is still one tap.
  */
 @Composable
-private fun EmptySpace(space: SpaceModel, onNewTab: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.padding(horizontal = OverviewTokens.EmptyPadding), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun EmptySpace(space: SpaceModel, onNewTab: () -> Unit, pinnedIn: String) {
+    Column(Modifier.padding(horizontal = OverviewTokens.EmptyPadding), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             "No open tabs in ${space.name}",
             color = KoanTheme.colors.TextPrimary,
@@ -197,7 +205,7 @@ private fun EmptySpace(space: SpaceModel, onNewTab: () -> Unit, modifier: Modifi
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(OverviewTokens.EmptyGap))
-        Text("Its pinned tabs are in the drawer below.", color = KoanTheme.colors.TextSecondary, fontSize = OverviewTokens.EmptyBodySize)
+        Text("Its pinned tabs are in the $pinnedIn.", color = KoanTheme.colors.TextSecondary, fontSize = OverviewTokens.EmptyBodySize)
         Spacer(Modifier.height(OverviewTokens.EmptyButtonGap))
         PrimaryButton("New tab", onClick = onNewTab) {
             Icon(KoanIcons.Plus, null, tint = KoanTheme.colors.OnPrimary, modifier = Modifier.size(OverviewTokens.NewTabGlyph))

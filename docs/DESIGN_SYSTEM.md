@@ -1216,6 +1216,13 @@ Both shadows are × `LabTokens.CAST_STRENGTH` 0.45. The header gets Cast's surfa
 
 **Screenshot needed:** (1) overview at rest on a space with fake tabs, header with icon + name; (2) the empty-space state; (3) header with the amber sync-failed dot; (4) the Private toggle off and on. Light and Dark for (1).
 
+**Beside the landscape sidebar** (`beside`, `EmptyPlace.kt`, `PrivateEmpty.kt`, `LandscapeTokens`)
+- The content starts at the sidebar's edge, collapsed or expanded, and stops before the camera hole when it is on the other side. Backgrounds run under the camera; content and toasts don't. No dock space at the bottom.
+- The zoom of the page ↔ overview transition stays centred on the window.
+- The Connect card is at most `ConnectWidth` 440dp wide. Empty states are centred and scroll when the page is too short for them. An empty space points to the sidebar, not the drawer.
+- Private's empty state has two columns: title and button, then the facts (`WideEmptyWidth` 680dp).
+- Rotating keeps the overview open. Its space row then turns the overview's page instead of leaving it.
+
 ---
 
 ### SpacePager (space switching + parallax)
