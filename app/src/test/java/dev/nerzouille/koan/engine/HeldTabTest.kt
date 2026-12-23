@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import mozilla.components.browser.state.action.BrowserAction
 import mozilla.components.browser.state.action.EngineAction
@@ -48,9 +49,11 @@ class HeldTabTest {
     private lateinit var tabs: TabManager
     private lateinit var store: BrowserStore
 
+    /** The database closes once nothing writes to it any more, or the failure lands in another test. */
     @After
     fun close() {
         scope.cancel()
+        waitFor("the last writes") { scope.coroutineContext.job.isCompleted }
         database.close()
     }
 
