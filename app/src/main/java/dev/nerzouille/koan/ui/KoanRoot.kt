@@ -614,7 +614,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         // The current tab is gone: the card that came forward in its space, else the start page
         // there. Never a page for a tab that no longer exists.
         val index = closedFrom?.let { uuid -> spaces.indexOfFirst { it.space.uuid == uuid } }?.takeIf { it >= 0 } ?: pager.settled
-        val tab = lastTabOf(index)
+        // Nor the tab held back after closing Koan twice: only a tap on its card opens it.
+        val tab = lastTabOf(index)?.takeIf { it.koanTabId != components.tabs.held }
         if (tab != null) openTab(index, tab) else openStartPage(index)
     }
     // Back on a page: its space is the current one again (the overview may have been left on
