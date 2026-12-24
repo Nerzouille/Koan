@@ -153,6 +153,14 @@ class SettingsTest {
     }
 
     @Test
+    fun `the landscape layout is the released one until another is picked`() = runBlocking {
+        val settings = open()
+        assertEquals(LandscapeLayout.Expanded, settings.landscapeLayout.first())
+        settings.setLandscapeLayout(LandscapeLayout.RailDrawer)
+        assertEquals(LandscapeLayout.RailDrawer, restart().landscapeLayout.first())
+    }
+
+    @Test
     fun `the sidebar's colour shows on a change of space until Always is picked`() = runBlocking {
         val settings = open()
         assertEquals(SidebarTint.OnSwitch, settings.sidebarTint.first())

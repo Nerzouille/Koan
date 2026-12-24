@@ -477,6 +477,18 @@ object LandscapeTokens {
     /** Around the field and between it and the cards. */
     val SearchGap = 8.dp
 
+    // lab/landscape: the rail and its drawer.
+    /** The rail's one bottom button: the space's icon over its tab count. */
+    val RailButtonHeight = 52.dp
+    val RailCountSize = 13.sp
+    val RailCountLine = 16.sp
+    /** A finger's way on that button from one space to the next. */
+    val RailSwipe = 96.dp
+    /** The current tab's icon stays a ✕ this long after a tap. */
+    const val ARMED_MS = 2_000L
+    /** Around the tab drawer, which floats over the page. */
+    val DrawerMargin = 8.dp
+
     /** The overview's empty states on a short page: above and below them. */
     val EmptyMargin = 12.dp
     /** Compact window height: under this, landscape gets the sidebar. */

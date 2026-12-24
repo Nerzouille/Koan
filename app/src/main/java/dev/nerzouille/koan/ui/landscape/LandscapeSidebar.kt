@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
@@ -47,6 +48,7 @@ import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import dev.nerzouille.koan.ui.theme.LocalPrivateBrowsing
+import kotlinx.coroutines.delay
 
 /**
  * The full-height tab sidebar that replaces the dock on a phone in landscape. Laid out at its
@@ -82,6 +84,8 @@ fun LandscapeSidebar(
     keyboard: Boolean = keyboardComing(),
     /** A space's current tab while another space is shown (its card's id). */
     currentOf: (SpaceModel) -> String? = { null },
+    /** lab/landscape, "Rail + drawer": a swipe on the rail brings it. */
+    drawer: RailDrawerState? = null,
 ) {
     // Private keeps its own violet panel: it is no space, and shows none's colour.
     val shownTint = tint.takeUnless { LocalPrivateBrowsing.current }
@@ -89,7 +93,13 @@ fun LandscapeSidebar(
     CompositionLocalProvider(LocalSidebarInk provides ink) {
         val panel = rememberPanelColor(tintSpace, shownTint, spaces, pager)
         state.panel = panel
-        Panel(state, panel) {
+        if (state.armed != null) {
+            LaunchedEffect(state.armed) {
+                delay(LandscapeTokens.ARMED_MS)
+                state.armed = null
+            }
+        }
+        Panel(state, panel, if (drawer != null) Modifier.drawerDrag(drawer, state.onRight) else Modifier) {
             Tools(state, host, space?.stack?.size ?: 0, onSearch, onMore, onTabs, onSettings, find)
             GoneWhile(find != null && keyboard, Modifier.weight(1f)) {
                 val swipe = if (state.expanded && !state.moving && spaces.size > 1) {
@@ -108,7 +118,7 @@ fun LandscapeSidebar(
                     EdgeLine({ list.canScrollBackward }, Modifier.align(Alignment.TopCenter))
                     EdgeLine({ list.canScrollForward }, Modifier.align(Alignment.BottomCenter))
                 }
-                SpaceRow(state, spaces, pager, scrub)
+                if (state.rail) RailSpaceButton(space, spaces, pager, onTabs) else SpaceRow(state, spaces, pager, scrub)
             }
         }
     }
@@ -120,13 +130,13 @@ fun LandscapeSidebar(
  * goes with its inner edge, the room for the thumb's back gesture and the camera hole is after it.
  */
 @Composable
-private fun Panel(state: SidebarState, color: () -> Color, content: @Composable ColumnScope.() -> Unit) {
+private fun Panel(state: SidebarState, color: () -> Color, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shown = (if (state.expanded || state.moving) LandscapeTokens.ExpandedWidth else LandscapeTokens.CollapsedWidth) + state.cutoutExtra
     val right = state.onRight
     val outer = LandscapeTokens.EdgeInset + state.cutoutExtra
     Box(Modifier.fillMaxSize(), contentAlignment = if (right) AbsoluteAlignment.TopRight else AbsoluteAlignment.TopLeft) {
         Box(
-            Modifier
+            modifier
                 .fillMaxHeight()
                 .width(shown)
                 .graphicsLayer { alpha = 1f - state.search() }
@@ -157,7 +167,7 @@ private fun Panel(state: SidebarState, color: () -> Color, content: @Composable 
 }
 
 /** The active tab when it is one of its own, else the tab it comes back to. */
-private fun SpaceModel.shows(activeId: String?, currentOf: (SpaceModel) -> String?): String? =
+internal fun SpaceModel.shows(activeId: String?, currentOf: (SpaceModel) -> String?): String? =
     (stack + pinned.filterIsInstance<DrawerRow.Tab>().map { it.card }).firstOrNull { it.active || it.id == activeId }?.id ?: currentOf(this)
 
 /**
@@ -167,7 +177,6 @@ private fun SpaceModel.shows(activeId: String?, currentOf: (SpaceModel) -> Strin
 @Composable
 private fun SpaceRow(state: SidebarState, spaces: List<SpaceModel>, pager: SpacePager, scrub: SpaceScrub) {
     val ink = LocalSidebarInk.current
-    val view = LocalView.current
     Row(Modifier.fillMaxWidth().height(LandscapeTokens.SpaceRowHeight), verticalAlignment = Alignment.CenterVertically) {
         // Back glyph: towards its own edge of the screen to collapse, away from it to expand.
         Box(Modifier.scale(scaleX = if (state.expanded != state.onRight) 1f else -1f, scaleY = 1f)) {
@@ -177,22 +186,22 @@ private fun SpaceRow(state: SidebarState, spaces: List<SpaceModel>, pager: Space
             )
         }
         if (state.expanded && spaces.size > 1) {
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .graphicsLayer { alpha = state.open }
-                    .edgeFade()
-                    .glide(pager, scrub) { KoanHaptics.tick(view) },
-            ) {
-                WorkspaceSwitcher(
-                    spaces, pager, enabled = true, modifier = Modifier.fillMaxSize().padding(bottom = LandscapeTokens.SwitcherLift),
-                    pos = { if (scrub.shown > 0f) scrub.pos else pager.pos },
-                    from = { if (scrub.shown > 0f) scrub.index else pager.settled },
-                    to = { if (scrub.shown > 0f) scrub.index else pager.target },
-                )
-            }
+            SpacePills(spaces, pager, scrub, Modifier.weight(1f).fillMaxHeight().graphicsLayer { alpha = state.open })
         }
+    }
+}
+
+/** The dock's space switcher: taps and the scrub. */
+@Composable
+internal fun SpacePills(spaces: List<SpaceModel>, pager: SpacePager, scrub: SpaceScrub, modifier: Modifier) {
+    val view = LocalView.current
+    Box(modifier.edgeFade().glide(pager, scrub) { KoanHaptics.tick(view) }) {
+        WorkspaceSwitcher(
+            spaces, pager, enabled = true, modifier = Modifier.fillMaxSize().padding(bottom = LandscapeTokens.SwitcherLift),
+            pos = { if (scrub.shown > 0f) scrub.pos else pager.pos },
+            from = { if (scrub.shown > 0f) scrub.index else pager.settled },
+            to = { if (scrub.shown > 0f) scrub.index else pager.target },
+        )
     }
 }
 

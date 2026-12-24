@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nerzouille.koan.BuildConfig
 import dev.nerzouille.koan.data.AccountState
 import dev.nerzouille.koan.data.Login
+import dev.nerzouille.koan.data.LandscapeLayout
 import dev.nerzouille.koan.data.SidebarSide
 import dev.nerzouille.koan.data.SidebarTint
 import dev.nerzouille.koan.data.StartPageAfter
@@ -90,6 +91,7 @@ internal fun SettingsOverlays(
     val translateOffer by components.settings.translateOffer.collectAsStateWithLifecycle(true)
     val suggestionsOn by components.settings.searchSuggestions.collectAsStateWithLifecycle(true)
     val sidebarTint by components.settings.sidebarTint.collectAsStateWithLifecycle(SidebarTint.OnSwitch)
+    val landscapeLayout by components.settings.landscapeLayout.collectAsStateWithLifecycle(LandscapeLayout.Expanded)
     val sidebarSide by components.settings.sidebarSide.collectAsStateWithLifecycle(SidebarSide.Left)
     val statusBar by components.settings.statusBarMode.collectAsStateWithLifecycle(dev.nerzouille.koan.data.StatusBarMode.Shown)
     val syncBack by components.settings.syncBack.collectAsStateWithLifecycle(SyncBackChoice())
@@ -172,6 +174,8 @@ internal fun SettingsOverlays(
                 onSyncBackPasswordEdits = { on -> scope.launch { components.settings.setSyncBackPasswordEdits(on) } },
                 syncWriteStatus = syncWriteStatus,
                 statusBar = statusBar,
+                landscapeLayout = landscapeLayout,
+                onLandscapeLayout = { to -> scope.launch { components.settings.setLandscapeLayout(to) } },
                 sidebarSide = sidebarSide,
                 onSidebarSide = { side -> scope.launch { components.settings.setSidebarSide(side) } },
                 sidebarTint = sidebarTint,

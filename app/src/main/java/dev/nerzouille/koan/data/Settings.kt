@@ -50,6 +50,16 @@ enum class SidebarTint(val label: String) {
     Always("Always"),
 }
 
+/**
+ * lab/landscape only: the landscape designs being compared (Settings › Landscape layout). [RailOverview]
+ * and [RailDrawer] keep the sidebar a narrow rail; [Expanded] is the sidebar as released.
+ */
+enum class LandscapeLayout(val label: String) {
+    RailOverview("Rail + overview"),
+    RailDrawer("Rail + drawer"),
+    Expanded("Expanded"),
+}
+
 /** How long Koan stays unused before it comes back on the start page instead of the last tab. */
 enum class StartPageAfter(val label: String, val millis: Long?) {
     HalfHour("30 min", 30 * 60_000L),
@@ -119,6 +129,16 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
 
     suspend fun setSidebarExpanded(expanded: Boolean) {
         store.edit { it[sidebarOpen] = expanded }
+    }
+
+    private val layout = stringPreferencesKey("lab_landscape_layout")
+
+    val landscapeLayout: Flow<LandscapeLayout> = store.safeData.map { prefs ->
+        LandscapeLayout.entries.firstOrNull { it.name == prefs[layout] } ?: LandscapeLayout.Expanded
+    }
+
+    suspend fun setLandscapeLayout(to: LandscapeLayout) {
+        store.edit { it[layout] = to.name }
     }
 
     private val tint = stringPreferencesKey("sidebar_tint")

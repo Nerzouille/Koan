@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import dev.nerzouille.koan.data.LandscapeLayout
 import dev.nerzouille.koan.data.SidebarSide
 import dev.nerzouille.koan.data.SidebarTint
 import dev.nerzouille.koan.data.StartPageAfter
@@ -107,6 +108,9 @@ class SettingsUi(
     val onSidebarSide: (SidebarSide) -> Unit = {},
     val sidebarTint: SidebarTint = SidebarTint.OnSwitch,
     val onSidebarTint: (SidebarTint) -> Unit = {},
+    /** lab/landscape: the designs being compared. */
+    val landscapeLayout: LandscapeLayout = LandscapeLayout.Expanded,
+    val onLandscapeLayout: (LandscapeLayout) -> Unit = {},
     val pictureInPicture: Boolean = true,
     val onPictureInPicture: (Boolean) -> Unit = {},
     val email: String?,
@@ -262,6 +266,7 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
         )
         Spacer(Modifier.height(SettingsTokens.Divider * 10))
         SettingsDivider()
+        LandscapeLayoutRows(ui.landscapeLayout, on, ui.onLandscapeLayout)
         SidebarRows(ui.sidebarSide, ui.sidebarTint, on, ui.onSidebarSide, ui.onSidebarTint)
         SettingsToggleRow(
             KoanIcons.Play, "Picture-in-picture", on, checked = ui.pictureInPicture, onChange = ui.onPictureInPicture,
@@ -456,6 +461,20 @@ private fun UpdateRow(update: UpdateStatus.Available, on: Boolean, onOpenUrl: (S
             )
         },
     )
+}
+
+/** lab/landscape: the three designs, to compare on the phone. */
+@Composable
+internal fun LandscapeLayoutRows(layout: LandscapeLayout, on: Boolean, onLayout: (LandscapeLayout) -> Unit) {
+    val how = when (layout) {
+        LandscapeLayout.RailOverview -> "All tabs open in the overview"
+        LandscapeLayout.RailDrawer -> "Swipe the rail toward the page for the tab drawer"
+        LandscapeLayout.Expanded -> "The sidebar opens and folds with its arrow"
+    }
+    SettingsRow(KoanIcons.Sidebar, "Landscape layout", on, subtitle = how)
+    Segmented(LandscapeLayout.entries.map { it to it.label }, layout, on, onLayout)
+    Spacer(Modifier.height(SettingsTokens.Divider * 10))
+    SettingsDivider()
 }
 
 /** The landscape sidebar's side and when it takes its space's colour. */

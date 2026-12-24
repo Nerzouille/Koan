@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import dev.nerzouille.koan.data.LandscapeLayout
 import dev.nerzouille.koan.data.SidebarSide
 import dev.nerzouille.koan.ui.overview.CardModel
 import dev.nerzouille.koan.ui.sheet.SheetState
@@ -37,6 +38,8 @@ import kotlinx.coroutines.launch
 class SidebarState(
     private val scope: CoroutineScope,
     startExpanded: Boolean = false,
+    /** The rail's tab drawer lists its tabs with it: always open, every tab closes from its row. */
+    val inDrawer: Boolean = false,
     /** The user expanded or collapsed it: kept for the next launch. */
     private val onToggle: (expanded: Boolean) -> Unit = {},
 ) {
@@ -45,6 +48,22 @@ class SidebarState(
     private var choosing by mutableStateOf(false)
     private var toggled = false
     private val anim = Animatable(if (startExpanded) 1f else 0f)
+
+    /** lab/landscape: the design in use ([restore]). */
+    var layout by mutableStateOf(LandscapeLayout.Expanded)
+        private set
+
+    /** Always narrow, but for find in page, whose field needs the width. */
+    val rail: Boolean get() = layout != LandscapeLayout.Expanded
+
+    /** The current tab whose icon is a ✕ for now (rail): the next tap on it closes it. */
+    var armed by mutableStateOf<String?>(null)
+
+    /** A tap on the current tab has nothing else to do: its page is what shows. */
+    var canArm: () -> Boolean = { false }
+
+    /** Tabs swiped away: their rows are already off, the list only closes the gap. */
+    val swiped = mutableSetOf<String>()
 
     /** The ⋯ menu's panel, which comes out beside it. */
     var menu by mutableStateOf<SheetState?>(null)
@@ -99,16 +118,21 @@ class SidebarState(
     private var motion: Job? = null
 
     /** How it was left last time, at launch: there at once, unless it was toggled meanwhile. */
-    suspend fun restore(expanded: Boolean) {
-        if (toggled || expanded == chosen) return
-        chosen = expanded
-        anim.snapTo(if (expanded) 1f else 0f)
+    suspend fun restore(expanded: Boolean, to: LandscapeLayout = layout) {
+        // The rail is always narrow, and the released sidebar comes back from it as it was left.
+        if (rail || to != layout) toggled = false
+        layout = to
+        armed = null
+        val open = expanded && !rail
+        if (toggled || open == chosen) return
+        chosen = open
+        anim.snapTo(if (open) 1f else 0f)
     }
 
     fun toggle() {
         toggled = true
         chosen = !chosen
-        onToggle(chosen)
+        if (!rail) onToggle(chosen)
         // Set here, not in the coroutine: the first frame already has the motion's layout. A second
         // toggle on the way cancels the first motion, which then leaves [moving] alone.
         choosing = true

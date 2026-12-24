@@ -57,6 +57,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nerzouille.koan.DeviceProfile
 import dev.nerzouille.koan.data.AccountState
+import dev.nerzouille.koan.data.LandscapeLayout
 import dev.nerzouille.koan.data.SidebarSide
 import dev.nerzouille.koan.data.SidebarTint
 import dev.nerzouille.koan.data.SpaceWithTabs
@@ -119,6 +120,8 @@ import dev.nerzouille.koan.ui.landscape.SearchItemsInput
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
 import dev.nerzouille.koan.ui.landscape.SidebarState
 import dev.nerzouille.koan.ui.landscape.PagePlace
+import dev.nerzouille.koan.ui.landscape.RailDrawer
+import dev.nerzouille.koan.ui.landscape.RailDrawerState
 import dev.nerzouille.koan.ui.landscape.besideSidebar
 import dev.nerzouille.koan.ui.landscape.sidebarFits
 import dev.nerzouille.koan.ui.landscape.overlayArea
@@ -285,7 +288,9 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     val sidebarOn = sidebarFits(config.screenWidthDp, config.screenHeightDp)
     val sidebar = remember { SidebarState(scope) { open -> scope.launch { components.settings.setSidebarExpanded(open) } } }
     // As it was left, even after Koan was closed.
-    LaunchedEffect(sidebar) { sidebar.restore(components.settings.sidebarExpanded.first()) }
+    val landscapeLayout by components.settings.landscapeLayout.collectAsStateWithLifecycle(LandscapeLayout.Expanded)
+    LaunchedEffect(sidebar, landscapeLayout) { sidebar.restore(components.settings.sidebarExpanded.first(), landscapeLayout) }
+    val railDrawer = remember { RailDrawerState(scope) }
     // Live: turning the phone from one landscape side to the other moves the hole and the bar, not the activity.
     val holes = WindowInsets.displayCutout.asPaddingValues()
     val bars = WindowInsets.sideBars.asPaddingValues()
@@ -1268,6 +1273,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             // Turned with the search open: it is there at once, the pill doesn't grow again.
             val searchShown = dev.nerzouille.koan.ui.kit.rememberPresence(searchOpen, BarTokens.SearchMorph, startShown = true)
             sidebar.search = { searchShown.progress }
+            sidebar.canArm = { !overviewOpen && !startPage && !editing }
             val tabActions = SidebarTabs(
                 repo, { tabs }, scope, toasts,
                 space = { spaces.getOrNull(currentSpace) }, activeId = { activeTabId }, private = { privateOn },
@@ -1312,9 +1318,27 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 tabActions = tabActions,
                 find = findUi,
                 currentOf = { shown -> spaces.firstOrNull { it.space.uuid == shown.uuid }?.let(::lastCardOf)?.id },
+                drawer = railDrawer.takeIf { landscapeLayout == LandscapeLayout.RailDrawer },
             )
             FindInSidebar(sidebar, findUi)
             SidebarShadow(sidebar)
+            if (landscapeLayout == LandscapeLayout.RailDrawer) {
+                LaunchedEffect(overviewOpen) { if (overviewOpen) railDrawer.settle(false) }
+                RailDrawer(
+                    drawer = railDrawer,
+                    sidebar = sidebar,
+                    space = models.getOrNull(currentSpace),
+                    spaces = models,
+                    pager = pager,
+                    scrub = sideScrub,
+                    activeId = activeTabId,
+                    onOpen = { id -> spaces.getOrNull(currentSpace)?.findTab(id)?.let { openTab(currentSpace, it) } },
+                    onNewTab = { newTab(currentSpace) },
+                    onCloseCurrent = ::closeCurrentTab,
+                    tabActions = tabActions,
+                    currentOf = { shown -> spaces.firstOrNull { it.space.uuid == shown.uuid }?.let(::lastCardOf)?.id },
+                )
+            }
             HeldTabCard(sidebar, tabActions)
             LandscapeSearch(
                 shown = searchShown,

@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,10 +33,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.icons.KoanIcons
+import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.KoanIconButton
 import dev.nerzouille.koan.ui.kit.ReorderAutoScroll
 import dev.nerzouille.koan.ui.kit.RowPart
@@ -90,7 +93,9 @@ internal fun TabList(
     val higher = if (moving) (above - LandscapeTokens.StackedToolsExtra).coerceAtLeast(0.dp) else 0.dp
     // As the items below: the Essentials', the pins and their line, New tab, the tabs.
     val line = if (pinned.isEmpty()) emptyList() else listOf("line")
-    val items = listOf("essentials") + pins.cards.map { it.id } + line + "new" + rows.map { it.id }
+    // The rail has no New tab: its tabs get the height.
+    val new = listOf("new").filterNot { state.rail }
+    val items = listOf("essentials") + pins.cards.map { it.id } + line + new + rows.map { it.id }
     val shifted = modifier
         .startAtCurrent(list, ready = pinned.isNotEmpty() || rows.isNotEmpty(), row = items.indexOf(current))
         .graphicsLayer { translationY = state.listShift(moving, above).toPx() }
@@ -109,7 +114,7 @@ internal fun TabList(
         if (pinned.isNotEmpty()) {
             item(key = "pinned-line") { Box(Modifier.padding(vertical = LandscapeTokens.LineGap)) { Hairline() } }
         }
-        item(key = "new") { NewTabRow(state, onNewTab) }
+        items(new, key = { it }) { NewTabRow(state, onNewTab) }
         itemsIndexed(rows, key = { _, card -> stack.prefix + card.id }) { i, card ->
             val gone = leaving.rows.firstOrNull { it.card.id == card.id }
             val follow = Modifier.followUp(leaving.above(rows, i))
@@ -175,15 +180,26 @@ private fun TabRow(
         state.heldRowTop = top
         state.held = card
     }
+    val view = LocalView.current
+    val close = { if (current) onCloseCurrent() else tabActions.run(card, TabAction.Close) }
+    val tap = { if (!state.tapCloses(card, current, view, close)) onOpen(card.id) }
+    val armed = animateFloatAsState(if (current && state.armed == card.id) 1f else 0f, Motion.Fade, label = "close")
+    val closes = state.inDrawer && !card.pinned
+    // Back with Undo: a row like the others.
+    LaunchedEffect(Unit) { state.swiped -= card.id }
     Row(
         modifier
+            .swipeToClose(closes, toRight = !state.onRight) {
+                state.swiped += card.id
+                close()
+            }
             .onGloballyPositioned { top = it.boundsInRoot().top }
             .reorderLift(group.drag, group.ids, card.id, LandscapeTokens.RowRadius, state.panel, state::rowWidth)
             .fillMaxWidth()
             .height(DrawerTokens.PinnedRowHeight)
             .clipToPanel(state)
             .drawBehind { drawRect(ink.field, alpha = selected.value * state.open) }
-            .clickable { onOpen(card.id) }
+            .clickable(onClick = tap)
             .semantics {
                 onLongClick("Tab options") {
                     hold()
@@ -195,8 +211,9 @@ private fun TabRow(
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RowContent(state, card, current, { selected.value }) {
+        RowContent(state, card, current, { selected.value }, armed = { armed.value }) {
             when {
+                closes -> RowButton(KoanIcons.Close, "Close tab", ink.close, close)
                 current && state.expanded -> RowButton(KoanIcons.Close, "Close tab", ink.close, onCloseCurrent)
                 card.pinned -> PinMark(card, tabActions)
             }
