@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import dev.nerzouille.koan.ui.theme.OverviewTokens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -13,7 +16,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -25,7 +27,7 @@ import dev.nerzouille.koan.ui.theme.KoanTheme
 import kotlin.math.roundToInt
 
 /**
- * A space's page before it is composed for real (that costs ~40 ms): its header and the card frames
+ * A space's page before it is composed for real (that costs ~40 ms): the card frames
  * of its stack, drawn in one canvas, in the same places as the real stack at rest. The overview
  * keeps one beside the current space from its first frame, so a swipe never pops a page in; the
  * real page fades in over it once it is composed.
@@ -33,15 +35,14 @@ import kotlin.math.roundToInt
 @Composable
 internal fun GhostSpace(
     space: SpaceModel,
-    badge: SyncBadge,
     /** The stack's focused card (the space's current tab). */
     focus: Int,
     pageOffset: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
-        SpaceHeader(space, badge, onBack = {}, onBadge = {})
-        Box(Modifier.weight(1f).fillMaxWidth().stackParallax(pageOffset)) {
+        Spacer(Modifier.height(OverviewTokens.HeaderHeight))
+        Box(Modifier.weight(1f).fillMaxWidth().growIn(pageOffset)) {
             // Hidden while page ↔ overview moves: the real cards come in over it (CardHero).
             val hero = LocalCardHero.current
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (hero.flying) 0f else 1f }) {

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanDivider
 import dev.nerzouille.koan.ui.kit.KoanIconButton
@@ -56,8 +58,7 @@ fun SheetGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
 fun SheetDivider() = KoanDivider(inset = SheetTokens.RowPadding * 2 + SheetTokens.RowIconBox, thickness = SheetTokens.Divider)
 
 /**
- * Icon box, title (and a quiet [subtitle]), then [trailing]. [onClick] null = not tappable; a row
- * that is not [enabled] yet (a feature still to come) is greyed and says so.
+ * Icon box, title (and a quiet [subtitle]), then [trailing]. [onClick] null = not tappable.
  */
 @Composable
 fun SheetRow(
@@ -66,7 +67,6 @@ fun SheetRow(
     interactive: Boolean,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    enabled: Boolean = true,
     titleColor: Color = Color.Unspecified,
     onClick: (() -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit = {},
@@ -75,17 +75,17 @@ fun SheetRow(
     Row(
         modifier
             .fillMaxWidth()
-            .height(if (subtitle != null) SheetTokens.RowTallHeight else SheetTokens.RowHeight)
-            .then(if (interactive && enabled && onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = SheetTokens.RowPadding),
+            .heightIn(min = if (subtitle != null) SheetTokens.RowTallHeight else SheetTokens.RowHeight)
+            .then(if (interactive && onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = SheetTokens.RowPadding, vertical = SheetTokens.TextRoom),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            MenuIconTile(icon, enabled, palette.Dock)
+            MenuIconTile(icon, enabled = true, palette.Dock)
             Spacer(Modifier.width(SheetTokens.RowPadding))
         }
-        RowTexts(title, subtitle, enabled, titleColor, SheetTokens.RowTitleSize, SheetTokens.RowSubtitleSize)
-        if (!enabled) SoonLabel() else trailing()
+        RowTexts(title, subtitle, enabled = true, titleColor, SheetTokens.RowTitleSize, SheetTokens.RowSubtitleSize)
+        trailing()
     }
 }
 
@@ -119,30 +119,24 @@ fun RowChevron() {
     Icon(KoanIcons.ChevronRight, null, tint = KoanTheme.colors.TextSecondary, modifier = Modifier.size(SheetTokens.RowGlyph))
 }
 
-/** A feature that arrives in a later update. */
+/** One square-ish quick action of [SheetTiles]: glyph over a short label. */
 @Composable
-private fun SoonLabel() {
-    Text("Soon", color = KoanTheme.colors.TextDisabled, fontSize = SheetTokens.RowTrailingSize)
-}
-
-/** One square-ish quick action: glyph over a short label. */
-@Composable
-fun RowScope.SheetTile(icon: ImageVector, label: String, interactive: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+fun SheetTile(icon: ImageVector, label: String, interactive: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val palette = KoanTheme.colors
     val tint = if (enabled) palette.TextPrimary else palette.TextDisabled
     Column(
         Modifier
-            .weight(1f)
-            .height(SheetTokens.TileHeight)
+            .heightIn(min = SheetTokens.TileHeight)
             .clip(RoundedCornerShape(SheetTokens.TileRadius))
             .background(palette.GroupedRow)
-            .then(if (interactive && enabled) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(if (interactive && enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(vertical = SheetTokens.TextRoom),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(SheetTokens.TileGlyph))
         Spacer(Modifier.height(SheetTokens.TileLabelGap))
-        Text(label, color = tint, fontSize = SheetTokens.TileLabelSize, maxLines = 1)
+        Text(label, color = tint, fontSize = SheetTokens.TileLabelSize, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 
@@ -152,10 +146,13 @@ fun SheetHeader(title: String, page: SheetPageScope) {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(SheetTokens.HeaderHeight),
+            .heightIn(min = SheetTokens.HeaderHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        KoanIconButton(KoanIcons.Back, page.onBack, SheetTokens.HeaderHeight, SheetTokens.TileGlyph, KoanTheme.colors.TextPrimary, interactive = page.interactive)
+        KoanIconButton(
+            KoanIcons.Back, page.onBack, SheetTokens.HeaderHeight, SheetTokens.TileGlyph, KoanTheme.colors.TextPrimary,
+            interactive = page.interactive, contentDescription = "Back",
+        )
         Text(title, color = KoanTheme.colors.TextPrimary, style = KoanType.headline(SheetTokens.HeaderTitleSize))
     }
 }

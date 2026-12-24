@@ -287,7 +287,8 @@ class DockState(private val scope: CoroutineScope) {
     }
 
     private fun animateTo(target: Float) {
-        dockGoing(target >= heightPx)
+        // Not by its height: beside the sidebar the dock has none.
+        dockGoing(target > 0f)
         job?.cancel()
         job = scope.launch { animate(offset, target, animationSpec = Motion.DockSettle) { v, _ -> offset = v } }
     }

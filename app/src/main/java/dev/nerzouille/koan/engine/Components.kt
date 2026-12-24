@@ -147,7 +147,7 @@ class Components(context: Context) {
 
     val store: BrowserStore by lazy {
         BrowserStore(
-            middleware = EngineMiddleware.create(engine) + ReaderViewMiddleware() +
+            middleware = listOf(HeldTabMiddleware { tabs.held }) + EngineMiddleware.create(engine) + ReaderViewMiddleware() +
                 DuplicateMiddleware({ downloadFiles }, duplicateAsk) +
                 // A new page starts with no translation state (not the previous page's).
                 TranslationResetMiddleware() +
@@ -348,7 +348,7 @@ class Components(context: Context) {
     val appScope = KoanScopes.guarded("app", Dispatchers.Default)
 
     val database by lazy { KoanDatabase.build(appContext) }
-    val spaces by lazy { SpacesRepository(database.dao(), appScope) }
+    val spaces by lazy { SpacesRepository(database.dao(), appScope, settings.separateEssentialsInEffect) }
     val accounts by lazy { AccountStore(DataStoreBlob(appContext), KeystoreBox()) }
     /** Saved logins, sealed with their own Keystore key. */
     val hiddenLogins by lazy { HiddenLogins(appContext) }
@@ -361,7 +361,7 @@ class Components(context: Context) {
     val syncWrite by lazy { SyncWrite(appContext, settings, database.dao(), logins, hiddenLogins, historyDeletions) }
     val sync by lazy {
         SpacesSync(accounts, database.dao(), appScope, liveTabs = { tabs.liveIds() }, library = LibrarySync(database.dao(), logins, historyDeletions),
-            syncWrite = syncWrite)
+            syncWrite = syncWrite, zenSeparateEssentials = settings::setZenSeparateEssentials)
     }
     val lastPlace by lazy { LastPlace(appContext) }
     val settings by lazy { Settings(appContext) }
@@ -370,7 +370,10 @@ class Components(context: Context) {
     val updates by lazy {
         dev.nerzouille.koan.update.UpdateReminder(
             settings, appScope, dev.nerzouille.koan.BuildConfig.VERSION_NAME,
-            obtainium = { dev.nerzouille.koan.update.installedByObtainium(appContext) },
+            // The friends build gets its updates by hand: the published APK is another app to it.
+            obtainium = {
+                dev.nerzouille.koan.BuildConfig.BUILD_TYPE == "friends" || dev.nerzouille.koan.update.installedByObtainium(appContext)
+            },
         )
     }
 
@@ -396,7 +399,7 @@ class Components(context: Context) {
     val tabs by lazy {
         TabManager(store, tabsUseCases, sessionUseCases, database.dao(), spaces.spaces, lastPlace, history, appScope, readState = { json ->
             engine.createSessionStateFrom(JsonReader(StringReader(json)))
-        })
+        }, crashLoop = CrashLoop(lastPlace) { CrashLoop.appExits(appContext) })
     }
 }
 

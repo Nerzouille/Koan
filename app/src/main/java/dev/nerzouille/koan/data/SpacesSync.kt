@@ -5,6 +5,7 @@ import dev.nerzouille.koan.favicon.IconStore
 import dev.nerzouille.koan.sync.SpacesSyncService
 import dev.nerzouille.koan.sync.SyncError
 import dev.nerzouille.koan.sync.ZenRoomMapper
+import dev.nerzouille.koan.sync.ZenSpaces
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -46,6 +47,8 @@ class SpacesSync(
     private val library: LibrarySync? = null,
     /** Two-way sync, for the switches turned on (null in tests). */
     private val syncWrite: SyncWrite? = null,
+    /** Where Zen's "Separate Essentials per container" goes after a pull (null = Zen didn't say). */
+    private val zenSeparateEssentials: suspend (Boolean?) -> Unit = {},
 ) {
     private val _status = MutableStateFlow<SyncStatus>(SyncStatus.Idle(0))
     val status: StateFlow<SyncStatus> = _status
@@ -159,6 +162,9 @@ class SpacesSync(
             IconStore.storeInline(rows.inlineIcons, inUse)
             val diff = ZenDiff.between(rows, dao.spaces(), dao.tabs(), dao.folders(), dao.splits(), liveTabs())
             if (!diff.isEmpty) dao.applyZenDiff(diff)
+            // Zen doesn't sync the pref today; essentials kept in a container's set show it's on.
+            val inferred = snapshot.isContainerSpecific(ZenSpaces.EssentialsGrouping.AUTOMATIC)
+            zenSeparateEssentials(snapshot.separateEssentialsPref ?: true.takeIf { inferred })
             IconStore.prewarm(rows.tabs.map { it.url to it.iconUrl })
         }
         lastSyncAt = System.currentTimeMillis()
@@ -174,6 +180,7 @@ class SpacesSync(
         running.withLock {
             accounts.signOut()
             dao.dropZenData(LocalSpace.entity())
+            zenSeparateEssentials(null)
             lastSyncAt = 0
             _status.value = SyncStatus.Idle(0)
         }
@@ -187,7 +194,7 @@ class SpacesSync(
     }
 }
 
-/** The phone-only space that holds tabs while no Zen account is connected. */
+/** The phone space Koan starts with (first run, or none left): a space made on the phone. */
 object LocalSpace {
     const val UUID = "koan-local"
 

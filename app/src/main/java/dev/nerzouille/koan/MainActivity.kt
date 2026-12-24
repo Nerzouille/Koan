@@ -14,7 +14,6 @@ import mozilla.components.feature.downloads.DownloadsFeature
 import mozilla.components.feature.downloads.manager.FetchDownloadManager
 import mozilla.components.support.base.android.NotificationsDelegate
 import android.content.Intent
-import android.graphics.Color
 import dev.nerzouille.koan.engine.DownloadAsk
 import dev.nerzouille.koan.engine.Incoming
 import dev.nerzouille.koan.sync.PairingFlow
@@ -22,14 +21,11 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import dev.nerzouille.koan.data.ThemeMode
 import dev.nerzouille.koan.widget.WidgetRoute
@@ -37,6 +33,8 @@ import dev.nerzouille.koan.favicon.IconStore
 import dev.nerzouille.koan.thumbs.BakedBlur
 import dev.nerzouille.koan.thumbs.ThumbnailStore
 import dev.nerzouille.koan.ui.KoanRoot
+import dev.nerzouille.koan.ui.barIcons
+import dev.nerzouille.koan.ui.behindBars
 import dev.nerzouille.koan.ui.RefreshBooster
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.tour.dueSheet
@@ -51,10 +49,9 @@ class MainActivity : FragmentActivity() {
     private val refresh = RefreshBooster(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        )
+        window.behindBars()
+        // White until the theme is read, as on the launch screen.
+        window.barIcons(dark = true)
         super.onCreate(savedInstanceState)
         // Koan draws its own surfaces under the system bars: no system scrim over them.
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
@@ -65,8 +62,8 @@ class MainActivity : FragmentActivity() {
         DeviceProfile.initialize(this)
         dev.nerzouille.koan.ui.overview.StackLab.load(this)
         dev.nerzouille.koan.ui.browser.PullLab.load(this)
+        dev.nerzouille.koan.ui.kit.DesignLab.load(this)
         dev.nerzouille.koan.ui.browser.StatusLab.load(this)
-        dev.nerzouille.koan.ui.search.SearchLab.load(this)
         debugLooks(intent)
         val app = application as KoanApp
         val components = app.components
@@ -138,10 +135,7 @@ class MainActivity : FragmentActivity() {
                 // Find in page in the theme's colours (the engine is running by now).
                 components.runtime
                 GeckoPrefs.applyFind(dark)
-                WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !dark
-                    isAppearanceLightNavigationBars = !dark
-                }
+                window.barIcons(dark)
             }
             LaunchedEffect(resolved) {
                 // Pages follow Koan's theme too (prefers-color-scheme).
@@ -228,9 +222,6 @@ class MainActivity : FragmentActivity() {
         val pull = intent?.getStringExtra("debug_pull")?.takeIf { lab }
         val style = dev.nerzouille.koan.ui.browser.PullStyle.entries.firstOrNull { it.name == pull }
         style?.let(dev.nerzouille.koan.ui.browser.PullLab::select)
-        val sheet = intent?.getStringExtra("debug_search")?.takeIf { lab }
-        val sheetStyle = dev.nerzouille.koan.ui.search.SearchSheetStyle.entries.firstOrNull { it.name == sheet }
-        sheetStyle?.let(dev.nerzouille.koan.ui.search.SearchLab::select)
         val theme = intent?.getStringExtra("debug_theme")?.takeIf { lab }
         dev.nerzouille.koan.data.ThemeMode.entries.firstOrNull { it.name == theme }?.let { mode ->
             lifecycleScope.launch { (application as KoanApp).components.settings.setThemeMode(mode) }
@@ -242,7 +233,9 @@ class MainActivity : FragmentActivity() {
             val version = dev.nerzouille.koan.ui.tour.featureVersion(BuildConfig.VERSION_NAME)
             (application as KoanApp).components.tour.value = dev.nerzouille.koan.ui.tour.TourSheet.WhatsNew(version)
         }
-        return pull != null || theme != null || sheet != null || page != null
+        // `--es debug_lab <key>=<option>`: a Design lab look (ui/kit/DesignLab.kt).
+        if (lab && dev.nerzouille.koan.ui.kit.DesignLab.fromIntent(intent?.getStringExtra("debug_lab"))) return true
+        return pull != null || theme != null || page != null
     }
 
     /**

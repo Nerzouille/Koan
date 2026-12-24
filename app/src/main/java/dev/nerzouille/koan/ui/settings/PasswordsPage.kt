@@ -1,5 +1,7 @@
 package dev.nerzouille.koan.ui.settings
 
+import androidx.compose.ui.graphics.Color
+import dev.nerzouille.koan.ui.kit.EmptyLine
 import android.annotation.SuppressLint
 import android.content.Context
 import android.view.View
@@ -7,17 +9,19 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -41,7 +45,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import dev.nerzouille.koan.data.Login
@@ -52,6 +55,7 @@ import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanField
 import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.PrimaryButton
+import dev.nerzouille.koan.ui.kit.RowTexts
 import dev.nerzouille.koan.ui.kit.SecureWindow
 import dev.nerzouille.koan.ui.kit.SelectionAction
 import dev.nerzouille.koan.ui.kit.SelectionBar
@@ -64,6 +68,7 @@ import dev.nerzouille.koan.ui.kit.copyText
 import dev.nerzouille.koan.ui.kit.deviceAuth
 import dev.nerzouille.koan.ui.kit.rememberSelection
 import dev.nerzouille.koan.ui.kit.selectionWash
+import dev.nerzouille.koan.ui.sideBars
 import dev.nerzouille.koan.ui.theme.DownloadTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.PasswordTokens
@@ -124,7 +129,7 @@ internal fun PasswordsPage(ui: PasswordsUi, on: Boolean, onBack: () -> Unit, onO
         confirmDelete(ui, picked) { selection.clear() }
 
     Box(Modifier.fillMaxSize()) {
-        SettingsPageFrame("Passwords", on, onBack, titleHidden = selecting) {
+        SettingsPageFrame("Passwords", on, onBack, titleHidden = selecting, wash = false) {
             BackHandler(enabled = selecting, onBack = selection::clear)
             if (ui.summaries.isEmpty()) {
                 Spacer(Modifier.height(SettingsTokens.SectionTop))
@@ -142,7 +147,7 @@ internal fun PasswordsPage(ui: PasswordsUi, on: Boolean, onBack: () -> Unit, onO
             KoanField(query, { query = it }, "Search passwords", Modifier.fillMaxWidth(), search = true)
             Spacer(Modifier.height(SettingsTokens.RowInset))
             if (shown.isEmpty()) {
-                Text("No password matches “$q”.", color = palette.TextSecondary, fontSize = SettingsTokens.RowValueSize)
+                EmptyLine("No password matches “$q”.")
             }
             sites.entries.forEachIndexed { i, (site, logins) ->
                 key(site) {
@@ -194,8 +199,8 @@ internal fun PasswordsPage(ui: PasswordsUi, on: Boolean, onBack: () -> Unit, onO
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .background(palette.Base)
-                    .settingsWash(palette.isDark)
-                    .topSafePadding(),
+                    .topSafePadding()
+                    .windowInsetsPadding(WindowInsets.sideBars),
             )
             val actions = if (picked.size == 1) {
                 listOf(
@@ -258,17 +263,13 @@ private fun SiteRow(origin: String, site: String, subtitle: String?, value: Stri
                 if (on) { { KoanHaptics.hold(view); onLong() } } else null,
                 wash = { wash.value },
             )
-            .height(if (subtitle != null) SettingsTokens.RowTallHeight else SettingsTokens.RowHeight),
+            .heightIn(min = if (subtitle != null) SettingsTokens.RowTallHeight else SettingsTokens.RowHeight)
+            .padding(vertical = SettingsTokens.TextRoom),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SiteIcon(origin, PasswordTokens.Favicon, fallback = KoanIcons.Key)
         Spacer(Modifier.width(SettingsTokens.RowGlyphGap))
-        Column(Modifier.weight(1f)) {
-            Text(site, color = palette.TextPrimary, fontSize = SettingsTokens.RowTitleSize, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) {
-                Text(subtitle, color = palette.TextSecondary, fontSize = SettingsTokens.RowSubtitleSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
+        RowTexts(site, subtitle, enabled = true, Color.Unspecified, SettingsTokens.RowTitleSize, SettingsTokens.RowSubtitleSize)
         if (value != null) Text(value, color = palette.TextSecondary, fontSize = SettingsTokens.RowValueSize, maxLines = 1)
         Spacer(Modifier.width(SettingsTokens.Divider * 6))
         if (checked != null) {
@@ -305,7 +306,7 @@ internal fun AddPasswordPage(ui: PasswordsUi, on: Boolean, onBack: () -> Unit) {
         view.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         onDispose { view.importantForAutofill = before }
     }
-    SettingsPageFrame("Add a password", on, onBack) {
+    SettingsPageFrame("Add a password", on, onBack, wash = false) {
         Field("Site", site, "example.com", siteError.takeIf { tried }, keyboard = KeyboardType.Uri) { site = it }
         Field("Username", username, "name@example.com", null, help = "Leave empty if the site only asks for a password.", keyboard = KeyboardType.Email) { username = it }
         Field(
@@ -345,7 +346,7 @@ internal fun AddPasswordPage(ui: PasswordsUi, on: Boolean, onBack: () -> Unit) {
 internal fun PasswordSitePage(ui: PasswordsUi, site: String, on: Boolean, onBack: () -> Unit) {
     // No screenshot, recording or Recents preview of this page.
     SecureWindow()
-    SettingsPageFrame(site, on, onBack) {
+    SettingsPageFrame(site, on, onBack, wash = false) {
         val accounts = ui.summaries.filter { siteOf(it) == site }
         val unlocked = ui.unlocked
         accounts.forEachIndexed { i, s ->

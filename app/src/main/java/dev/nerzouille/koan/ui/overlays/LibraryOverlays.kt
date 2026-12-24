@@ -1,12 +1,11 @@
 package dev.nerzouille.koan.ui.overlays
 
-import mozilla.components.browser.state.action.ContentAction
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nerzouille.koan.data.VisitEntity
 import dev.nerzouille.koan.engine.Components
 import dev.nerzouille.koan.ui.Overlays
@@ -26,6 +25,7 @@ import dev.nerzouille.koan.ui.theme.Motion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.state.content.DownloadState
 
 /**
@@ -55,6 +55,7 @@ internal fun LibraryOverlays(
     // ---- Downloads, full screen, over Settings too ----
     val downloadsSlide = rememberPresence(overlays.downloadsOpen, Motion.Sheet)
     if (downloadsSlide.composed) {
+        CoversMenu(overlays.menu) { downloadsSlide.progress }
         DownloadsScreen(
             downloads = downloads,
             private = private,
@@ -98,6 +99,7 @@ internal fun LibraryOverlays(
     // ---- History, full screen like Downloads, and Clear browsing data ----
     val historySlide = rememberPresence(overlays.historyOpen, Motion.Sheet)
     if (historySlide.composed) {
+        CoversMenu(overlays.menu) { historySlide.progress }
         val dao = components.database.dao()
         val removeVisits = { visits: List<VisitEntity> ->
             val urls = visits.map { it.url }

@@ -150,7 +150,7 @@ fun SwipeRow(
                         val far = abs(r) > width * SwipeTokens.COMMIT
                         val flung = abs(velocity) > flingPx && (velocity < 0) == (r < 0)
                         if (action != null && r != 0f && width > 0 && (far || flung)) {
-                            if (r < 0) KoanHaptics.confirm(view)
+                            KoanHaptics.confirm(view) // delete and hide both send the row flying off
                             settle(if (r < 0) -width.toFloat() else width.toFloat()) {
                                 action()
                                 if (springBack) settle(0f)

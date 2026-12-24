@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -120,10 +121,9 @@ class KoanPalette(
     val PrivateInk: Color = Color.Unspecified,
     // Space colour → accent (hue kept, saturation and lightness pulled into a range that reads on Base).
     val AccentLightness: ClosedFloatingPointRange<Float>,
-    val InkLightness: Float,
     /** Alpha of the active space pill's tint. */
     val PillAlpha: Float,
-    /** The search sheet's card stack (SearchSheetStyle.New). */
+    /** The search sheet's card stack. */
     val SearchCards: SearchCardColors,
 ) {
     companion object {
@@ -175,7 +175,6 @@ class KoanPalette(
             SyncDot = Color(0xFFC0841A),
             DimColor = Color(0xFFF5F5F7),
             AccentLightness = 0.45f..0.62f,
-            InkLightness = 0.38f,
             PillAlpha = 0.14f,
             SearchCards = SearchCardColors(
                 card = Color(0xFFFFFFFF),
@@ -236,7 +235,6 @@ class KoanPalette(
             SyncDot = Color(0xFFE8B45A),
             DimColor = Color.Black,
             AccentLightness = 0.62f..0.74f,
-            InkLightness = 0.80f,
             PillAlpha = 0.18f,
             SearchCards = SearchCardColors(
                 card = Color(0xFF38383B),
@@ -298,7 +296,6 @@ class KoanPalette(
             SyncDot = Light.SyncDot,
             DimColor = Color(0xFFDEDAF0),
             AccentLightness = Light.AccentLightness,
-            InkLightness = Light.InkLightness,
             PillAlpha = Light.PillAlpha,
             // Derived from Light's on Dusk's lavender base (not in the design hand-over).
             SearchCards = SearchCardColors(
@@ -364,7 +361,6 @@ class KoanPalette(
             SyncDot = Dark.SyncDot,
             DimColor = Color(0xFF050412),
             AccentLightness = Dark.AccentLightness,
-            InkLightness = Dark.InkLightness,
             PillAlpha = Dark.PillAlpha,
             // Derived from Dark's on Night's ink base (not in the design hand-over).
             SearchCards = SearchCardColors(
@@ -386,7 +382,120 @@ class KoanPalette(
 
 /** A Zen space colour → its small accent (the switcher pill and the space's icon). */
 /** Values several surfaces share on purpose: change them here, not per screen. */
+/**
+ * Landscape (docs/design/LANDSCAPE_SPEC.md): only the spec's NEW
+ * values; everything else reuses BarTokens, DrawerTokens and CardTokens.
+ */
+object LandscapeTokens {
+    val CollapsedWidth = 66.dp
+    val ExpandedWidth = 300.dp
+    /** Screen-edge side: no touch target in the back-gesture zone. */
+    val EdgeInset = 12.dp
+    /** Between the camera hole and anything drawn beside it. */
+    val CutoutGap = 4.dp
+    /** Above the tools. 6dp too between the pill and what is under it ([PillGap] + [ListGap]), and after the Essentials. */
+    val TopGap = 6.dp
+    /** Between the tools and the list (or the Essentials). */
+    val ListGap = 4.dp
+    val SearchGlyph = 20.dp
+    /** ⋯ and the chevron, in both states. */
+    val Glyph = 27.dp
+    val PlusGlyph = 25.dp
+    /** Under the address pill, expanded, over [ListGap]. */
+    val PillGap = 2.dp
+    /** Collapsed, ⋯ sits under search: the tools are this much taller than the expanded row. */
+    val StackedToolsExtra = BarTokens.IconTouch - PillGap
+    /** The address pill, expanded. */
+    val PillHeight = 48.dp
+    val PillTextSize = 17.sp
+    /** The search button's circle, collapsed, in its 48dp target. */
+    val SearchCircle = 40.dp
+    /** On the way to expanded: the magnifier has left the pill, the address comes in. */
+    const val GLYPH_GONE = 0.4f
+    /** …and from here, the pill and ⋯ leave room for the tab counter between them. */
+    const val TABS_FROM = 0.75f
+    val TitleSize = 17.sp
+    /** A row's icon slot: the whole collapsed button, so an icon's centre never moves. */
+    val IconSlot = 48.dp
+    /** A tab's icon, in both states. */
+    val TabIcon = 36.dp
+    /** The current tab, collapsed. */
+    val IconCurrent = 44.dp
+    /** ✕ and the pin at a row's end, in their 48dp targets. */
+    val RowGlyph = 24.dp
+    /** Of the icon's size: 9dp at 36. */
+    const val ICON_CORNER = 0.25f
+
+    // The space's colour on the panel : the accent's share over Dock, flat, in each theme.
+    const val TINT_LIGHT = 0.16f
+    const val TINT_DARK = 0.24f
+    const val TINT_IN_MS = 180
+    /** After the way in: with it, the panel starts back to neutral 1 s after the switch. */
+    const val TINT_HOLD_MS = 820L
+    const val TINT_OUT_MS = 420
+    /** Shares of TextPrimary on a panel that can be tinted: secondary text and glyphs, fields, hairlines. */
+    const val TINT_TEXT = 0.80f
+    const val TINT_FIELD_DARK = 0.08f
+    const val TINT_FIELD_LIGHT = 0.06f
+    const val TINT_LINE = 0.10f
+
+    /** The current tab's highlight, expanded. */
+    val RowRadius = 12.dp
+    val EssentialRadius = 10.dp
+    val EssentialHeight = 48.dp
+    val EssentialIcon = 36.dp
+    /** The list's edge lines, shown only while something is scrolled under them. */
+    const val EDGE_LINE_MS = 140
+    /** The tabs and the space row leave for find's keyboard, and come back. */
+    const val FIND_FADE_MS = 160
+    val LineGap = 5.dp
+    const val ESSENTIAL_COLUMNS = 4
+    val EssentialRowGap = 8.dp
+    val EssentialsBottom = 6.dp
+    val SpaceRowHeight = 60.dp
+    /** Between two spaces' lists while a swipe turns from one to the other. */
+    val SpaceGap = 24.dp
+    /** Lifts the dock's switcher (built for the dock's bottom edge) to the row's middle. */
+    val SwitcherLift = 8.dp
+    val FadeStart = 10.dp
+    // A held tab's card: its page, then what can be done with it.
+    val HeldWidth = 372.dp
+    val HeldPage = 208.dp
+    val HeldPadding = 10.dp
+    val HeldRadius = 24.dp
+    val HeldGap = 16.dp
+    val HeldAbove = 70.dp
+    val HeldMargin = 20.dp
+    /** It grows from this size, out of the sidebar's edge. */
+    const val HELD_FROM = 0.92f
+    // Search, at the top of the screen: 144dp in all over Gboard on a 393dp tall one.
+    val SearchCardHeight = 56.dp
+    /** Over a keyboard that leaves less: both lines still fit. */
+    val SearchCardMinHeight = 40.dp
+    val SearchCardMinWidth = 176.dp
+    const val SEARCH_CARDS = 3
+    /** Around the field and between it and the cards. */
+    val SearchGap = 8.dp
+
+    /** The overview's empty states on a short page: above and below them. */
+    val EmptyMargin = 12.dp
+    /** Compact window height: under this, landscape gets the sidebar. */
+    const val MAX_HEIGHT_DP = 480
+
+    /** Under this the window is a small one (split screen): the page needs the room a sidebar takes. */
+    const val MIN_WIDTH_DP = 560
+}
+
+/** Koan's icon set (ui/icons/KoanIcons.kt): drawn on a 24-unit grid at this size. */
+object IconTokens {
+    /** A favicon in the sidebar or an Essential is never drawn smaller, even if a small source has to be scaled up to it. */
+    val FaviconFloor = 24.dp
+    val Size = 24.dp
+}
+
 object SharedTokens {
+    /** Between large text and the edges of what grows with it. */
+    val TextRoom = 6.dp
     /** Every 1dp line: dividers, card hairlines and borders. */
     val Hairline = 1.dp
     /** A grouped block's corners (sheet groups, search groups, library day cards). */
@@ -399,6 +508,38 @@ object SpaceColorTokens {
 
     /** Accents get at least this saturation, so a muted Zen theme still reads as a colour. */
     const val ACCENT_SATURATION = 0.55f
+}
+
+/** Settings › Spaces (ui/settings/SpacesPage.kt) and the space edit sheet (ui/settings/SpaceSheet.kt). */
+object SpacesTokens {
+    /** Top strip: the dock's space switcher (one 44dp row, its 2dp bottom inset) on a grouped surface. */
+    val StripHeight = 48.dp
+    val StripPadding = 8.dp
+
+    /** Icon tab: two rows of tiles scrolling sideways, the emoji tile first (both rows tall). */
+    const val ICON_ROWS = 2
+    /** Pulled up to full: this many rows, both tabs. */
+    const val EXPANDED_ROWS = 5
+    /** In landscape, too short for two and for a taller sheet: one row, at its only height. */
+    const val WIDE_ROWS = 1
+    /** Between the chips over the grids. */
+    val ChipGap = 6.dp
+    val IconTile = 46.dp
+    val IconTileRadius = 12.dp
+    val IconGap = 8.dp
+
+    /** The chosen tile or swatch: one ring (the sheet's one selection style). */
+    val Ring = 2.dp
+    val RingGap = 3.dp
+
+    /** Colour tab: "None" and Zen's presets, a round swatch in each tile. */
+    val Swatch = 34.dp
+
+    /** Long-press reorder: the lifted row grows this much and casts this shadow (the stack's lift). */
+    const val LIFT_SCALE = 0.02f
+    val LiftShadow = 12.dp
+    /** A long list scrolls by this much a frame while the lifted row is held against its edge. */
+    val LiftScrollStep = 5.dp
 }
 
 /**
@@ -471,7 +612,8 @@ object ToggleTokens {
 
     /** The gradient track is laid over the OFF track at this alpha ("slightly softened"). */
     const val TRACK_ALPHA = 0.9f
-    val Spring: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 520f)
+    /** The knob: a small toy, so it keeps the one toy bounce (Motion.TOY_DAMPING). */
+    val Spring: SpringSpec<Float> = spring(dampingRatio = Motion.TOY_DAMPING, stiffness = 520f)
 }
 
 /** Primary (black / white) and destructive (red text) buttons. */
@@ -595,12 +737,15 @@ object StackTokens {
 
     /**
      * The landing: a glide or a fling hands over to Motion.StackLand once it is this close to its
-     * card (slots), keeping its speed, so it settles with a barely visible give.
+     * card (slots), keeping its speed, so it settles without overshoot.
      */
     const val LAND_HANDOFF_SLOTS = 0.25f
 
-    /** The landing spring's damping ratio (Settings › Debug can try 0.7–1.0 on a dev build). */
-    const val LAND_DAMPING = 0.8f
+    /**
+     * The landing spring's damping ratio: 1, a landing never overshoots (koan-identity §1.5).
+     * Settings › Debug can try 0.7–1.0 on a dev build.
+     */
+    const val LAND_DAMPING = 1f
 
     /**
      * Rubber band past both ends, and for a lifted card past the first and last slot: the
@@ -651,6 +796,8 @@ object CardTokens {
     val SkeletonBar = 10.dp
     val Radius = 28.dp
     val HeaderHeight = 44.dp
+    /** The largest font scale its two lines fit at (a card's height is the stack's geometry: it never grows). */
+    const val HEADER_TEXT_SCALE = 1.3f
     val HeaderPaddingStart = 12.dp
     val HeaderPaddingEnd = 6.dp
     val HeaderGap = 10.dp
@@ -681,6 +828,9 @@ object CardTokens {
 }
 
 object OverviewTokens {
+    /** The card stack and the empty states, centred on a page wider than this. */
+    val MaxWidth = 480.dp
+
     val HeaderHeight = 52.dp
     val HeaderPadding = 6.dp
     val HeaderPaddingEnd = 10.dp
@@ -708,8 +858,22 @@ object OverviewTokens {
 /** First-run card, placeholders and the quiet sync status. */
 /** The first-run tour and "What's new" (ui/tour): a tall sheet over Koan's dimmed UI. */
 object TourTokens {
+    /** The sparkles around the K on the Welcome card. */
+    val SparkleSize = 9.dp
+
     /** The sheet's share of the screen height (corners and scrim as the other sheets). */
     const val SHEET_FRACTION = 0.92f
+
+    /** What's new "Offline" scene: the Wi-Fi's warm glow, amber into pink. */
+    val OfflineAmber = Color(0xFFFFB45C)
+    val OfflinePink = Color(0xFFFF7FA8)
+
+    /** The drawn search pill in the What's new scenes, dark (white in light). */
+    val ScenePillDark = Color(0xFF2C2C31)
+
+    /** The thanks avatar's ring, a top-to-bottom metal sweep. */
+    val ThanksRingLight = listOf(Color(0xFFE2E2E7), Color(0xFFB9B9C0))
+    val ThanksRingDark = listOf(Color(0xFF5A5A60), Color(0xFF2E2E33))
     val Padding = 24.dp
     val SkipHeight = 44.dp
     val SkipTop = 6.dp
@@ -785,7 +949,7 @@ object TourTokens {
     const val K_START_TURN = -38f
     const val K_START_SCALE = 0.72f
     const val K_RISE_DELAY_MS = 180
-    const val K_RISE_DAMPING = 0.6f
+    const val K_RISE_DAMPING = Motion.TOY_DAMPING
     const val K_RISE_STIFFNESS = 120f
     const val SWEEP_AT_MS = 750
     const val SWEEP_MS = 650
@@ -797,7 +961,7 @@ object TourTokens {
 
     /** "What's new": the K is already there and pops (a small spring); the sweep follows sooner. */
     const val POP_START_SCALE = 0.86f
-    const val POP_DAMPING = 0.5f
+    const val POP_DAMPING = Motion.TOY_DAMPING
     const val POP_STIFFNESS = 380f
     const val POP_SWEEP_AT_MS = 180
 
@@ -822,11 +986,12 @@ object FirstRunTokens {
     val TitleSize = 20.sp
     val BodySize = 14.sp
     val ButtonSize = 15.sp
-    val CompactPadding = 12.dp
 
     /** The app icon at the top of the Connect card. */
     val AppIcon = 64.dp
     val AppIconRadius = 16.dp
+    /** The wide card's title column, to the text's 1. */
+    const val WIDE_TITLE_SHARE = 0.8f
 
     /** Placeholder cards breathe between these alphas, slowly. */
     const val SKELETON_ALPHA_MIN = 0.55f
@@ -934,7 +1099,7 @@ object BarTokens {
     /** The translated page's icon sits in this filled disc. */
     val TranslateActiveDisc = 28.dp
     val TranslateIn: androidx.compose.animation.core.SpringSpec<Float> =
-        androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 500f)
+        androidx.compose.animation.core.spring(dampingRatio = Motion.TOY_DAMPING, stiffness = 500f)
     const val TRANSLATE_OUT_MS = 140
 
     /**
@@ -1084,6 +1249,9 @@ object SheetTokens {
     val EditTarget = 44.dp
     /** Card to card: the content's crossfade (the height springs). */
     const val CARD_MORPH_MS = 220
+
+    /** Card to card: the card's size, on the card-slot spring. */
+    val CardResize: SpringSpec<IntSize> = spring(dampingRatio = 1f, stiffness = Motion.CARD_SLOT_STIFFNESS)
     /** Compact detent: the whole sheet (with the bar, for the drawer) takes at most this share of the screen. */
     const val COMPACT_MAX_FRACTION = 0.55f
 
@@ -1109,15 +1277,26 @@ object SheetTokens {
     /** A pushed page slides in from the right over this spring; the page under it trails. */
     const val PUSH_PARALLAX = 0.3f
 
+    /** Landscape: sheets and cards are this wide at most, the ⋯ menu's panel this wide. */
+    val SideMaxWidth = 420.dp
+    val PanelWidth = 360.dp
+    /** …and the link card with an image, its picture beside its rows: never taller than the screen. */
+    val LinkImageMaxWidth = 560.dp
+
     /** Floating card: side and bottom margins, corners. */
     val CardMargin = 10.dp
     val CardRadius = 28.dp
     val CardPadding = 20.dp
 
+    /** Behind the link card, alone in the middle of a page of any colour: this much more of the scrim. */
+    const val STILL_SCRIM = 1.5f
+
     // Rows, groups and tiles on a sheet (design 7k / 7l).
     val GroupRadius = SharedTokens.GroupRadius
     val RowHeight = 50.dp
     val RowTallHeight = 58.dp
+    /** Over and under a row's or a tile's text once large text makes it taller than the heights here, which are minimums. */
+    val TextRoom = SharedTokens.TextRoom
     val RowPadding = 12.dp
     val RowIconBox = 30.dp
     val RowIconRadius = 9.dp
@@ -1184,6 +1363,11 @@ object PromptTokens {
 
 /** Settings and its pages (design 7n / 7o): full screen, rows straight on the base. */
 object SettingsTokens {
+    /** A full page's content in landscape: this wide at most, in the middle. */
+    val ColumnMaxWidth = 560.dp
+    /** Debug › Stack style: between a look's card and its caption. */
+    val LabCardGap = 8.dp
+
     val Padding = 20.dp
     /** The page bar (back + compact title), one for every full page (docs/UI_SPEC.md "Page header"). */
     val TopBar = 56.dp
@@ -1204,6 +1388,8 @@ object SettingsTokens {
     val SectionTitleSize = 13.sp
     val RowHeight = 54.dp
     val RowTallHeight = 62.dp
+    /** As [SheetTokens.TextRoom]. */
+    val TextRoom = SharedTokens.TextRoom
 
     /** A row's pressed highlight reaches this far past its text on both sides, rounded. */
     val RowInset = 12.dp
@@ -1224,13 +1410,16 @@ object SettingsTokens {
     val SegmentTextSize = 14.sp
     val SegmentShadow = 2.dp
 
+    /** The segmented pill sliding to a new choice: lands without overshoot. */
+    val SegmentSlide: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 700f)
+
     // Forms (Add a search engine).
     val FieldGap = 16.dp
     val FieldLabelGap = 6.dp
 
     /** The soft brand wash behind the top of the screen. */
     val WashHeight = 320.dp
-    const val WASH_ALPHA_LIGHT = 0.20f
+    const val WASH_ALPHA_LIGHT = 0.12f
     const val WASH_ALPHA_DARK = 0.16f
 
     // About.
@@ -1337,6 +1526,8 @@ object SwipeTokens {
 /** Translate page (⋯ menu) and the offer above the dock. */
 object TranslateTokens {
     const val SWEEP_MS = 1100
+    /** Where the sweep holds still when Remove animations is on: the segment sits in the middle. */
+    const val STILL_SWEEP = 0.5f
     val Track = 4.dp
     val Close = 32.dp
     /** The offer leaves on its own after this long. */
@@ -1447,32 +1638,26 @@ object StartPageTokens {
     val BottomGap = 20.dp
     val TitleGap = 14.dp
     val SwipeDownToDismiss = 64.dp
-
-    /** The "Continue" card: the last tab, between the essentials and the field. */
-    val ContinueTop = 20.dp
-    val ContinueLabelGap = 8.dp
-    val ContinueRadius = 16.dp
-    val ContinuePadding = 12.dp
-    val ContinueFavicon = 24.dp
-    val ContinueTile = 40.dp
-    val ContinueTileRadius = 10.dp
-    val ContinueGap = 12.dp
-    val ContinueTitleSize = 15.sp
-    val ContinueSubtitleSize = 13.sp
-    val LabelSize = 13.sp
     const val FADE_OUT_MS = 180
 }
 
 object SearchTokens {
+    /** How far above its place the picker card starts as it comes in (PickerMorph). */
+    val PickSlide = 16.dp
+
+    /** The engine picker's morph, the whole way between two states (owner: 300–400 ms, no cut). */
+    const val PICK_MS = 360
+
+    /** The picker's height change. */
+    const val PICK_HEIGHT_MS = 220
+
     /** "Open link you copied": a link copied this recently (owner, 2026-11-26), Android sure enough it's a link. */
     const val COPIED_LINK_MAX_AGE_MS = 3 * 60 * 1000L
     const val COPIED_LINK_MIN_CONFIDENCE = 0.5f
     const val COPIED_LINK_MAX_LENGTH = 2048
     val Margin = 10.dp
-    val GroupGap = 8.dp
     val GroupRadius = SharedTokens.GroupRadius
     val LabelSize = 12.sp
-    val LabelPadding = 12.dp
     val RowHeight = 54.dp
     val RowPadding = 12.dp
     val Favicon = 26.dp
@@ -1482,17 +1667,13 @@ object SearchTokens {
     val ChipTextSize = 14.sp
     val ChipGap = 8.dp
     val ChipIcon = 14.dp
-    val SpaceIcon = 14.dp
+    /** A chosen chip (ui/kit/KoanChip.kt): the ring every Koan picker uses. */
+    val ChipRing = 2.dp
     val TileHeight = 58.dp
-    val PickerRadius = 28.dp
     val PickerPadding = 16.dp
-
-    /** The results never go higher than the status bar plus this. */
-    val StatusGap = 16.dp
-
 }
 
-/** The search sheet's card stack (SearchSheetStyle.New, Claude Design "refined cards", 412 × 892 dp). */
+/** The search sheet's card stack (Claude Design "refined cards", 412 × 892 dp). */
 object SearchCardTokens {
     /** The page behind, blurred (CSS sigma; owner's pick "B", 2026-12-04). */
     val BlurRadius = 32.dp
@@ -1561,8 +1742,26 @@ object SearchCardTokens {
     val HeaderTracking = 0.4.sp
     val CardEnd = 4.dp
 
-    // The Old / New chip (dev builds).
-    val LabChip = 26.dp
+
+    // Rows (SearchCardRows.kt): the top row's icon, the "Open" label, hints and chips.
+    val TopIconRadius = 10.dp
+    val TopGlyph = 22.dp
+    val OpenPillPad = 14.dp
+    val OpenText = 14.sp
+    val HintRadius = 8.dp
+    val HintPad = 8.dp
+    val ChipGap = 8.dp
+    val ChipPad = 10.dp
+    val ChipIcon = 14.dp
+    val ChipIconGap = 4.dp
+    val FillEnd = 4.dp
+
+    // The card stack (SearchCards.kt).
+    val ShadowRoom = 20.dp
+    val EdgeFade = 24.dp
+    val PrivateNoticeEstimate = 72.dp
+    const val CARD_FADE_IN_MS = 160
+    const val CARD_FADE_OUT_MS = 120
 }
 
 object PullTokens {
@@ -1605,7 +1804,7 @@ object PullTokens {
     const val K_LOCK_POP = 1.16f
     const val K_LOCK_UP_MS = 90
     val KLockBack: androidx.compose.animation.core.SpringSpec<Float> =
-        androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 700f)
+        androidx.compose.animation.core.spring(dampingRatio = Motion.TOY_DAMPING, stiffness = 700f)
     /**
      * The K's turn (PullSpin), one signal with the blobs' drift: let go, a flick of this speed that
      * slows down like a wheel (time constant K_DECAY_MS); while the page still loads, small pushes
@@ -1691,7 +1890,6 @@ object HistoryTokens {
 
     /** The pages of an open group sit this far in, under the group's text. */
     val GroupIndent = 20.dp
-    const val CHEVRON_MS = 200
 
     /** Rows loaded at most (newest first). */
     const val LIMIT = 3000
@@ -1708,8 +1906,7 @@ object PagerTokens {
     val FlingVelocity = 500.dp // per second
     val PageGap = 40.dp
 
-    /** The incoming stack trails the header (0.8× speed) and grows from 0.94. */
-    const val PARALLAX = 0.2f
+    /** The incoming stack grows from 0.94. */
     const val INCOMING_SCALE = 0.06f
 
     /** A space's real page fading in over its ghost when it is composed on screen (after a landing). */
@@ -1754,6 +1951,9 @@ object PageTokens {
 
     /** Never cover a page longer than this, even if it never reports a paint. */
     const val COVER_MAX_MS = 2500L
+
+    /** After a fullscreen video, how long the screen may take to turn back; it stays black meanwhile. */
+    const val TURN_BACK_MAX_MS = 800L
 
     /** The dock always shows when the page is scrolled less than this from the top. */
     val DockNearTop = 48.dp
@@ -1801,12 +2001,17 @@ object PageTokens {
 }
 
 /**
- * Motion pass (night 2026-12-09): every transition spring is critically damped (dampingRatio 1),
- * so nothing overshoots its target; stiffness unchanged, so the durations stay as tuned. Only the
- * deliberate "pops" keep a bounce: the translate icon, the K locking on pull to refresh, the
- * player's glyphs and the tour's Welcome.
+ * Motion pass (night 2026-12-09, toys 2026-12-19): every transition spring is critically damped
+ * (dampingRatio 1), so nothing overshoots its target, the stack's landing included; stiffness
+ * unchanged, so the durations stay as tuned. Only the small toys bounce, all with one damping,
+ * [TOY_DAMPING] (koan-identity §1.5): the toggle knob, the K locking on pull to refresh, the
+ * player's pops (play, seek glyph, glow, the track thickening) and the translate icon. The tour's
+ * Welcome keeps its own pop and rise (TourTokens) until the owner decides.
  */
 object Motion {
+    /** The one bounce Koan allows, on small toys only (see above): a light overshoot, then still. */
+    const val TOY_DAMPING = 0.75f
+
     /** Fades, three speeds (a popup in: [Fade], out: [FadeQuick]). */
     const val FADE_QUICK_MS = 120
     const val FADE_MS = 160
@@ -1827,15 +2032,19 @@ object Motion {
 
     /**
      * The stack landing on a card (the last LAND_HANDOFF_SLOTS of a glide or a fling): stiff, so
-     * it is over in about 300 ms; damping StackTokens.LAND_DAMPING (0.8: a barely visible settle).
+     * it is over in about 300 ms; damping StackTokens.LAND_DAMPING (1: it lands without overshoot).
      */
     const val STACK_LAND_STIFFNESS = 400f
-    val CardSlot: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 420f)
+    /** A card settling into its slot; also the link card resizing to its next content. */
+    const val CARD_SLOT_STIFFNESS = 420f
+    val CardSlot: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = CARD_SLOT_STIFFNESS)
     const val FLY_OFF_MS = 180
     val SwipeReturn: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 500f)
     val Lift: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 600f)
     val Drop: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 500f)
-    val PagerSettle: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 300f)
+    const val PAGER_SETTLE_DAMPING = 1f
+    const val PAGER_SETTLE_STIFFNESS = 300f
+    val PagerSettle: SpringSpec<Float> = spring(dampingRatio = PAGER_SETTLE_DAMPING, stiffness = PAGER_SETTLE_STIFFNESS)
 
     val Drawer: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 420f)
 
@@ -1905,6 +2114,10 @@ object PrivateTokens {
     val KnobOff = 3.dp
     val KnobOn = 27.dp
     val KnobShadow = 3.dp
+    /** The knob's drawn shadow (0 / 1 / 3dp, black 25 %): two rings this much wider, this much lower. */
+    val KnobShadowOuter = 1.5.dp
+    val KnobShadowInner = 0.5.dp
+    val KnobShadowY = 1.dp
     val KnobGlyph = 17.dp
     val TrackOffLight = Color(0xFF86868B)
     val TrackOffDark = Color(0xFF636366)
@@ -1953,14 +2166,29 @@ object PrivateTokens {
     val EmptyFactDot = 6.dp
     val EmptyFactDotTop = 8.dp
     val EmptyFactGap = 8.dp
-    val EmptyButtonHeight = 48.dp
-    val EmptyButtonPadding = 22.dp
+    /** Landscape: the title and the facts side by side. */
+    val WideEmptySide = 24.dp
+    val WideEmptyGap = 24.dp
+    /** The plus glyph in the empty state's "New private tab" button (a kit PrimaryButton, 50dp). */
+    val EmptyButtonIcon = 20.dp
+    val EmptyIconGap = 18.dp
+    val EmptyTitleGap = 6.dp
+    val EmptyFactsTop = 20.dp
+    val EmptyFactTextGap = 10.dp
+    val EmptyButtonTop = 24.dp
+    /** The lock cover: between Unlock and Back to normal tabs. */
+    val LockButtonGap = 12.dp
 
     // §5.2 atmosphere
     val GradientDusk = Color(0xFFAFA4E4)
     val GradientNight = Color(0xFF1F1A48)
     val GradientDuskLength = 480.dp
     val GradientNightLength = 420.dp
+    /** The atmosphere's glows: violet (A, top left and centre) and purple (B, top right), night and dusk. */
+    val GlowNightA = Color(0xFF7864FF)
+    val GlowNightB = Color(0xFF9A6CFF)
+    val GlowDuskA = Color(0xFF4B3BE0)
+    val GlowDuskB = Color(0xFF8050E8)
     val GlowBand = 380.dp
 
     // §5.3 stars
@@ -1998,4 +2226,51 @@ object PrivateTokens {
 
     /** A cold card (no private tab yet) fades in this long once the last one closed. */
     const val EMPTY_FADE_MS = 160
+}
+
+/**
+ * The stack's shadows: Cast (shipped) and beta.1's Before, picked in Settings › Debug › Stack style
+ * ([dev.nerzouille.koan.ui.overview.StackLab]).
+ */
+object StackShadowTokens {
+    // beta.1's key shadow (Before).
+    const val KEY_SHADOW_STEP = 0.1f
+    const val KEY_SHADOW_MIN = 0.6f
+
+    // beta.1's contact shadow (Before).
+    val ContactLight = Color(0x2E1C1C30)
+    val ContactDark = Color(0xA6000000)
+    val ContactLengthLight = 16.dp
+    val ContactLengthDark = 18.dp
+    const val CONTACT_MAX_FRACTION = 0.35f
+
+    /** Cast's shadows are their design values × this (owner, 2026-11-26). */
+    const val CAST_STRENGTH = 0.45f
+
+    /** The shadows' ink in light: a blue-black. */
+    val Ink = Color(0xFF1C1C30)
+
+    // Cast: a soft shadow all around each card (0/10/30/+2), on the card behind and the background…
+    val CastAroundLight = Ink.copy(alpha = 0.30f * CAST_STRENGTH)
+    val CastAroundDark = Color.Black.copy(alpha = 0.80f * CAST_STRENGTH)
+    val CastBlur = 30.dp
+    val CastY = 10.dp
+    val CastSpread = 2.dp
+
+    // …and a contact shadow rising from its top edge onto the card behind.
+    val CastContactLight = Ink.copy(alpha = 0.30f * CAST_STRENGTH)
+    val CastContactDark = Color.Black.copy(alpha = 0.85f * CAST_STRENGTH)
+    val CastContactLength = 30.dp
+    const val CAST_CONTACT_MAX_FRACTION = 0.7f
+
+    // Cast's thickness (tuned at strength 1.00): a band this tall, just above each card's top edge.
+    val Thickness = 1.5.dp
+    val ThicknessLight = Ink.copy(alpha = 0.18f)
+    val ThicknessDark = Color.Black.copy(alpha = 0.70f)
+
+    // Cast's surface light on the headers (tuned at strength 0.67): lighter at the top, darker at the bottom.
+    val SurfaceTopLight = Color.White.copy(alpha = 0.08f)
+    val SurfaceBottomLight = Ink.copy(alpha = 0.04f)
+    val SurfaceTopDark = Color.White.copy(alpha = 0.04f)
+    val SurfaceBottomDark = Color.Black.copy(alpha = 0.107f)
 }

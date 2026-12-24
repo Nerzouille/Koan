@@ -57,13 +57,19 @@ data class TopHit(
     override val key: String get() = "top"
 }
 
+/** The space's essentials (the start page's own grid), furthest from the field: tabs to open in one tap. */
+data object EssentialsCard : StackCard {
+    override val key: String get() = "essentials"
+}
+
 /** A group of rows: pages ([hits]) or an engine's suggestions ([suggestions]). */
 data class StackSection(
     val kind: Kind,
     val hits: List<Hit> = emptyList(),
     val suggestions: List<String> = emptyList(),
 ) : StackCard {
-    enum class Kind { Suggestions, Tabs, History, Bookmarks, Recent, Scope }
+    /** [Continue]: the tab under the start page, to go back to. */
+    enum class Kind { Suggestions, Tabs, History, Bookmarks, Recent, Continue, Scope }
 
     override val key: String get() = kind.name
 }
@@ -87,12 +93,17 @@ class StackInput(
      * same as [typed] when none shows). The page goes on the field only when it is this completion.
      */
     val fieldText: String = typed,
+    /** The start page: the tab it covers, to go back to (none once it's gone). */
+    val continueTab: Hit? = null,
+    /** The start page: the space's essentials come first, furthest from the field. */
+    val essentials: Boolean = false,
 )
 
 /**
  * The cards for what is typed, nearest the field first (the best result on the field). Empty
  * groups are left out.
- * - Empty: the copied link, then [RECENT_LIMIT] recent tabs.
+ * - Empty: the copied link, then [RECENT_LIMIT] recent tabs; on the start page, then the tab it
+ *   covers (Continue) and the space's essentials. A copied link that is the Continue tab is left out.
  * - Word: the completed page, else a search on the engine; its suggestions; open tabs, history,
  *   bookmarks.
  * - Address: the completed page, else the address itself; open tabs, history, bookmarks.
@@ -105,8 +116,13 @@ fun buildStack(input: StackInput): List<StackCard> {
     when (input.kind) {
         QueryKind.Picking -> Unit
         QueryKind.Empty -> {
-            input.copied?.let { cards += TopHit(TopHit.Kind.Copied, "Open link you copied", input.copiedHost, it, it) }
-            cards.section(StackSection.Kind.Recent, hits = input.recent.take(RECENT_LIMIT))
+            val back = input.continueTab
+            // Not the tab Continue goes back to: it would be offered twice.
+            input.copied?.takeIf { back == null || !sameAddress(it, back.url) }
+                ?.let { cards += TopHit(TopHit.Kind.Copied, "Open link you copied", input.copiedHost, it, it) }
+            cards.section(StackSection.Kind.Recent, hits = input.recent.filter { it.url != back?.url }.take(RECENT_LIMIT))
+            back?.let { cards.section(StackSection.Kind.Continue, hits = listOf(it)) }
+            if (input.essentials) cards += EssentialsCard
         }
         QueryKind.Shortcut -> cards.shortcut(input)
         QueryKind.Scope -> cards.section(StackSection.Kind.Scope, hits = (r.openTabs + r.history + r.bookmarks).take(SCOPE_LIMIT))
@@ -114,6 +130,9 @@ fun buildStack(input: StackInput): List<StackCard> {
     }
     return cards
 }
+
+/** The same address, a trailing slash or capitals aside (as the clipboard check compares a page). */
+private fun sameAddress(a: String, b: String): Boolean = a.trimEnd('/').equals(b.trimEnd('/'), ignoreCase = true)
 
 /** "@yt cats": a search there, then its suggestions; "@yt " alone: what to do next, never nothing. */
 private fun MutableList<StackCard>.shortcut(input: StackInput) {

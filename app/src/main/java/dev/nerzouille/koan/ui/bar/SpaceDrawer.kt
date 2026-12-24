@@ -1,8 +1,10 @@
 package dev.nerzouille.koan.ui.bar
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.icons.ZenIcon
+import dev.nerzouille.koan.ui.kit.pressFeel
 import dev.nerzouille.koan.ui.overview.CardModel
 import dev.nerzouille.koan.ui.overview.DrawerRow
 import dev.nerzouille.koan.ui.overview.Favicon
@@ -45,6 +48,7 @@ import dev.nerzouille.koan.ui.overview.SpaceModel
 import dev.nerzouille.koan.ui.overview.SpacePager
 import dev.nerzouille.koan.ui.theme.CardTokens
 import dev.nerzouille.koan.ui.theme.DrawerTokens
+import dev.nerzouille.koan.ui.theme.IconTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.overview.CurrentTabDot
 import dev.nerzouille.koan.ui.sheet.SheetState
@@ -138,15 +142,22 @@ fun EssentialsGrid(essentials: List<CardModel>, interactive: Boolean, onOpenTab:
         essentials.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(DrawerTokens.EssentialGap)) {
                 row.forEach { tab ->
+                    val press = remember { MutableInteractionSource() }
                     Box(
                         Modifier
                             .weight(1f)
+                            .pressFeel(press)
                             .height(DrawerTokens.EssentialHeight)
                             .clip(RoundedCornerShape(DrawerTokens.EssentialRadius))
                             .background(KoanTheme.colors.Glass)
-                            .then(if (interactive) Modifier.clickable { onOpenTab(tab.id) } else Modifier),
+                            .then(if (interactive) Modifier.clickable(press, LocalIndication.current) { onOpenTab(tab.id) } else Modifier),
                         contentAlignment = Alignment.Center,
-                    ) { Favicon(tab.url, DrawerTokens.EssentialFavicon, icon = tab.icon, staticIcon = tab.staticIcon) }
+                    ) {
+                        Favicon(
+                            tab.url, DrawerTokens.EssentialFavicon,
+                            icon = tab.icon, staticIcon = tab.staticIcon, floor = IconTokens.FaviconFloor,
+                        )
+                    }
                 }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
@@ -297,19 +308,20 @@ private fun StatusRow(status: DrawerStatus, interactive: Boolean, onClick: () ->
 
 /** What the status says, and whether it needs attention (amber). Null = nothing to show. */
 fun DrawerStatus.label(): Pair<String, Boolean>? = when (this) {
-    DrawerStatus.None -> null
-    DrawerStatus.Connect -> "Connect your Zen Spaces" to false
+    // Signed out: the sign-in is on the empty overview's card and in Settings only.
+    DrawerStatus.None, DrawerStatus.Connect -> null
     DrawerStatus.Syncing -> "Syncing with Zen…" to false
     DrawerStatus.SignInAgain -> "Sign in again to keep your Zen Spaces in sync" to true
     is DrawerStatus.Synced -> when {
+        offline && at <= 0L -> "Offline · not synced yet" to true
         offline -> "Offline · showing your spaces from ${ago(at)}" to true
         failed -> "Couldn't sync · tap to retry" to true
+        at <= 0L -> "Not synced yet · Sync now" to false
         else -> "Synced ${ago(at)} · Sync now" to false
     }
 }
 
 private fun ago(at: Long): String {
-    if (at <= 0L) return "never"
     val minutes = (System.currentTimeMillis() - at) / 60_000
     return when {
         minutes < 1 -> "just now"

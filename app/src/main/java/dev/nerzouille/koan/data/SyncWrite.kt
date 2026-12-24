@@ -80,16 +80,16 @@ class SyncWrite(
             stop(name, e.reason)
         } catch (e: CancellationException) {
             // Koan went to the background mid-run: not a problem with the account. Try again later.
-            setStatus(name, "interrupted, will retry")
+            setStatus(name, "Interrupted, will retry")
             throw e
         } catch (e: IOException) {
             // Offline, timeout, DNS…: the switch stays on, the next run tries again.
             log("$name: network error, will retry: ${e.javaClass.simpleName}")
-            setStatus(name, "network error, will retry")
+            setStatus(name, "Network error, will retry")
         } catch (e: Throwable) {
             if (e is SyncError.Network && isTransient(e)) {
                 log("$name: server busy, will retry")
-                setStatus(name, "server busy, will retry")
+                setStatus(name, "Server busy, will retry")
             } else {
                 stop(name, e.javaClass.simpleName)
             }
@@ -107,7 +107,7 @@ class SyncWrite(
         val plan = LoginUpload.plan(phone, serverIds, serverPairs)
         val adds = PasswordAdds.onlyNew(plan.records, serverIds, serverPairs)
         log("dry run: ${plan.summary()}; new only: ${adds.size}")
-        var result = "nothing new to add"
+        var result = "Nothing new to add"
         if (adds.isNotEmpty()) {
             at = send(client, "passwords", adds, at)
             result = "${adds.size} added"
@@ -149,7 +149,7 @@ class SyncWrite(
         if (plan.records.isEmpty() && tombstones.isEmpty()) {
             // Pending deletions the account doesn't have (never synced): nothing to do for them.
             deletions.remove(deleted.filter { it !in ids })
-            return "up to date"
+            return "Up to date"
         }
         at = send(client, "history", plan.records + tombstones, at)
         deletions.updateIds(plan.records.associate { it.optString("histUri") to it.optString("id") }, gone = deleted)
@@ -222,7 +222,7 @@ class SyncWrite(
 
     private suspend fun stop(collection: String, reason: String) {
         log("$collection: stopped, switch turned off: $reason")
-        setStatus(collection, "stopped: $reason")
+        setStatus(collection, "Stopped: $reason")
         val c = settings.syncBack.first()
         settings.setSyncBack(if (collection == "passwords") c.copy(passwords = false) else c.copy(history = false))
     }

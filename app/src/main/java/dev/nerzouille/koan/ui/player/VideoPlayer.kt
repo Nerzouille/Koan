@@ -12,10 +12,8 @@ import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -84,12 +82,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanHaptics
-import dev.nerzouille.koan.ui.kit.animationsOff
 import dev.nerzouille.koan.ui.kit.blockTouches
 import dev.nerzouille.koan.ui.kit.pressScale
+import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.kit.rememberPresence
 import dev.nerzouille.koan.ui.theme.Motion
 import kotlin.math.abs
@@ -140,7 +137,7 @@ fun VideoPlayer(
     val view = LocalView.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val noMotion = remember { animationsOff(context) }
+    val noMotion = rememberAnimationsOff()
     val live = rememberUpdatedState(state)
     val ctl = rememberUpdatedState(controls)
 
@@ -317,7 +314,7 @@ fun VideoPlayer(
         launch { turn.snapTo(30f * seekSide); turn.animateTo(0f, PlayerTokens.GlyphTurn) }
         if (noMotion) glow.snapTo(1f) else glow.animateTo(1f, Motion.FadeQuick)
         delay(PlayerTokens.GLOW_HOLD_MS)
-        if (noMotion) glow.snapTo(0f) else glow.animateTo(0f, tween(400, easing = LinearOutSlowInEasing))
+        if (noMotion) glow.snapTo(0f) else glow.animateTo(0f, PlayerTokens.GlowOut)
         seekSide = 0
         seekSteps = 0
     }
@@ -617,7 +614,11 @@ fun VideoPlayer(
             // ---- top: title pill, round pills ----
             var rightWidth by remember { mutableIntStateOf(0) }
             val rightDp = with(density) { rightWidth.toDp() }
-            val titleMax = if (landscape) maxWidth * PlayerTokens.TitleMaxLandscape else maxWidth - startInset - endInset - 8.dp - rightDp
+            val titleMax = if (landscape) {
+                maxWidth * PlayerTokens.TitleMaxLandscape
+            } else {
+                maxWidth - startInset - endInset - PlayerTokens.TitleEndGap - rightDp
+            }
             if (!locked) {
                 TitlePill(
                     mode = mode,
@@ -626,7 +627,7 @@ fun VideoPlayer(
                     onLeading = onLeading?.let { act -> { if (buttonsLive) act() } },
                     modifier = Modifier
                         .padding(start = startInset, top = topInset)
-                        .widthIn(max = titleMax.coerceAtLeast(120.dp))
+                        .widthIn(max = titleMax.coerceAtLeast(PlayerTokens.TitleMinWidth))
                         .graphicsLayer { group(TransformOrigin(0f, 0f), 1f) },
                 )
             }
@@ -740,7 +741,7 @@ fun VideoPlayer(
                             .playerPanel(RoundedCornerShape(PlayerTokens.BubbleRadius)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        ScrubTime({ scrubF.floatValue }, state.duration, playerText(15.sp, FontWeight.SemiBold))
+                        ScrubTime({ scrubF.floatValue }, state.duration, playerText(PlayerTokens.ScrubTimeText, FontWeight.SemiBold))
                     }
                 }
 
@@ -796,7 +797,7 @@ fun VideoPlayer(
                     .padding(start = side, end = side, bottom = bottomInset + pillH + PlayerTokens.BubbleGap)
                     .graphicsLayer {
                         alpha = noticeIn.progress
-                        translationY = (1f - noticeIn.progress) * 12.dp.toPx()
+                        translationY = (1f - noticeIn.progress) * PlayerTokens.NoticeRise.toPx()
                     },
             )
         }
@@ -837,16 +838,16 @@ fun VideoPlayer(
             Row(
                 Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = topInset + 6.dp)
+                    .padding(top = topInset + PlayerTokens.BadgeTop)
                     .graphicsLayer { alpha = badge.progress }
                     .height(PlayerTokens.BadgeHeight)
                     .playerPanel(RoundedCornerShape(PlayerTokens.BadgeRadius))
-                    .padding(start = 14.dp, end = 12.dp),
+                    .padding(start = PlayerTokens.BadgePadStart, end = PlayerTokens.BadgePadEnd),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(PlayerTokens.BadgeGap),
             ) {
-                Text("2×", style = playerText(15.sp, FontWeight.Bold))
-                PlayerIcon(KoanIcons.Speed, 18.dp)
+                Text("2×", style = playerText(PlayerTokens.BadgeText, FontWeight.Bold))
+                PlayerIcon(KoanIcons.Speed, PlayerTokens.BadgeGlyph)
             }
         }
 
@@ -962,21 +963,31 @@ private fun TitlePill(mode: PlayerMode, title: String, subtitle: String, onLeadi
             .height(PlayerTokens.PillHeight)
             .playerPanel(RoundedCornerShape(PlayerTokens.PillRadius))
             .then(if (LocalControlsLive.current) Modifier.blockTouches() else Modifier)
-            .padding(end = 16.dp),
+            .padding(end = PlayerTokens.TitlePadEnd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onLeading != null) {
-            PlayerDisc(PlayerTokens.PillHeight, onClick = onLeading, panel = false) { PlayerIcon(KoanIcons.Close, 22.dp) }
+            PlayerDisc(PlayerTokens.PillHeight, onClick = onLeading, panel = false) { PlayerIcon(KoanIcons.Close, PlayerTokens.Glyph) }
         }
-        Column(Modifier.padding(start = if (onLeading != null) 2.dp else 16.dp)) {
+        Column(Modifier.padding(start = if (onLeading != null) PlayerTokens.TitleStartAfterDisc else PlayerTokens.TitleStart)) {
             Text(
                 if (mode == PlayerMode.File) middleEllipsis(title, 36) else title,
-                style = playerText(15.sp, FontWeight.SemiBold, line = 18.sp),
+                style = playerText(PlayerTokens.TitleText, FontWeight.SemiBold, line = PlayerTokens.TitleLine),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (subtitle.isNotEmpty()) {
-                Text(subtitle, style = playerText(12.sp, FontWeight.Normal, PlayerTokens.TextSecondary, line = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    subtitle,
+                    style = playerText(
+                        PlayerTokens.SubtitleText,
+                        FontWeight.Normal,
+                        PlayerTokens.TextSecondary,
+                        line = PlayerTokens.SubtitleLine,
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -996,10 +1007,10 @@ private fun SpeedPill(rate: Double, onClick: () -> Unit) {
             .height(PlayerTokens.RoundPill)
             .pressScale(LocalControlsLive.current, onClick = onClick)
             .playerPanel(RoundedCornerShape(PlayerTokens.PillRadius))
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = PlayerTokens.SpeedPad),
         contentAlignment = Alignment.Center,
     ) {
-        Text("${speedNumber(rate)}×", style = playerText(14.sp, FontWeight.SemiBold))
+        Text("${speedNumber(rate)}×", style = playerText(PlayerTokens.SpeedText, FontWeight.SemiBold))
     }
 }
 
@@ -1011,12 +1022,12 @@ private fun UnlockPill(shown: Boolean, onClick: () -> Unit) {
             // Unseen, it takes no touch: the tap reaches the video and shows it.
             .pressScale(shown, onClick = onClick)
             .playerPanel(RoundedCornerShape(PlayerTokens.PillRadius))
-            .padding(start = 12.dp, end = 16.dp),
+            .padding(start = PlayerTokens.UnlockPadStart, end = PlayerTokens.UnlockPadEnd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlayerIcon(KoanIcons.Unlock, PlayerTokens.Glyph)
-        Spacer(Modifier.width(8.dp))
-        Text("Unlock", style = playerText(15.sp, FontWeight.SemiBold))
+        Spacer(Modifier.width(PlayerTokens.UnlockGap))
+        Text("Unlock", style = playerText(PlayerTokens.UnlockText, FontWeight.SemiBold))
     }
 }
 
@@ -1028,12 +1039,12 @@ private fun CentreGroup(state: PlayerState, landscape: Boolean, onBack10: () -> 
                 .height(PlayerTokens.ReplayHeight)
                 .pressScale(LocalControlsLive.current, onClick = onPlay)
                 .playerPanel(RoundedCornerShape(PlayerTokens.ReplayRadius))
-                .padding(start = 18.dp, end = 24.dp),
+                .padding(start = PlayerTokens.ReplayPadStart, end = PlayerTokens.ReplayPadEnd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PlayerIcon(KoanIcons.ReplayFilled, 24.dp)
-            Spacer(Modifier.width(10.dp))
-            Text("Replay", style = playerText(16.sp, FontWeight.SemiBold))
+            PlayerIcon(KoanIcons.ReplayFilled, PlayerTokens.ReplayGlyph)
+            Spacer(Modifier.width(PlayerTokens.ReplayGap))
+            Text("Replay", style = playerText(PlayerTokens.ReplayText, FontWeight.SemiBold))
         }
         return
     }
@@ -1069,7 +1080,7 @@ private fun BottomPill(
     val elapsed = state.positionAt(clockNow)
     val fullscreenIcon = if (mode == PlayerMode.Web) KoanIcons.ExitFullscreen else KoanIcons.Fullscreen
     val muteIcon = if (state.muted) KoanIcons.VolumeOff else KoanIcons.Volume
-    val timeStyle = playerText(14.sp, FontWeight.Medium, tracking = 0.2.sp)
+    val timeStyle = playerText(PlayerTokens.TimeText, FontWeight.Medium, tracking = PlayerTokens.TimeTracking)
     val bar: @Composable (Modifier, Dp) -> Unit = { m, touch ->
         ProgressBar(state, frameNow, scrubbing, scrubFraction, onScrub, onSeek, live, m.height(touch))
     }
@@ -1082,13 +1093,13 @@ private fun BottomPill(
                 .height(PlayerTokens.BottomPillHeightLandscape)
                 .playerPanel(shape)
                 .then(swallow)
-                .padding(horizontal = 6.dp),
+                .padding(horizontal = PlayerTokens.BottomPillInnerLandscape),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(PlayerTokens.BarGapLandscape),
         ) {
             PlayerDisc(PlayerTokens.RoundPill, onClick = onMute, panel = false) { PlayerIcon(muteIcon, PlayerTokens.Glyph) }
             ElapsedTime(elapsed, scrubbing, scrubFraction, state.duration, timeStyle, Modifier.widthIn(min = PlayerTokens.TimeMinWidth))
-            bar(Modifier.weight(1f), 44.dp)
+            bar(Modifier.weight(1f), PlayerTokens.BarTouchLandscape)
             Text(clock(state.duration), style = timeStyle.copy(color = PlayerTokens.TextSecondary), textAlign = TextAlign.End, modifier = Modifier.widthIn(min = PlayerTokens.TimeMinWidth))
             PlayerDisc(PlayerTokens.RoundPill, onClick = onFullscreen, panel = false) { PlayerIcon(fullscreenIcon, PlayerTokens.Glyph) }
         }
@@ -1099,15 +1110,21 @@ private fun BottomPill(
                 .height(PlayerTokens.BottomPillHeightPortrait)
                 .playerPanel(shape)
                 .then(swallow)
-                .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 6.dp),
+                .padding(
+                    start = PlayerTokens.BottomPillInnerPortrait,
+                    end = PlayerTokens.BottomPillInnerPortrait,
+                    top = PlayerTokens.BarTopPortrait,
+                    bottom = PlayerTokens.BottomPillInnerBottom,
+                ),
         ) {
-            bar(Modifier.fillMaxWidth().padding(horizontal = 6.dp), 24.dp)
-            Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            bar(Modifier.fillMaxWidth().padding(horizontal = PlayerTokens.BarInsetPortrait), PlayerTokens.BarTouchPortrait)
+            Spacer(Modifier.height(PlayerTokens.BarRowGap))
+            Row(Modifier.fillMaxWidth().height(PlayerTokens.RoundPill), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PlayerTokens.BarRowGap)) {
                 PlayerDisc(PlayerTokens.RoundPill, onClick = onPlay, panel = false) {
-                    PlayGlyph(glyphFor(state, scrubbing), if (state.ended) 22.dp else 24.dp, PlayerTokens.PlayOpticalSmall)
+                    val glyph = if (state.ended) PlayerTokens.ReplayGlyphSmall else PlayerTokens.PlayGlyphSmall
+                    PlayGlyph(glyphFor(state, scrubbing), glyph, PlayerTokens.PlayOpticalSmall)
                 }
-                Row(Modifier.weight(1f).padding(start = 6.dp)) {
+                Row(Modifier.weight(1f).padding(start = PlayerTokens.TimeStart)) {
                     ElapsedTime(elapsed, scrubbing, scrubFraction, state.duration, timeStyle)
                     Text(" / ${clock(state.duration)}", style = timeStyle.copy(color = PlayerTokens.TextSecondary), maxLines = 1)
                 }
@@ -1131,7 +1148,8 @@ private fun ProgressBar(
     modifier: Modifier,
 ) {
     val density = LocalDensity.current
-    val thick by animateDpAsState(if (scrubbing) PlayerTokens.TrackThicknessPressed else PlayerTokens.TrackThickness, androidx.compose.animation.core.spring(0.8f, 600f), label = "track")
+    val thickTarget = if (scrubbing) PlayerTokens.TrackThicknessPressed else PlayerTokens.TrackThickness
+    val thick by animateDpAsState(thickTarget, PlayerTokens.TrackPress, label = "track")
     val s = rememberUpdatedState(state)
     val sc = rememberUpdatedState(scrubbing)
     val scf = rememberUpdatedState(scrubFraction)
@@ -1209,11 +1227,11 @@ private fun SeekLabel(forward: Boolean, steps: Int, turn: () -> Float, modifier:
             .drawBehindHalo(density)
             .height(PlayerTokens.SeekLabelHeight)
             .playerPanel(shape)
-            .padding(start = 20.dp, end = 26.dp),
+            .padding(start = PlayerTokens.SeekPadStart, end = PlayerTokens.SeekPadEnd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SkipGlyph(forward, 36.dp, Modifier.graphicsLayer { rotationZ = turn() })
-        Spacer(Modifier.width(12.dp))
+        SkipGlyph(forward, PlayerTokens.SkipGlyph, Modifier.graphicsLayer { rotationZ = turn() })
+        Spacer(Modifier.width(PlayerTokens.SkipGap))
         val seconds = steps * PlayerTokens.SKIP_S.toInt()
         Text(if (forward) "+$seconds s" else "−$seconds s", style = playerText(PlayerTokens.SeekLabelText, FontWeight.Bold))
     }
@@ -1222,8 +1240,8 @@ private fun SeekLabel(forward: Boolean, steps: Int, turn: () -> Float, modifier:
 /** §1 player.seekLabel.halo: a soft white glow around the label. */
 private fun Modifier.drawBehindHalo(density: androidx.compose.ui.unit.Density): Modifier = this.then(
     Modifier.drawBehindCompat { size ->
-        val spread = with(density) { 20.dp.toPx() }
-        val blur = with(density) { 28.dp.toPx() }
+        val spread = with(density) { PlayerTokens.HaloSpread.toPx() }
+        val blur = with(density) { PlayerTokens.HaloBlur.toPx() }
         val paint = android.graphics.Paint().apply {
             color = android.graphics.Color.argb((0.16f * 255).toInt(), 255, 255, 255)
             maskFilter = android.graphics.BlurMaskFilter(blur, android.graphics.BlurMaskFilter.Blur.NORMAL)
@@ -1242,19 +1260,28 @@ private fun Modifier.drawBehindCompat(block: androidx.compose.ui.graphics.drawsc
 private fun NoticePanel(notice: PlayerNotice, modifier: Modifier) {
     Column(
         modifier
-            .widthIn(max = PlayerTokens.MenuWidth + 80.dp)
+            .widthIn(max = PlayerTokens.MenuWidth + PlayerTokens.NoticeExtraWidth)
             .playerPanel(RoundedCornerShape(PlayerTokens.PillRadius), PlayerTokens.PanelMenu)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = PlayerTokens.NoticePadH, vertical = PlayerTokens.NoticePadV),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             notice.title,
-            style = playerText(15.sp, FontWeight.SemiBold, if (notice.error) PlayerTokens.Destructive else PlayerTokens.Text),
+            style = playerText(
+                PlayerTokens.NoticeText,
+                FontWeight.SemiBold,
+                if (notice.error) PlayerTokens.Attention else PlayerTokens.Text,
+            ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         notice.detail?.let {
-            Text(it, style = playerText(13.sp, FontWeight.Medium, PlayerTokens.TextSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                it,
+                style = playerText(PlayerTokens.NoticeSubText, FontWeight.Medium, PlayerTokens.TextSecondary),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -1264,11 +1291,11 @@ private fun NoticePanel(notice: PlayerNotice, modifier: Modifier) {
 private fun CaptionText(text: String, modifier: Modifier) {
     Text(
         text,
-        style = playerText(17.sp, FontWeight.Medium),
+        style = playerText(PlayerTokens.CaptionText, FontWeight.Medium),
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         modifier = modifier
-            .widthIn(max = 640.dp)
-            .background(PlayerTokens.CaptionScrim, RoundedCornerShape(6.dp))
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .widthIn(max = PlayerTokens.CaptionMaxWidth)
+            .background(PlayerTokens.CaptionScrim, RoundedCornerShape(PlayerTokens.CaptionRadius))
+            .padding(horizontal = PlayerTokens.CaptionPadH, vertical = PlayerTokens.CaptionPadV),
     )
 }

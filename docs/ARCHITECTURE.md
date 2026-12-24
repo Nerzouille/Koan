@@ -58,6 +58,7 @@ relative to it unless they start with `app/`, `docs/` or `tools/`).
 | `ui/bar` | The dock: `KoanBar`, `AddressRow` (address field, find bar), `WorkspaceSwitcher`, `SpaceDrawer`, `BarGestures`, `SpaceScrub` |
 | `ui/browser` | `BrowserScreen` (hosts the `GeckoEngineView`), `DockState`, `PageCover`, `PullRefresh`, `TabSwipe`, `Fullscreen`, `ClosingPage`, `TranslateOfferHost`, `observeSlice` |
 | `ui/overview` | `OverviewScreen`, `SpacePage`, `SpacePager`, `DepthStack`, `StackState`, `DepthCurve`, `TabCard`, `CardHero`, `Favicon`, first-run card |
+| `ui/landscape` | A phone held sideways (`sidebarFits`): the sidebar and its list (`SidebarState`, `SidebarList`, `SidebarPlace`), its tint, landscape search and find. Spec: `docs/design/LANDSCAPE_SPEC.md` |
 | `ui/search`, `ui/start` | Search sheet and its state; start page |
 | `ui/menu` | The ⋯ menu pages and every prompt card (link, page prompts, file, logins, permissions, app links, downloads, translate, uBlock, site settings) |
 | `ui/sheet`, `ui/kit` | Sheet and card primitives (`SheetState`, `KoanSheet`, `KoanCard`); shared controls (buttons, field, toggle, toast, list pages, selection, swipe rows, `SecureWindow`); motion helpers (`MotionKit`: `animationsOff`, `frameClock`; `Presence`: `rememberPresence`) |
@@ -71,7 +72,7 @@ relative to it unless they start with `app/`, `docs/` or `tools/`).
 | `ui/theme`, `ui/icons` | `KoanPalette` and all tokens (`Tokens.kt`), theme, type, brand; `KoanIcons`, `ZenIcon`, `ZiaIcons` (icon set in `app/src/main/assets/zia`: Phosphor names before Zia 2.42, loose Tabler files 2.42–2.58, the `resource://zia-tabler/…` bundle after; an unknown name takes the closest by spelling) |
 
 Outside the source root: built-in WebExtensions (`app/src/main/assets/extensions`), Room schemas
-(`app/schemas`), `app/src/staging` (the `staging` build's app name), unit tests (`app/src/test`),
+(`app/schemas`), `app/src/staging` and `app/src/friends` (those builds' app names), unit tests (`app/src/test`),
 perf scripts (`tools/perf`).
 
 ### Source of truth
@@ -88,12 +89,14 @@ perf scripts (`tools/perf`).
 
 ## Storage
 
-### Room (`data/KoanDatabase.kt`, `koan.db`, version 8)
+### Room (`data/KoanDatabase.kt`, `koan.db`, version 10)
 
-- `spaces`: `SpaceEntity(uuid, name, icon, gradientColors (comma-separated longs), containerGuid?, order, zenOrigin)`
+- `spaces`: `SpaceEntity(uuid, name, icon, gradientColors (comma-separated longs), theme? (JSON as Zen
+  syncs it, `data/SpaceTheme.kt`; v10), containerGuid?, order, zenOrigin, zenOrder)`. `order` is the phone's order for every space; `zenOrder` is Zen's on the last pull
+  (-1 for a space made on the phone, id `{uuid}` like Zen's).
 - `tabs`: `TabEntity(koanTabId, zenTabId?, spaceUuid, folderId?, splitId?, url, title, iconUrl?,
   staticIcon, pinned, essential, order, zenOrder, lastAccessed, thumbnailKey?, origin: ZEN|LOCAL,
-  dirty, closed, cardOrder?, zenUrl?)`
+  dirty, closed, cardOrder?, zenUrl?, containerGuid?, essentialBucket?)`
 - `folders`: `FolderEntity(folderId, spaceUuid, parentFolderId?, name, icon?, collapsed, order)`
 - `splits`: `SplitEntity(splitId, spaceUuid, tabIds (JSON), gridType)`
 - `sync_meta`: `SyncMetaEntity(collection, lastModified, lastSyncAt)`
@@ -102,9 +105,25 @@ perf scripts (`tools/perf`).
 - `logins`: `LoginEntity(guid, origin, formActionOrigin?, httpRealm?, usernameField, passwordField,
   secret (sealed username + password), timeCreated, timeLastUsed, timePasswordChanged, local)`
 - `closed_tabs`: `ClosedTabEntity(koanTabId, tab (embedded TabEntity), closedAt, engineState?)`, 25 kept
+- `containers`: `ContainerEntity(guid, name, color, icon, contextId, zen, order)` (empty until local
+  spaces step 6, `docs/plans/LOCAL_SPACES_PLAN.md`)
+- `tab_renames`: `TabRenameEntity(oldId, newId)`: ids a migration changed; `TabManager.start` moves
+  the engine's saved session to the new id once, then empties it
 
-`zenTabId` is set for tabs that came from Zen; phone-only tabs are `LOCAL`. Ids of Zen rows are
-`zen:<tabId>`, essentials `zen:<spaceUuid>:<tabId>`. `order` uses a stride of 8. Migrations 2→8 are
+`zenTabId` is set for tabs that came from Zen, and for phone tabs once they become a pin or an
+essential (`<ms>-<uuid>`, Zen's format); phone-only tabs are `LOCAL`. Ids of Zen rows are
+`zen:<tabId>`, essentials `zen:ess:<bucket>:<tabId>`.
+
+Essentials belong to a set (`essentialBucket`: `default` or a container guid), as in Zen, not to a
+space: `SpaceLayout.essentials` picks what a space shows ("Separate Essentials per container" off:
+every set merged, the same url once; on: the space's container set, or `default` plus unused
+sets). An essential's `spaceUuid` is the space its card opens in (`KoanRoot.openTab` moves it to
+the current space). Spaces made on the phone survive pulls and sign-out (`ZenDiff`, `dropZenData`);
+the starting Phone space goes at the first sign-in only when nothing is in it. Changes go through
+`SpacesRepository.edits` / `.pins` / `.essentials` (a Zen tab that is pinned or moved becomes a
+phone copy, the Zen one hidden).
+
+`order` uses a stride of 8. Migrations 2→9 are
 written by hand (v1 falls back to a destructive migration); schemas are exported to `app/schemas`.
 Private tabs use a second, in-memory `KoanDatabase` with the same schema.
 
@@ -347,6 +366,7 @@ named where a row has them: they catch a changed look, never a changed behaviour
 | Private | `privacy/`, `ui/privacy/` | its own engine session, FLAG_SECURE, the lock's timers, restoring the normal space after a kill | steps 17–18; Private's motion only on Koan Test (Lock off, screenshots on) |
 | Stack and overview motion | `ui/overview/StackState.kt`, `DepthStack.kt`, `SpacePager.kt`, `ui/OverviewMotion.kt` | 1:1 follow, landing springs, Zen tabs syncing in under a drag | steps 4–7 on a release build; images `card-*` |
 | Tab lifecycle and restore | `engine/TabManager.kt`, `data/LastPlace.kt`, `engine/TabRenames.kt` | engine tabs, Room rows and the saved session must agree after process death | steps 1–3; process death on every new page |
+| Turning the phone | `ui/landscape/`, `ui/bar/Turning.kt`, `ui/browser/Fullscreen.kt`, `ui/browser/LayoutWatch.kt` | portrait and landscape each have their own field and bars; the system takes the keyboard away and brings the bars back as it turns | the `ui/landscape` tests, `AddressInputTurnTest`; on a phone: turn twice with the keyboard up, and leave a fullscreen video held sideways |
 | Room schema and sync mapping | `data/KoanDatabase.kt` (migrations), `data/ZenDiff.kt`, `sync/ZenRoomMapper.kt` | a migration can't be undone on the owner's phone; a pull rewrites rows | migration tests on the full chain; install on Koan Test only, over the last release |
 | Video player | `ui/player/`, `engine/PageVideo.kt`, `engine/PictureInPicture.kt` | 17 fixes: orientation, immersive bars, PiP, private files | step 19, in both orientations |
 | Passwords and device lock | `ui/kit/DeviceAuth.kt`, `ui/settings/Passwords*.kt` | biometric prompt versions; never fetch anything for a password page | a finger (or PIN) check on the phone by the owner |
@@ -395,15 +415,21 @@ Both versions move together (`gradle/libs.versions.toml`). After a bump, check b
 - `libmegazord.so` is excluded from the APK; Gecko's crash-helper libraries must stay.
 - AC modules used without being declared (they arrive through the declared ones): `support-base`,
   `concept-base`. (`ErrorType` moved from `browser-errorpages` to `concept-engine` in AC 160.)
-- Run `tools/check-stand-in.sh` on the phone (a dev build): the offline stand-in
+- Run `tools/check-stand-in.sh <app id>` (a debug or staging build, never the real app): the offline stand-in
   (`http://127.0.0.1:4/…`, ErrorPages) must still fail with `ERROR_CONNECTION_REFUSED`. If not,
   Koan abandons it at run time (the offline page shows late behind a VPN again): pick another one.
+- **Build-time fix in GeckoView:** `GeckoIntentParseFix` (`app/build.gradle.kts`) widens one catch block in
+  `IntentUtils.getSafeIntent`, so an app link that can't be parsed is refused by the engine instead of throwing.
+  The build fails if an update changes that method; `GeckoIntentParseTest` checks the result. Drop it once
+  GeckoView catches the error itself.
 - Install and launch a full R8 release build on the phone.
 
 ## Dependencies (ask before adding others)
 
 In use (`gradle/libs.versions.toml`, `app/build.gradle.kts`): AndroidX core-ktx, activity-compose,
-fragment, lifecycle-runtime(-compose), biometric, browser; Compose BOM (ui, ui-graphics,
+fragment, lifecycle-runtime(-compose), biometric, browser, emoji2-emojipicker (only its bundled
+Unicode emoji lists, for the space sheet's emoji grid, owner-approved 2026-12-17) and emoji2
+(EmojiCompat, already pulled in by Compose, declared to check which emoji draw); Compose BOM (ui, ui-graphics,
 foundation, animation, material3); Room (KSP); DataStore Preferences;
 kotlinx.coroutines; GeckoView omni and the AC modules listed under "Engine"; androidsvg (favicons);
 zxing-core (QR sign-in, decoding only). Tests: JUnit, `org.json:json`, kotlinx-coroutines-test,
@@ -484,3 +510,14 @@ Coil 3, baselineprofile, Turbine.
   9-patch (`tools/widget-background.py`), since RemoteViews has no elevation. Its intents are
   explicit, with Koan's own actions (no `koan://` scheme a web page could call). Text from the
   widget is opened as a web address or searched, never handed to another app.
+- 2026-12-24 — **Landscape for everyone.** `MainActivity` is `fullUser`; a phone held sideways gets the
+  sidebar, everything else keeps the dock (`sidebarFits`: under 480dp tall, 560dp wide or more).
+  The tour and What's new still hold the phone upright. The sidebar's state is a setting
+  (`Settings.sidebarExpanded`).
+- 2026-12-24 — **A tab that closes Koan twice in a row is held back** (`engine/CrashLoop.kt`): Android's
+  exit reasons are read at launch, `HeldTabMiddleware` keeps the engine from loading that tab, and
+  only a tap on its card lets it go.
+- 2026-12-24 — **The `friends` build** (`dev.nerzouille.koan.friends`, "Koan Friends"): the release build
+  for a few testers, next to the real Koan, with its own key kept outside the repo
+  (`~/.android/koan-testers.*`). Without that key it is unsigned. It never offers updates.
+- 2026-12-24 — **android-components 162.0.1 + GeckoView 162.**

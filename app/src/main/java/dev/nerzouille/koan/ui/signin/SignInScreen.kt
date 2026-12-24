@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.signin
 
+import dev.nerzouille.koan.ui.kit.KoanIconButton
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +41,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -61,6 +64,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import dev.nerzouille.koan.data.AccountStore
 import dev.nerzouille.koan.sync.SyncError
 import dev.nerzouille.koan.ui.icons.KoanIcons
+import dev.nerzouille.koan.ui.sideBars
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.KoanType
 import dev.nerzouille.koan.ui.theme.SignInTokens
@@ -108,7 +112,7 @@ fun SignInScreen(
 
     fun pair(link: String) {
         val flow = runCatching { PairingFlow(link) }.getOrNull()
-            ?: return run { notice = "That isn't the code from \"Connect another device\". Try again." }
+            ?: return run { notice = "That isn't the code from “Connect another device”. Try again." }
         notice = null
         progress = 0f
         mode = SignInMode.Pairing(flow)
@@ -217,7 +221,8 @@ fun SignInScreen(
         Modifier
             .fillMaxSize()
             .background(KoanTheme.colors.Base)
-            .topSafePadding(),
+            .topSafePadding()
+            .windowInsetsPadding(WindowInsets.sideBars),
     ) {
         Row(
             Modifier
@@ -226,15 +231,10 @@ fun SignInScreen(
                 .padding(horizontal = SignInTokens.HeaderPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                Modifier
-                    .size(SignInTokens.CloseTouch)
-                    .clip(CircleShape)
-                    .clickable(enabled = !finishing, onClick = onClose),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(KoanIcons.Close, "Close", tint = KoanTheme.colors.TextPrimary, modifier = Modifier.size(SignInTokens.CloseGlyph))
-            }
+            KoanIconButton(
+                KoanIcons.Close, onClose, SignInTokens.CloseTouch, SignInTokens.CloseGlyph, KoanTheme.colors.TextPrimary,
+                interactive = !finishing, contentDescription = "Close",
+            )
             // The choice page has its own big title.
             if (mode != SignInMode.Choice) {
                 Spacer(Modifier.width(SignInTokens.HeaderPadding))
@@ -269,17 +269,7 @@ fun SignInScreen(
         }
         // Already signed in: signing in with another account replaces that one on this phone.
         if (replacing != null && !finishing) {
-            Text(
-                "Koan is signed in as $replacing. Signing in with another Mozilla account replaces it on this phone.",
-                color = KoanTheme.colors.TextPrimary,
-                fontSize = SignInTokens.NoticeSize,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(SignInTokens.NoticeMargin)
-                    .clip(RoundedCornerShape(SignInTokens.NoticeRadius))
-                    .background(KoanTheme.colors.Notice)
-                    .padding(SignInTokens.NoticePadding),
-            )
+            SignInNotice("Koan is signed in as $replacing. Signing in with another Mozilla account replaces it on this phone.")
         }
         val current = mode
         Box(Modifier.weight(1f).fillMaxWidth().imePadding()) {
@@ -419,4 +409,20 @@ private fun OutdatedWebView(webViewPackage: String, modifier: Modifier = Modifie
             runCatching { context.startActivity(market) }.recoverCatching { context.startActivity(web) }
         })
     }
+}
+
+/** A full-width notice on the sign-in pages: text on the Notice fill, rounded, with a margin. */
+@Composable
+internal fun SignInNotice(text: String) {
+    Text(
+        text,
+        color = KoanTheme.colors.TextPrimary,
+        fontSize = SignInTokens.NoticeSize,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(SignInTokens.NoticeMargin)
+            .clip(RoundedCornerShape(SignInTokens.NoticeRadius))
+            .background(KoanTheme.colors.Notice)
+            .padding(SignInTokens.NoticePadding),
+    )
 }

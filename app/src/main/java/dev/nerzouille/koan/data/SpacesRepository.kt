@@ -1,12 +1,13 @@
 package dev.nerzouille.koan.data
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 /** One entry of the drawer's pinned list: a pinned tab, or a folder with its rows. */
 sealed interface PinnedEntry {
@@ -47,24 +48,43 @@ data class SpaceWithTabs(
         }
 }
 
-class SpacesRepository(private val dao: KoanDao, private val scope: CoroutineScope) {
+/**
+ * Spaces and tabs as the UI reads them (Room is the source of truth), with the stack's own
+ * changes; spaces, pins and Essentials are changed through [edits], [pins] and [essentials].
+ * [separateEssentials]: "Separate Essentials per container" (Zen's value when it sends one).
+ */
+class SpacesRepository(
+    private val dao: KoanDao,
+    private val scope: CoroutineScope,
+    separateEssentials: Flow<Boolean> = flowOf(false),
+) {
+    private val separate: StateFlow<Boolean> = separateEssentials.stateIn(scope, SharingStarted.Eagerly, false)
+
+    /** Spaces made on the phone: create, edit, delete, reorder. */
+    val edits = SpaceEdits(dao)
+
+    /** Pins and moves between spaces. */
+    val pins = PinEdits(dao)
+
+    /** Essentials, in their sets. */
+    val essentials = EssentialEdits(dao, scope, separate)
 
     val spaces: StateFlow<List<SpaceWithTabs>> =
-        combine(dao.observeSpaces(), dao.observeTabs(), dao.observeFolders()) { spaces, tabs, folders ->
+        combine(dao.observeSpaces(), dao.observeTabs(), dao.observeFolders(), separate) { spaces, tabs, folders, separate ->
             val tabsBySpace = tabs.groupBy { it.spaceUuid }
             val foldersBySpace = folders.groupBy { it.spaceUuid }
             spaces.map { space ->
                 val own = tabsBySpace[space.uuid].orEmpty().filterNot { it.closed }
                 SpaceWithTabs(
                     space = space,
-                    essentials = own.filter { it.essential },
+                    essentials = SpaceLayout.essentials(space, tabs, spaces, separate),
                     pinned = SpaceLayout.pinnedEntries(own.filter { it.pinned && !it.essential }, foldersBySpace[space.uuid].orEmpty()),
                     stack = SpaceLayout.stackItems(own.filter { it.inStack }.sortedBy { it.stackOrder }),
                 )
             }
         }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    /** No Zen account yet: keep one phone-only space so there is somewhere to open tabs. */
+    /** No space at all (first run, or everything deleted): one phone space to open tabs in. */
     fun ensureLocalSpace() = scope.launch {
         if (dao.spaces().isEmpty()) dao.upsertSpaces(listOf(LocalSpace.entity()))
     }
@@ -84,30 +104,6 @@ class SpacesRepository(private val dao: KoanDao, private val scope: CoroutineSco
         )
     }
 
-    /**
-     * The page in [tab] joins its space's essentials. A phone tab moves there itself (keeping its
-     * card while it is open); a Zen tab gets a phone-only copy, so a sync never undoes it.
-     */
-    fun addToEssentials(tab: TabEntity, url: String, title: String) = scope.launch {
-        val order = dao.maxEssentialOrder(tab.spaceUuid) + 1
-        if (tab.origin == TabOrigin.LOCAL) {
-            dao.setEssential(tab.koanTabId, essential = true, order = order, cardOrder = if (tab.inStack) tab.stackOrder else null)
-        } else {
-            val copy = TabEntity(
-                UUID.randomUUID().toString(), spaceUuid = tab.spaceUuid, url = url, title = title.ifBlank { url },
-                iconUrl = tab.iconUrl, staticIcon = tab.staticIcon, essential = true, order = order,
-            )
-            dao.upsertTabs(listOf(copy))
-        }
-    }
-
-    /** A phone-only essential goes back to being a normal tab (or goes, if it has no card). */
-    fun removeFromEssentials(tab: TabEntity) = scope.launch {
-        if (tab.origin != TabOrigin.LOCAL || !tab.essential) return@launch
-        val card = tab.cardOrder
-        if (card != null) dao.setEssential(tab.koanTabId, essential = false, order = card, cardOrder = null) else dao.deleteLocal(listOf(tab.koanTabId))
-    }
-
     fun setFolderCollapsed(folderId: String, collapsed: Boolean) = scope.launch { dao.setFolderCollapsed(folderId, collapsed) }
 
     private companion object {
@@ -117,6 +113,37 @@ class SpacesRepository(private val dao: KoanDao, private val scope: CoroutineSco
 
 /** How a space's rows become the stack's cards and the drawer's pinned list. */
 internal object SpaceLayout {
+    /**
+     * The essentials [space] shows (the Zen rules, `ZenSpaces.ZenSnapshot.essentialsFor`):
+     * - [separate] off: every set merged, the default set first, then the others by key; a url
+     *   already shown by an earlier set is left out (the same page saved in two sets).
+     * - on: the set of the space's container; a space without one gets the default set plus the
+     *   sets no space uses, so their essentials stay reachable.
+     */
+    fun essentials(space: SpaceEntity, all: List<TabEntity>, spaces: List<SpaceEntity>, separate: Boolean): List<TabEntity> {
+        val byBucket = all.filter { it.essential && !it.closed }.groupBy { it.essentialBucket ?: TabEntity.DEFAULT_BUCKET }
+        val guid = space.containerGuid?.takeIf { it.isNotEmpty() }
+        val keys = when {
+            !separate -> byBucket.keys.sortedWith(compareBy({ it != TabEntity.DEFAULT_BUCKET }, { it }))
+            guid != null -> listOf(guid)
+            else -> {
+                val used = spaces.mapNotNullTo(HashSet()) { s -> s.containerGuid?.takeIf { it.isNotEmpty() } }
+                listOf(TabEntity.DEFAULT_BUCKET) + byBucket.keys.filter { it != TabEntity.DEFAULT_BUCKET && it !in used }.sorted()
+            }
+        }
+        val shown = HashSet<String>()
+        return keys.flatMap { key ->
+            val bucket = byBucket[key].orEmpty().sortedWith(compareBy({ it.order }, { it.koanTabId }))
+            val fresh = bucket.filter { it.url !in shown }
+            bucket.forEach { shown += it.url }
+            fresh
+        }
+    }
+
+    /** The set an essential added from [space] joins. */
+    fun bucketFor(space: SpaceEntity, separate: Boolean): String =
+        space.containerGuid?.takeIf { separate && it.isNotEmpty() } ?: TabEntity.DEFAULT_BUCKET
+
     /** Consecutive members of one split become one card; everything else is one card per tab. */
     fun stackItems(tabs: List<TabEntity>): List<StackItem> {
         val items = mutableListOf<StackItem>()

@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import dev.nerzouille.koan.ui.theme.brandOutline
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -39,6 +38,8 @@ import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.ToastTokens
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -49,15 +50,13 @@ import kotlin.math.sign
 
 /**
  * One toast: a short message and at most one action ("Switch", "Undo", "Open"). [detail]: a quiet
- * second line. [moment]: Koan just finished something for you (a download): a brand-gradient
- * outline for that moment.
+ * second line. Always neutral: a toast never carries the brand gradient (koan-identity §1.3).
  */
 @Immutable
 class Toast(
     val message: String,
     val action: String? = null,
     val detail: String? = null,
-    val moment: Boolean = false,
     /** Called once when this toast leaves the screen: timed out, swiped away, covered or replaced. */
     val onGone: (() -> Unit)? = null,
     /** Last, so `Toast("…", "Undo") { … }` is the action. */
@@ -165,8 +164,8 @@ fun KoanToastHost(state: ToastState, bottom: Dp, modifier: Modifier = Modifier) 
     Box(
         modifier
             .fillMaxWidth()
-            // Above the keyboard too while it is up (History's search).
-            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+            // Above the keyboard too while it is up (History's search). The sides are the caller's.
+            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom))
             .padding(start = ToastTokens.Margin, end = ToastTokens.Margin, bottom = bottom + ToastTokens.Gap),
         contentAlignment = Alignment.BottomCenter,
     ) {
@@ -257,8 +256,7 @@ private fun ToastCard(toast: Toast, actionEnabled: Boolean, onAction: () -> Unit
             .fillMaxWidth()
             .height(if (toast.detail != null) ToastTokens.TallHeight else ToastTokens.Height)
             .clip(RoundedCornerShape(ToastTokens.Radius))
-            .background(palette.Primary)
-            .then(if (toast.moment) Modifier.brandOutline(RoundedCornerShape(ToastTokens.Radius)) else Modifier),
+            .background(palette.Primary),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(start = ToastTokens.PaddingH)) {

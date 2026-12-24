@@ -32,7 +32,7 @@
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$/** 1dp line all around a stack card, drawn over its depth dim so back cards keep their edge. */ val CardHairline: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$/** 1dp outline all around a card. */ val CardBorder: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$/** Alpha of the active space pill's tint. */ val PillAlpha: Float</ID>
-    <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$/** The search sheet's card stack (SearchSheetStyle.New). */ val SearchCards: SearchCardColors</ID>
+    <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$/** The search sheet's card stack. */ val SearchCards: SearchCardColors</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$/** Back cards fade towards Base (light: a haze) instead of black (dark: brightness). */ val DimToBase: Boolean</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$/** Bar icons and the tab-count badge. */ val Icon: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$/** Behind favicons too dark to read on dark surfaces; Unspecified = never needed. */ val IconBacking: Color</ID>
@@ -74,7 +74,6 @@
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val FieldHint: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val FindCurrentText: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val FindMatchText: Color</ID>
-    <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val InkLightness: Float</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val Notice: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val OnPrimary: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val PrivateInk: Color = Color.Unspecified</ID>
@@ -83,7 +82,7 @@
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val TextDisabled: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val TextPrimary: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val TextSecondary: Color</ID>
-    <ID>CyclomaticComplexMethod:AddressRow.kt:@Composable private fun AddressInput</ID>
+    <ID>CyclomaticComplexMethod:AddressRow.kt:@Composable internal fun AddressInput</ID>
     <ID>CyclomaticComplexMethod:BarGestures.kt:fun Modifier.barGestures: Modifier</ID>
     <ID>CyclomaticComplexMethod:BrowserMenu.kt:@Composable fun MenuRoot</ID>
     <ID>CyclomaticComplexMethod:BrowserScreen.kt:@OptIn(ExperimentalLayoutApi::class) @Composable fun BrowserScreen</ID>
@@ -98,7 +97,6 @@
     <ID>CyclomaticComplexMethod:FaviconLoader.kt:FaviconLoader$private fun isPrivateHost: Boolean</ID>
     <ID>CyclomaticComplexMethod:FileKind.kt:fun fileKind: FileKind</ID>
     <ID>CyclomaticComplexMethod:FilePrompt.kt:@Composable fun FilePrompt</ID>
-    <ID>CyclomaticComplexMethod:Fullscreen.kt:@Composable fun rememberFullscreen: Boolean</ID>
     <ID>CyclomaticComplexMethod:HistoryScreen.kt:@Composable fun HistoryScreen</ID>
     <ID>CyclomaticComplexMethod:ImportPage.kt:@Composable internal fun ImportPage</ID>
     <ID>CyclomaticComplexMethod:ImportParsers.kt:ImportParsers$fun csvRows: List&lt;List&lt;String&gt;&gt;</ID>

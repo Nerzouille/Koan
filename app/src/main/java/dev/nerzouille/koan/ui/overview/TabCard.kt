@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import dev.nerzouille.koan.DeviceProfile
 import dev.nerzouille.koan.thumbs.ThumbnailStore
+import dev.nerzouille.koan.ui.theme.StackShadowTokens
 import dev.nerzouille.koan.ui.theme.ThumbTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -64,6 +66,7 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import dev.nerzouille.koan.ui.kit.TextScaleAtMost
 import dev.nerzouille.koan.ui.theme.KoanTheme
 
 /**
@@ -91,7 +94,7 @@ data class CardModel(
 /**
  * One card of the depth stack. Depth-dependent effects (blur, dim, ✕ visibility) are read inside
  * draw/layer lambdas only, so scrolling never recomposes the card. Back cards fade towards
- * [dimColor]. The contact shadow it casts is a separate layer: [ContactShadow].
+ * [dimColor]. The shadows under the stack are a separate layer drawn by [LabShadows] (DepthStack).
  */
 @Composable
 fun TabCard(
@@ -100,6 +103,8 @@ fun TabCard(
     blurFor: (Float) -> RenderEffect?,
     dimColor: Color,
     modifier: Modifier = Modifier,
+    /** False inside another card (the sidebar's held tab): no edge of its own and no ✕. */
+    framed: Boolean = true,
 ) {
     val palette = KoanTheme.colors
     val private = dev.nerzouille.koan.ui.theme.LocalPrivateBrowsing.current
@@ -153,7 +158,8 @@ fun TabCard(
             card,
             Modifier
                 .fillMaxWidth()
-                .height(blurSlice())
+                // At least: on a sharp screen, or with large text, the domain ends lower than the slice.
+                .heightIn(min = blurSlice())
                 .graphicsLayer {
                     // Once the screenshot covers it, the placeholder is skipped.
                     val covered = shot != null && shot.reveal.value >= 1f
@@ -199,8 +205,8 @@ fun TabCard(
                 }
                 .background(dimColor),
         )
-        CardHeader(card, depth, dimColor)
-        CardEdge()
+        CardHeader(card, depth, dimColor, close = framed)
+        if (framed) CardEdge()
     }
 }
 
@@ -223,11 +229,12 @@ private fun CardEdge() {
 
 private val CardShape = RoundedCornerShape(CardTokens.Radius)
 private val SurfaceLight =
-    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(LabTokens.SurfaceTopLight, LabTokens.SurfaceBottomLight))
-private val SurfaceDark = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(LabTokens.SurfaceTopDark, LabTokens.SurfaceBottomDark))
+    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(StackShadowTokens.SurfaceTopLight, StackShadowTokens.SurfaceBottomLight))
+private val SurfaceDark =
+    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(StackShadowTokens.SurfaceTopDark, StackShadowTokens.SurfaceBottomDark))
 
 @Composable
-internal fun CardHeader(card: CardModel, depth: () -> Float, dimColor: Color) {
+internal fun CardHeader(card: CardModel, depth: () -> Float, dimColor: Color, close: Boolean = true) {
     val palette = KoanTheme.colors
     Box(Modifier.fillMaxWidth().height(CardTokens.HeaderHeight)) {
         Row(
@@ -243,25 +250,27 @@ internal fun CardHeader(card: CardModel, depth: () -> Float, dimColor: Color) {
             // Title over host + markers take the free width, so the ✕ always sits at the right edge.
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f, fill = false)) {
-                    Text(
-                        cardTitle(card.title, card.url),
-                        color = palette.TextPrimary,
-                        fontSize = CardTokens.TitleSize,
-                        lineHeight = CardTokens.TitleLine,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    val host = displayHost(card.url)
-                    if (host.isNotEmpty()) {
+                    TextScaleAtMost(CardTokens.HEADER_TEXT_SCALE) {
                         Text(
-                            host,
-                            color = palette.TextSecondary,
-                            fontSize = CardTokens.HostSize,
-                            lineHeight = CardTokens.HostLine,
+                            cardTitle(card.title, card.url),
+                            color = palette.TextPrimary,
+                            fontSize = CardTokens.TitleSize,
+                            lineHeight = CardTokens.TitleLine,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        val host = displayHost(card.url)
+                        if (host.isNotEmpty()) {
+                            Text(
+                                host,
+                                color = palette.TextSecondary,
+                                fontSize = CardTokens.HostSize,
+                                lineHeight = CardTokens.HostLine,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
                 if (card.pinned) {
@@ -274,7 +283,7 @@ internal fun CardHeader(card: CardModel, depth: () -> Float, dimColor: Color) {
                 }
             }
             // ✕ only on the focused card; the stack's gesture handler does the hit-testing.
-            Box(
+            if (close) Box(
                 Modifier
                     .size(CardTokens.CloseTouch)
                     .graphicsLayer {

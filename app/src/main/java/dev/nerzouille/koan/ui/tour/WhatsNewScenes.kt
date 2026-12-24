@@ -47,15 +47,14 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import dev.nerzouille.koan.R
-import dev.nerzouille.koan.ui.kit.animationsOff
 import dev.nerzouille.koan.ui.kit.frameClock
+import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.theme.BrandTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.TourTokens
@@ -78,6 +77,7 @@ fun HeroPicture(hero: TourHero) {
             TourHero.Offline -> OfflineHero()
             TourHero.Widget -> WidgetHero()
             TourHero.Thanks -> ThanksHero()
+            TourHero.Landscape -> LandscapeHero()
         }
     }
 }
@@ -85,8 +85,7 @@ fun HeroPicture(hero: TourHero) {
 /** A looping clock (ms) read in draw only; animations off: [stillAt], still. */
 @Composable
 internal fun heroClock(loopMs: Float, stillAt: Float): () -> Float {
-    val context = LocalContext.current
-    val still = remember { animationsOff(context) }
+    val still = rememberAnimationsOff()
     var clock by remember { mutableFloatStateOf(if (still) stillAt else 0f) }
     if (!still) LaunchedEffect(Unit) { frameClock { clock = (clock + it) % loopMs } }
     return { clock }
@@ -159,8 +158,8 @@ private fun RefinedHero() {
 
 // ---- Offline: the Wi-Fi lights up again, arc by arc, on a warm glow ----
 
-private val Amber = Color(0xFFFFB45C)
-private val WarmPink = Color(0xFFFF7FA8)
+private val Amber = TourTokens.OfflineAmber
+private val WarmPink = TourTokens.OfflinePink
 
 @Composable
 private fun OfflineHero() {
@@ -240,7 +239,7 @@ private fun WidgetHero() {
             val pillTop = size.height * 0.5f - pillH / 2f
             val hint = measurer.measure("Search or type URL", TextStyle(fontSize = (pillH * 0.27f).toSp(), color = palette.TextSecondary))
             val look = PillLook(
-                fill = if (dark) Color(0xFF2C2C31) else Color.White,
+                fill = if (dark) TourTokens.ScenePillDark else Color.White,
                 border = if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
                 glyph = palette.TextSecondary,
                 hint = hint,
@@ -255,7 +254,8 @@ private fun WidgetHero() {
                 val fall = (t / Drop.FALL).coerceIn(0f, 1f).let { it * it }
                 val landed = t >= Drop.FALL
                 val since = t - Drop.FALL
-                // After the hit: a damped bounce, a squash and a wobble.
+                // After the hit: a damped bounce, a dip and a wobble. The dip scales both axes the same
+                // way: the pill holds the K, which is never stretched (koan-identity §5).
                 val bounce = if (landed) abs(sin(since / 150f)) * exp(-since / 220f) * pillH * 0.35f else 0f
                 val squash = if (landed) 0.22f * exp(-since / 90f) else 0f
                 val tilt = if (landed) sin(since / 70f) * 4f * exp(-since / 260f) else -3f
@@ -272,7 +272,7 @@ private fun WidgetHero() {
                 if (landed) dustPuff(dust, since, pillW, pillH, floor, palette.TextSecondary)
                 translate(0f, y) {
                     rotate(tilt, Offset(pillW / 2f, pillH)) {
-                        scale(1f + squash * 0.5f, 1f - squash, Offset(pillW / 2f, pillH)) {
+                        scale(1f - squash * 0.5f, 1f - squash * 0.5f, Offset(pillW / 2f, pillH)) {
                             widgetPill(pill, look, pillW, pillH, alpha)
                             clipPath(pill) { shine(phase(t, Drop.SHINE_AT, Drop.SHINE, LinearOutSlowInEasing), 0.6f) }
                         }

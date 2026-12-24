@@ -33,7 +33,7 @@
   }
   @keyframes in { to { opacity: 1; } }
   svg { width: 44px; height: 44px; opacity: 0.55; fill: none; stroke: currentColor;
-        stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+        stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   p { margin: 0; }
   #sentence { margin-top: 18px; font-size: 18px; }
   .soft { margin-top: 6px; font-size: 0.875em; opacity: 0.6; overflow-wrap: anywhere; }
@@ -63,21 +63,23 @@
   var wait = Math.max(0, Math.min(10000, parseInt(q.get('w') || '0', 10) || 0));
   if (q.get('p') === '1') document.documentElement.classList.add('private');
 
-  // Icons on Koan's 24 grid (ui/icons/KoanIcons.kt style: round caps, stroked).
+  // Icons on Koan's 24 grid, KoanIcons' 2-unit stroke and round caps. search, unlocked, lockSlash and page
+  // reuse KoanIcons' Search, Unlock, Lock and File geometry (ui/icons/KoanIcons.kt) with a mark added.
   var ICONS = {
     offline: 'M3.6 11.9A11 11 0 0 1 20.4 11.9 M6.6 14.5A7 7 0 0 1 17.4 14.5 M9.3 16.8A3.5 3.5 0 0 1 14.7 16.8 M12 19.5h.01 M4 4l16 16',
-    search: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13z M15.3 15.3L20 20 M8.6 8.4a2 2 0 1 1 2.6 1.9c-.5.2-.7.6-.7 1.1 M10.5 13.6h.01',
+    search: 'M17.5 10.5a7 7 0 1 0-14 0a7 7 0 1 0 14 0z M15.5 15.5L20.5 20.5 M8.6 8.4a2 2 0 1 1 2.6 1.9c-.5.2-.7.6-.7 1.1 M10.5 13.6h.01',
     hourglass: 'M7 3h10 M7 21h10 M8 3v2.5c0 2.5 4 4.2 4 6.5c0 2.3-4 4-4 6.5V21 M16 3v2.5c0 2.5-4 4.2-4 6.5c0 2.3 4 4 4 6.5V21',
     unplug: 'M7 3.5h10 M10 10V7.5 M14 10V7.5 M7.5 10h9v3a4.5 4.5 0 0 1-9 0z M12 17.5V21',
-    unlocked: 'M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 6.8-1.2 M12 13.8v2.4 M12 18.2h.01',
+    unlocked: 'M6 11h12v9H6z M9 11V7.5a3 3 0 0 1 5.8-1.1 M12 13.8v2.4 M12 17.6h.01',
     lockSlash: 'M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3 M3.5 3.5l17 17',
     blocked: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17z M6 6l12 12',
-    page: 'M6 3.5h8l4 4v13H6z M14 3.5v4h4 M12 10.5v4 M12 17.5h.01'
+    page: 'M6 3h8l5 5v13H6z M14 3v5h5 M12.5 11v3.5 M12.5 17.5h.01'
   };
 
   // kind → icon, sentence, helpful line, and whether the button leaves (security, blocked) or tries again.
   var KINDS = {
     offline:  ['offline',  "You're offline. This page loads again when you're back online.", 'Check Wi-Fi or mobile data.'],
+    nointernet: ['offline', "Koan can't reach the internet.", "You're connected, but this network isn't answering. Check Wi-Fi or mobile data."],
     notfound: ['search',   "Koan can't find this site. Check the address.", 'It may be misspelled, or the site may be gone.'],
     timeout:  ['hourglass', 'This site is taking too long to answer.', 'It may be busy or down. Try again in a moment.'],
     refused:  ['unplug',   'This site refused the connection.', "It may be down, or it doesn't take visits at this address."],

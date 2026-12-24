@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -58,6 +59,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -65,8 +67,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.util.lerp
 import dev.nerzouille.koan.ui.icons.KoanIcons
-import dev.nerzouille.koan.ui.kit.animationsOff
+import dev.nerzouille.koan.ui.kit.DragHandle
+import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.brandWash
+import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
+import dev.nerzouille.koan.ui.kit.contentColumn
 import dev.nerzouille.koan.ui.theme.ButtonTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.KoanType
@@ -81,13 +86,16 @@ import kotlinx.coroutines.launch
  * The tour (or a "What's new"): a tall sheet over Koan's dimmed UI, swipeable cards with Skip at
  * the top and the dots and Next at the bottom. The welcome card paints the whole sheet with the
  * brand gradient, which fades into the sheet's own colour as the next card slides in. Skip, Get
- * started or a swipe down on the sheet leave it, then [onClosed]; Back only steps to the previous
- * card.
+ * started or a swipe down on the sheet leave it, then [onClosed], and [onGone] once it has slid
+ * away; Back only steps to the previous card.
  */
 @Composable
-fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, onClosed: () -> Unit) {
+fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, onClosed: () -> Unit, onGone: () -> Unit = {}) {
     val shown = remember { Animatable(0f) }
-    LaunchedEffect(open) { shown.animateTo(if (open) 1f else 0f, Motion.Sheet) }
+    LaunchedEffect(open) {
+        shown.animateTo(if (open) 1f else 0f, Motion.Sheet)
+        if (!open) onGone()
+    }
     val visible by remember { derivedStateOf { open || shown.value > 0f } }
     val cards = sheet?.cards
     if (!visible || cards == null) return
@@ -95,7 +103,7 @@ fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, o
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState { cards.size }
     val context = LocalContext.current
-    val still = remember { animationsOff(context) }
+    val still = rememberAnimationsOff()
     val hasWelcome = cards.first().welcome
     val motion = remember { WelcomeMotion() }
     // How far the sheet is dragged down (px).
@@ -150,8 +158,10 @@ fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, o
                 .welcomeBackdrop(palette.isDark, motion, welcome)
                 .navigationBarsPadding(),
         ) {
-            Box(Modifier.fillMaxWidth().padding(top = TourTokens.SkipTop).height(TourTokens.SkipHeight).padding(horizontal = TourTokens.Padding / 2)) {
+            Box(Modifier.contentColumn().fillMaxWidth().padding(top = TourTokens.SkipTop).height(TourTokens.SkipHeight).padding(horizontal = TourTokens.Padding / 2)) {
                 TourButton("Skip", filled = false, welcome, Modifier.align(Alignment.CenterEnd)) { if (open) onClosed() }
+                // 8dp from the sheet's top, like every sheet's handle.
+                DragHandle(Modifier.align(Alignment.TopCenter).offset(y = -TourTokens.SkipTop))
             }
             if (sheet is TourSheet.WhatsNew) {
                 Text(
@@ -180,7 +190,7 @@ fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, o
             PageDots(pager, welcome, Modifier.align(Alignment.CenterHorizontally))
             Spacer(Modifier.height(TourTokens.Gap))
             val last = pager.currentPage == cards.lastIndex
-            TourButton(if (!last) "Next" else if (sheet is TourSheet.WhatsNew) "Got it" else "Get started", filled = true, welcome, Modifier.fillMaxWidth().padding(horizontal = TourTokens.Padding)) {
+            TourButton(if (!last) "Next" else if (sheet is TourSheet.WhatsNew) "Got it" else "Get started", filled = true, welcome, Modifier.contentColumn().fillMaxWidth().padding(horizontal = TourTokens.Padding)) {
                 if (!open) return@TourButton
                 if (last) onClosed() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1, animationSpec = Motion.PagerSettle) }
             }
@@ -191,11 +201,12 @@ fun TourOverlay(open: Boolean, sheet: TourSheet?, onOpenUrl: (String) -> Unit, o
 
 /**
  * A vertical drag on the sheet moves it down 1:1 ([drag], px); past a quarter of its height or on
- * a fling down it closes ([onClose]), otherwise it springs back. A sideways drag is the pager's: it
+ * a fling down it closes ([onClose], with the sheets' tick), otherwise it springs back. A sideways drag is the pager's: it
  * takes it first, and this one lets go.
  */
 private fun Modifier.swipeDownToClose(drag: Animatable<Float, *>, onClose: () -> Unit): Modifier = composed {
     val scope = rememberCoroutineScope()
+    val view = LocalView.current
     pointerInput(Unit) {
         val fling = SheetTokens.FlingVelocity.toPx()
         awaitEachGesture {
@@ -215,6 +226,8 @@ private fun Modifier.swipeDownToClose(drag: Animatable<Float, *>, onClose: () ->
             }
             val v = if (ended) tracker.calculateVelocity().y else 0f
             if (drag.value > size.height * SheetTokens.COMMIT_FRACTION || v > fling) {
+                // The same tick as a sheet's drag that commits to a detent.
+                KoanHaptics.tick(view)
                 onClose()
             } else {
                 scope.launch { drag.animateTo(0f, Motion.Sheet) }

@@ -104,8 +104,13 @@ clone they skip instead of failing.
 
 ## Mapping into Koan
 
-- Spaces ordered by `layout.spaces`, falling back to record order.
-- Within a space: essentials (from `layout.essentials`, grouped per §7.4), then pinned tabs/folders
+- Spaces ordered by `layout.spaces`, falling back to record order (`zenOrder`); the phone keeps its
+  own arrangement until Zen reorders its spaces, and spaces made on the phone stay
+  (`ZenDiff.spaceOrders`).
+- Essentials: one row per `layout.essentials` bucket and tab (`zen:ess:<bucket>:<tabId>`); which a
+  space shows follows §7.4 (`SpaceLayout.essentials`, the "Separate Essentials per container"
+  setting; Zen's pref, or essentials kept in a container's set, override it).
+- Within a space: essentials, then pinned tabs/folders
   in `space.children` order, then normal tabs (only if `normal-tabs` pref allows).
 - Splits: one card, `tabs` member ids; member tabs never appear as separate cards.
 - Folders: rows in the drawer with the space's pinned tabs (not cards); a folder inside a folder is

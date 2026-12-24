@@ -2,7 +2,6 @@ package dev.nerzouille.koan.ui.history
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -42,6 +41,7 @@ import dev.nerzouille.koan.ui.kit.SelectionDayHeader
 import dev.nerzouille.koan.ui.kit.SelectionHeader
 import dev.nerzouille.koan.ui.kit.SwipeRow
 import dev.nerzouille.koan.ui.kit.byDay
+import dev.nerzouille.koan.ui.kit.contentColumnSide
 import dev.nerzouille.koan.ui.kit.dayLabel
 import dev.nerzouille.koan.ui.kit.dayRowShape
 import dev.nerzouille.koan.ui.kit.rememberSelection
@@ -49,6 +49,7 @@ import dev.nerzouille.koan.ui.settings.SettingsSection
 import dev.nerzouille.koan.ui.theme.DownloadTokens
 import dev.nerzouille.koan.ui.theme.HistoryTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
+import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.SettingsTokens
 import java.time.Instant
 import java.time.LocalDate
@@ -158,9 +159,10 @@ fun HistoryScreen(
     ) {
         BackHandler(enabled = selection.active, onBack = selection::clear)
         val selecting = selection.active
+        val side = contentColumnSide()
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(start = SettingsTokens.Padding, end = SettingsTokens.Padding, bottom = SettingsTokens.SectionTop),
+            contentPadding = PaddingValues(start = side, end = side, bottom = SettingsTokens.SectionTop),
         ) {
             if (shownClosed.isNotEmpty()) {
                 val more = closed.size - shownClosed.size
@@ -285,7 +287,8 @@ private fun ClosedRow(c: ClosedTabEntity, first: Boolean, checked: Boolean?, onT
 @Composable
 private fun GroupRow(group: HistoryItem.Group, first: Boolean, open: Boolean, checked: Boolean?, onLong: () -> Unit, onToggle: () -> Unit) {
     val palette = KoanTheme.colors
-    val turn by animateFloatAsState(if (open) 90f else 0f, tween(HistoryTokens.CHEVRON_MS), label = "chevron")
+    // The one chevron behaviour: the drawer folder's spring (koan-identity §6, motion consistency).
+    val turn by animateFloatAsState(if (open) 90f else 0f, Motion.FolderChevron, label = "chevron")
     LibraryRowFrame(first, onClick = onToggle, onLongClick = onLong, checked = checked) {
         FaviconTile(group.pages.first().visit.url)
         Spacer(Modifier.width(DownloadTokens.RowGap))

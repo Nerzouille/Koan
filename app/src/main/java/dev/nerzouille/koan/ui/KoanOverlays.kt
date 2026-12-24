@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,6 +43,7 @@ import dev.nerzouille.koan.ui.overlays.MenuOverlays
 import dev.nerzouille.koan.ui.overlays.PermissionOverlays
 import dev.nerzouille.koan.ui.overlays.SettingsOverlays
 import dev.nerzouille.koan.ui.overlays.SignOutOverlay
+import dev.nerzouille.koan.ui.overlays.SpaceSheetOverlay
 import dev.nerzouille.koan.ui.overlays.TourOverlays
 import dev.nerzouille.koan.ui.settings.SettingsPage
 import dev.nerzouille.koan.ui.sheet.Detent
@@ -56,6 +58,13 @@ import mozilla.components.concept.engine.permission.PermissionRequest
 import mozilla.components.concept.engine.translate.Language
 import mozilla.components.concept.engine.translate.TranslationOptions
 import mozilla.components.concept.engine.translate.TranslationPageSettingOperation
+
+/** Not made again for a new text size (only the screen's density counts for a fling): what is open stays open. */
+@Composable
+internal fun rememberOverlays(scope: CoroutineScope): Overlays {
+    val density = LocalDensity.current
+    return remember(density.density) { Overlays(scope, density) }
+}
 
 /** What opens over the page: the ⋯ menu, the long-press menu, the sign-out card, find, Settings. */
 @Stable
@@ -139,9 +148,23 @@ class Overlays(scope: CoroutineScope, density: Density) {
     val promptCard = SheetState(scope, splineBasedDecay(density))
     val settingsNav = SheetNav<SettingsPage>(scope, SettingsPage.Root)
 
+    /** A space's edit sheet (Settings › Spaces, or a long press on the overview's space header). */
+    val spaceSheet = SheetState(scope, splineBasedDecay(density))
+    val spaceSheetNav = SheetNav(scope, Unit)
+    var editingSpace by mutableStateOf<String?>(null)
+
+    /** Opens compact (its 2-row height); pulled up, it's full (SpaceSheetContent). */
+    fun editSpace(uuid: String) {
+        editingSpace = uuid
+        spaceSheet.animateTo(Detent.Compact)
+    }
+
     /** The tour or a "What's new", full screen over everything (Settings too: About replays it). */
     var tourSheet by mutableStateOf<TourSheet?>(null)
     var tourOpen by mutableStateOf(false)
+
+    /** The orientation it asks for: upright while it is there, then the side the phone was on (TourOverlays). */
+    var tourTurn by mutableStateOf<Int?>(null)
 
     fun showTour(sheet: TourSheet) {
         tourSheet = sheet
@@ -156,7 +179,7 @@ class Overlays(scope: CoroutineScope, density: Density) {
     val anyOpen: Boolean
         get() = menu.open || linkCard.open || signOutCard.open || tabMenuOpen || backMenuOpen || settingsOpen || downloadsOpen ||
             historyOpen || askCard.open || clearDataCard.open || loginCard.open ||
-            saveLoginCard.open || permissionCard.open || appLinkCard.open || promptCard.open || tourOpen
+            saveLoginCard.open || permissionCard.open || appLinkCard.open || promptCard.open || tourOpen || spaceSheet.open
 
     /** The overview opened, or the tab changed: nothing stays open over the old page. */
     fun dismissAll() {
@@ -199,6 +222,8 @@ fun KoanOverlays(
     private: Boolean = false,
     /** The tab counter's New page: the start page. */
     onNewPage: () -> Unit = onNewTab,
+    /** ⋯ › Tabs overview (landscape, on a page); null = no such row. */
+    onOverview: (() -> Unit)? = null,
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val context = LocalContext.current
@@ -281,7 +306,7 @@ fun KoanOverlays(
     // ---- the ⋯ menu ----
     MenuOverlays(
         components, overlays, scope, page, activeTabId, activeTab, private, engines, downloads, ublockUi,
-        translateUi, translateActions, phoneLanguage, clipboard, onEditAddress, onNewTab, onToast, ::share,
+        translateUi, translateActions, phoneLanguage, clipboard, onEditAddress, onNewTab, onToast, ::share, onOverview,
     )
 
     // ---- a site asks for something (location, camera…); a page wants an app ----
@@ -302,6 +327,9 @@ fun KoanOverlays(
         activeTabId, onSignIn, onOpenNew, onToast,
     )
 
+    // ---- a space's edit sheet, over Settings and the overview (its delete card is the ask card, above) ----
+    SpaceSheetOverlay(components, overlays, scope, onToast)
+
     // ---- Downloads and History, full screen, over Settings too; a library page's ask card ----
     LibraryOverlays(components, overlays, scope, downloads, private, folderName, clipboard, activeTabId, onToast, onOpenNew, onRestoreClosed, ::share)
 
@@ -319,6 +347,7 @@ fun rememberFindUi(components: Components, overlays: Overlays, activeTabId: Stri
     val hit by components.pageTools.findHit.collectAsStateWithLifecycle()
     val count = findCount(activeTabId, overlays.findQuery, hit)
     return FindUi(
+        query = overlays.findQuery,
         count = count,
         onQuery = { q ->
             overlays.findQuery = q

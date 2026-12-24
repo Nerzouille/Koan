@@ -4,6 +4,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,8 +18,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-import java.nio.file.Files
 
 /**
  * Settings on a real DataStore file. Koan has no DataStore migrations (no SharedPreferences
@@ -128,5 +128,52 @@ class SettingsTest {
         assertEquals("0.4", again.tourSeen())
         assertEquals(ThemeMode.Dark, again.themeMode.first())
         assertFalse(again.writeBackEnabled.first())
+    }
+
+    @Test
+    fun separateEssentialsFollowsZenWhileZenSaysAndThePhoneOtherwise() = runBlocking {
+        val settings = open()
+        assertFalse("off by default, like Zen", settings.separateEssentialsInEffect.first())
+        settings.setSeparateEssentials(true)
+        assertTrue(settings.separateEssentialsInEffect.first())
+        settings.setZenSeparateEssentials(false)
+        assertFalse("Zen's value wins", settings.separateEssentialsInEffect.first())
+        settings.setZenSeparateEssentials(null)
+        val again = restart()
+        assertNull(again.zenSeparateEssentials.first())
+        assertTrue("the phone's own choice is back once Zen says nothing", again.separateEssentialsInEffect.first())
+    }
+
+    @Test
+    fun `the sidebar is on the left until a side is picked, and the pick is kept`() = runBlocking {
+        val settings = open()
+        assertEquals(SidebarSide.Left, settings.sidebarSide.first())
+        settings.setSidebarSide(SidebarSide.AwayFromCamera)
+        assertEquals(SidebarSide.AwayFromCamera, restart().sidebarSide.first())
+    }
+
+    @Test
+    fun `the sidebar's colour shows on a change of space until Always is picked`() = runBlocking {
+        val settings = open()
+        assertEquals(SidebarTint.OnSwitch, settings.sidebarTint.first())
+        settings.setSidebarTint(SidebarTint.Always)
+        assertEquals(SidebarTint.Always, restart().sidebarTint.first())
+    }
+
+    @Test
+    fun `opposite the camera, the sidebar changes sides with it`() {
+        assertTrue(SidebarSide.AwayFromCamera.onRight(holeLeft = 36f, holeRight = 0f))
+        assertFalse(SidebarSide.AwayFromCamera.onRight(holeLeft = 0f, holeRight = 36f))
+        assertFalse("no hole on either side", SidebarSide.AwayFromCamera.onRight(0f, 0f))
+        assertTrue(SidebarSide.Right.onRight(holeLeft = 0f, holeRight = 36f))
+        assertFalse(SidebarSide.Left.onRight(holeLeft = 36f, holeRight = 0f))
+    }
+
+    @Test
+    fun `the landscape sidebar comes back as it was left`() = runBlocking {
+        val settings = open()
+        assertFalse(settings.sidebarExpanded.first())
+        settings.setSidebarExpanded(true)
+        assertTrue(restart().sidebarExpanded.first())
     }
 }

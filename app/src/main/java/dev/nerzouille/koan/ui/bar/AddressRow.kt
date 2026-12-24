@@ -1,8 +1,6 @@
 package dev.nerzouille.koan.ui.bar
 
-import dev.nerzouille.koan.ui.theme.BrandTokens
 
-import androidx.compose.ui.graphics.Brush
 
 import dev.nerzouille.koan.ui.theme.UpdateStripTokens
 
@@ -73,6 +71,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -85,6 +84,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -105,11 +105,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.search.displayHost
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.icons.ZenIcon
 import dev.nerzouille.koan.ui.kit.KoanHaptics
+import dev.nerzouille.koan.ui.kit.TextScaleAtMost
 import dev.nerzouille.koan.ui.kit.frameClock
 import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.overview.Favicon
@@ -124,7 +126,6 @@ import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.PrivateTokens
 import dev.nerzouille.koan.ui.theme.SearchFieldTokens
-import dev.nerzouille.koan.ui.theme.brandOutline
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -140,16 +141,6 @@ data class PageInfo(
 
 private const val SEARCH_HINT = "Search or type URL"
 private const val PRIVATE_HINT = "Search privately"
-
-/** Find in page, while it is open: what it found and what it can do. */
-@Immutable
-class FindUi(
-    /** "3/12", "No matches", or empty before the first search. */
-    val count: String,
-    val onQuery: (String) -> Unit,
-    val onNext: (forward: Boolean) -> Unit,
-    val onClose: () -> Unit,
-)
 
 /**
  * What the address pill shows for a neighbour while a swipe heads to it: a tab (favicon and domain)
@@ -247,16 +238,11 @@ fun AddressRow(
             return@Box
         }
         if (searching) {
-            // New sheet: the field comes down to FieldGap above the keyboard, FieldGap from the sides.
-            val tray = dev.nerzouille.koan.ui.search.SearchLab.style == dev.nerzouille.koan.ui.search.SearchSheetStyle.New
-            val searchRow = if (!tray) {
-                rowModifier
-            } else {
-                Modifier
-                    .fillMaxWidth()
-                    .offset(y = FieldLayout.Drop)
-                    .padding(horizontal = FieldLayout.Gap)
-            }
+            // The field comes down to FieldGap above the keyboard, FieldGap from the sides.
+            val searchRow = Modifier
+                .fillMaxWidth()
+                .offset(y = FieldLayout.Drop)
+                .padding(horizontal = FieldLayout.Gap)
             Row(searchRow, verticalAlignment = Alignment.CenterVertically) {
                 AddressInput(
                     initial = page.url.takeUnless { it == "about:blank" }.orEmpty(),
@@ -269,7 +255,6 @@ fun AddressRow(
                     active = editing,
                     morph = edit::value,
                     from = { pill[0]?.takeIf { it.isAttached } },
-                    tray = tray,
                 )
             }
         }
@@ -707,8 +692,9 @@ private fun FieldText(text: String, primary: Boolean, modifier: Modifier) {
     )
 }
 
+/** The address being typed, in the dock or (landscape) wherever LandscapeSearch puts it. */
 @Composable
-private fun AddressInput(
+internal fun AddressInput(
     initial: String,
     field: SearchField,
     complete: (String) -> String?,
@@ -722,14 +708,17 @@ private fun AddressInput(
     morph: () -> Float = { 1f },
     /** The pill, where the field's shape grows from (null: not placed, the field's own bounds). */
     from: () -> androidx.compose.ui.layout.LayoutCoordinates? = { null },
-    /** The New sheet: the field in its tray, the ✕ inside it ([FieldLayout]). */
-    tray: Boolean = false,
+    /** What the field sits on, drawn under its shape as it leaves the pill (unspecified: the dock has it). */
+    surface: Color = Color.Unspecified,
 ) {
     // Editing starts on the page's address, all selected (set before the first frame).
-    remember { field.start(initial); true }
-    androidx.compose.runtime.DisposableEffect(field) { onDispose { field.end() } }
+    val turned = remember { field.shown.startIn(initial) }
+    val turning = rememberTurning(again = turned)
+    androidx.compose.runtime.DisposableEffect(field) {
+        field.shown.add()
+        onDispose { field.shown.remove() }
+    }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
-    LaunchedEffect(active) { if (!active) focusManager.clearFocus() }
     val own = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     // The pill's bounds in the field's own coordinates; the last known kept for its way back.
     val pillRect = remember { arrayOf<androidx.compose.ui.geometry.Rect?>(null) }
@@ -745,9 +734,14 @@ private fun AddressInput(
     val focusRequester = remember { FocusRequester() }
     var hadFocus by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    // Cancelled from here, not from the focus event: the phone turning takes this field away for the
+    // other layout's, its focus with it, and the editing goes on (ShownFields).
+    var lostFocus by remember { mutableIntStateOf(0) }
+    LaunchedEffect(lostFocus) { if (lostFocus > 0) onCancel() }
+    // Opened again on its way back into the pill: it takes the focus again.
+    LaunchedEffect(active) { if (active) focusRequester.requestFocus() else focusManager.clearFocus() }
     // Back closes the search field, not just the keyboard.
-    CloseWithKeyboard(focused = { focused }, onClose = onCancel, away = { field.keyboardAway })
+    CloseWithKeyboard(focused = { focused }, onClose = onCancel, away = { field.keyboardAway }, turning = turning)
     // The keyboard back all the way (a tap on the field): it follows the keyboard again.
     val keyboardSlide = rememberKeyboardSlide()
     LaunchedEffect(field) { snapshotFlow { keyboardSlide.fraction() >= 1f }.collect { up -> if (up) field.keyboardAway = false } }
@@ -784,6 +778,9 @@ private fun AddressInput(
                     val t = morph()
                     val r = morphRect(pillIn(), size, t)
                     val radius = androidx.compose.ui.geometry.CornerRadius(r.height / 2f)
+                    if (surface.isSpecified) {
+                        drawRoundRect(surface, r.topLeft, r.size, radius, alpha = (t * SURFACE_IN).coerceIn(0f, 1f))
+                    }
                     drawRoundRect(palette.BarField, r.topLeft, r.size, radius)
                     val ring = SearchFieldTokens.Ring.toPx()
                     if (t < 1f && focused) {
@@ -797,13 +794,13 @@ private fun AddressInput(
                         )
                     }
                 }
-                .then(if (focused && settled) Modifier.searchRing(if (tray) palette.SearchCards.ring else palette.FocusRing, SearchFieldTokens.Ring, flow = { flow.value }, turn = { turn.floatValue }) else Modifier)
+                .then(if (focused && settled) Modifier.searchRing(palette.SearchCards.ring, SearchFieldTokens.Ring, flow = { flow.value }, turn = { turn.floatValue }) else Modifier)
                 .graphicsLayer {
                     clip = true
                     shape = morphShape(pillIn(), morph())
                 }
-                // The ✕ inside (tray) takes the end: the text stops before it.
-                .padding(start = BarTokens.FieldPadding - SearchFieldTokens.GlyphGap / 2, end = if (tray) 0.dp else BarTokens.FieldPadding),
+                // The ✕ inside takes the end: the text stops before it.
+                .padding(start = BarTokens.FieldPadding - SearchFieldTokens.GlyphGap / 2, end = 0.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             // The address comes in as the host fades out, riding the shape's left edge.
@@ -820,7 +817,7 @@ private fun AddressInput(
                 Icon(KoanIcons.Search, null, tint = palette.FieldHint, modifier = contents.size(SearchFieldTokens.Glyph))
             }
             val lead = if (chip != null) with(LocalDensity.current) { chipWidth.toDp() } else SearchFieldTokens.Glyph
-            val textStart = contents.padding(start = lead + SearchFieldTokens.GlyphGap, end = if (tray) BarTokens.IconTouch else 0.dp)
+            val textStart = contents.padding(start = lead + SearchFieldTokens.GlyphGap, end = BarTokens.IconTouch)
             if (field.query.isEmpty()) {
                 val hint = chip?.let { "Search ${it.label}" } ?: SEARCH_HINT
                 Text(hint, color = palette.FieldHint, fontSize = BarTokens.FieldTextSize, modifier = textStart)
@@ -919,28 +916,21 @@ private fun AddressInput(
                     .onFocusChanged {
                         focused = it.isFocused
                         // Losing focus (keyboard dismissed, tap elsewhere) cancels the edit.
-                        if (it.isFocused) hadFocus = true else if (hadFocus) onCancel()
+                        if (it.isFocused) hadFocus = true else if (hadFocus) lostFocus++
                     },
             )
-            // In the tray the ✕ is the field's trailing icon (it comes in with the text): it empties
-            // the field (chip included) and the search stays open; on an empty field it closes it.
-            if (tray) {
-                Box(Modifier.align(Alignment.CenterEnd).graphicsLayer { alpha = morph() }) {
-                    BarIcon(KoanIcons.Close, onClick = { if (field.value.text.isEmpty()) onCancel() else field.set("") })
-                }
+            // The ✕ is the field's trailing icon (it comes in with the text): it empties the field
+            // (chip included) and the search stays open; on an empty field it closes it.
+            Box(Modifier.align(Alignment.CenterEnd).graphicsLayer { alpha = morph() }) {
+                BarIcon(KoanIcons.Close, onClick = { if (field.value.text.isEmpty()) onCancel() else field.set("") })
             }
-        }
-        if (!tray) {
-            Box(
-                Modifier.graphicsLayer {
-                    alpha = morph()
-                    translationX = (1f - morph()) * BarTokens.SearchMorphStep.toPx()
-                },
-            ) { BarIcon(KoanIcons.Close, onClick = onCancel) }
         }
     }
     BackHandler(enabled = active, onBack = onCancel)
 }
+
+/** The surface is whole a tenth of the way in: the pill's own colour hands over to it, then nothing shows through. */
+private const val SURFACE_IN = 10f
 
 /** The field's search shortcut as a chip: the engine's icon and name; [onClick] switches engine. */
 @Composable
@@ -1030,12 +1020,15 @@ private data class CompletionAfter(
  */
 @Composable
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-private fun CloseWithKeyboard(
+internal fun CloseWithKeyboard(
     focused: () -> Boolean,
     onClose: () -> Unit,
     /** The keyboard went away on purpose: the field stays (the start page). */
     away: () -> Boolean = { false },
+    /** The phone is turning: the system took the keyboard away, it is asked back ([rememberTurning]). */
+    turning: () -> Boolean = { false },
 ) {
+    val keyboard = LocalSoftwareKeyboardController.current
     // Where the keyboard is heading, not where it is: the field closes as the keyboard starts
     // going down (its results go at once), not once it is gone.
     val target = WindowInsets.imeAnimationTarget
@@ -1043,85 +1036,28 @@ private fun CloseWithKeyboard(
     val close by rememberUpdatedState(onClose)
     val isFocused by rememberUpdatedState(focused)
     val isAway by rememberUpdatedState(away)
+    val isTurning by rememberUpdatedState(turning)
     LaunchedEffect(target, density) {
         var shown = false
         snapshotFlow { target.getBottom(density) > 0 }.collect { visible ->
             val wentDown = shown && !visible
-            if (wentDown && isFocused() && !isAway()) close()
+            if (wentDown && isFocused() && !isAway()) if (isTurning()) keyboard?.show() else close()
             shown = visible
         }
     }
 }
 
 /** A Back key (not a gesture) reaches the field before the keyboard: one press closes both. */
-private fun Modifier.backBeforeKeyboard(onClose: () -> Unit): Modifier =
+internal fun Modifier.backBeforeKeyboard(onClose: () -> Unit): Modifier =
     onPreInterceptKeyBeforeSoftKeyboard { e ->
         if (e.key != Key.Back) return@onPreInterceptKeyBeforeSoftKeyboard false
         if (e.type == KeyEventType.KeyUp) onClose()
         true
     }
 
-/** Find in page: the query, how many matches, previous / next, close. Back closes it too. */
-@Composable
-private fun FindBar(find: FindUi, modifier: Modifier = Modifier) {
-    var value by remember { mutableStateOf(TextFieldValue("")) }
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    var focused by remember { mutableStateOf(false) }
-    // A tap on the page moves focus away first, so hiding the keyboard that way (then ↑ / ↓)
-    // keeps find open; Back closes it.
-    CloseWithKeyboard(focused = { focused }, onClose = find.onClose)
-    val palette = KoanTheme.colors
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier
-                .weight(1f)
-                .height(BarTokens.FieldHeight)
-                .clip(CircleShape)
-                .background(palette.BarField)
-                // Find is an active moment: the full brand gradient rings its field (docs/UI_SPEC.md "Brand gradient").
-                .brandOutline(CircleShape)
-                .padding(start = BarTokens.FieldPadding - SearchFieldTokens.GlyphGap / 2, end = BarTokens.FieldPadding),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(KoanIcons.Search, null, tint = palette.FieldHint, modifier = Modifier.size(SearchFieldTokens.Glyph))
-            Spacer(Modifier.width(SearchFieldTokens.GlyphGap))
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (value.text.isEmpty()) Text("Find in page", color = palette.FieldHint, fontSize = BarTokens.FieldTextSize)
-                BasicTextField(
-                    value = value,
-                    onValueChange = {
-                        if (it.text != value.text) find.onQuery(it.text)
-                        value = it
-                    },
-                    singleLine = true,
-                    textStyle = TextStyle(color = palette.TextPrimary, fontSize = BarTokens.FieldTextSize),
-                    cursorBrush = SolidColor(palette.TextPrimary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
-                    keyboardActions = KeyboardActions(onSearch = { find.onNext(true) }),
-                    modifier = Modifier
-                        .noAutofill(LocalPrivateInput.current)
-                        .fillMaxWidth()
-                        .focusRequester(focusRequester)
-                        .onFocusChanged { focused = it.isFocused }
-                        .backBeforeKeyboard(find.onClose),
-                )
-            }
-            if (find.count.isNotEmpty()) {
-                Spacer(Modifier.width(SearchFieldTokens.GlyphGap))
-                Text(find.count, color = palette.TextSecondary, fontSize = BarTokens.TabsCountSize * 1.15f, maxLines = 1)
-            }
-        }
-        BarIcon(KoanIcons.ArrowUp, onClick = { find.onNext(false) })
-        BarIcon(KoanIcons.ChevronDown, onClick = { find.onNext(true) })
-        BarIcon(KoanIcons.Close, onClick = find.onClose)
-    }
-    BackHandler(onBack = find.onClose)
-}
-
 /** The tab counter: tap = overview (and back); [onHold]: a long press opens its menu, with a tick. */
 @Composable
-private fun TabsButton(count: Int, onClick: () -> Unit, onHold: (() -> Unit)?) {
+internal fun TabsButton(count: Int, onClick: () -> Unit, onHold: (() -> Unit)?, tint: Color = KoanTheme.colors.Icon) {
     val view = LocalView.current
     Box(
         Modifier
@@ -1140,21 +1076,23 @@ private fun TabsButton(count: Int, onClick: () -> Unit, onHold: (() -> Unit)?) {
         Box(
             Modifier
                 .size(BarTokens.TabsBadge)
-                .border(BarTokens.TabsBadgeBorder, KoanTheme.colors.Icon, RoundedCornerShape(BarTokens.TabsBadgeRadius)),
+                .border(BarTokens.TabsBadgeBorder, tint, RoundedCornerShape(BarTokens.TabsBadgeRadius)),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = if (count > 99) "∞" else count.toString(),
-                color = KoanTheme.colors.Icon,
-                fontSize = BarTokens.TabsCountSize,
-                fontWeight = FontWeight.SemiBold,
-            )
+            TextScaleAtMost(1f) {
+                Text(
+                    text = if (count > 99) "∞" else count.toString(),
+                    color = tint,
+                    fontSize = BarTokens.TabsCountSize,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun BarIcon(
+internal fun BarIcon(
     icon: ImageVector,
     enabled: Boolean = true,
     interactive: Boolean = true,
@@ -1164,6 +1102,10 @@ private fun BarIcon(
     onHold: (() -> Unit)? = null,
     /** A small dot at the glyph's top-right corner (the gear: a newer Koan). */
     dot: Boolean = false,
+    /** The landscape sidebar's own ink and size. */
+    tint: Color = KoanTheme.colors.Icon,
+    glyph: Dp = BarTokens.Icon,
+    contentDescription: String? = null,
 ) {
     val view = LocalView.current
     Box(
@@ -1182,9 +1124,9 @@ private fun BarIcon(
     ) {
         Icon(
             icon,
-            contentDescription = null,
-            tint = if (enabled) KoanTheme.colors.Icon else KoanTheme.colors.TextDisabled,
-            modifier = Modifier.size(BarTokens.Icon),
+            contentDescription = contentDescription,
+            tint = if (enabled) tint else KoanTheme.colors.TextDisabled,
+            modifier = Modifier.size(glyph),
         )
         if (dot) {
             val half = BarTokens.Icon / 2
@@ -1192,7 +1134,8 @@ private fun BarIcon(
                 Modifier
                     .offset(x = half + UpdateStripTokens.DotOffset - UpdateStripTokens.Dot / 2, y = -half - UpdateStripTokens.DotOffset + UpdateStripTokens.Dot / 2)
                     .size(UpdateStripTokens.Dot)
-                    .background(Brush.linearGradient(BrandTokens.Colors), CircleShape),
+                    // A badge is never the brand gradient (koan-identity §1.3).
+                    .background(KoanTheme.colors.TextPrimary, CircleShape),
             )
         }
     }

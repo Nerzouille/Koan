@@ -1,5 +1,95 @@
 # Changelog
 
+## 1.0.0-beta.4 (draft, not released)
+
+### New
+
+- **Hold your phone sideways:** Koan now turns with it, and the bar becomes a sidebar with your
+  tabs, pins, Essentials and spaces. The arrow opens or folds it, and it stays as you left it.
+  Swipe its list for the next space, hold a tab to move it or see its card. Search, find in page,
+  sheets and full pages have their own place in landscape. Settings › Display has its side (left,
+  right or opposite the camera) and its colour. The phone's rotation lock is respected.
+- **Your own spaces on the phone:** Settings › Spaces lists every space in the switcher's order;
+  hold and drag to reorder, or add one with New space. Spaces made on the phone stay when Zen
+  Spaces syncs and when you sign out.
+- **Edit a space** in one sheet: its name, an icon (Zen's icons or an emoji) or a colour (Zen's
+  presets, grouped by tone), and Delete. Open it from Settings › Spaces, or long-press a space's
+  name on the overview; the small + at the end of the sheet's space strip makes a new one.
+- **Essentials are one shared set** across your spaces. Open Zen Essentials keep their
+  page and back history through the update.
+- **Search on the start page** works like everywhere else: the results and the tray open as soon
+  as the field is focused, with the space's essentials, Continue and Open link you copied as
+  result cards, and the start page blurred behind them. A tap beside the results puts the keyboard
+  away and gives the start page back.
+
+### Improved
+
+- **Large text:** with the phone's font size up to 200 %, sheets, menus and Settings grow with the
+  text instead of cutting it.
+- **Space names** are easier to read on every space colour.
+- **Buttons respond to your finger:** buttons, icon buttons and Essentials tiles press in and
+  come back on a soft spring.
+- **One feel for the small motions:** the stack and the small toys (the tour's K, What's new) now
+  land on one calm spring that comes to rest without overshooting.
+- **Segmented selectors** slide their pill to the option you pick, with a light tick per option.
+- **Downloads** rows and days move into place like History's; History's group arrow turns like
+  the drawer's folders.
+- **Haptics:** one long-press vibration per row (never two), and a firmer one when a swipe hides
+  a row.
+- **Floating cards and the tour** have a drag handle; the tour ticks as you drag it.
+- **The card for a link** (long press) stands out more and stays put: a tap beside it or Back closes
+  it.
+- **Quieter colours:** small errors (Translate, the search engine field, the video player's
+  notice) show in amber instead of red; the password pages, the download toast, the find field
+  and the update dot drop the brand tint; the light theme's wash near the top of a page is lighter,
+  so grey text there reads better.
+- **Android's Remove animations** setting now also stills the load line, the loading skeletons and
+  the translate sweep.
+- Firefox engine updated to 162 (android-components 162.0.1).
+- **If Koan closes twice in a row on the same tab**, it starts on the overview and leaves that tab
+  alone until you tap it, so your other tabs stay within reach.
+
+### Fixed
+
+- **Links from other apps** can no longer open Koan's own files or `javascript:`, `data:` or engine
+  pages; such shared text is searched instead.
+- **`intent://` links** in a page can no longer pass on permissions to Koan's own files.
+- **Private tabs:** a video's media notification no longer downloads its poster outside the
+  private session (it shows none).
+- The certificate error page's **Try again** works again.
+- A bookmarks file with one unusual character code no longer fails the whole import.
+- The import preview ends with the usual card buttons.
+- Private's empty state and lock cover use the same buttons as the rest of Koan.
+- The search widget's pill in What's new lands evenly, without stretching the K.
+- A few icons (the ±10 seek rings, the error page icons, replay) now match the rest of the set's
+  line weight.
+- On the start page, a copied link is no longer offered twice when it is the tab under Continue.
+- **Sidebar:** the highlight of the current tab, a press and a lifted row fit the folded sidebar, also
+  while it opens or folds.
+- A tab or an Essential whose icon is empty, can't be drawn or can't be seen on a light theme shows
+  its letter, never a hole.
+- **Site icons are sharp:** Koan looks for a larger one while you visit a page (never in private),
+  and draws a small one at its own size instead of stretching it (at least 24dp in the sidebar and
+  Essentials).
+- **Large text:** a new text size in Android's settings no longer closes Koan's Settings or menus,
+  nor leaves the status bar over the sidebar; the landscape search cards keep both their lines.
+- A tab card without a screenshot shows its whole address (it could be cut in half).
+- **Find in page and search** keep the keyboard when you turn the phone to landscape.
+- **Sidebar:** in a space with no open tab, the address pill no longer shows another space's page.
+- **Private, in landscape:** "Tab closed" no longer covers New private tab.
+- **A space's edit sheet, in landscape:** all of it shows, Delete space included.
+- **Find in page:** the match count shows from a page's first search, also when you type fast.
+
+### Known limitations
+
+- **Landscape:** tablets keep the bar at the bottom, and so does a small split-screen window. Pins
+  can't be reordered in the sidebar when their space has a folder.
+- **Spaces you make or edit on the phone stay on the phone:** Koan never writes to Zen Spaces.
+- **Passkeys that fail say nothing in Koan** while your password manager refuses Koan.
+- **Save image on Google Images** before the full picture has loaded may still save the preview.
+- **Long screenshots** on HyperOS still don't scroll Koan's pages.
+- **arm64 only** (64-bit ARM phones).
+
 ## 1.0.0-beta.3 — 2026-12-11 (pre-release)
 
 ### New

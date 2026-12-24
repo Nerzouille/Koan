@@ -5,8 +5,7 @@ package dev.nerzouille.koan.favicon
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.LruCache
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import dev.nerzouille.koan.toHex
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -17,6 +16,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
@@ -42,6 +43,11 @@ object FaviconLoader {
     private const val DISK_TTL_MS = 30L * 24 * 60 * 60 * 1000
     /** Upper bound on `<link>` candidates tried for one tab (hostile pages). */
     private const val MAX_CANDIDATES = 8
+    private const val MAX_MANIFEST_ICONS = 2
+    /** Large enough for a site the user isn't on: nothing more is asked of it. */
+    private const val ENOUGH_PX = 64
+    /** Index key prefix: the icon kept for a site after a visit looked for a large one ([LARGE_ICON_PX]). */
+    private const val BEST = "best$LARGE_ICON_PX:"
     /** A failed key is retried after this, so one blip does not hide an icon for the session. */
     private const val FAILED_TTL_MS = 60_000L
     private const val USER_AGENT =
@@ -124,41 +130,92 @@ object FaviconLoader {
     }
 
     private fun load(pageURL: String, siteKey: String): Bitmap? {
-        val page = FaviconDiscovery.documentURL(pageURL)
+        val page = FaviconDiscovery.documentURL(pageURL)?.takeUnless(FaviconDiscovery::isLoopback) ?: return null
         // The persisted index is keyed by site, so the next launch skips the HTML
         // fetch for every tab on that site.
-        if (page != null && !FaviconDiscovery.isLoopback(page)) {
-            remembered(siteKey)?.let { known ->
-                // SVG-aware: a remembered .svg URL is rasterized (from its cache).
-                fetchCandidate(known)?.let { return it }
-            }
-            val candidates = if (FaviconDiscovery.hasKnownIcon(page)) {
-                // Signed-in pages hide the real icon. One small file, no HTML.
-                FaviconDiscovery.candidates(null, null, page)
-            } else {
-                val document = fetchDocument(page)
-                FaviconDiscovery.candidates(document?.html, document?.finalURL, page)
-            }
-            for (candidate in candidates.take(MAX_CANDIDATES)) {
-                val image = fetchCandidate(candidate) ?: continue
-                remember(siteKey, candidate)
-                return image
+        val known = remembered(siteKey)
+        // SVG-aware: a remembered .svg URL is rasterized (from its cache).
+        val image = known?.let(::fetchCandidate)
+        // Koan: a small icon stays until its site is visited ([visited]): nothing larger is asked for here.
+        return image ?: discover(page, siteKey) ?: fromService(page, siteKey)
+    }
+
+    /**
+     * Koan: the page [pageURL] is on screen: its site's largest icon, looked for once per site. Asks the
+     * site's front page, never the page's own address, and stops as soon as [here] says the user has
+     * left. Blocking; null when there is nothing new. Never call it for a private tab.
+     */
+    fun visited(pageURL: String, here: () -> Boolean): Bitmap? {
+        val page = FaviconDiscovery.documentURL(pageURL)?.takeUnless(FaviconDiscovery::isLoopback) ?: return null
+        return FaviconResolver.cacheKey(pageURL)?.let { larger(page, it, here) }
+    }
+
+    private fun larger(page: java.net.URI, siteKey: String, here: () -> Boolean): Bitmap? {
+        val known = remembered(siteKey)
+        val had = known?.let(::diskCachedBitmap)
+        val tried = BEST + siteKey
+        return when {
+            !here() -> null
+            // Looked for on an earlier visit: that one, from the phone unless its file has expired.
+            known != null && remembered(tried) == known -> had ?: fetchCandidate(known)
+            had != null && had.longest >= LARGE_ICON_PX -> had
+            System.currentTimeMillis() - (failures[tried] ?: 0L) < FAILED_TTL_MS -> null
+            else -> {
+                failures[tried] = System.currentTimeMillis()
+                val search = Search(LARGE_ICON_PX, had?.let { known to it }, here)
+                discover(FaviconDiscovery.frontPage(page), siteKey, search)?.also { memoryCache.put(siteKey, it) }
             }
         }
-        // Last resort: the site blocks scraping or has no discoverable icon
-        // (login redirect, 403, no <link>). Ask a public logo service for the
-        // domain — but never for a private/LAN host.
-        // Koan: DuckDuckGo's icon service instead of Google's (owner's choice, 2026-10-14). It
-        // answers 404 for unknown domains, so a miss still falls back to the letter tile.
-        val host = page?.host?.lowercase().orEmpty()
-        if (page != null && host.isNotEmpty() && !FaviconDiscovery.isLoopback(page) && !isPrivateHost(host)) {
-            val service = "https://icons.duckduckgo.com/ip3/$host.ico"
-            fetch(service)?.let {
-                remember(siteKey, service)
-                return it
-            }
+    }
+
+    /** How far [discover] goes: to an icon [enough] px wide, or no better than [had], while [here]. */
+    private class Search(val enough: Int, val had: Pair<String, Bitmap>? = null, val here: () -> Boolean = { true })
+
+    /**
+     * Koan: the first icon at least [Search.enough] wide, from what the page declares, then from its
+     * manifest; else the largest one found (Z-Sync takes the first that decodes).
+     */
+    private fun discover(page: java.net.URI, siteKey: String, search: Search = Search(ENOUGH_PX)): Bitmap? {
+        // Signed-in pages hide the real icon. One small file, no HTML.
+        val signedIn = FaviconDiscovery.hasKnownIcon(page)
+        val document = if (signedIn) null else fetchDocument(page)
+        val urls = sequence {
+            yieldAll(FaviconDiscovery.candidates(document?.html, document?.finalURL, page).take(MAX_CANDIDATES))
+            if (document != null && search.here()) yieldAll(manifestIcons(document).take(MAX_MANIFEST_ICONS))
         }
-        return null
+        // Lazy: nothing is asked for past the first large one.
+        val found = listOfNotNull(search.had).toMutableList()
+        val large = urls.takeWhile { search.here() }.mapNotNull { url -> fetchCandidate(url)?.let { url to it } }
+            .onEach { found += it }
+            .firstOrNull { it.second.longest >= search.enough }
+        // Left before the end: the next visit looks again.
+        val (url, image) = large ?: found.takeIf { search.here() }?.maxByOrNull { it.second.longest } ?: return null
+        remember(siteKey, url)
+        // Visited, reached, and this is all it has: not looked for again.
+        if (search.enough == LARGE_ICON_PX && (signedIn || document != null)) remember(BEST + siteKey, url)
+        return image
+    }
+
+    private fun manifestIcons(document: Document): List<String> {
+        val manifest = FaviconDiscovery.manifest(document.html, document.finalURL)
+        val json = manifest?.let { downloadBytes(it.toString()) } ?: return emptyList()
+        return ManifestIcons.parse(String(json, Charsets.UTF_8), manifest)
+    }
+
+    private val Bitmap.longest get() = maxOf(width, height)
+
+    /**
+     * Last resort: the site blocks scraping or has no discoverable icon
+     * (login redirect, 403, no <link>). Ask a public logo service for the
+     * domain — but never for a private/LAN host.
+     * Koan: DuckDuckGo's icon service instead of Google's (owner's choice, 2026-10-14). It
+     * answers 404 for unknown domains, so a miss still falls back to the letter tile.
+     */
+    private fun fromService(page: java.net.URI, siteKey: String): Bitmap? {
+        val host = page.host?.lowercase().orEmpty()
+        if (host.isEmpty() || isPrivateHost(host)) return null
+        val service = "https://icons.duckduckgo.com/ip3/$host.ico"
+        return fetch(service)?.also { remember(siteKey, service) }
     }
 
     /** Loopback, RFC1918/LAN, `.local`/`.internal` and single-label hosts: never sent to a logo service. */
@@ -192,13 +249,15 @@ object FaviconLoader {
         diskCachedBitmap(urlString)?.let { return it }
         val bytes = downloadBytes(urlString) ?: return null
         FaviconDecoder.image(bytes)?.let {
+            // Koan: an empty picture is no icon: the next candidate, or the letter tile.
+            if (it.isBlank()) return null
             storeDiskImage(urlString, bytes)
             return it
         }
         if (bytes.looksLikeSvg()) {
             val svg = runCatching { String(bytes, Charsets.UTF_8) }.getOrNull()
             if (svg != null) {
-                val png = SvgRasterizer.rasterize(svg, size = 128)
+                val png = SvgRasterizer.rasterize(svg, size = IconStore.MAX_PX)
                 if (png != null) {
                     storeDiskPng(urlString, png)
                     return png
@@ -318,7 +377,7 @@ object FaviconLoader {
         if (url.protocol != "https" && url.protocol != "http") return null
         diskCachedBitmap(urlString)?.let { return it }
         val data = downloadBytes(urlString) ?: return null
-        return FaviconDecoder.image(data)?.also { storeDiskImage(urlString, data) }
+        return FaviconDecoder.image(data)?.takeUnless { it.isBlank() }?.also { storeDiskImage(urlString, data) }
     }
 
     /** Decoded bitmap from the per-URL disk cache, honouring the TTL. Null on miss/corrupt. */
@@ -331,7 +390,7 @@ object FaviconLoader {
             return null
         }
         val bytes = runCatching { file.readBytes() }.getOrNull() ?: return null
-        val bitmap = FaviconDecoder.image(bytes)
+        val bitmap = FaviconDecoder.image(bytes)?.takeUnless { it.isBlank() }
         if (bitmap == null) runCatching { file.delete() }
         return bitmap
     }
@@ -404,7 +463,7 @@ object FaviconLoader {
 
     private fun diskKey(url: String): String =
         MessageDigest.getInstance("MD5").digest(url.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) } + ".bin"
+            .toHex() + ".bin"
 
     /** Decode an inline synced icon. Raster (PNG/ICO/…) or SVG. */
     fun dataBytes(dataURL: String): ByteArray? {

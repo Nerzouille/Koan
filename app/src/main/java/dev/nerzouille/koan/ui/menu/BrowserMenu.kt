@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +37,7 @@ import dev.nerzouille.koan.ui.sheet.SheetGroup
 import dev.nerzouille.koan.ui.sheet.SheetPageScope
 import dev.nerzouille.koan.ui.sheet.SheetRow
 import dev.nerzouille.koan.ui.sheet.SheetTile
+import dev.nerzouille.koan.ui.sheet.SheetTiles
 import dev.nerzouille.koan.ui.sheet.SheetToggleRow
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
@@ -101,6 +103,8 @@ class MenuActions(
     val openInApp: () -> Unit = {},
     val translate: () -> Unit = {},
     val protections: (Boolean) -> Unit = {},
+    /** "Tabs overview", where the screen has no tab counter for it (landscape); null = no row. */
+    val overview: (() -> Unit)? = null,
 )
 
 /**
@@ -119,7 +123,7 @@ fun MenuRoot(page: PageInfo, state: MenuState, actions: MenuActions, scope: Shee
         verticalArrangement = Arrangement.spacedBy(SheetTokens.Gap),
     ) {
         NavRow(page, actions, on)
-        Row(horizontalArrangement = Arrangement.spacedBy(SheetTokens.TileGap)) {
+        SheetTiles {
             SheetTile(KoanIcons.Plus, "New tab", on, onClick = actions.newTab)
             SheetTile(
                 if (state.bookmarked) KoanIcons.StarFilled else KoanIcons.Star,
@@ -129,6 +133,7 @@ fun MenuRoot(page: PageInfo, state: MenuState, actions: MenuActions, scope: Shee
             SheetTile(KoanIcons.Share, "Share", on, enabled = hasPage, onClick = actions.share)
             SheetTile(KoanIcons.Search, "Find", on, enabled = hasPage, onClick = actions.find)
         }
+        actions.overview?.let { open -> SheetGroup { SheetRow(KoanIcons.Spaces, "Tabs overview", on, onClick = open) } }
         state.openInApp?.let { app -> OpenInAppRow(app, on, actions.openInApp) }
         // Order (owner, 2026-12-09): what's used daily first, so History shows without a scroll.
         // The page: Translate, Desktop site, Reader view (only when the page has one).
@@ -211,8 +216,8 @@ private fun NavRow(page: PageInfo, actions: MenuActions, on: Boolean) {
             .height(SheetTokens.NavRowHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NavIcon(KoanIcons.Back, page.canGoBack, on, actions.back)
-        NavIcon(KoanIcons.Forward, page.canGoForward, on, actions.forward)
+        NavIcon(KoanIcons.Back, "Back", page.canGoBack, on, actions.back)
+        NavIcon(KoanIcons.Forward, "Forward", page.canGoForward, on, actions.forward)
         Row(
             Modifier
                 .weight(1f)
@@ -237,20 +242,20 @@ private fun NavRow(page: PageInfo, actions: MenuActions, on: Boolean) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        NavIcon(KoanIcons.Link, page.url.isNotEmpty(), on, actions.copyLink)
+        NavIcon(KoanIcons.Link, "Copy link", page.url.isNotEmpty(), on, actions.copyLink)
         if (page.loading) {
-            NavIcon(KoanIcons.Close, true, on, actions.stop)
+            NavIcon(KoanIcons.Close, "Stop loading", true, on, actions.stop)
         } else {
-            NavIcon(KoanIcons.Reload, page.url.isNotEmpty(), on, actions.reload)
+            NavIcon(KoanIcons.Reload, "Reload", page.url.isNotEmpty(), on, actions.reload)
         }
     }
 }
 
 @Composable
-private fun NavIcon(icon: ImageVector, enabled: Boolean, interactive: Boolean, onClick: () -> Unit) {
+private fun NavIcon(icon: ImageVector, label: String, enabled: Boolean, interactive: Boolean, onClick: () -> Unit) {
     KoanIconButton(
         icon, onClick, BarTokens.IconTouch, BarTokens.Icon, KoanTheme.colors.Icon,
-        enabled = enabled, interactive = interactive, disabledTint = KoanTheme.colors.TextDisabled,
+        enabled = enabled, interactive = interactive, disabledTint = KoanTheme.colors.TextDisabled, contentDescription = label,
     )
 }
 
@@ -262,7 +267,7 @@ private fun OpenInAppRow(app: AppTarget, on: Boolean, onClick: () -> Unit) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(SheetTokens.RowHeight)
+                .heightIn(min = SheetTokens.RowHeight)
                 .then(if (on) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(horizontal = SheetTokens.RowPadding),
             verticalAlignment = Alignment.CenterVertically,

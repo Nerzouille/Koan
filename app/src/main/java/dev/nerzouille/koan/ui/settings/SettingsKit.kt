@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.settings
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -7,14 +8,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -26,10 +31,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,19 +47,26 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.CollapsingBar
 import dev.nerzouille.koan.ui.kit.KoanDivider
+import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.KoanToggle
 import dev.nerzouille.koan.ui.kit.RowTexts
 import dev.nerzouille.koan.ui.kit.SELECTION_FADE_MS
 import dev.nerzouille.koan.ui.kit.brandWash
+import dev.nerzouille.koan.ui.kit.contentColumn
+import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.KoanType
 import dev.nerzouille.koan.ui.theme.SettingsTokens
 import dev.nerzouille.koan.ui.topSafePadding
+import kotlin.math.roundToInt
 
 /*
  * Settings' building blocks (design 7n / 7o): rows straight on the base with hairlines, small
@@ -75,6 +89,8 @@ fun SettingsPageFrame(
     onBack: () -> Unit,
     /** Selection mode's header is up: the large title fades out under it. */
     titleHidden: Boolean = false,
+    /** The brand wash behind the bar (off on password pages, koan-identity §1.3). */
+    wash: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -89,6 +105,7 @@ fun SettingsPageFrame(
                 .verticalScroll(scroll)
                 .topSafePadding()
                 .navigationBarsPadding()
+                .contentColumn()
                 .padding(horizontal = SettingsTokens.Padding),
         ) {
             Spacer(Modifier.height(SettingsTokens.TopBar))
@@ -113,7 +130,7 @@ fun SettingsPageFrame(
             content()
             Spacer(Modifier.height(SettingsTokens.SectionTop))
         }
-        CollapsingBar(title, scroll, { largeTitle }, interactive, onBack)
+        CollapsingBar(title, scroll, { largeTitle }, interactive, onBack, wash = wash)
     }
 }
 
@@ -128,12 +145,22 @@ fun SettingsSection(title: String) {
     )
 }
 
+/** A quiet note under a section's rows: how the list works, what a choice means. */
+@Composable
+fun SettingsFootnote(text: String) {
+    Text(
+        text,
+        color = KoanTheme.colors.TextSecondary,
+        fontSize = SettingsTokens.RowSubtitleSize,
+        modifier = Modifier.padding(top = SettingsTokens.FieldLabelGap),
+    )
+}
+
 @Composable
 fun SettingsDivider() = KoanDivider(thickness = SettingsTokens.Divider)
 
 /**
  * Glyph, title (and [subtitle]), then a quiet [value] and a chevron when it opens something.
- * [enabled] false = a feature still to come ("Soon").
  */
 @Composable
 fun SettingsRow(
@@ -143,7 +170,6 @@ fun SettingsRow(
     subtitle: String? = null,
     value: String? = null,
     chevron: Boolean = false,
-    enabled: Boolean = true,
     titleColor: Color = Color.Unspecified,
     onClick: (() -> Unit)? = null,
     /** In place of [icon]: any glyph-sized content (a site's favicon). */
@@ -153,24 +179,24 @@ fun SettingsRow(
     val palette = KoanTheme.colors
     Row(
         Modifier
-            .rowArea(if (interactive && enabled) onClick else null)
-            .height(if (subtitle != null) SettingsTokens.RowTallHeight else SettingsTokens.RowHeight),
+            .rowArea(if (interactive) onClick else null)
+            .heightIn(min = if (subtitle != null) SettingsTokens.RowTallHeight else SettingsTokens.RowHeight)
+            .padding(vertical = SettingsTokens.TextRoom),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leading != null) {
             leading()
             Spacer(Modifier.width(SettingsTokens.RowGlyphGap))
         } else if (icon != null) {
-            Icon(icon, null, tint = if (enabled) palette.TextPrimary else palette.TextDisabled, modifier = Modifier.size(SettingsTokens.RowGlyph))
+            Icon(icon, null, tint = palette.TextPrimary, modifier = Modifier.size(SettingsTokens.RowGlyph))
             Spacer(Modifier.width(SettingsTokens.RowGlyphGap))
         }
-        RowTexts(title, subtitle, enabled, titleColor, SettingsTokens.RowTitleSize, SettingsTokens.RowSubtitleSize)
-        val shown = if (!enabled) "Soon" else value
-        if (shown != null) {
-            Text(shown, color = if (enabled) palette.TextSecondary else palette.TextDisabled, fontSize = SettingsTokens.RowValueSize, maxLines = 1)
+        RowTexts(title, subtitle, enabled = true, titleColor, SettingsTokens.RowTitleSize, SettingsTokens.RowSubtitleSize)
+        if (value != null) {
+            Text(value, color = palette.TextSecondary, fontSize = SettingsTokens.RowValueSize, maxLines = 1)
         }
-        if (enabled) trailing()
-        if (chevron && enabled) {
+        trailing()
+        if (chevron) {
             Spacer(Modifier.width(SettingsTokens.Divider * 6))
             Icon(KoanIcons.ChevronRight, null, tint = palette.TextSecondary, modifier = Modifier.size(SettingsTokens.RowGlyph))
         }
@@ -195,53 +221,82 @@ internal fun Modifier.rowArea(onClick: (() -> Unit)?, onLongClick: (() -> Unit)?
         .then(if (wash != null) Modifier.drawBehind { drawRect(wash()) } else Modifier)
         .then(
             when {
-                onClick != null && onLongClick != null -> Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                // The caller's long press sends KoanHaptics.hold: no second, built-in haptic.
+                onClick != null && onLongClick != null ->
+                    Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick, hapticFeedbackEnabled = false)
                 onClick != null -> Modifier.clickable(onClick = onClick)
                 else -> Modifier
             },
         )
         .padding(horizontal = SettingsTokens.RowInset)
 
-/** A few mutually exclusive options side by side; the chosen one sits on a lighter pill, in bold. */
+/**
+ * A few mutually exclusive options side by side; the chosen one sits on a lighter pill, in bold.
+ * The pill slides to a new choice on a damping-1 spring (no overshoot) and ticks once for every
+ * option it passes (koan-identity §1.5, §1.6). It moves in its layer only: no relayout per frame.
+ */
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, interactive: Boolean, onSelect: (T) -> Unit) {
     val palette = KoanTheme.colors
-    Row(
+    val view = LocalView.current
+    val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    val noMotion = rememberAnimationsOff()
+    val slot = remember { Animatable(index.toFloat()) }
+    LaunchedEffect(index) {
+        if (noMotion) slot.snapTo(index.toFloat()) else slot.animateTo(index.toFloat(), SettingsTokens.SegmentSlide)
+    }
+    // One tick per option the pill passes, never on the first composition.
+    LaunchedEffect(Unit) {
+        var last = slot.value.roundToInt()
+        snapshotFlow { slot.value.roundToInt() }.collect { now ->
+            if (now != last) KoanHaptics.tick(view)
+            last = now
+        }
+    }
+    val pill = RoundedCornerShape(SettingsTokens.SegmentRadius - SettingsTokens.SegmentInset)
+    BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .height(SettingsTokens.SegmentHeight)
+            .heightIn(min = SettingsTokens.SegmentHeight)
             .clip(RoundedCornerShape(SettingsTokens.SegmentRadius))
             .background(palette.Glass)
             .padding(SettingsTokens.SegmentInset),
-        horizontalArrangement = Arrangement.spacedBy(SettingsTokens.SegmentInset),
     ) {
-        options.forEach { (value, label) ->
-            val on = value == selected
-            val pill = RoundedCornerShape(SettingsTokens.SegmentRadius - SettingsTokens.SegmentInset)
+        val gap = SettingsTokens.SegmentInset
+        val width = (maxWidth - gap * (options.size - 1)) / options.size
+        val step = with(LocalDensity.current) { (width + gap).toPx() }
+        // As tall as the tallest label (large text), the pill too.
+        val least = SettingsTokens.SegmentHeight - SettingsTokens.SegmentInset * 2
+        Box(Modifier.fillMaxWidth().heightIn(min = least).height(IntrinsicSize.Min)) {
             Box(
                 Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-                    .then(
-                        if (on) {
-                            Modifier
-                                .shadow(SettingsTokens.SegmentShadow, pill)
-                                .background(palette.SegmentPill, pill)
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .clip(pill)
-                    .then(if (interactive) Modifier.clickable { onSelect(value) } else Modifier),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label,
-                    color = if (on) palette.TextPrimary else palette.TextSecondary,
-                    fontSize = SettingsTokens.SegmentTextSize,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                    maxLines = 1,
-                )
+                    .width(width)
+                    .fillMaxHeight()
+                    .graphicsLayer { translationX = slot.value * step }
+                    .shadow(SettingsTokens.SegmentShadow, pill)
+                    .background(palette.SegmentPill, pill),
+            )
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                options.forEach { (value, label) ->
+                    val on = value == selected
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxSize()
+                            .clip(pill)
+                            .then(if (interactive) Modifier.clickable { onSelect(value) } else Modifier),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            label,
+                            color = if (on) palette.TextPrimary else palette.TextSecondary,
+                            fontSize = SettingsTokens.SegmentTextSize,
+                            fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                        )
+                    }
+                }
             }
         }
     }

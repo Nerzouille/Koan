@@ -1,4 +1,4 @@
-# Koan — user guide (v1.0.0-beta.3)
+# Koan — user guide (v1.0.0-beta.4)
 
 Everything that works in this build, how to use it, and what isn't there yet. Koan is a browser
 built on GeckoView (Firefox's engine). Its workspaces are your Zen Browser Spaces, read from your
@@ -21,7 +21,7 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
   installing apps from that source (your browser or file manager) the first time.
 - **Updates:** install with [Obtainium](https://github.com/ImranR98/Obtainium) from the GitHub
   releases (add `https://github.com/Nerzouille/Koan`) and it fetches new versions for you; turn
-  on its **Include prereleases** option to get betas such as 1.0.0-beta.3.
+  on its **Include prereleases** option to get betas such as 1.0.0-beta.4.
   Otherwise Koan checks once a day at launch and tells you when a newer version is out (see
   Settings › About Koan).
 - Installing over a previous Koan version keeps your tabs, spaces, logins and settings.
@@ -35,13 +35,14 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
   **Next**; **Skip** or a swipe down on the sheet closes it, Back goes to the previous card. It
   shows once (also after updating from 0.2.x), and not when a link from another app opens Koan.
   Replay it from **Settings › About Koan › Take the tour**.
+  The tour and What's new always show upright: in landscape the screen turns for them, and back after.
 - **What's new:** after an update that brings new features, a short sheet of the same kind shows
   the highlights once: it opens on the tour's welcome look ("What's new in 1.0 beta 2"), then one
   card per highlight (a clip, a screenshot or a small drawn animation). The last card links to
   this version's GitHub release page (**See the full changelog**, or **Full changelog** on 1.0
   beta 2's thank-you card); 1.0 beta 2's widget card has **Add to home screen** (Android's own
   dialog, hidden when the launcher can't add widgets). Each beta can have its own sheet: updating
-  from 1.0.0-beta.1 shows 1.0 beta 2's once. **Settings › About Koan › What's new in 1.0** shows
+  from an earlier beta shows 1.0 beta 4's once. **Settings › About Koan › What's new in 1.0** shows
   the current one again.
 - Without an account, Koan is a plain browser with one space called **Phone** (📱). The overview
   opens on a **Connect your Zen Spaces** card; you can ignore it and just browse.
@@ -50,8 +51,7 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
 
 ### Signing in with a Mozilla account
 
-- Where: the **Connect your Zen Spaces** card in the overview, the status row at the bottom of the
-  drawer, or **⋯ › Settings › Connect your Zen Spaces** (the card at the top of Settings).
+- Where: the **Connect your Zen Spaces** card in the overview of an empty space, or **⋯ › Settings › Connect your Zen Spaces** (the card at the top of Settings).
 - Two ways in, chosen on the first page (each page has a small link at the bottom to switch to the
   other).
   Mozilla's pages follow Koan's theme (Android 13+):
@@ -157,6 +157,24 @@ the last run shows under each switch.
 - An essential or pinned tab you open also gets a card in the stack while it's open. Closing that
   card only unloads it; its row in the drawer stays.
 
+### Landscape: the sidebar
+
+Turn the phone sideways (with its auto-rotate on) and the dock becomes a sidebar.
+
+- **Folded or open:** the arrow at its bottom. Folded, it shows icons only; open, it has the address
+  pill, the tab counter, Essentials, pinned tabs, tabs and the space row. It stays as you left it,
+  also after Koan was closed.
+- **Order:** as in Zen, New tab is above your tabs and the newest tab is first. Pinned tabs and
+  Essentials keep their own order.
+- **Spaces** (sidebar open): tap one, slide along the row, or swipe the list sideways.
+- **Hold a tab** and drag to move it, or let go for its card: a preview with Pin, Add to Essentials
+  and Close. This stays on the phone.
+- **Search** opens at the top of the screen, its results in one row of cards. **Find in page** is in
+  the sidebar. The ⋯ menu slides out from under it.
+- **Side and colour:** Settings › Display.
+- Turning the phone keeps your page, your search and what you typed. A tablet and a small
+  split-screen window keep the dock.
+
 ---
 
 ## 3. The tab overview
@@ -196,16 +214,19 @@ the last run shows under each switch.
 
 When you come back to Koan after not using it for a while (1 hour by default; Settings › **Start
 page**: 30 min, 1 h, 4 h or Never), it opens on a start page instead of your last tab. You can also
-open it yourself: long-press the tab counter › **New page**. It shows:
+open it yourself: long-press the tab counter › **New page**. The search field is ready to type,
+keyboard up, and until you type the results show, from the top:
 
 - the current space's **essentials** (tap one to open it);
-- a **Continue** card with the tab you left (its icon, title and site): tap it to go back to it.
-  It isn't there if that tab was closed meanwhile (in Zen, for example);
-- **Open link you copied**, with the link's site, when you copied a link in the last 3 minutes
-  (see below);
-- the dock's search field, ready to type, keyboard up. A tap or a drag anywhere on the page puts
-  the keyboard away; the field stays open, a tap on it brings the keyboard back. With the keyboard
-  away, a swipe down leaves. The page never goes under the status bar.
+- **Continue**, the tab you left: tap it to go back to it. It isn't there if that tab was closed
+  meanwhile (in Zen, for example);
+- your **recent tabs**;
+- **Open link you copied**, right on the field, when you copied a link in the last 3 minutes (see
+  below).
+
+A tap beside the results puts the keyboard away: the results close and the start page shows the
+space's name and essentials; a tap on the field brings the keyboard and the results back. With the
+keyboard away, a swipe down leaves. The page never goes under the status bar.
 
 **Open link you copied** also comes first in the search results when you open the search field,
 until you type. Koan only offers a link copied in the last 3 minutes that Android already
@@ -317,8 +338,6 @@ Page  ⇄  Overview  ⇄  Drawer (compact)  ⇄  Drawer (full)
   several lines is joined back.
 - On Android 12 and up the page behind is blurred under a light veil; on Android 11 it is a
   stronger veil without blur.
-- Test builds (never the release): a small **Old / New** chip at the top right switches back to
-  beta.1's sheet to compare (also in Settings › Debug › Search sheet).
 - What matches: under 3 characters, only the start of a site's address (`sa` → samsung.com). From 3
   characters, also the start of a word in the page's title.
 - **Inline completion:** the field completes the best matching site as you type (`git` →
@@ -403,6 +422,9 @@ History shows without scrolling when the menu opens at half height.
 - Enter or ↓ goes to the next match, ↑ to the previous one. You can tap the page to hide the
   keyboard and keep using ↑ / ↓.
 - The page ends above the find bar while it's open, so a match on the last line still shows.
+- In landscape with the sidebar, find is at the top of the sidebar, with the arrows beside it. A
+  collapsed sidebar opens for it, and collapses again when you close find. While you type, the rest
+  of the sidebar is hidden; it comes back with the keyboard closed, and opening a tab ends the find.
 - ✕ or Back closes it.
 
 ### Reader view
@@ -485,6 +507,9 @@ Koan shows its own calm page: an icon, one sentence, the site's name and a hint,
 - **Offline, site not found, too slow, connection refused or cut, couldn't load:** Try again (or
   pull down). When the network comes back, the page in front reloads by itself; a tab with the
   offline page reloads when you switch to it.
+- **Connected, but no site is found** (a Wi-Fi with no internet behind it, a network whose lookups
+  fail): "Check the address" turns into "Koan can't reach the internet" once Koan has seen that
+  another site can't be found either.
 - Offline, a page that is still loading shows the offline page after about 4 seconds, even when
   a VPN app stays on and would make the engine wait much longer.
 - **Certificate problems, Private's "no secure version", blocked pages:** Go back (or Close tab
@@ -553,7 +578,7 @@ video's orientation (a landscape video flips by itself between the two landscape
 you turn the phone to the other shape a small rotate button shows for about 3 s where the
 full-screen button is (above the bottom bar while the controls show): tap it to turn the player,
 or leave it and nothing changes.
-The screen stays black while it turns. If Koan's layout ever stays at the old size after a turn,
+The screen stays black while it turns, also when it turns back after you leave full screen. If Koan's layout ever stays at the old size after a turn,
 or after leaving full screen, it notices and fixes itself within about 2 seconds. Swipe from an edge to see the system bars for a moment: swipes that start on
 the top or bottom edge (the notification shade, going home) never move brightness, volume or the
 timeline. Leaving Private, or Private locking, takes a private video out of full screen. Koan's own player then takes over from the site's controls: see
@@ -767,6 +792,8 @@ closes it).
 | Default browser | Opens Android's choice to make Koan the default browser |
 | Theme (Display) | Light, Dark, Follow system (pages follow it too) |
 | Status bar (Display) | Show (default) or Hide on scroll. Hide on scroll: the status bar hides as the dock slides away and comes back with it (scroll up, or the top of the page), once the finger is up and the page has stopped moving, or at most 0.4 s after you lift your finger when you keep flicking (near the top, at once); while it's hidden, pages use the whole screen up to the camera and a swipe down from the top edge shows it for a moment. The page may jump for a frame as it comes back. Earlier "Hide" or "Hide status bar" settings become Hide on scroll. The search sheet, the overview, menus, Settings and the other pages still show it. In every mode, a pull to refresh never starts in the status bar's strip at the top of the screen |
+| Sidebar side (Display) | With the phone held sideways. Left (default), Right, or Opposite camera: the sidebar changes sides when you turn the phone over, so the camera is always on the page's side. The ⋯ menu, a held tab's card and the toasts follow it |
+| Sidebar colour (Display) | The landscape sidebar's colour. On space switch (default): the sidebar takes the colour of the space you change to, for a second. Always: it keeps it. Never in Private |
 | Picture-in-picture (Display) | On by default: a full-screen video keeps playing in a small window when you leave Koan (see [Video player](#video-player)) |
 | Passwords | See [Passwords and autofill](#8-passwords-and-autofill) |
 | uBlock Origin | On/off, blocked this week, or Install |
@@ -821,8 +848,9 @@ it). It is skipped when Obtainium installed Koan, since Obtainium checks for you
 - **Spaces and tabs are read-only:** only passwords and history can go back to your account (when
   you turn it on). Tabs opened, closed or moved on the phone stay on the phone; Zen desktop never
   sees them. Bookmarks aren't sent either.
-- **No editing of Spaces:** no creating, renaming or reordering spaces, no moving a tab to another
-  space, no editing folders. Card reordering works within a space only.
+- **Spaces you make or edit on the phone stay there:** Zen never sees them. Folders can't be edited
+  yet, and a tab can't move to another space.
+- **Landscape:** in a space with a folder, pins can't be reordered in the sidebar.
 - **Unofficial sign-in:** see [Signing in](#signing-in-with-a-mozilla-account).
 - **Android 11+ and arm64 only:** tested on Android 14 and 17; 11–13 are supported but less tested.
 - **Long screenshots:** HyperOS's scrolling screenshot doesn't scroll Koan's pages yet (the next
@@ -841,6 +869,8 @@ it). It is skipped when Obtainium installed Koan, since Obtainium checks for you
   page offers Close tab instead of Go back.
 - **Pull to refresh on Google results:** after a reload the page may come back a few pixels
   scrolled, so the next pull first scrolls it to the top.
+- **After Koan closed twice in a row on one tab:** it starts on the overview, with a note, and that
+  tab waits for your tap.
 - **Pull to refresh in some chats:** a site whose message list scrolls inside the page (instead of
   the page itself) may reload when you pull down at the top of the list.
 - **Not there yet:** web notifications, a bookmarks screen, other add-ons than uBlock Origin,

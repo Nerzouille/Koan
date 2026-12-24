@@ -6,14 +6,17 @@
 # a toast says offline), so offline pages behind a VPN would show late again: this check fails.
 # Run it after every GeckoView / android-components bump (docs/ARCHITECTURE.md).
 #
-# Usage: tools/check-stand-in.sh [app id]   (default dev.nerzouille.koan)
-# Needs a dev, debug or staging build (they log `KoanError`). The address it opens carries no
+# Usage: tools/check-stand-in.sh <app id>   e.g. dev.nerzouille.koan.debug
+# It opens a tab in that app and clears logcat: never the real app (dev builds carry its id too).
+# Needs a debug or staging build (they log `KoanError`). The address it opens carries no
 # valid token, so Koan shows it as itself: "This site refused the connection" in a new tab, which
 # also checks that a site's copy of the stand-in is never shown as another address. Close that tab
 # afterwards.
 set -euo pipefail
 
-APP="${1:-dev.nerzouille.koan}"
+APP="${1:-}"
+[ -n "$APP" ] || { echo "usage: tools/check-stand-in.sh <app id>, e.g. dev.nerzouille.koan.debug" >&2; exit 2; }
+[ "$APP" != "dev.nerzouille.koan" ] || { echo "refusing: $APP is the real Koan" >&2; exit 2; }
 URL='http://127.0.0.1:4/koan-offline?t=check&u=https%3A%2F%2Fexample.com%2F'
 
 adb shell pm path "$APP" >/dev/null || { echo "FAIL: $APP isn't installed"; exit 1; }
@@ -28,7 +31,7 @@ for _ in $(seq 1 40); do
 done
 
 if [ -z "$line" ]; then
-    echo "FAIL: no load error logged in 20 s (a dev, debug or staging build? the page may have loaded)"
+    echo "FAIL: no load error logged in 20 s (a debug or staging build? the page may have loaded)"
     exit 1
 fi
 case "$line" in

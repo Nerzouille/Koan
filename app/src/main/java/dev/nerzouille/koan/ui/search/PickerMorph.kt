@@ -7,7 +7,6 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,7 +43,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.search.QueryKind
 import dev.nerzouille.koan.search.Scope
 import dev.nerzouille.koan.search.SearchEngine
@@ -161,7 +159,7 @@ fun rememberPickerMorph(target: Int): PickerMorph {
     val morph = remember(anim) { PickerMorph(anim, height) }
     with(LocalDensity.current) {
         morph.gapPx = FieldLayout.Gap.toPx()
-        morph.slidePx = SLIDE.toPx()
+        morph.slidePx = SearchTokens.PickSlide.toPx()
         morph.sidePx = SearchCardTokens.Side.toPx()
         morph.trayRadiusPx = FieldLayout.TrayRadius.toPx()
         morph.cardRadiusPx = SearchCardTokens.Radius.toPx()
@@ -252,7 +250,7 @@ fun SearchPicker(
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom))
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                 .padding(bottom = FieldLayout.TrayTop)
                 .fillMaxWidth()
                 // Off screen while it doesn't show: laid out (measured, its icons loaded), never touched.
@@ -282,7 +280,6 @@ fun SearchPicker(
                         translationY = size.height + morph.cardTop()
                     }
                     .onPlaced { slots.root = it },
-                surface = false,
                 hidden = if (sharing) chosen?.key else null,
                 slots = slots,
             )
@@ -321,9 +318,9 @@ private fun androidx.compose.foundation.layout.BoxScope.SharedTile(
         (t.Side + t.Padding).toPx() to (t.AboveField + (t.TopRow + t.TopIcon) / 2).toPx()
     }
     val tileRadius = with(density) { SearchTokens.GroupRadius.toPx() }
-    val iconRadius = with(density) { TOP_ICON_RADIUS.toPx() }
+    val iconRadius = with(density) { SearchCardTokens.TopIconRadius.toPx() }
     val fromFav = with(density) { SearchTokens.Favicon.toPx() }
-    val toFav = with(density) { TOP_GLYPH.toPx() }
+    val toFav = with(density) { SearchCardTokens.TopGlyph.toPx() }
     val rowPad = with(density) { SearchTokens.RowPadding.toPx() }
     // The tile in this box's coordinates: picker coordinates moved by the picker's place (its top on
     // the card's top) and this box's (the icon's).
@@ -343,7 +340,7 @@ private fun androidx.compose.foundation.layout.BoxScope.SharedTile(
         contentAlignment = Alignment.Center,
     ) {
         Favicon(
-            chosen.home, TOP_GLYPH,
+            chosen.home, SearchCardTokens.TopGlyph,
             modifier = Modifier.graphicsLayer {
                 val s = morph.share()
                 val from = start()
@@ -362,9 +359,8 @@ private fun androidx.compose.foundation.layout.BoxScope.SharedTile(
     }
 }
 
-/** The whole way between two states (owner: 300–400 ms, no cut). */
-private const val PICK_MS = 360
-private const val HEIGHT_MS = 220
+private const val PICK_MS = SearchTokens.PICK_MS
+private const val HEIGHT_MS = SearchTokens.PICK_HEIGHT_MS
 
 // 0 → 1: the cards are gone by CARDS_END; the picker comes in from APPEAR_START (the cards nearly
 // gone) to APPEAR_END and travels down from APPEAR_START to 1, joining the tray from JOIN_START
@@ -383,8 +379,5 @@ private const val SPLIT_END = 0.35f
 private const val PICKER_OUT = 0.5f
 private const val HIT_IN = 0.35f
 private const val SHARE_END = 0.6f
-
-/** How far above its place the picker card starts as it comes in. */
-private val SLIDE = 16.dp
 
 private const val OFFSCREEN_PX = 100_000

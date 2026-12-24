@@ -13,6 +13,7 @@ import dev.nerzouille.koan.ui.OverviewMotion
 import dev.nerzouille.koan.ui.bar.BarGestures
 import dev.nerzouille.koan.ui.bar.DrawerContent
 import dev.nerzouille.koan.ui.bar.DrawerStatus
+import dev.nerzouille.koan.ui.bar.FindUi
 import dev.nerzouille.koan.ui.bar.KoanBar
 import dev.nerzouille.koan.ui.bar.PageInfo
 import dev.nerzouille.koan.ui.bar.AddressRow
@@ -42,23 +43,33 @@ class DockGoldenTest {
     val compose = createComposeRule()
 
     @Test
-    fun dockInTheOverview() = compose.golden("dock-overview", LightDark, height = PHONE_HEIGHT) { Dock(overviewOpen = true) }
-
-    @Test
-    fun dockOverAPage() = compose.golden("dock-page", Look.entries, height = PHONE_HEIGHT) { Dock(overviewOpen = false) }
-
-    @Test
-    fun dockWithTheUpdateStrip() = compose.golden("dock-update-strip", LightDark, height = PHONE_HEIGHT) {
-        Dock(overviewOpen = true, strip = true)
+    fun dockInTheOverview() = compose.golden("dock-overview", LightDark, height = PHONE_HEIGHT, fontScales = FONT_SCALES) {
+        Dock(overviewOpen = true)
     }
 
     @Test
-    fun drawerOpen() = compose.golden("drawer-compact", LightDark, height = PHONE_HEIGHT) {
+    fun dockOverAPage() = compose.golden("dock-page", Look.entries, height = PHONE_HEIGHT, fontScales = FONT_SCALES) {
+        Dock(overviewOpen = false)
+    }
+
+    @Test
+    fun dockWithTheUpdateStrip() = compose.golden("dock-update-strip", LightDark, height = PHONE_HEIGHT, fontScales = FONT_SCALES) {
+        Dock(overviewOpen = true, strip = true)
+    }
+
+    /** The find field has the typing ring, never the brand gradient. */
+    @Test
+    fun dockFindInPage() = compose.golden("dock-find", LightDark, height = PHONE_HEIGHT) {
+        Dock(overviewOpen = false, find = FindUi("moon", "2/14", {}, {}, {}))
+    }
+
+    @Test
+    fun drawerOpen() = compose.golden("drawer-compact", LightDark, height = PHONE_HEIGHT, fontScales = FONT_SCALES) {
         Dock(overviewOpen = true, drawer = Detent.Compact)
     }
 
     @Composable
-    private fun Dock(overviewOpen: Boolean, strip: Boolean = false, drawer: Detent = Detent.Closed) {
+    private fun Dock(overviewOpen: Boolean, strip: Boolean = false, drawer: Detent = Detent.Closed, find: FindUi? = null) {
         val scope = rememberCoroutineScope()
         val spaces = Fakes.spaces()
         val bar = remember {
@@ -94,6 +105,7 @@ class DockGoldenTest {
                         overview = { if (overviewOpen) 1f else 0f },
                         onEditingChange = {}, onSubmit = {}, onSearchFromOverview = {}, onBack = {}, onTabs = {}, onMenu = {},
                         onHistory = {}, onRecentlyClosed = {}, onSettings = {}, onTabsMenu = {}, onBackMenu = {}, pillPressed = {},
+                        find = find,
                         modifier = modifier,
                     )
                 },

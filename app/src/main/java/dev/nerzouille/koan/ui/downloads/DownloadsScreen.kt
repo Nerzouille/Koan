@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,17 +14,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -33,27 +32,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import dev.nerzouille.koan.engine.downloads.Downloads
 import dev.nerzouille.koan.engine.downloads.missingDownloads
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import dev.nerzouille.koan.search.displayHost
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.DayCard
 import dev.nerzouille.koan.ui.kit.EmptyLine
 import dev.nerzouille.koan.ui.kit.FileKind
 import dev.nerzouille.koan.ui.kit.FileTypeTile
-import dev.nerzouille.koan.ui.kit.fileKind
-import dev.nerzouille.koan.ui.kit.hasThumbnail
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import dev.nerzouille.koan.ui.kit.LibraryRowFrame
 import dev.nerzouille.koan.ui.kit.LibraryRowSubtitle
 import dev.nerzouille.koan.ui.kit.LibraryRowTitle
@@ -65,7 +60,10 @@ import dev.nerzouille.koan.ui.kit.SelectionHeader
 import dev.nerzouille.koan.ui.kit.SwipeRow
 import dev.nerzouille.koan.ui.kit.Toast
 import dev.nerzouille.koan.ui.kit.byDay
+import dev.nerzouille.koan.ui.kit.contentColumnSide
 import dev.nerzouille.koan.ui.kit.dayRowShape
+import dev.nerzouille.koan.ui.kit.fileKind
+import dev.nerzouille.koan.ui.kit.hasThumbnail
 import dev.nerzouille.koan.ui.kit.rememberSelection
 import dev.nerzouille.koan.ui.kit.undoToast
 import dev.nerzouille.koan.ui.settings.SettingsDivider
@@ -74,6 +72,8 @@ import dev.nerzouille.koan.ui.theme.BrandHorizontal
 import dev.nerzouille.koan.ui.theme.DownloadTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SettingsTokens
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.state.content.DownloadState
 import mozilla.components.browser.state.state.content.DownloadState.Status
 
@@ -191,22 +191,17 @@ fun DownloadsScreen(
         modifier = modifier,
         headerTrailing = {
             if (private) {
-                PrivatePill(privateOnly) { privateOnly = !privateOnly }
+                // Private's filter: filled while it narrows the list to private downloads.
+                DownloadChip(
+                    KoanIcons.Private,
+                    "Private",
+                    filled = privateOnly,
+                    onClick = { privateOnly = !privateOnly },
+                    onClickLabel = if (privateOnly) "Show all downloads" else "Show only private downloads",
+                )
                 Spacer(Modifier.width(DownloadTokens.PillGap))
             }
-            Row(
-                Modifier
-                    .height(DownloadTokens.ChipHeight)
-                    .clip(CircleShape)
-                    .background(palette.Card)
-                    .clickable(onClick = actions::showFolder)
-                    .padding(horizontal = SettingsTokens.RowInset),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(KoanIcons.Folder, null, tint = palette.TextSecondary, modifier = Modifier.size(SettingsTokens.RowGlyph * 0.8f))
-                Spacer(Modifier.width(SettingsTokens.Divider * 6))
-                Text(folder, color = palette.TextSecondary, fontSize = DownloadTokens.ChipTextSize, maxLines = 1)
-            }
+            DownloadChip(KoanIcons.Folder, folder, filled = false, onClick = actions::showFolder)
         },
         selectionHeader = if (!selection.active) null else {
             { SelectionHeader(checked.size, interactive = true, onCancel = selection::clear, onSelectAll = { selection.set(done.mapTo(HashSet()) { it.id }) }) }
@@ -217,29 +212,46 @@ fun DownloadsScreen(
     ) {
         BackHandler(enabled = selection.active, onBack = selection::clear)
         val selecting = selection.active
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = SettingsTokens.Padding),
+        // A lazy list like History's, so rows that go (hide, delete, undo) and new days animate
+        // into place with animateItem (koan-identity §6, motion consistency).
+        val side = contentColumnSide()
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(start = side, end = side, bottom = SettingsTokens.SectionTop),
         ) {
             if (shown.isEmpty()) {
-                EmptyLine(
-                    if (query.isBlank()) (if (privateOnly) "Files you download in Private show up here." else "Files you download show up here.") else "No download matches “${query.trim()}”.",
-                    Modifier.padding(top = SettingsTokens.SectionTop),
-                )
+                item(key = "empty") {
+                    val empty = when {
+                        query.isNotBlank() -> "No download matches “${query.trim()}”."
+                        privateOnly -> "Files you download in Private show up here."
+                        else -> "Files you download show up here."
+                    }
+                    EmptyLine(
+                        empty,
+                        Modifier.animateItem().padding(top = SettingsTokens.SectionTop),
+                    )
+                }
             }
             if (running.isNotEmpty()) {
-                SettingsSection("In progress")
-                DayCard { running.forEachIndexed { i, d -> if (i > 0) SettingsDivider(); RunningRow(d, actions) } }
+                item(key = "running") {
+                    Column(Modifier.animateItem()) {
+                        SettingsSection("In progress")
+                        DayCard { running.forEachIndexed { i, d -> if (i > 0) SettingsDivider(); RunningRow(d, actions) } }
+                    }
+                }
             }
             // One card per day, newest first.
             byDay(done, { it.createdTime }).forEach { (day, items) ->
-                if (selecting) SelectionDayHeader(day, items.map { it.id }, selection) else SettingsSection(day)
+                item(key = "day:$day") {
+                    Box(Modifier.animateItem()) {
+                        if (selecting) SelectionDayHeader(day, items.map { it.id }, selection) else SettingsSection(day)
+                    }
+                }
                 items.forEachIndexed { i, d ->
-                    key(d.id) {
+                    item(key = d.id) {
                         SwipeRow(
                             onDelete = { delete(listOf(d)) },
+                            modifier = Modifier.animateItem(),
                             onHide = { hide(listOf(d)) },
                             enabled = !selecting,
                             shape = dayRowShape(first = i == 0, last = i == items.lastIndex),
@@ -257,7 +269,6 @@ fun DownloadsScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(SettingsTokens.SectionTop))
         }
     }
 }
@@ -325,32 +336,32 @@ private fun RunningRow(d: DownloadState, actions: Downloads) {
         }
         Spacer(Modifier.width(DownloadTokens.ActionGap))
         when (d.status) {
-            Status.PAUSED -> RoundButton(KoanIcons.Play) { actions.resume(d) }
-            Status.FAILED -> RoundButton(KoanIcons.Retry) { actions.retry(d) }
-            else -> RoundButton(KoanIcons.Pause) { actions.pause(d) }
+            Status.PAUSED -> RoundButton(KoanIcons.Play, "Resume") { actions.resume(d) }
+            Status.FAILED -> RoundButton(KoanIcons.Retry, "Try again") { actions.retry(d) }
+            else -> RoundButton(KoanIcons.Pause, "Pause") { actions.pause(d) }
         }
         Spacer(Modifier.width(DownloadTokens.ActionGap))
-        RoundButton(KoanIcons.Close) { actions.cancel(d) }
+        RoundButton(KoanIcons.Close, "Cancel download") { actions.cancel(d) }
     }
 }
 
-/** Private's filter: the mask and "Private", filled while it narrows the list to private downloads. */
+/** A chip in the Downloads header: a small glyph and a word, [filled] with Primary when on. */
 @Composable
-private fun PrivatePill(on: Boolean, onClick: () -> Unit) {
+private fun DownloadChip(icon: ImageVector, text: String, filled: Boolean, onClick: () -> Unit, onClickLabel: String? = null) {
     val palette = KoanTheme.colors
-    val content = if (on) palette.OnPrimary else palette.TextSecondary
+    val content = if (filled) palette.OnPrimary else palette.TextSecondary
     Row(
         Modifier
             .height(DownloadTokens.ChipHeight)
             .clip(CircleShape)
-            .background(if (on) palette.Primary else palette.Card)
-            .clickable(onClickLabel = if (on) "Show all downloads" else "Show only private downloads", onClick = onClick)
+            .background(if (filled) palette.Primary else palette.Card)
+            .clickable(onClickLabel = onClickLabel, onClick = onClick)
             .padding(horizontal = SettingsTokens.RowInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        androidx.compose.material3.Icon(KoanIcons.Private, null, tint = content, modifier = Modifier.size(SettingsTokens.RowGlyph * 0.8f))
+        Icon(icon, null, tint = content, modifier = Modifier.size(SettingsTokens.RowGlyph * 0.8f))
         Spacer(Modifier.width(SettingsTokens.Divider * 6))
-        Text("Private", color = content, fontSize = DownloadTokens.ChipTextSize, maxLines = 1)
+        Text(text, color = content, fontSize = DownloadTokens.ChipTextSize, maxLines = 1)
     }
 }
 
@@ -397,7 +408,7 @@ private fun DoneRow(
 }
 
 @Composable
-private fun RoundButton(icon: ImageVector, onClick: () -> Unit) {
+private fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     Box(
         Modifier
             .size(DownloadTokens.RoundButton)
@@ -406,7 +417,7 @@ private fun RoundButton(icon: ImageVector, onClick: () -> Unit) {
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, null, tint = KoanTheme.colors.TextPrimary, modifier = Modifier.size(SettingsTokens.RowGlyph * 0.8f))
+        Icon(icon, label, tint = KoanTheme.colors.TextPrimary, modifier = Modifier.size(SettingsTokens.RowGlyph * 0.8f))
     }
 }
 

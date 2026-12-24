@@ -267,6 +267,7 @@ glows, stars).
 - **Watch:**
   - `LabTokens` and `LabShadows` (in `StackLab*.kt`, with raw `Color(0x…)`) are the **shipping** card
     surface and shadows.
+    Done 2026-12-19 (night): `LabTokens` moved to `Tokens.kt` as `StackShadowTokens`.
   - `StackLab.available` is also true on staging builds.
 
 ---
@@ -363,7 +364,8 @@ New since v0.4.0:
 | **Dark toast** (Card colour + white text) | **Open.** `ToastCard` still uses `Primary` (white pill in dark) with `OnPrimary` text. | `kit/KoanToast.kt:260` |
 | **Error pages** | **Fixed.** Koan's own error pages: no loaded page is ever replaced, auto-reload when the network returns. | `fabea21` (11-27), `assets/errorpages/error.html`, `engine/ErrorPages.kt` |
 
-Contrast after the fixes (WCAG, computed on the token values):
+Contrast after the fixes (WCAG, computed on the token values). The "Before" column is the
+v0.4.0 value where there was one.
 
 | Pair | Before | Now |
 |---|---|---|
@@ -374,6 +376,60 @@ Contrast after the fixes (WCAG, computed on the token values):
 | Destructive on Glass (light) | — | 4.77 |
 | Destructive on Card (dark) | — | 5.71 |
 | ToggleOff on Card (dark) | — | 4.27 |
+
+**Recomputed 2026-12-19 on the final values** (after the night's wash and toast changes: no wash
+on the Passwords pages, a neutral download toast, the neutral find ring, a `TextPrimary` update
+dot). Opaque surfaces only; the wash is below.
+
+| Pair | Ratio | Needs | Result |
+|---|---|---|---|
+| ToggleOff on GroupedRow (light) | 3.33 | ≥ 3.0 | pass |
+| ToggleOff on Card (light) | 3.72 | ≥ 3.0 | pass |
+| Attention on Base (light) | 5.34 | ≥ 4.5 | pass |
+| Attention on GroupedRow (light) | 5.20 | ≥ 4.5 | pass |
+| Destructive on GroupedRow (light) | 5.08 | ≥ 4.5 | pass |
+| Destructive on Glass (light) | 4.77 | ≥ 4.5 | pass |
+| Destructive on Card (light) | 5.68 | ≥ 4.5 | pass |
+| TextSecondary on Base (light; Passwords pages, no wash) | 5.24 | ≥ 4.5 | pass |
+| TextSecondary on Glass (light) | 4.80 | ≥ 4.5 | pass |
+| TextSecondary on GroupedRow (light) | 5.11 | ≥ 4.5 | pass |
+| FieldHint on BarField (light; find field) | 5.07 | ≥ 4.5 | pass |
+| TextSecondary on the wash, pink + violet spots at full strength (light) | 3.63 | ≥ 4.5 | FAIL |
+| TextPrimary on the wash, same (light) | 10.81 | ≥ 4.5 | pass |
+| Toast text: OnPrimary on Primary (light; download toast now neutral) | 17.01 | ≥ 4.5 | pass |
+| Toast detail: OnPrimary @65% on Primary (light) | 7.81 | ≥ 4.5 | pass |
+| Update dot: TextPrimary on Dock (light; non-text) | 17.01 | ≥ 3.0 | pass |
+| ToggleOff on GroupedRow (dark) | 3.44 | ≥ 3.0 | pass |
+| ToggleOff on Card (dark) | 4.27 | ≥ 3.0 | pass |
+| Attention on Base (dark) | 9.90 | ≥ 4.5 | pass |
+| Attention on GroupedRow (dark) | 5.93 | ≥ 4.5 | pass |
+| Destructive on GroupedRow (dark) | 4.60 | ≥ 4.5 | pass |
+| Destructive on Glass (dark) | 6.27 | ≥ 4.5 | pass |
+| Destructive on Card (dark) | 5.71 | ≥ 4.5 | pass |
+| TextSecondary on Base (dark; Passwords pages, no wash) | 7.60 | ≥ 4.5 | pass |
+| TextSecondary on Glass (dark) | 6.21 | ≥ 4.5 | pass |
+| TextSecondary on GroupedRow (dark) | 4.55 | ≥ 4.5 | pass |
+| FieldHint on BarField (dark; find field) | 5.55 | ≥ 4.5 | pass |
+| TextSecondary on the wash, pink + violet spots at full strength (dark) | 5.66 | ≥ 4.5 | pass |
+| TextPrimary on the wash, same (dark) | 11.99 | ≥ 4.5 | pass |
+| Toast text: OnPrimary on Primary (dark; download toast now neutral) | 17.01 | ≥ 4.5 | pass |
+| Toast detail: OnPrimary @65% on Primary (dark) | 5.29 | ≥ 4.5 | pass |
+| Update dot: TextPrimary on Dock (dark; non-text) | 15.67 | ≥ 3.0 | pass |
+
+The wash itself, computed on its real geometry (three radial spots, `SettingsTokens.WASH_ALPHA_*`,
+320 dp tall, a 393 dp wide phone, text from 90 dp down with 16 dp side padding):
+
+| Pair | Worst ratio | Needs | Result |
+|---|---|---|---|
+| TextSecondary on the wash (dark, 16%) | 6.24 | ≥ 4.5 | pass |
+| TextPrimary on the wash (light and dark) | ≥ 10.8 | ≥ 4.5 | pass |
+| **TextSecondary on the wash (light, 20%)** | **4.12** (4.35 from 150 dp, 4.52 from 180 dp) | ≥ 4.5 | **fails near the top** |
+| TextSecondary on the wash (light, **12%**, owner 2026-12-19) | **4.53** worst case | ≥ 4.5 | passes |
+
+Not every pair passes: grey `TextSecondary` text drawn straight on the light wash, in the top
+~180 dp of Settings, History and Downloads, is 4.1–4.4:1. This was already the case before the
+night (the wash didn't change); it is an owner decision, two ways out: `WASH_ALPHA_LIGHT` 0.20 →
+0.12 (worst 4.53), or `TextSecondary` `#66666B` → `#5C5C61` (worst 4.80 at 0.20).
 
 ---
 
@@ -465,7 +521,8 @@ Order is kept everywhere (`BrandTokens.Colors`). The problems are where it is us
   account, not Zen. *Medium.*
 - No string calls Koan "Zen". `strings.xml` is clean.
 - `sheet/SheetKit.kt:125`: the "Soon" label is drawn in `TextDisabled` (22% / 19% alpha), so
-  meaningful text is far below 4.5:1.
+  meaningful text is far below 4.5:1. **Removed 2026-12-19:** no screen ever showed it (dead code), so
+  the `enabled` / "Soon" path is gone from `SheetRow` and `SettingsRow`.
 
 ### 6.8 §5: logo and icons
 

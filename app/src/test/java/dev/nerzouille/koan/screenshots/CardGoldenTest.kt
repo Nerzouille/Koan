@@ -37,7 +37,7 @@ class CardGoldenTest {
 
     /** A never-opened tab (placeholder thumbnail), the current one. */
     @Test
-    fun currentTab() = compose.golden("card-current", Look.entries) { Card(Fakes.card(2, active = true)) }
+    fun currentTab() = compose.golden("card-current", Look.entries, fontScales = FONT_SCALES) { Card(Fakes.card(2, active = true)) }
 
     /** A pinned tab on another host (another placeholder colour). */
     @Test

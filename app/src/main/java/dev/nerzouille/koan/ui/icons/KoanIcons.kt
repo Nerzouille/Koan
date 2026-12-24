@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.icons
 
+import dev.nerzouille.koan.ui.theme.IconTokens
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -8,7 +9,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.path
-import androidx.compose.ui.unit.dp
 
 /** Small stroked icon set (24dp grid) so we don't need material-icons-extended. */
 object KoanIcons {
@@ -84,7 +84,7 @@ object KoanIcons {
         }
     }
     val StarFilled: ImageVector by lazy {
-        ImageVector.Builder("star-filled", 24.dp, 24.dp, 24f, 24f).apply {
+        ImageVector.Builder("star-filled", IconTokens.Size, IconTokens.Size, 24f, 24f).apply {
             path(
                 fill = SolidColor(Color.White),
                 stroke = SolidColor(Color.White),
@@ -117,6 +117,14 @@ object KoanIcons {
             moveTo(9f, 20f); lineTo(15f, 20f); moveTo(12f, 16f); lineTo(12f, 20f)
         }
     }
+    /** A phone on its side, the sidebar at its edge. */
+    val Sidebar: ImageVector by lazy {
+        stroked("sidebar") {
+            moveTo(3f, 6f); lineTo(21f, 6f); lineTo(21f, 18f); lineTo(3f, 18f); close()
+            moveTo(9f, 6f); lineTo(9f, 18f)
+        }
+    }
+
     val StatusBar: ImageVector by lazy {
         stroked("status_bar") {
             // A phone, its status bar row on top.
@@ -151,6 +159,29 @@ object KoanIcons {
             for ((x, y) in listOf(5f to 5f, 13f to 5f, 5f to 13f, 13f to 13f)) {
                 moveTo(x, y); lineTo(x + 6f, y); lineTo(x + 6f, y + 6f); lineTo(x, y + 6f); close()
             }
+        }
+    }
+    /** Spaces: a card in front of another, like the switcher's stack of spaces (Settings › Spaces). */
+    val Spaces: ImageVector by lazy {
+        stroked("spaces") {
+            // Front card: 12×12, corners r2.
+            moveTo(6f, 8f); lineTo(14f, 8f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 16f, y1 = 10f)
+            lineTo(16f, 18f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 14f, y1 = 20f)
+            lineTo(6f, 20f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 4f, y1 = 18f)
+            lineTo(4f, 10f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 6f, y1 = 8f)
+            close()
+            // The card behind: only its top and right edges show.
+            moveTo(8f, 8f); lineTo(8f, 6f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 10f, y1 = 4f)
+            lineTo(18f, 4f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 20f, y1 = 6f)
+            lineTo(20f, 14f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 18f, y1 = 16f)
+            lineTo(16f, 16f)
         }
     }
     val Download: ImageVector by lazy {
@@ -324,7 +355,7 @@ object KoanIcons {
             moveTo(14.5f, 5.5f); lineTo(17f, 5.5f); lineTo(17f, 18.5f); lineTo(14.5f, 18.5f); close()
         }
     }
-    /** The ring of replay-10, bolder, with a solid arrow head (the "10" is drawn over it). */
+    /** The ring of replay-10 (the set's 2-unit stroke), with a solid arrow head (the "10" is drawn over it). */
     val SkipBackFilled: ImageVector by lazy {
         ring("replay-10-filled", start = 8.5f, positive = false) { moveTo(14.4f, 1.2f); lineTo(10.6f, 4f); lineTo(14.4f, 6.8f); close() }
     }
@@ -333,8 +364,8 @@ object KoanIcons {
     }
     /** Replay: the reload arc, bolder, with a solid arrow head. */
     val ReplayFilled: ImageVector by lazy {
-        ImageVector.Builder("replay-filled", 24.dp, 24.dp, 24f, 24f).apply {
-            path(stroke = SolidColor(Color.White), strokeLineWidth = 2.6f, strokeLineCap = StrokeCap.Round) {
+        ImageVector.Builder("replay-filled", IconTokens.Size, IconTokens.Size, 24f, 24f).apply {
+            path(stroke = SolidColor(Color.White), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) {
                 moveTo(19f, 12f)
                 arcTo(7f, 7f, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = 16.2f, y1 = 6.4f)
             }
@@ -402,7 +433,7 @@ object KoanIcons {
         }
     }
     val Contrast: ImageVector by lazy {
-        ImageVector.Builder("contrast", 24.dp, 24.dp, 24f, 24f).apply {
+        ImageVector.Builder("contrast", IconTokens.Size, IconTokens.Size, 24f, 24f).apply {
             path(stroke = SolidColor(Color.White), strokeLineWidth = 2f) { circle(12f, 12f, 8.5f) }
             path(fill = SolidColor(Color.White)) {
                 moveTo(12f, 3.5f)
@@ -443,7 +474,7 @@ object KoanIcons {
         }
     }
     val More: ImageVector by lazy {
-        ImageVector.Builder("more", 24.dp, 24.dp, 24f, 24f).apply {
+        ImageVector.Builder("more", IconTokens.Size, IconTokens.Size, 24f, 24f).apply {
             for (x in listOf(5f, 12f, 19f)) {
                 path(fill = SolidColor(Color.White)) {
                     moveTo(x - 1.6f, 12f)
@@ -457,7 +488,7 @@ object KoanIcons {
 
     /** GitHub's mark (Octicons `mark-github-16`, MIT, see THIRD_PARTY_NOTICES.md), filled. */
     val GitHub: ImageVector by lazy {
-        ImageVector.Builder("github", 24.dp, 24.dp, 16f, 16f).addPath(
+        ImageVector.Builder("github", IconTokens.Size, IconTokens.Size, 16f, 16f).addPath(
             addPathNodes(
                 "M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 " +
                     "0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 " +
@@ -472,7 +503,7 @@ object KoanIcons {
 
     /** A filled shape, its outline stroked round too so its corners are soft. */
     private fun solid(name: String, block: PathBuilder.() -> Unit): ImageVector =
-        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+        ImageVector.Builder(name, IconTokens.Size, IconTokens.Size, 24f, 24f).apply {
             path(
                 fill = SolidColor(Color.White),
                 stroke = SolidColor(Color.White),
@@ -484,8 +515,8 @@ object KoanIcons {
 
     /** A ±10 ring (r 8 around the centre) from [start] to the top, and its solid [head]. */
     private fun ring(name: String, start: Float, positive: Boolean, head: PathBuilder.() -> Unit): ImageVector =
-        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
-            path(stroke = SolidColor(Color.White), strokeLineWidth = 2.6f, strokeLineCap = StrokeCap.Round) {
+        ImageVector.Builder(name, IconTokens.Size, IconTokens.Size, 24f, 24f).apply {
+            path(stroke = SolidColor(Color.White), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) {
                 moveTo(start, 4.9f)
                 arcTo(8f, 8f, 0f, isMoreThanHalf = true, isPositiveArc = positive, x1 = 12f, y1 = 4f)
             }
@@ -493,7 +524,7 @@ object KoanIcons {
         }.build()
 
     private fun stroked(name: String, block: PathBuilder.() -> Unit): ImageVector =
-        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+        ImageVector.Builder(name, IconTokens.Size, IconTokens.Size, 24f, 24f).apply {
             path(
                 stroke = SolidColor(Color.White),
                 strokeLineWidth = 2f,

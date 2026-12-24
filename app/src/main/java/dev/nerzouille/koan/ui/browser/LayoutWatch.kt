@@ -34,7 +34,11 @@ enum class LayoutFix { None, Relayout, Reapply, Recreate }
  */
 fun staleLayers(display: Px, layers: Map<String, Px>): List<String> {
     if (display.w <= 0 || display.h <= 0 || display.w == display.h) return emptyList()
-    return layers.filter { (_, s) -> s.w > 0 && s.h > 0 && s.w != s.h && s.landscape != display.landscape }.keys.toList()
+    // Beside the sidebar a page can be taller than wide: one that fits the display is no leftover.
+    fun beside(name: String, s: Px) = name == "gecko" && display.landscape && s.w <= display.w && s.h <= display.h
+    return layers
+        .filterNot { (name, s) -> beside(name, s) }
+        .filter { (_, s) -> s.w > 0 && s.h > 0 && s.w != s.h && s.landscape != display.landscape }.keys.toList()
 }
 
 /**
@@ -75,18 +79,18 @@ private fun firstSurface(view: View): View? {
 
 /**
  * After a fullscreen change ([fullScreen]: its new state): waits for the configuration to match
- * what Koan asked for (portrait after leaving), applies the orientation again and forces a relayout
+ * what Koan asked for (portrait after leaving, unless Koan may turn), applies the orientation again and forces a relayout
  * once (leaving), then checks the sizes a few times and repairs what stayed behind.
  */
 suspend fun watchLayout(activity: Activity, fullScreen: Boolean, orientation: () -> Int) {
     if (activity.isInMultiWindowMode || activity.isInPictureInPictureMode) return
     if (!fullScreen) {
         // Leaving: once the configuration is portrait again, the orientation once more and a relayout.
-        repeat(40) {
+        repeat(if (orientation() == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT) 40 else 0) {
             if (activity.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) return@repeat
             delay(50)
         }
-        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        activity.requestedOrientation = orientation()
         activity.window.decorView.requestLayout()
     }
     var attempt = 0

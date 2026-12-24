@@ -19,9 +19,11 @@ outside the repo; the interaction rules below always apply.
    suggestions above it (history, bookmarks, open tabs in any space, search suggestions).
 4. **Glance sheet** (M7). Floating rounded sheet over the current page.
 5. **Start page.** When Koan comes back after being unused a while (Settings: 30 min / 1 h / 4 h /
-   Never, default 1 h), it opens on the current space's essentials grid, a "Continue" card for the
-   last tab (favicon, title, domain; tap = back to it; hidden if that tab is gone) and the dock's
-   search field focused, instead of the last tab. Not a tab: one only exists once a search or an essential
+   Never, default 1 h), it opens on the current space's essentials grid and the dock's search field
+   focused, instead of the last tab. With the keyboard up the search results cover it, the start page blurred behind them (as a page
+   is); until something is typed they show the essentials, "Continue" (the last tab; tap
+   = back to it; hidden if that tab is gone), recent tabs and the copied link. A tap beside them
+   puts the keyboard away and shows the start page itself. Not a tab: one only exists once a search or an essential
    opens something. Back, swipe down or the field's ✕ return to the last tab, leaving nothing
    behind. Never shown when a link or a share from another app brought Koan up.
 6. **Settings.** Plain list: the Mozilla account card on top, then General (search engine,
@@ -302,7 +304,7 @@ One bar serves both screens (Arc Search–sized, easy to hit with the thumb). Va
 - The dock covers the bottom of the stack (see "The dock covers the bottom of the stack").
 - The switcher is Zen's icon row (design 4a): one icon per space (initial if it has none), the
   active one in a pill tinted with its colour (accent at 14% light / 18% dark) showing its name in
-  the space's ink colour. Inactive icons: 44dp touch targets, 70% opacity. The pill follows the
+  `TextPrimary` (the colour stays on the icon and the pill). Inactive icons: 44dp touch targets, 70% opacity. The pill follows the
   drag continuously (positions, pill width and fades are layer/draw-only). Centred when it fits;
   with too many spaces the active pill stays centred.
 - **Switching is a simple pager**, driven by horizontal drags anywhere on the bar:
@@ -359,15 +361,17 @@ Pink → violet → blue (`#FF5FA2` → `#B46BFF` → `#4F8DFF`, `BrandTokens`, 
 `ui/theme/Brand.kt`). A design-language element that means **Koan is working, active, or holds
 your focus**, used only for:
 
-- the page loading line; the download completion moment; download progress bars in the list;
+- the page loading line; download progress (the address pill's ring, the bars in the list); the
+  "Translating…" sweep;
 - the syncing indicator (a small turning gradient arc: the drawer's sync row, Settings,
   pull-to-refresh; not in the overview header, which shows only the amber sync dot);
 - toggles ON; the "@" search mode (ring + cursor);
-- Settings' aurora glow (also behind About), the account card outline (**not** while it says
+- Settings' aurora glow (also behind About, History and Downloads; never on the Passwords pages), the account card outline (**not** while it says
   "Couldn't sync": a failure is not an active moment), and the first-run "Connect your Zen
   Spaces" card (gradient outline);
-- find in page: the find field gets the gradient ring while find is open (an active moment).
-  The matches in the page are not the gradient (Gecko draws one colour per highlight); they
+- never on toasts (a finished download's toast is neutral), the find-in-page field (it has the
+  neutral ring of a field you type in), or badges and dots (the gear's update dot is `TextPrimary`).
+  Find in page's matches are not the gradient either (Gecko draws one colour per highlight); they
   follow Koan's theme, for every page: current match `FindCurrent` `#1554CB` with white text,
   other matches `FindMatch` `#D0DDF5` with black text (light) / `#1C396E` with white text (dark);
 - the first-run tour / "What's new" (`ui/tour`, a 92% sheet): a faint glow behind each card's

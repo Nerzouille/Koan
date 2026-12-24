@@ -1,10 +1,20 @@
 # Handoff
 
-State of Koan for a session that starts with no context. Last updated **2026-12-11**.
+State of Koan for a session that starts with no context. Last updated **2026-12-24**.
 Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status of every item).
 
 ## Where things stand
 
+- **The 1.0.0-beta.4 candidate is `release/beta4-full`** (built 2026-12-24 from `dev`, unattended; the
+  owner decides when it goes to `dev`). It has the error and icon fixes, local spaces steps 1 and 2,
+  `night/refactor`, the search container, landscape (on for everyone), the design tokens, press physics
+  (its own merge, `f6427581`: `git revert -m 1 f6427581` takes it out), accessibility, lint and docs
+  branches, and android-components 162.0.1 / GeckoView 162. versionCode **13**, Room schema 10.
+  What was tested, what wasn't and what was left out: `docs/plans/NIGHT_PLAN.md` › Night report.
+- **`friends` build** ("Koan Friends", `dev.nerzouille.koan.friends`): for a few testers, next to the
+  real Koan: `./gradlew assembleFriends`. Its key is `~/.android/koan-testers.jks` with
+  `koan-testers.properties` beside it, on the owner's computer only: back both up, or testers will have
+  to reinstall. It never offers updates.
 - **Latest release: v1.0.0-beta.3**, published 2026-12-11 as a GitHub pre-release. Tag on `main`
   at `1db86a6`; versionName `1.0.0-beta.3`, versionCode **12** (the next release needs ≥ 13).
   APK 228,076,043 bytes, SHA-256 `15d074ce…eadc38`, same signing cert as beta.2; the APK and the
@@ -17,25 +27,32 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
   and the final 1.0 shows nothing extra after the betas unless it gets its own highlights. Each
   beta with user-visible highlights adds its key to `highlights`. Preview a page in dev, debug or
   staging builds: `adb shell am start -n <app id>/dev.nerzouille.koan.MainActivity --ei debug_whatsnew <page>`.
-- **Dev-only switchers** (Settings › Debug: stack style, pull to refresh; the Old/New chip on the
-  search sheet; the `debug_*` intents) exist in debug, dev and staging builds only
-  (`StackLab.available`). Release builds always use New search, the Cast stack and Arc pull, and
+- **Design lab** (since 2026-12-19, `ui/kit/DesignLab.kt`): looks under test, one selector each
+  at the end of Settings › Debug, option 0 = today's look and the only one a release build gets;
+  from adb: `--es debug_lab <key>=<option index>`. Each lab branch adds its switch to `switches`.
+- **Dev-only switchers** (Settings › Debug: stack style, pull to refresh; the `debug_*` intents)
+  exist in debug, dev and staging builds only (`StackLab.available`). Release builds always use
+  the Cast stack and Arc pull, and
   ignore any saved lab choice.
-- **The owner's phones:** the POCO's real Koan runs the beta.3 R8 release build; its Koan Test
-  (staging) and Koan bp (`.bp`, the perf copy, 8 public test tabs) run beta.3 too. The Xiaomi's
+- **The owner's phones:** the POCO's real Koan runs the beta.3 R8 release build. Its Koan Test
+  (staging) holds a throwaway night/refactor + gecko-162 build since 2026-12-19: Room schema 10
+  and a GeckoView 162 profile, so a schema-8 (dev-based) or GeckoView 161 build won't open its
+  data until it is cleared (owner's call). Koan prev (`.prev`) runs the beta.4 candidate since
+  2026-12-24, schema 10: beta.3 won't open its data any more. Koan bp is gone; installing it again
+  needs a tap on the phone within 12 s. The Xiaomi's
   real Koan: whatever the owner installed for the drawer / Private finger checks.
 - **Phone tests go to the real Koan (dev build)**, not Koan Test (owner, 2026-11-27); Koan Test
   is for update-path tests (two staging copies) and first-run checks.
 - **If a page goes all grey again** (2026-11-26 incident, cause unknown): ask the owner for the
   time, whether Koan had just been updated or reopened, the tab in front; read `KoanPull` and
   Gecko errors in logcat before restarting Koan.
-- After a GeckoView bump, run `tools/check-stand-in.sh` (the error pages' offline stand-in must
+- After a GeckoView bump, run `tools/check-stand-in.sh <app id>` (the error pages' offline stand-in must
   still be refused). Regenerate the widget's pill with `python3 tools/widget-background.py` after
   a value change.
-- Engine: android-components **161.0.1** / GeckoView **161.0.20261130185826**
+- Engine (on the candidate): android-components **162.0.1** / GeckoView **162.0.20261214154921**
   (`gradle/libs.versions.toml`, the two move together), compileSdk **37.2**. Bump notes:
   ARCHITECTURE "Bumping android-components + GeckoView".
-- Unit tests: 684 JVM tests, green; detekt and lint clean (baselines unchanged). CI
+- Unit tests: 984 JVM tests on the candidate, green; detekt and lint clean (baselines unchanged). CI
   (`.github/workflows/ci.yml`) green on `dev`.
 - Milestones done and tagged: `m0`, `m1`, `m2`, `m3`, `m5`. M4 and M7 partly done, M6 passwords
   + history done (Spaces, tabs, bookmarks never written). Details per item in `docs/ROADMAP.md`.
@@ -221,8 +238,12 @@ All from the repo root. Gradle has configuration cache, build cache and parallel
   - CI's recording of the first set (2026-12-11) was byte-identical to the local one (Linux
     x86_64 on both), so a local recording is fine to iterate with; still check the CI result.
 - **Duplicate code:** CI's analysis job runs PMD CPD (Kotlin, 75+ tokens) on `app/src/main` and
-  writes the repeated blocks to the run's summary (artifact `cpd-report`). A report only, it never
-  fails. Merge a repeated block when you touch it; small look-alike Compose code is fine.
+  writes the repeated blocks to the run's summary (artifact `cpd-report`). Then the **ratchet**
+  (`tools/cpd/check.sh`, since 2026-12-18) fails the job when the duplicated tokens at 50+ tokens
+  per block go above `tools/cpd/baseline`. When a change removes duplication, the script prints
+  the new number: lower the baseline in the same commit. Locally: `tools/cpd/check.sh` (PMD in
+  `~/.local/opt/pmd-bin-*`, or pass its path). Merge a repeated block when you touch it; small
+  look-alike Compose code is fine.
 
 ## Perf scripts (`tools/perf`)
 

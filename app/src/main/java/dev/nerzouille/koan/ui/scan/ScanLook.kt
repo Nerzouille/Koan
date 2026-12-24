@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanIconButton
+import dev.nerzouille.koan.ui.sideSafe
 import dev.nerzouille.koan.ui.topSafePadding
 
 /**
@@ -82,7 +84,7 @@ fun ScanLook(
             horizontalAlignment = Alignment.CenterHorizontally,
             content = hint,
         )
-        Column(Modifier.fillMaxWidth().topSafePadding()) {
+        Column(Modifier.fillMaxWidth().topSafePadding().windowInsetsPadding(WindowInsets.sideSafe)) {
             Box(
                 Modifier.fillMaxWidth().height(ScanTokens.TopBar).padding(horizontal = ScanTokens.BarPadding),
                 contentAlignment = Alignment.CenterStart,

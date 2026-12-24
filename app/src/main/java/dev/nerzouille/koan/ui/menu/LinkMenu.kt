@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.menu
 
+import androidx.compose.foundation.layout.ColumnScope
 import dev.nerzouille.koan.engine.KoanHttp
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import dev.nerzouille.koan.favicon.SvgRasterizer
+import dev.nerzouille.koan.search.isWebUrl
 import dev.nerzouille.koan.ui.overview.Favicon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -55,15 +57,13 @@ data class LinkTarget(val link: String?, val image: String?, val label: String, 
     companion object {
         /** Null for what Koan has no menu for (text, phone numbers, media…). */
         fun of(hit: HitResult): LinkTarget? = when (hit) {
-            is HitResult.UNKNOWN -> hit.src.takeIf(::isWeb)?.let { LinkTarget(it, null, hit.linkText ?: "") }
-            is HitResult.IMAGE_SRC -> LinkTarget(hit.uri.takeIf(::isWeb), hit.src.takeIf(::isWeb), "")
-            is HitResult.IMAGE -> hit.src.takeIf(::isWeb)?.let { LinkTarget(null, it, hit.title ?: "") }
+            is HitResult.UNKNOWN -> hit.src.takeIf(::isWebUrl)?.let { LinkTarget(it, null, hit.linkText ?: "") }
+            is HitResult.IMAGE_SRC -> LinkTarget(hit.uri.takeIf(::isWebUrl), hit.src.takeIf(::isWebUrl), "")
+            is HitResult.IMAGE -> hit.src.takeIf(::isWebUrl)?.let { LinkTarget(null, it, hit.title ?: "") }
             // A video: only a plain file (mp4, webm) has a menu (download, open, copy); a stream has none.
             is HitResult.VIDEO -> dev.nerzouille.koan.ui.player.downloadableVideo(hit.src)?.let { LinkTarget(null, null, hit.title ?: "", video = it) }
             else -> null
         }
-
-        private fun isWeb(url: String) = url.startsWith("http://") || url.startsWith("https://")
 
         /**
          * Google's small preview of an image (encrypted-tbn0.gstatic.com/images?q=tbn:…), shown
@@ -92,77 +92,120 @@ class LinkActions(
     val playVideo: (url: String, title: String) -> Unit = { _, _ -> },
 )
 
-/** The long-press menu, on a floating card: the link (or image) on top, then what to do with it. */
+/**
+ * The long-press menu, on a floating card: the link (or image) on top, then what to do with it.
+ * [wide] (an image in landscape): two columns, the picture over its own rows or beside them.
+ */
 @Composable
-fun LinkMenu(target: LinkTarget, interactive: Boolean, actions: LinkActions, imageModifier: Modifier = Modifier, waiting: Boolean = false) {
+fun LinkMenu(
+    target: LinkTarget,
+    interactive: Boolean,
+    actions: LinkActions,
+    imageModifier: Modifier = Modifier,
+    waiting: Boolean = false,
+    wide: Boolean = false,
+) {
+    if (wide && target.image != null) {
+        Row(horizontalArrangement = Arrangement.spacedBy(SheetTokens.CardPadding)) {
+            LinkColumn(Modifier.weight(1f)) {
+                if (target.link == null) LinkImage(target.image, imageModifier)
+                LinkTitle(target)
+                LinkRows(target, interactive, actions)
+            }
+            LinkColumn(Modifier.weight(1f)) {
+                if (target.link != null) LinkImage(target.image, imageModifier)
+                ImageRows(target.image, interactive, actions, waiting)
+            }
+        }
+        return
+    }
+    LinkColumn {
+        target.image?.let { LinkImage(it, imageModifier) }
+        LinkTitle(target)
+        LinkRows(target, interactive, actions)
+        target.video?.let { VideoRows(it, target.label, interactive, actions) }
+        target.image?.let { ImageRows(it, interactive, actions, waiting) }
+    }
+}
+
+@Composable
+private fun LinkColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(SheetTokens.Gap), content = content)
+
+/** What was pressed: the link's site icon, title and address. */
+@Composable
+private fun LinkTitle(target: LinkTarget) {
     val palette = KoanTheme.colors
     val shown = target.link ?: target.image ?: target.video.orEmpty()
-    Column(verticalArrangement = Arrangement.spacedBy(SheetTokens.Gap)) {
-        // What was pressed: the image itself, then the link's site icon, title and address.
-        target.image?.let { LinkImage(it, imageModifier) }
-        Row(Modifier.padding(horizontal = SheetTokens.RowPadding / 2), verticalAlignment = Alignment.CenterVertically) {
-            if (target.link != null) {
-                Favicon(target.link, SheetTokens.RowIconBox)
-                Spacer(Modifier.width(SheetTokens.RowPadding))
-            }
-            Column {
-                Text(
-                    target.label.trim().ifEmpty { displayHost(shown) },
-                    color = palette.TextPrimary,
-                    fontSize = SheetTokens.RowTitleSize,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(shown, color = palette.TextSecondary, fontSize = SheetTokens.RowSubtitleSize, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
+    Row(Modifier.padding(horizontal = SheetTokens.RowPadding / 2), verticalAlignment = Alignment.CenterVertically) {
+        if (target.link != null) {
+            Favicon(target.link, SheetTokens.RowIconBox)
+            Spacer(Modifier.width(SheetTokens.RowPadding))
         }
-        // A link straight to a video file: Koan's player first.
-        target.link?.let { dev.nerzouille.koan.ui.player.downloadableVideo(it) }?.let { video ->
-            SheetGroup {
-                SheetRow(KoanIcons.Play, "Play video", interactive, onClick = { actions.playVideo(video, target.label) })
-            }
+        Column {
+            Text(
+                target.label.trim().ifEmpty { displayHost(shown) },
+                color = palette.TextPrimary,
+                fontSize = SheetTokens.RowTitleSize,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(shown, color = palette.TextSecondary, fontSize = SheetTokens.RowSubtitleSize, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        target.link?.let { link ->
-            SheetGroup {
-                SheetRow(KoanIcons.Plus, "Open in new tab", interactive, onClick = { actions.openNew(link) })
-                SheetDivider()
-                SheetRow(KoanIcons.Essentials, "Open in background", interactive, onClick = { actions.openBackground(link) })
-                SheetDivider()
-                SheetRow(KoanIcons.Link, "Copy link", interactive, onClick = { actions.copy(link) })
-                target.linkText?.let { text ->
-                    SheetDivider()
-                    SheetRow(KoanIcons.Reader, "Copy link text", interactive, onClick = { actions.copyText(text) })
-                }
-                SheetDivider()
-                SheetRow(KoanIcons.Share, "Share link", interactive, onClick = { actions.share(link) })
-            }
+    }
+}
+
+/** What to do with the link; one straight to a video file opens Koan's player first. */
+@Composable
+private fun LinkRows(target: LinkTarget, interactive: Boolean, actions: LinkActions) {
+    val link = target.link ?: return
+    dev.nerzouille.koan.ui.player.downloadableVideo(link)?.let { video ->
+        SheetGroup {
+            SheetRow(KoanIcons.Play, "Play video", interactive, onClick = { actions.playVideo(video, target.label) })
         }
-        target.video?.let { video ->
-            SheetGroup {
-                SheetRow(KoanIcons.Play, "Play video", interactive, onClick = { actions.playVideo(video, target.label) })
-                SheetDivider()
-                SheetRow(KoanIcons.Download, "Download video", interactive, onClick = { actions.saveImage(video) })
-                SheetDivider()
-                SheetRow(KoanIcons.Plus, "Open video in new tab", interactive, onClick = { actions.openNew(video) })
-                SheetDivider()
-                SheetRow(KoanIcons.Link, "Copy video link", interactive, onClick = { actions.copy(video) })
-            }
+    }
+    SheetGroup {
+        SheetRow(KoanIcons.Plus, "Open in new tab", interactive, onClick = { actions.openNew(link) })
+        SheetDivider()
+        SheetRow(KoanIcons.Essentials, "Open in background", interactive, onClick = { actions.openBackground(link) })
+        SheetDivider()
+        SheetRow(KoanIcons.Link, "Copy link", interactive, onClick = { actions.copy(link) })
+        target.linkText?.let { text ->
+            SheetDivider()
+            SheetRow(KoanIcons.Reader, "Copy link text", interactive, onClick = { actions.copyText(text) })
         }
-        target.image?.let { image ->
-            SheetGroup {
-                // A press on Google's small preview: Save waits for the full image at that spot.
-                SheetRow(
-                    KoanIcons.Download, "Save image", interactive,
-                    subtitle = if (waiting) "Waiting for the full image…" else null,
-                    onClick = if (waiting) null else ({ actions.saveImage(image) }),
-                )
-                SheetDivider()
-                SheetRow(KoanIcons.Plus, "Open image in new tab", interactive, onClick = { actions.openNew(image) })
-                SheetDivider()
-                SheetRow(KoanIcons.Link, "Copy image link", interactive, onClick = { actions.copy(image) })
-            }
-        }
+        SheetDivider()
+        SheetRow(KoanIcons.Share, "Share link", interactive, onClick = { actions.share(link) })
+    }
+}
+
+@Composable
+private fun VideoRows(video: String, label: String, interactive: Boolean, actions: LinkActions) {
+    SheetGroup {
+        SheetRow(KoanIcons.Play, "Play video", interactive, onClick = { actions.playVideo(video, label) })
+        SheetDivider()
+        SheetRow(KoanIcons.Download, "Download video", interactive, onClick = { actions.saveImage(video) })
+        SheetDivider()
+        SheetRow(KoanIcons.Plus, "Open video in new tab", interactive, onClick = { actions.openNew(video) })
+        SheetDivider()
+        SheetRow(KoanIcons.Link, "Copy video link", interactive, onClick = { actions.copy(video) })
+    }
+}
+
+@Composable
+private fun ImageRows(image: String, interactive: Boolean, actions: LinkActions, waiting: Boolean) {
+    SheetGroup {
+        // A press on Google's small preview: Save waits for the full image at that spot.
+        SheetRow(
+            KoanIcons.Download, "Save image", interactive,
+            subtitle = if (waiting) "Waiting for the full image…" else null,
+            onClick = if (waiting) null else ({ actions.saveImage(image) }),
+        )
+        SheetDivider()
+        SheetRow(KoanIcons.Plus, "Open image in new tab", interactive, onClick = { actions.openNew(image) })
+        SheetDivider()
+        SheetRow(KoanIcons.Link, "Copy image link", interactive, onClick = { actions.copy(image) })
     }
 }
 

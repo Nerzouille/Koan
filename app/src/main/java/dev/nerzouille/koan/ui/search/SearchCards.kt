@@ -44,6 +44,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalDensity
+import dev.nerzouille.koan.search.EssentialsCard
+import dev.nerzouille.koan.search.Hit
 import dev.nerzouille.koan.search.StackCard
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,8 +77,11 @@ import dev.nerzouille.koan.search.TopHit
 import dev.nerzouille.koan.search.buildStack
 import dev.nerzouille.koan.search.parseQuery
 import dev.nerzouille.koan.search.queryKind
+import dev.nerzouille.koan.ui.bar.EssentialsGrid
 import dev.nerzouille.koan.ui.icons.KoanIcons
+import dev.nerzouille.koan.ui.overview.CardModel
 import dev.nerzouille.koan.ui.privacy.PrivateSearchNotice
+import dev.nerzouille.koan.ui.theme.DrawerTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SearchCardTokens
 import dev.nerzouille.koan.ui.theme.SearchTokens
@@ -100,6 +105,10 @@ internal fun BoxScope.CardStack(
     copied: CopiedLink?,
     /** 0 … 1: the cards fade out before the "@" picker comes in ([PickerMorph.cardsOut]). Read in a layer. */
     pick: () -> Float,
+    /** The start page: the space's essentials, shown furthest up while nothing is typed. */
+    essentials: List<CardModel> = emptyList(),
+    /** The start page: the tab it covers (Continue). */
+    continueTab: Hit? = null,
 ) {
     val typed = field.typed
     val parsed = parseQuery(typed, shortcuts)
@@ -111,8 +120,14 @@ internal fun BoxScope.CardStack(
     val recent = search.recent
     // field.text = typed + the completion shown: the card on the field follows it on every key.
     val fieldText = field.text
-    val live = remember(kind, typed, fieldText, results, suggestions, recent, copied, engine) {
-        buildStack(StackInput(kind, typed, parsed, results, suggestions, recent, copied?.url, copied?.host.orEmpty(), engine, fieldText))
+    val hasEssentials = essentials.isNotEmpty()
+    val live = remember(kind, typed, fieldText, results, suggestions, recent, copied, engine, continueTab, hasEssentials) {
+        buildStack(
+            StackInput(
+                kind, typed, parsed, results, suggestions, recent, copied?.url, copied?.host.orEmpty(), engine, fieldText,
+                continueTab = continueTab, essentials = hasEssentials,
+            ),
+        )
     }
     val held = remember { arrayOf<List<StackCard>>(emptyList()) }
     if (!picking) held[0] = live
@@ -125,23 +140,22 @@ internal fun BoxScope.CardStack(
     val fillText: (String) -> String = { s -> if (shortcut != null) "@${shortcut.key} $s " else "$s " }
     val rest = parsed.rest
     // The list reaches under the field row so the card on it keeps its whole shadow.
-    val room = SHADOW_ROOM
+    val room = SearchCardTokens.ShadowRoom
     // The cards end AboveField over the tray ([FieldLayout]), not over the dock's row.
     val under = FieldLayout.StackBottom - SearchCardTokens.AboveField
     val list = rememberLazyListState()
     // The card on the field stays on the field: when cards come or go, the list stays scrolled to
     // its bottom (applied in the next measure, before that frame is drawn), so a new card shows up
     // above the others instead of pushing them.
-    val placement = rememberPlacement(list, stack, private, room)
-    // Dev builds: the Old / New chip sits above the stack's highest point, never on a card.
-    val top = if (SearchLab.available) LAB_CHIP_TOP + SearchCardTokens.LabChip + SearchCardTokens.Gap else SearchCardTokens.StatusGap
+    val placement = rememberPlacement(list, stack, private, room, essentials.size)
+    val top = SearchCardTokens.StatusGap
     LazyColumn(
         // A fixed viewport, from the field up to the limit, sized from the insets in the same
         // layout pass: the list never grows or shrinks with its cards (they stack from its bottom),
         // so no card is ever laid out past the limit.
         Modifier
             .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom))
+            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
             // Never under the status bar, even with "Hide status bar" on (it can be swiped in).
             .windowInsetsPadding(statusTop())
             .padding(top = top, bottom = (under - room).coerceAtLeast(0.dp))
@@ -160,14 +174,22 @@ internal fun BoxScope.CardStack(
     ) {
         items(stack, key = { it.key }) { card ->
             val motion = Modifier.animateItem(
-                fadeInSpec = tween(CARD_FADE_IN_MS),
+                fadeInSpec = tween(SearchCardTokens.CARD_FADE_IN_MS),
                 placementSpec = placement,
-                fadeOutSpec = tween(CARD_FADE_OUT_MS),
+                fadeOutSpec = tween(SearchCardTokens.CARD_FADE_OUT_MS),
             )
             when (card) {
                 is TopHit -> StackCardBox(top = true, motion) { TopHitRow(card, actions) }
                 is StackSection -> StackCardBox(top = false, motion) {
                     Section(card, private, suggestionsLabel, suggestionsHome, rest, currentSpace, actions, searchUrl, fillText)
+                }
+                EssentialsCard -> StackCardBox(top = false, motion) {
+                    SectionHeader("Essentials", KoanIcons.Essentials)
+                    // The drawer's and the start page's own grid.
+                    Box(Modifier.padding(horizontal = SearchCardTokens.Padding)) {
+                        EssentialsGrid(essentials, interactive = true, onOpenTab = actions.openTab)
+                    }
+                    Spacer(Modifier.height(SearchCardTokens.CardEnd))
                 }
             }
         }
@@ -188,22 +210,28 @@ internal fun BoxScope.CardStack(
  * known heights, so the change that fills the stack doesn't slide either.
  */
 @Composable
-private fun rememberPlacement(list: LazyListState, stack: List<StackCard>, private: Boolean, room: Dp): FiniteAnimationSpec<IntOffset>? {
+private fun rememberPlacement(
+    list: LazyListState,
+    stack: List<StackCard>,
+    private: Boolean,
+    room: Dp,
+    essentials: Int,
+): FiniteAnimationSpec<IntOffset>? {
     val density = LocalDensity.current
     val fits = remember(stack) {
         list.requestScrollToItem(0)
         // Read once here, not followed (the keyboard's animation changes it every frame).
         val viewport = Snapshot.withoutReadObservation { list.layoutInfo.viewportSize.height }
-        val needed = with(density) { (stackHeight(stack, private) + SearchCardTokens.AboveField + room).roundToPx() }
+        val needed = with(density) { (stackHeight(stack, private, essentials) + SearchCardTokens.AboveField + room).roundToPx() }
         viewport > 0 && needed <= viewport
     }
     return if (fits) spring(1f, PLACEMENT_STIFFNESS, IntOffset.VisibilityThreshold) else null
 }
 
-/** The stack's height from the cards' token sizes (the Private notice estimated). */
-private fun stackHeight(stack: List<StackCard>, private: Boolean): Dp {
+/** The stack's height from the cards' token sizes (the Private notice estimated); [essentials]: how many tiles. */
+private fun stackHeight(stack: List<StackCard>, private: Boolean, essentials: Int): Dp {
     val t = SearchCardTokens
-    var h = if (private) PRIVATE_NOTICE_ESTIMATE + t.Gap else 0.dp
+    var h = if (private) SearchCardTokens.PrivateNoticeEstimate + t.Gap else 0.dp
     stack.forEachIndexed { i, card ->
         if (i > 0) h += t.Gap
         h += when (card) {
@@ -212,6 +240,10 @@ private fun stackHeight(stack: List<StackCard>, private: Boolean): Dp {
                 val rows = if (card.kind == StackSection.Kind.Suggestions) card.suggestions.size else card.hits.size
                 val row = if (card.kind == StackSection.Kind.Suggestions) t.SuggestionRow else t.ItemRow
                 t.Header + row * rows + t.Edge * (rows - 1) + t.CardEnd
+            }
+            EssentialsCard -> {
+                val rows = (essentials + ESSENTIALS_PER_ROW - 1) / ESSENTIALS_PER_ROW
+                t.Header + DrawerTokens.EssentialHeight * rows + DrawerTokens.Gap * (rows - 1) + t.CardEnd
             }
         }
     }
@@ -244,6 +276,7 @@ private fun Section(
                 StackSection.Kind.History -> "History" to KoanIcons.History
                 StackSection.Kind.Bookmarks -> "Bookmarks" to KoanIcons.Star
                 StackSection.Kind.Recent -> "Recent tabs" to KoanIcons.Essentials
+                StackSection.Kind.Continue -> "Continue" to KoanIcons.Forward
                 else -> "Results" to KoanIcons.Search
             }
             SectionHeader(label, glyph)
@@ -287,16 +320,16 @@ private fun StackCardBox(top: Boolean, modifier: Modifier, content: @Composable 
 }
 
 /**
- * More cards than fit: the stack scrolls inside, and its top edge fades out over [FADE] (only
+ * More cards than fit: the stack scrolls inside, and its top edge fades out over [SearchCardTokens.EdgeFade] (only
  * then). Once everything fits again the fade stays until a card fading out up there is gone
- * ([CARD_FADE_OUT_MS]), or it would show whole for its last frames. Read while drawing only.
+ * ([SearchCardTokens.CARD_FADE_OUT_MS]), or it would show whole for its last frames. Read while drawing only.
  */
 @Composable
 private fun Modifier.topFade(list: LazyListState): Modifier {
     var masked by remember { mutableStateOf(false) }
     LaunchedEffect(list) {
         snapshotFlow { list.canScrollForward }.collectLatest { over ->
-            if (!over) delay(CARD_FADE_OUT_MS.toLong())
+            if (!over) delay(SearchCardTokens.CARD_FADE_OUT_MS.toLong())
             masked = over
         }
     }
@@ -310,7 +343,7 @@ private fun Modifier.topFade(list: LazyListState): Modifier {
             // Reverse layout: "forward" is up, towards the less relevant cards.
             // Read directly too: the frame it starts overflowing is already faded.
             if (list.canScrollForward || masked) {
-                val h = FADE.toPx()
+                val h = SearchCardTokens.EdgeFade.toPx()
                 drawRect(
                     Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, endY = h),
                     size = Size(size.width, h),
@@ -326,36 +359,5 @@ private fun Modifier.topFade(list: LazyListState): Modifier {
 private fun statusTop(): WindowInsets =
     WindowInsets.statusBarsIgnoringVisibility.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
 
-/** Dev builds: the chip at the top right switches Old / New, live ([SearchLab]). */
-@Composable
-internal fun LabChip(modifier: Modifier) {
-    val palette = KoanTheme.colors
-    Box(
-        modifier
-            .windowInsetsPadding(statusTop())
-            .padding(end = SearchCardTokens.Side, top = LAB_CHIP_TOP)
-            .height(SearchCardTokens.LabChip)
-            .clip(CircleShape)
-            .background(palette.Dock)
-            .border(SearchCardTokens.Edge, palette.CardBorder, CircleShape)
-            .clickable { SearchLab.toggle() }
-            .padding(horizontal = LAB_CHIP_PAD),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            if (SearchLab.style == SearchSheetStyle.New) "New · tap for Old" else "Old · tap for New",
-            color = palette.TextPrimary,
-            fontSize = SearchCardTokens.EnterText,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
-}
-
-private val SHADOW_ROOM = 20.dp
-private val FADE = 24.dp
-private val PRIVATE_NOTICE_ESTIMATE = 72.dp
-private val LAB_CHIP_TOP = 4.dp
-private val LAB_CHIP_PAD = 10.dp
-private const val CARD_FADE_IN_MS = 160
-private const val CARD_FADE_OUT_MS = 120
 private const val PLACEMENT_STIFFNESS = 500f
+private const val ESSENTIALS_PER_ROW = 4

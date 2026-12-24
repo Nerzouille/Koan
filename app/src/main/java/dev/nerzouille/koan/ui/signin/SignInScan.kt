@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -64,23 +63,13 @@ internal fun ComputerScan(
         closeEnabled = enabled,
         top = {
             for (notice in notices) {
-                Text(
-                    notice,
-                    color = KoanTheme.colors.TextPrimary,
-                    fontSize = SignInTokens.NoticeSize,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(SignInTokens.NoticeMargin)
-                        .clip(RoundedCornerShape(SignInTokens.NoticeRadius))
-                        .background(KoanTheme.colors.Notice)
-                        .padding(SignInTokens.NoticePadding),
-                )
+                SignInNotice(notice)
             }
         },
         hint = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SignInTokens.StepGap)) {
                 ScanStep(1, "In Zen, open Settings › Sync.")
-                ScanStep(2, "Click \"Connect another device\".")
+                ScanStep(2, "Click “Connect another device”.")
                 ScanStep(3, "Scan the code.")
             }
         },

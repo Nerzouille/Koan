@@ -1,5 +1,7 @@
 package dev.nerzouille.koan.ui.menu
 
+import dev.nerzouille.koan.ui.kit.EmptyLine
+import dev.nerzouille.koan.ui.kit.KoanIconButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -44,6 +46,7 @@ import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.PrimaryButton
 import dev.nerzouille.koan.ui.kit.SecondaryButton
 import dev.nerzouille.koan.ui.kit.TextLink
+import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.sheet.RowChevron
 import dev.nerzouille.koan.ui.sheet.RowValue
 import dev.nerzouille.koan.ui.sheet.SheetDivider
@@ -165,7 +168,8 @@ fun TranslatePage(ui: TranslateUi, target: String, actions: TranslateActions, sc
         }
         when {
             ui.working -> Working(ui.downloadBytes)
-            ui.error != null -> Text(ui.error, color = palette.Destructive, fontSize = SheetTokens.CardTextSize)
+            // A quiet problem, not a destructive action: amber, never red (koan-identity §2).
+            ui.error != null -> Text(ui.error, color = palette.Attention, fontSize = SheetTokens.CardTextSize)
             ui.downloadBytes != null && ui.downloadBytes > 0 ->
                 Text("Downloads ${sizeLabel(ui.downloadBytes)} once. Pages are translated on this phone, never sent anywhere.", color = palette.TextSecondary, fontSize = SheetTokens.CardTextSize)
             else -> Text("Pages are translated on this phone, never sent anywhere.", color = palette.TextSecondary, fontSize = SheetTokens.CardTextSize)
@@ -216,10 +220,10 @@ private fun LanguagePicker(
     val palette = KoanTheme.colors
     var query by remember { mutableStateOf("") }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(TranslateTokens.Close).clip(CircleShape).clickable(enabled = interactive, onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) { Icon(KoanIcons.Back, "Back", tint = palette.TextPrimary, modifier = Modifier.size(SheetTokens.RowGlyph)) }
+        KoanIconButton(
+            KoanIcons.Back, onBack, TranslateTokens.Close, SheetTokens.RowGlyph, palette.TextPrimary,
+            interactive = interactive, contentDescription = "Back",
+        )
         Spacer(Modifier.width(SheetTokens.Gap / 2))
         Text(title, color = palette.TextPrimary, style = KoanType.headline(SheetTokens.CardTitleSize))
     }
@@ -235,7 +239,7 @@ private fun LanguagePicker(
         listOf("Recent" to recents, "On this phone" to onPhone, "All languages" to rest).filter { it.second.isNotEmpty() }
     }
     if (sections.all { it.second.isEmpty() }) {
-        Text("No language matches “$q”.", color = palette.TextSecondary, fontSize = SheetTokens.CardTextSize)
+        EmptyLine("No language matches “$q”.", size = SheetTokens.CardTextSize)
     }
     sections.forEach { (heading, list) ->
         if (list.isEmpty()) return@forEach
@@ -247,7 +251,16 @@ private fun LanguagePicker(
                 val onPhone = lang.code in downloaded
                 SheetRow(
                     null, lang.name, interactive,
-                    modifier = if (interactive) Modifier.combinedClickable(onClick = { onPick(lang.code) }, onLongClick = if (onPhone) ({ KoanHaptics.hold(view); onDelete(lang.code) }) else null) else Modifier,
+                    modifier = if (interactive) {
+                        Modifier.combinedClickable(
+                            // KoanHaptics.hold is the one long-press haptic: no built-in second one.
+                            hapticFeedbackEnabled = false,
+                            onClick = { onPick(lang.code) },
+                            onLongClick = if (onPhone) ({ KoanHaptics.hold(view); onDelete(lang.code) }) else null,
+                        )
+                    } else {
+                        Modifier
+                    },
                 ) {
                     when {
                         lang.code == current -> Icon(KoanIcons.Check, null, tint = palette.TextPrimary, modifier = Modifier.size(SheetTokens.RowGlyph))
@@ -264,9 +277,11 @@ private fun LanguagePicker(
 @Composable
 private fun Working(downloadBytes: Long?) {
     val palette = KoanTheme.colors
-    val sweep by rememberInfiniteTransition(label = "translate").animateFloat(
+    val sweeping by rememberInfiniteTransition(label = "translate").animateFloat(
         0f, 1f, infiniteRepeatable(tween(TranslateTokens.SWEEP_MS), RepeatMode.Restart), label = "sweep",
     )
+    // Remove animations: the gradient segment holds still in the middle of the track.
+    val sweep = if (rememberAnimationsOff()) TranslateTokens.STILL_SWEEP else sweeping
     Column(verticalArrangement = Arrangement.spacedBy(SheetTokens.Gap / 2)) {
         Box(
             Modifier
@@ -317,10 +332,10 @@ fun TranslateOffer(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Box(
-                Modifier.size(TranslateTokens.Close).clip(CircleShape).clickable(onClick = onDismiss),
-                contentAlignment = Alignment.Center,
-            ) { Icon(KoanIcons.Close, "Not now", tint = palette.TextSecondary, modifier = Modifier.size(SheetTokens.RowGlyph * 0.8f)) }
+            KoanIconButton(
+                KoanIcons.Close, onDismiss, TranslateTokens.Close, SheetTokens.RowGlyph * 0.8f, palette.TextSecondary,
+                contentDescription = "Not now",
+            )
         }
         PrimaryButton("Translate to ${languageName(target)}", onClick = onTranslate, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {

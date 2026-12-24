@@ -4,8 +4,10 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import dev.nerzouille.koan.engine.CrashLoop
 import kotlinx.coroutines.flow.first
 
 private val Context.lastPlaceStore: DataStore<Preferences> by safePreferencesDataStore(name = "last_place")
@@ -22,6 +24,9 @@ class LastPlace(context: Context) {
     private val space = stringPreferencesKey("space")
     private val tab = stringPreferencesKey("tab")
     private val hidden = longPreferencesKey("hidden_at")
+    private val crashTab = stringPreferencesKey("crash_tab")
+    private val crashCount = intPreferencesKey("crash_count")
+    private val crashSeen = longPreferencesKey("crash_seen_at")
 
     suspend fun read(): Place = store.safeData.first().let { Place(it[space], it[tab]) }
 
@@ -38,5 +43,18 @@ class LastPlace(context: Context) {
 
     suspend fun saveHiddenAt(at: Long) {
         store.edit { it[hidden] = at }
+    }
+
+    /** The crashes with the last tab in front ([CrashLoop]); null = never looked. */
+    suspend fun crashes(): CrashLoop.Record? = store.safeData.first().let { p ->
+        p[crashSeen]?.let { CrashLoop.Record(p[crashTab], p[crashCount] ?: 0, it) }
+    }
+
+    suspend fun saveCrashes(record: CrashLoop.Record) {
+        store.edit { p ->
+            if (record.tabId == null) p.remove(crashTab) else p[crashTab] = record.tabId
+            p[crashCount] = record.count
+            p[crashSeen] = record.seenAt
+        }
     }
 }

@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.search
 
+import dev.nerzouille.koan.ui.kit.KoanIconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,8 +38,6 @@ import dev.nerzouille.koan.ui.kit.KoanDivider
 import dev.nerzouille.koan.ui.overview.Favicon
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SearchCardTokens as T
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /**
  * The card on the field: what Enter does (the completed page, the address, a search), or the link
@@ -68,13 +67,13 @@ internal fun TopHitRow(top: TopHit, actions: SearchActions, hideIcon: Boolean = 
             Modifier
                 .size(T.TopIcon)
                 .graphicsLayer { alpha = if (hideIcon) 0f else 1f }
-                .clip(RoundedCornerShape(TOP_ICON_RADIUS))
+                .clip(RoundedCornerShape(T.TopIconRadius))
                 .background(palette.GroupedRow),
             contentAlignment = Alignment.Center,
         ) {
             when (top.kind) {
-                TopHit.Kind.Copied -> Icon(KoanIcons.Link, null, tint = palette.TextSecondary, modifier = Modifier.size(TOP_GLYPH))
-                else -> Favicon(top.icon, TOP_GLYPH)
+                TopHit.Kind.Copied -> Icon(KoanIcons.Link, null, tint = palette.TextSecondary, modifier = Modifier.size(T.TopGlyph))
+                else -> Favicon(top.icon, T.TopGlyph)
             }
         }
         Spacer(Modifier.width(T.IconGap))
@@ -97,16 +96,16 @@ internal fun TopHitRow(top: TopHit, actions: SearchActions, hideIcon: Boolean = 
                     .height(T.OpenPill)
                     .clip(CircleShape)
                     .background(palette.Primary)
-                    .padding(horizontal = PILL_PAD),
+                    .padding(horizontal = T.OpenPillPad),
                 contentAlignment = Alignment.Center,
-            ) { Text("Open", color = palette.OnPrimary, fontSize = OPEN_TEXT, fontWeight = FontWeight.SemiBold) }
+            ) { Text("Open", color = palette.OnPrimary, fontSize = T.OpenText, fontWeight = FontWeight.SemiBold) }
         } else if (top.kind != TopHit.Kind.Prompt) {
-            val shape = RoundedCornerShape(HINT_RADIUS)
+            val shape = RoundedCornerShape(T.HintRadius)
             Box(
                 Modifier
                     .height(T.EnterHint)
                     .border(T.Edge, KoanTheme.colors.SearchCards.edge, shape)
-                    .padding(horizontal = HINT_PAD),
+                    .padding(horizontal = T.HintPad),
                 contentAlignment = Alignment.Center,
             ) { Text("Enter", color = palette.TextSecondary, fontSize = T.EnterText, fontWeight = FontWeight.Medium) }
         }
@@ -138,18 +137,18 @@ internal fun ItemRow(hit: Hit, currentSpace: Int, actions: SearchActions) {
             )
         }
         (hit.payload as? TabTarget)?.takeIf { it.spaceIndex != currentSpace }?.let { target ->
-            Spacer(Modifier.width(CHIP_GAP))
+            Spacer(Modifier.width(T.ChipGap))
             Row(
                 Modifier
                     .height(T.SpaceChip)
                     .clip(CircleShape)
                     .background(palette.GroupedRow)
-                    .padding(horizontal = CHIP_PAD),
+                    .padding(horizontal = T.ChipPad),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!target.spaceIcon.isNullOrBlank()) {
-                    ZenIcon(target.spaceIcon, CHIP_ICON, tint = palette.TextPrimary)
-                    Spacer(Modifier.width(CHIP_ICON_GAP))
+                    ZenIcon(target.spaceIcon, T.ChipIcon, tint = palette.TextPrimary)
+                    Spacer(Modifier.width(T.ChipIconGap))
                 }
                 Text(target.spaceName, color = palette.TextPrimary, fontSize = T.EnterText, maxLines = 1)
             }
@@ -177,7 +176,7 @@ internal fun SuggestionRow(text: String, typed: String, onSearch: () -> Unit, on
             .fillMaxWidth()
             .height(T.SuggestionRow)
             .clickable(onClick = onSearch)
-            .padding(start = T.Padding, end = FILL_END),
+            .padding(start = T.Padding, end = T.FillEnd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(T.FaviconSlot), contentAlignment = Alignment.Center) {
@@ -188,10 +187,7 @@ internal fun SuggestionRow(text: String, typed: String, onSearch: () -> Unit, on
             styled, color = palette.TextPrimary, fontSize = T.SuggestionText, lineHeight = T.SuggestionLine,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
         )
-        Box(
-            Modifier.size(T.FillButton).clip(CircleShape).clickable(onClick = onFill),
-            contentAlignment = Alignment.Center,
-        ) { Icon(KoanIcons.FillIn, "Fill in", tint = palette.TextSecondary, modifier = Modifier.size(T.FillGlyph)) }
+        KoanIconButton(KoanIcons.FillIn, onFill, T.FillButton, T.FillGlyph, palette.TextSecondary, contentDescription = "Fill in")
     }
 }
 
@@ -218,14 +214,3 @@ internal fun SectionHeader(label: String, glyph: ImageVector?, favicon: String? 
 @Composable
 internal fun RowDivider() = KoanDivider(inset = T.DividerInset, thickness = T.Edge)
 
-internal val TOP_ICON_RADIUS = 10.dp
-internal val TOP_GLYPH = 22.dp
-private val PILL_PAD = 14.dp
-private val OPEN_TEXT = 14.sp
-private val HINT_RADIUS = 8.dp
-private val HINT_PAD = 8.dp
-private val CHIP_GAP = 8.dp
-private val CHIP_PAD = 10.dp
-private val CHIP_ICON = 14.dp
-private val CHIP_ICON_GAP = 4.dp
-private val FILL_END = 4.dp

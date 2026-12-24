@@ -1,4 +1,10 @@
 import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.instrumentation.AsmClassVisitorFactory
+import com.android.build.api.instrumentation.ClassContext
+import com.android.build.api.instrumentation.ClassData
+import com.android.build.api.instrumentation.FramesComputationMode
+import com.android.build.api.instrumentation.InstrumentationParameters
+import com.android.build.api.instrumentation.InstrumentationScope
 import com.android.build.api.variant.BuiltArtifactsLoader
 import java.io.ByteArrayOutputStream
 import java.io.FileInputStream
@@ -6,6 +12,10 @@ import java.util.Properties
 import javax.inject.Inject
 import org.gradle.process.ExecOperations
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.Label
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
 
 plugins {
     alias(libs.plugins.android.application)
@@ -37,8 +47,8 @@ android {
         targetSdk = 37
         // versionCode only goes up: 2 was the m3 build already on the phone, 7 the Android 11
         // preview (0.2.2-preview.1).
-        versionCode = 12
-        versionName = "1.0.0-beta.3"
+        versionCode = 13
+        versionName = "1.0.0-beta.4"
         // GeckoView-omni ships every ABI; both owner phones are arm64. `-Pkoan.emulatorAbi` adds
         // x86_64 for emulator test runs only, never for a build that goes on a phone.
         ndk {
@@ -55,6 +65,20 @@ android {
                 keyAlias = keystoreProps["keyAlias"] as String
                 keyPassword = keystoreProps["keyPassword"] as String
             }
+        }
+    }
+
+    // The friends build ("Koan Friends"): a key of its own, outside the repo, always the same so a
+    // later test build updates over the last one. Never the release key, never the debug one.
+    val testersKey = File(System.getProperty("user.home"), ".android/koan-testers.jks")
+    val testersProps = File(testersKey.parentFile, "koan-testers.properties")
+    if (testersKey.exists() && testersProps.exists()) {
+        signingConfigs.create("testers") {
+            val password = Properties().apply { FileInputStream(testersProps).use { load(it) } }.getProperty("storePassword")
+            storeFile = testersKey
+            storePassword = password
+            keyAlias = "testers"
+            keyPassword = password
         }
     }
 
@@ -93,6 +117,14 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
+    }
+    // For a few friends before a release: the release build under its own id and name, next to the
+    // real Koan. Unsigned (so it won't install) without its key, rather than signed with another.
+    buildTypes.create("friends") {
+        initWith(buildTypes.getByName("release"))
+        applicationIdSuffix = ".friends"
+        signingConfig = signingConfigs.findByName("testers")
+        matchingFallbacks += "release"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -204,9 +236,49 @@ abstract class CheckZenIcons : DefaultTask() {
     }
 }
 
+/**
+ * GeckoView parses a page's intent:// link before Koan sees it, and its IntentUtils.getSafeIntent only
+ * expects URISyntaxException: any other parse error ends the app (GeckoView 161 and 162). This makes
+ * that one method treat every parse error as an unsafe link, which GeckoView then refuses by itself.
+ * Checked by GeckoIntentParseTest. If an update changes the method, the build fails here: look at
+ * the new code, and drop this once GeckoView catches the error itself.
+ */
+abstract class GeckoIntentParseFix : AsmClassVisitorFactory<InstrumentationParameters.None> {
+    override fun isInstrumentable(classData: ClassData) = classData.className == "org.mozilla.gecko.util.IntentUtils"
+
+    override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor): ClassVisitor =
+        object : ClassVisitor(Opcodes.ASM9, nextClassVisitor) {
+            private var widened = 0
+
+            override fun visitMethod(access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor? {
+                val method = super.visitMethod(access, name, descriptor, signature, exceptions)
+                if (name != "getSafeIntent") return method
+                return object : MethodVisitor(Opcodes.ASM9, method) {
+                    override fun visitTryCatchBlock(start: Label, end: Label, handler: Label, type: String?) {
+                        val wider = if (type == "java/net/URISyntaxException") "java/lang/Exception".also { widened++ } else type
+                        super.visitTryCatchBlock(start, end, handler, wider)
+                    }
+                }
+            }
+
+            override fun visitEnd() {
+                if (widened != 1) throw GradleException("GeckoIntentParseFix: IntentUtils.getSafeIntent changed ($widened catch blocks), see app/build.gradle.kts")
+                super.visitEnd()
+            }
+        }
+}
+
 androidComponents {
+    onVariants { variant ->
+        // The app, and its unit tests (they load GeckoView's classes on their own classpath).
+        listOfNotNull(variant.instrumentation, variant.hostTests.values.firstOrNull()?.instrumentation).forEach {
+            it.transformClassesWith(GeckoIntentParseFix::class.java, InstrumentationScope.ALL) {}
+            it.setAsmFramesComputationMode(FramesComputationMode.COMPUTE_FRAMES_FOR_INSTRUMENTED_METHODS)
+        }
+    }
     onVariants(selector().withBuildType("release")) { registerZenIconCheck(it) }
     onVariants(selector().withBuildType("staging")) { registerZenIconCheck(it) }
+    onVariants(selector().withBuildType("friends")) { registerZenIconCheck(it) }
 }
 
 fun registerZenIconCheck(variant: com.android.build.api.variant.ApplicationVariant) {
@@ -275,6 +347,10 @@ dependencies {
     implementation(libs.androidx.fragment)
     // Passwords: reveal/copy only after the fingerprint or the device PIN (approved for M5).
     implementation(libs.androidx.biometric)
+    // The space sheet's emoji lists (emoji2-emojipicker's bundled Unicode categories, owner-approved
+    // 2026-12-17) and EmojiCompat, which Compose already pulls in, to keep only drawable emoji.
+    implementation(libs.androidx.emoji2.emojipicker)
+    implementation(libs.androidx.emoji2)
     // Custom Tabs provider (KoanCustomTabsService); android-components already brings the same version.
     implementation(libs.androidx.browser)
     implementation(libs.androidx.lifecycle.runtime)

@@ -71,7 +71,7 @@ class SearchField {
      * still shown while the sheet fades out, never when the field opens again.
      */
     var current by mutableStateOf(false)
-        private set
+        internal set
 
     /**
      * The keyboard was put away on purpose (a tap or a scroll on the start page): the field stays
@@ -98,6 +98,8 @@ class SearchField {
     fun end() {
         current = false
     }
+
+    val shown = ShownFields(this)
 
     /**
      * The picker or a suggestion's arrow put text in ("@wiki ", "@yt cats "): the cursor goes after
@@ -238,3 +240,28 @@ private fun cleanBreaks(part: String, isEnd: Boolean, join: Boolean): String = b
 
 /** Line breaks, tabs and other control characters (Unicode line and paragraph separators too). */
 private fun breaks(c: Char) = c.isISOControl() || c == '\u2028' || c == '\u2029'
+
+/**
+ * How many composed fields show [field]: two for a moment when the phone turns, as portrait and
+ * landscape each have their own. The editing starts with the first and ends with the last.
+ */
+class ShownFields(private val field: SearchField) {
+    private var count = 0
+
+    /** A field comes up on [text]; true if another shows this already: the same editing goes on in it. */
+    fun startIn(text: String): Boolean {
+        val goesOn = count > 0
+        if (!goesOn) field.start(text)
+        return goesOn
+    }
+
+    fun add() {
+        count++
+        field.current = true
+    }
+
+    fun remove() {
+        count--
+        if (count == 0) field.end()
+    }
+}

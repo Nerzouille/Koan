@@ -71,12 +71,27 @@ Besides the sites you open, Koan connects to these:
 |---|---|---|
 | Mozilla accounts and Firefox Sync (`accounts.firefox.com` and its `api.`, `oauth.` and `profile.` servers, `token.services.mozilla.com`, Sync storage) | When you sign in, and when Koan syncs | Your sign-in, then requests for your Spaces, passwords, history and bookmarks, and (only with two-way sync on) the passwords and history Koan sends back. Sync data is end-to-end encrypted: Mozilla can't read it. |
 | Your search engine (DuckDuckGo, Google, Brave Search, Startpage, Baidu, or an engine you added yourself), and Wikipedia or YouTube suggestions (`<language>.wikipedia.org`, `suggestqueries.google.com`) while you use the `@wiki` or `@yt` shortcut | When you search, and while you type if search suggestions are on | What you type in the search field. No suggestions are asked for text that looks like an address with a path (it has `/` or `://` and no space), but a bare site name such as `example.com` is sent like any other word. Turn suggestions off in Settings. An engine you add gets your searches (and, if you gave it a suggestions address, what you type) exactly like the built-in ones: only add engines you trust. |
-| The sites Koan shows an icon for, including ones you never opened on this phone: your synced Zen tabs, synced history, search results, a long-pressed link | When the icon isn't on the phone yet (never for the pages of your private tabs) | A plain request for the site's page and its icon files, without cookies. For a few Google and Shopify pages, the icon comes from that company's icon address (`ssl.gstatic.com`, `calendar.google.com`, `cdn.shopify.com`). |
+| The sites Koan shows an icon for, including ones you never opened on this phone: your synced Zen tabs, synced history, search results, a long-pressed link | When the icon isn't on the phone yet (never for the pages of your private tabs). A larger icon in place of a small one: see below | A plain request for the site's page and its icon files (and its web app manifest, a small file that lists icons, when the page has no large one), without cookies. For a few Google and Shopify pages, the icon comes from that company's icon address (`ssl.gstatic.com`, `calendar.google.com`, `cdn.shopify.com`). |
 | DuckDuckGo's icon service (`icons.duckduckgo.com`) | When a site's own icon can't be found | The site's domain name only. Never for local network addresses. |
 | Mozilla's translation models (Firefox's Remote Settings servers) | The list of languages at start; a language's model the first time you translate from or to it | A normal download; a model is about 20–30 MB. The page's text is not sent. |
 | GitHub (`github.com`) | Once a day at most, at launch, the releases feed on github.com, unless you switch it off (Settings › About Koan › Check for updates) or Obtainium installed Koan; and each time you open Settings › About Koan | A request for Koan's public releases feed, to tell you whether an update exists. Nothing about you or your browsing is sent. |
 | Mozilla Add-ons (`addons.mozilla.org`) | On first start, to install uBlock Origin (or when you install it from Settings) | A normal download request. |
 | Mozilla's DNS over HTTPS resolver (`mozilla.cloudflare-dns.com`, run by Cloudflare) | Only if you turn on Settings › DNS over HTTPS (off by default) | The names of the sites Koan looks up (instead of your network's DNS server). |
+
+**Larger icons, only while you visit.** Zen often syncs tiny icons. When you have a normal tab's page
+open on screen and its icon is small, Koan asks that site for a larger one: its front page (not the
+address you are on), then its icon files, without cookies. Once you leave the page
+or Koan it starts no new request, then or later, and it keeps the result so a site is not searched twice.
+Never in private tabs, and never for a synced tab you only see in a list.
+A few addresses are an exception, because their icon depends on them: for Google Maps, Travel and Finance, Koan asks the
+page you are on instead of the front page, without what follows a `?` or `#`; for Google Docs,
+Calendar and Shopify's admin it asks for no page at all, only icon files (the company's icon address
+above, then the site's usual ones).
+
+When a site's name can't be found, Koan looks up one other name, `accounts.firefox.com` (or
+`github.com` if the site was Mozilla's), to tell a wrong address from a network that doesn't work.
+It asks your phone's usual DNS server for that name and nothing else: it doesn't connect to either
+site, and the site you tried isn't mentioned.
 
 A link to a video file (`…/clip.mp4`) that another app opens with Koan first gets a short `HEAD`
 request to that same address, to ask whether it really is a video (Koan's player) or a page (a

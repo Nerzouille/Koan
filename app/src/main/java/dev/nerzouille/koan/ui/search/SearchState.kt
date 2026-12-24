@@ -50,7 +50,8 @@ class SearchState {
 
 /**
  * Searches as the owner types: open tabs in every space (not the one on screen), local history
- * and bookmarks (Room), and DuckDuckGo's suggestions a moment after typing pauses.
+ * and bookmarks (Room), and the engine's suggestions (the default one, or the "@" shortcut's) a
+ * moment after typing pauses.
  */
 @Composable
 fun rememberSearch(

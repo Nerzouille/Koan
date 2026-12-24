@@ -1,5 +1,9 @@
 package dev.nerzouille.koan.screenshots
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -18,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.dropbox.differ.SimpleImageComparator
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.nerzouille.koan.favicon.IconStore
 import dev.nerzouille.koan.ui.theme.KoanPrivateTheme
 import dev.nerzouille.koan.ui.theme.KoanTheme
 
@@ -33,20 +38,32 @@ fun ComposeContentTestRule.golden(
     looks: List<Look>,
     width: Int = PHONE_WIDTH,
     height: Int? = null,
+    /** A tap or so before the capture, once in each look. */
+    prepare: (() -> Unit)? = null,
+    /** Extra images at these font scales (Light only, `-fs130` for 1.3): text that grows must still fit. */
+    fontScales: List<Float> = emptyList(),
     content: @Composable () -> Unit,
 ) {
     var current by mutableStateOf(looks.first())
+    var scale by mutableStateOf(1f)
     // The look the content was last composed in: each capture checks it is the one asked for.
     var composed: Look? = null
     mainClock.autoAdvance = false
+    // No icon fetched from the network: whether a site's icon arrived before the capture made
+    // images flaky (and tests reached real sites). Every page counts as private for IconStore, so
+    // icons come only from the phone's cache, which tests don't have: letter tiles, always.
+    IconStore.isPrivatePage = { true }
     setContent {
-        key(current) {
-            KoanTheme(dark = current.dark) {
-                KoanPrivateTheme(private = current.private) {
-                    val size = Modifier.width(width.dp).then(if (height != null) Modifier.height(height.dp) else Modifier)
-                    val shown = current
-                    SideEffect { composed = shown }
-                    Box(size.background(KoanTheme.colors.Base)) { content() }
+        key(current, scale) {
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density, scale)) {
+                KoanTheme(dark = current.dark) {
+                    KoanPrivateTheme(private = current.private) {
+                        val size = Modifier.width(width.dp).then(if (height != null) Modifier.height(height.dp) else Modifier)
+                        val shown = current
+                        SideEffect { composed = shown }
+                        Box(size.background(KoanTheme.colors.Base)) { content() }
+                    }
                 }
             }
         }
@@ -61,8 +78,24 @@ fun ComposeContentTestRule.golden(
         mainClock.advanceTimeByFrame()
         waitForIdle()
         mainClock.advanceTimeBy(SETTLE_MS)
+        if (prepare != null) {
+            prepare()
+            runOnIdle { Snapshot.sendApplyNotifications() }
+            mainClock.advanceTimeBy(SETTLE_MS)
+        }
         check(composed == look) { "golden $name: asked for $look, the content was composed in $composed" }
         onRoot().captureRoboImage("src/test/screenshots/$name-${look.name.lowercase()}.png", roborazziOptions = OPTIONS)
+    }
+    fontScales.forEach { f ->
+        runOnIdle {
+            current = Look.Light
+            scale = f
+            Snapshot.sendApplyNotifications()
+        }
+        mainClock.advanceTimeByFrame()
+        waitForIdle()
+        mainClock.advanceTimeBy(SETTLE_MS)
+        onRoot().captureRoboImage("src/test/screenshots/$name-fs${(f * 100).roundToInt()}.png", roborazziOptions = OPTIONS)
     }
 }
 
@@ -74,6 +107,9 @@ const val GOLDEN_SCREEN = "w411dp-h891dp-xhdpi"
 
 /** Long enough for every opening spring and fade; shorter than a toast's time on screen. */
 private const val SETTLE_MS = 1_500L
+
+/** The font scales ten key screens are also drawn at (Light only). */
+internal val FONT_SCALES = listOf(1.3f, 2f)
 
 /** Small rendering differences between machines (local Linux vs CI) are not a change. */
 private val OPTIONS = RoborazziOptions(

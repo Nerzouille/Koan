@@ -34,7 +34,7 @@ class TourCard(
 enum class TourScene { SignIn }
 
 /** A small animated picture drawn above the title instead of an icon (WhatsNewScenes.kt). */
-enum class TourHero { Refined, Offline, Widget, Thanks }
+enum class TourHero { Refined, Offline, Widget, Thanks, Landscape }
 
 /**
  * A button under a card: put Koan's search widget on the home screen (only where the launcher
@@ -183,14 +183,23 @@ val Highlights: Map<String, List<TourCard>> = mapOf(
         ),
         TourCard(
             "Search from your home screen",
-            "Thanks GUARINOO for the idea (#5)!",
+            "Thanks to GUARINOO for the idea (#5).",
             hero = TourHero.Widget,
             action = TourAction.AddWidget,
         ),
         TourCard(
             "Thank you, zy6p",
-            "zy6p brought the groundwork for passkeys and for password managers in Koan (#16, #17). Thank you!",
+            "zy6p brought the groundwork for passkeys and for password managers in Koan (#16, #17). Thank you.",
             hero = TourHero.Thanks,
+            action = TourAction.Changelog,
+        ),
+    ),
+    "1.0-beta.4" to listOf(
+        TourCard(
+            "Turn your phone",
+            "Held sideways, the bar becomes a sidebar with your tabs and spaces. Tap its arrow to open or fold it; " +
+                "Settings › Sidebar side puts it on the other side.",
+            hero = TourHero.Landscape,
             action = TourAction.Changelog,
         ),
     ),

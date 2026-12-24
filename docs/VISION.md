@@ -58,7 +58,8 @@ workspaces **are** your Zen desktop Spaces.
 
 ## Out of scope (for now, possibly forever)
 
-- iOS, tablets, landscape-first layouts.
+- iOS, tablet layouts (a tablet gets the phone's dock, also held sideways). A phone in landscape
+  has its own layout, the sidebar: `docs/design/LANDSCAPE_SPEC.md`.
 - Play Store release, onboarding for strangers, localisation.
 - AI features (Arc's "Browse for me"). Maybe later as a toy.
 - Hiding the IP address or location (Tor, a built-in VPN): out of scope, Private says so.

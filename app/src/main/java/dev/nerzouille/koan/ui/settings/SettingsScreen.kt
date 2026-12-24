@@ -26,6 +26,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import dev.nerzouille.koan.data.SidebarSide
+import dev.nerzouille.koan.data.SidebarTint
 import dev.nerzouille.koan.data.StartPageAfter
 import dev.nerzouille.koan.data.SyncBackChoice
 import dev.nerzouille.koan.data.ThemeMode
@@ -60,14 +62,18 @@ sealed interface SettingsPage {
     data class PasswordSite(val site: String) : SettingsPage
     data object AddPassword : SettingsPage
     data object Import : SettingsPage
+    data object Spaces : SettingsPage
 
     /** Dev builds only: Debug › Stack style. */
     data object StackStyle : SettingsPage
 
     /** Dev builds only: Debug › Pull to refresh. */
     data object PullStyle : SettingsPage
-    data object SearchSheet : SettingsPage
 }
+
+/** The password pages: no brand wash on them (koan-identity §1.3). */
+val SettingsPage.isPasswords: Boolean
+    get() = this == SettingsPage.Passwords || this is SettingsPage.PasswordSite || this == SettingsPage.AddPassword
 
 /** Everything Settings shows and does. [email] null = signed out. */
 @Immutable
@@ -96,6 +102,11 @@ class SettingsUi(
     /** The status bar in the page view: shown, hidden while scrolled down, or hidden. */
     val statusBar: dev.nerzouille.koan.data.StatusBarMode,
     val onStatusBar: (dev.nerzouille.koan.data.StatusBarMode) -> Unit,
+    /** The landscape sidebar's side, and when it takes its space's colour. */
+    val sidebarSide: SidebarSide = SidebarSide.Left,
+    val onSidebarSide: (SidebarSide) -> Unit = {},
+    val sidebarTint: SidebarTint = SidebarTint.OnSwitch,
+    val onSidebarTint: (SidebarTint) -> Unit = {},
     val pictureInPicture: Boolean = true,
     val onPictureInPicture: (Boolean) -> Unit = {},
     val email: String?,
@@ -139,6 +150,8 @@ class SettingsUi(
     val settings: dev.nerzouille.koan.data.Settings? = null,
     /** Settings › Import (null: not offered). */
     val importer: dev.nerzouille.koan.data.Importer? = null,
+    /** Settings › Spaces (null: not offered). */
+    val spaces: SpacesUi? = null,
 )
 
 /**
@@ -167,7 +180,9 @@ fun SettingsScreen(ui: SettingsUi, nav: SheetNav<SettingsPage>, onClose: () -> U
                             translationX = size.width * if (f >= 0f) f else f * SheetTokens.PUSH_PARALLAX
                             alpha = if (abs(f) >= 1f) 0f else 1f
                         }
-                        .then(if (i > 0) Modifier.background(palette.Base).settingsWash(palette.isDark) else Modifier),
+                        .then(if (i > 0) Modifier.background(palette.Base) else Modifier)
+                        // Never the brand on password UI (koan-identity §1.3): Passwords pages are plain Base.
+                        .then(if (i > 0 && !page.isPasswords) Modifier.settingsWash(palette.isDark) else Modifier),
                 ) {
                     when (page) {
                         SettingsPage.Root -> RootPage(ui, interactive, back) { nav.push(it) }
@@ -184,10 +199,10 @@ fun SettingsScreen(ui: SettingsUi, nav: SheetNav<SettingsPage>, onClose: () -> U
                         )
                         SettingsPage.AddPassword -> AddPasswordPage(ui.passwords, interactive, back)
                         SettingsPage.Import -> ImportPage(ui.importer, interactive, back)
+                        SettingsPage.Spaces -> ui.spaces?.let { SpacesPage(it, interactive, back) }
                         is SettingsPage.PasswordSite -> PasswordSitePage(ui.passwords, page.site, interactive, back)
                         SettingsPage.StackStyle -> StackStylePage(interactive, back)
                         SettingsPage.PullStyle -> PullStylePage(interactive, back)
-                        SettingsPage.SearchSheet -> SearchSheetStylePage(interactive, back)
                     }
                 }
             }
@@ -202,6 +217,7 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
         ui.update?.let { UpdateRow(it, on, ui.onOpenUrl) }
 
         SettingsSection("General")
+        SpacesEntry(ui.spaces, on) { push(SettingsPage.Spaces) }
         SettingsRow(KoanIcons.Search, "Search engine", on, value = ui.engine.label, chevron = true, onClick = { push(SettingsPage.SearchEngines) })
         SettingsDivider()
         SettingsToggleRow(
@@ -246,6 +262,7 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
         )
         Spacer(Modifier.height(SettingsTokens.Divider * 10))
         SettingsDivider()
+        SidebarRows(ui.sidebarSide, ui.sidebarTint, on, ui.onSidebarSide, ui.onSidebarTint)
         SettingsToggleRow(
             KoanIcons.Play, "Picture-in-picture", on, checked = ui.pictureInPicture, onChange = ui.onPictureInPicture,
             subtitle = "A fullscreen video keeps playing in a small window when you leave Koan",
@@ -302,13 +319,11 @@ private fun RootPage(ui: SettingsUi, on: Boolean, onBack: () -> Unit, push: (Set
                 subtitle = "Hide on scroll: off = back only at the top of the page",
             )
             SettingsDivider()
-            val sheet = dev.nerzouille.koan.ui.search.SearchLab.style.short
-            SettingsRow(null, "Search sheet", on, value = sheet, chevron = true, onClick = { push(SettingsPage.SearchSheet) })
-            SettingsDivider()
             val lab = dev.nerzouille.koan.ui.overview.StackLab
             SettingsToggleRow(null, "Start page after 15 s away", on, lab.shortStartPage, onChange = lab::shortStartPage)
             SettingsDivider()
             StackLandingSlider(on)
+            DesignLabRows(on)
             ui.onFakeUpdate?.let { fake ->
                 SettingsDivider()
                 val what = "A made-up newer version: the dock's strip, the row above and the gear's dot"
@@ -361,7 +376,7 @@ private fun AccountCard(ui: SettingsUi, on: Boolean, onClick: () -> Unit) {
                     ui.email ?: "Sign in with your Mozilla account",
                     color = palette.TextSecondary,
                     fontSize = SettingsTokens.RowSubtitleSize,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -441,4 +456,25 @@ private fun UpdateRow(update: UpdateStatus.Available, on: Boolean, onOpenUrl: (S
             )
         },
     )
+}
+
+/** The landscape sidebar's side and when it takes its space's colour. */
+@Composable
+internal fun SidebarRows(
+    side: SidebarSide,
+    tint: SidebarTint,
+    on: Boolean,
+    onSide: (SidebarSide) -> Unit,
+    onTint: (SidebarTint) -> Unit,
+) {
+    val how = if (side == SidebarSide.AwayFromCamera) "Changes sides when you flip the phone" else "With the phone held sideways"
+    SettingsRow(KoanIcons.Sidebar, "Sidebar side", on, subtitle = how)
+    Segmented(SidebarSide.entries.map { it to it.label }, side, on, onSide)
+    Spacer(Modifier.height(SettingsTokens.Divider * 10))
+    SettingsDivider()
+    val seen = if (tint == SidebarTint.Always) "Keeps the colour of its space" else "Takes the new space's colour for a moment"
+    SettingsRow(KoanIcons.Spaces, "Sidebar colour", on, subtitle = seen)
+    Segmented(SidebarTint.entries.map { it to it.label }, tint, on, onTint)
+    Spacer(Modifier.height(SettingsTokens.Divider * 10))
+    SettingsDivider()
 }

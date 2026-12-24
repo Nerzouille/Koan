@@ -3,16 +3,16 @@ package dev.nerzouille.koan.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import dev.nerzouille.koan.search.CustomEngines
 import dev.nerzouille.koan.search.SearchEngine
 import dev.nerzouille.koan.update.UpdateMemory
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 private val Context.settingsStore: DataStore<Preferences> by safePreferencesDataStore(name = "settings")
 
@@ -28,6 +28,27 @@ enum class ThemeMode(val label: String) {
  * the top edge shows it for a moment. ("Hide", always hidden, was dropped for Scroll.)
  */
 enum class StatusBarMode { Shown, Scroll }
+
+/** The side the landscape sidebar is on. [AwayFromCamera]: it changes sides when the phone is flipped. */
+enum class SidebarSide(val label: String) {
+    Left("Left"),
+    Right("Right"),
+    AwayFromCamera("Opposite camera"),
+    ;
+
+    /** Whether that is the right side, with the camera hole taking [holeLeft] and [holeRight] (one of them, or none). */
+    fun onRight(holeLeft: Float, holeRight: Float): Boolean = when (this) {
+        Left -> false
+        Right -> true
+        AwayFromCamera -> holeLeft > holeRight
+    }
+}
+
+/** When the landscape sidebar takes the colour of its space: for a moment on a change of space, or all the time. */
+enum class SidebarTint(val label: String) {
+    OnSwitch("On space switch"),
+    Always("Always"),
+}
 
 /** How long Koan stays unused before it comes back on the start page instead of the last tab. */
 enum class StartPageAfter(val label: String, val millis: Long?) {
@@ -78,6 +99,37 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
             it[statusMode] = mode.name
             it.remove(hideStatus)
         }
+    }
+
+    private val side = stringPreferencesKey("sidebar_side")
+
+    /** The landscape sidebar's side; left by default. */
+    val sidebarSide: Flow<SidebarSide> = store.safeData.map { prefs ->
+        SidebarSide.entries.firstOrNull { it.name == prefs[side] } ?: SidebarSide.Left
+    }
+
+    suspend fun setSidebarSide(to: SidebarSide) {
+        store.edit { it[side] = to.name }
+    }
+
+    private val sidebarOpen = booleanPreferencesKey("sidebar_expanded")
+
+    /** The landscape sidebar as it was left: expanded, or collapsed (default). */
+    val sidebarExpanded: Flow<Boolean> = store.safeData.map { it[sidebarOpen] ?: false }
+
+    suspend fun setSidebarExpanded(expanded: Boolean) {
+        store.edit { it[sidebarOpen] = expanded }
+    }
+
+    private val tint = stringPreferencesKey("sidebar_tint")
+
+    /** The space's colour on the landscape sidebar; on a change of space by default. */
+    val sidebarTint: Flow<SidebarTint> = store.safeData.map { prefs ->
+        SidebarTint.entries.firstOrNull { it.name == prefs[tint] } ?: SidebarTint.OnSwitch
+    }
+
+    suspend fun setSidebarTint(to: SidebarTint) {
+        store.edit { it[tint] = to.name }
     }
 
     private val sendPasswords = booleanPreferencesKey("send_passwords")
@@ -226,6 +278,15 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
         store.edit { it[tourSeen] = version }
     }
 
+    private val recentEmoji = stringPreferencesKey("space_recent_emoji")
+
+    /** The emoji last picked for a space icon, newest first (the space sheet's "Recent"). */
+    val spaceRecentEmoji: Flow<List<String>> = store.safeData.map { prefs -> RecentEmoji.decode(prefs[recentEmoji]) }
+
+    suspend fun addSpaceRecentEmoji(emoji: String) {
+        store.edit { it[recentEmoji] = RecentEmoji.encode(RecentEmoji.push(RecentEmoji.decode(it[recentEmoji]), emoji)) }
+    }
+
     private val engine = stringPreferencesKey("search_engine")
     private val customEngines = stringPreferencesKey("custom_search_engines")
 
@@ -270,6 +331,29 @@ class Settings internal constructor(private val store: DataStore<Preferences>) {
     suspend fun setStartPageAfter(value: StartPageAfter) {
         store.edit { it[startAfter] = value.name }
     }
+
+    // ---- spaces (docs/plans/LOCAL_SPACES_PLAN.md) ----
+
+    private val separateEssentialsKey = booleanPreferencesKey("separate_essentials")
+    private val zenSeparateEssentialsKey = stringPreferencesKey("zen_separate_essentials")
+
+    /** "Separate Essentials per container", the phone's own choice. Off by default (Zen's default). */
+    val separateEssentials: Flow<Boolean> = store.safeData.map { it[separateEssentialsKey] ?: false }
+
+    suspend fun setSeparateEssentials(on: Boolean) {
+        store.edit { it[separateEssentialsKey] = on }
+    }
+
+    /** Zen's value from the last pull ("true"/"false"); absent when Zen didn't say, or signed out. */
+    val zenSeparateEssentials: Flow<Boolean?> = store.safeData.map { it[zenSeparateEssentialsKey]?.toBooleanStrictOrNull() }
+
+    suspend fun setZenSeparateEssentials(value: Boolean?) {
+        store.edit { if (value == null) it.remove(zenSeparateEssentialsKey) else it[zenSeparateEssentialsKey] = value.toString() }
+    }
+
+    /** What the overview follows: Zen's value while it sends one, otherwise the phone's. */
+    val separateEssentialsInEffect: Flow<Boolean> =
+        kotlinx.coroutines.flow.combine(zenSeparateEssentials, separateEssentials) { zen, phone -> zen ?: phone }
 
     // ---- private mode (OVERVIEW_PRIVATE.md, owner's decisions 2026-11-11) ----
 

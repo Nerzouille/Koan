@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.overlays
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -7,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nerzouille.koan.data.TabEntity
@@ -43,6 +45,11 @@ import dev.nerzouille.koan.ui.menu.UBlockUi
 import dev.nerzouille.koan.ui.settings.SettingsPage
 import dev.nerzouille.koan.ui.sheet.Detent
 import dev.nerzouille.koan.ui.sheet.KoanSheet
+import dev.nerzouille.koan.ui.sheet.LocalOverlayArea
+import dev.nerzouille.koan.ui.sheet.SheetNav
+import dev.nerzouille.koan.ui.sheet.SheetPageScope
+import dev.nerzouille.koan.ui.sheet.SheetState
+import dev.nerzouille.koan.ui.sheet.SidePanel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -77,6 +84,7 @@ internal fun MenuOverlays(
     onNewTab: () -> Unit,
     onToast: (Toast) -> Unit,
     share: (url: String, subject: String) -> Unit,
+    onOverview: (() -> Unit)? = null,
 ) {
     val session = components.sessionUseCases
     val menu = overlays.menu
@@ -119,6 +127,10 @@ internal fun MenuOverlays(
         value = if (showingSite && page.url.isNotEmpty()) components.sitePermissions.decisions(page.url) else null
     }
     fun close() = menu.animateTo(Detent.Closed)
+    // A full page opens over the panel, which stays put under it (CoversMenu): in landscape the
+    // panel leaving and the sidebar unfolding would cross its way up.
+    val beside = LocalOverlayArea.current != null
+    fun closeForPage() { if (!beside) close() }
 
     // ⋯ › Translate page, from the menu's row or from the translated page's icon in the pill.
     fun openTranslatePage() {
@@ -166,13 +178,13 @@ internal fun MenuOverlays(
         openInApp = openInApp,
         translate = translateUi?.takeIf { page.url.isNotEmpty() && (it.pageLanguage != null || it.translated) }?.let {
             when {
-                it.translated -> "Translated · show original"
+                it.translated -> "Translated · Show original"
                 it.working -> "Translating…"
                 else -> "Translate page"
             }
         },
     )
-    KoanSheet(menu, overlays.menuNav) { p, pageScope ->
+    MenuPlace(menu, overlays.menuNav) { p, pageScope ->
         when (p) {
             MenuPage.Root -> MenuRoot(
                 page = page,
@@ -206,6 +218,7 @@ internal fun MenuOverlays(
                         }
                     },
                     newTab = { close(); onNewTab() },
+                    overview = onOverview?.let { open -> { close(); open() } },
                     bookmark = { if (private) components.privateBookmarks.toggle(page.url, title) else components.bookmarks.toggle(page.url, title) },
                     share = { close(); share(page.url, title) },
                     find = {
@@ -219,23 +232,23 @@ internal fun MenuOverlays(
                         val tab = activeTab
                         if (tab != null) {
                             if (state.essentials == EssentialsAction.Remove) {
-                                components.spaces.removeFromEssentials(tab)
+                                components.spaces.essentials.remove(tab)
                             } else {
-                                components.spaces.addToEssentials(tab, page.url, title)
+                                components.spaces.essentials.add(tab, page.url, title)
                             }
                         }
                         close()
                     },
                     settings = {
-                        close()
+                        closeForPage()
                         overlays.settingsOpen = true
                     },
                     downloads = {
-                        close()
+                        closeForPage()
                         overlays.downloadsOpen = true
                     },
                     history = {
-                        close()
+                        closeForPage()
                         overlays.openHistory(fromPage = activeTabId != null)
                     },
                     siteSettings = { overlays.menuNav.push(MenuPage.SiteSettings) },
@@ -257,7 +270,7 @@ internal fun MenuOverlays(
                     translate = ::openTranslatePage,
                     addSearchEngine = {
                         val draft = newEngine
-                        close()
+                        if (draft != null) closeForPage() else close()
                         if (draft != null) {
                             overlays.settingsOpen = true
                             overlays.settingsNav.push(SettingsPage.SearchEngines)
@@ -315,6 +328,18 @@ internal fun MenuOverlays(
     }
 }
 
+/** The ⋯ menu a full page opened over: gone, unseen, once the page ([shown] 0…1) covers it. */
+@Composable
+internal fun CoversMenu(menu: SheetState, shown: () -> Float) {
+    LaunchedEffect(menu) {
+        snapshotFlow { shown() >= PAGE_COVERS }.first { it }
+        menu.snapClosed()
+    }
+}
+
+/** The end of the spring is under a pixel. */
+private const val PAGE_COVERS = 0.999f
+
 /** Downloads still going (for the menu's "2 active"). */
 private val ACTIVE = setOf(DownloadState.Status.INITIATED, DownloadState.Status.DOWNLOADING, DownloadState.Status.PAUSED)
 
@@ -352,4 +377,11 @@ internal fun DockMenus(
             activeTabId?.let { components.sessionUseCases.goToHistoryIndex(index, it) }
         },
     )
+}
+
+/** The menu's place: a sheet from the bottom edge, or in landscape a panel beside the sidebar ⋯ is in. */
+@Composable
+private fun MenuPlace(state: SheetState, nav: SheetNav<MenuPage>, page: @Composable ColumnScope.(MenuPage, SheetPageScope) -> Unit) {
+    val area = LocalOverlayArea.current
+    if (area == null) KoanSheet(state, nav, page = page) else SidePanel(state, nav, area, page)
 }

@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,6 +22,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.settings.settingsWash
+import dev.nerzouille.koan.ui.sideBars
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.KoanType
 import dev.nerzouille.koan.ui.theme.SettingsTokens
@@ -81,6 +84,8 @@ fun BoxScope.CollapsingBar(
     largeTitlePx: () -> Int,
     interactive: Boolean,
     onBack: () -> Unit,
+    /** The settings wash on the bar's surface (off on password pages, koan-identity §1.3). */
+    wash: Boolean = true,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val palette = KoanTheme.colors
@@ -95,14 +100,14 @@ fun BoxScope.CollapsingBar(
                 .matchParentSize()
                 .graphicsLayer { alpha = collapse() }
                 .background(palette.Base)
-                .settingsWash(palette.isDark)
+                .then(if (wash) Modifier.settingsWash(palette.isDark) else Modifier)
                 .drawBehindHairline(scroll, largeTitlePx),
         )
         PageBar(
             title,
             interactive,
             onBack,
-            modifier = Modifier.topSafePadding(),
+            modifier = Modifier.topSafePadding().windowInsetsPadding(WindowInsets.sideBars).contentColumn(),
             titleAlpha = {
                 val from = SettingsTokens.BAR_TITLE_FROM
                 ((collapse() - from) / (1f - from)).coerceIn(0f, 1f)

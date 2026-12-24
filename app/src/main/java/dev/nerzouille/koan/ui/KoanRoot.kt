@@ -1,6 +1,8 @@
 package dev.nerzouille.koan.ui
 
 import android.app.Activity
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -12,28 +14,32 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -41,19 +47,27 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nerzouille.koan.DeviceProfile
 import dev.nerzouille.koan.data.AccountState
+import dev.nerzouille.koan.data.SidebarSide
+import dev.nerzouille.koan.data.SidebarTint
+import dev.nerzouille.koan.data.SpaceWithTabs
+import dev.nerzouille.koan.data.StackItem
+import dev.nerzouille.koan.data.StatusBarMode
 import dev.nerzouille.koan.data.SyncStatus
 import dev.nerzouille.koan.data.TabEntity
 import dev.nerzouille.koan.data.TabOrigin
 import dev.nerzouille.koan.engine.ClosedTab
 import dev.nerzouille.koan.engine.Components
-import dev.nerzouille.koan.data.StatusBarMode
+import dev.nerzouille.koan.engine.opensOnBack
 import dev.nerzouille.koan.engine.ErrorPageUrl
 import dev.nerzouille.koan.engine.Opener
 import dev.nerzouille.koan.engine.returnToApp
@@ -61,6 +75,7 @@ import dev.nerzouille.koan.privacy.PrivateTabs
 import dev.nerzouille.koan.search.Hit
 import dev.nerzouille.koan.search.SearchEngine
 import dev.nerzouille.koan.search.Shortcut
+import dev.nerzouille.koan.search.Source
 import dev.nerzouille.koan.search.completion
 import dev.nerzouille.koan.search.displayHost
 import dev.nerzouille.koan.search.parseQuery
@@ -73,6 +88,7 @@ import dev.nerzouille.koan.ui.bar.DrawerContent
 import dev.nerzouille.koan.ui.bar.DrawerStatus
 import dev.nerzouille.koan.ui.bar.KoanBar
 import dev.nerzouille.koan.ui.bar.PageInfo
+import dev.nerzouille.koan.ui.bar.PageLoadLine
 import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.bar.SwipeTarget
 import dev.nerzouille.koan.ui.bar.WorkspaceSwitcher
@@ -84,16 +100,31 @@ import dev.nerzouille.koan.ui.browser.CoverTarget
 import dev.nerzouille.koan.ui.browser.DockState
 import dev.nerzouille.koan.ui.browser.TabSwipe
 import dev.nerzouille.koan.ui.browser.TranslateOfferHost
+import dev.nerzouille.koan.ui.browser.VisitIcon
 import dev.nerzouille.koan.ui.browser.observeSlice
 import dev.nerzouille.koan.ui.browser.rememberFullscreen
-import dev.nerzouille.koan.ui.downloads.visibleIn
 import dev.nerzouille.koan.ui.downloads.DownloadRingState
-import dev.nerzouille.koan.ui.downloads.nextRingState
 import dev.nerzouille.koan.ui.downloads.host
+import dev.nerzouille.koan.ui.downloads.nextRingState
 import dev.nerzouille.koan.ui.downloads.sizeText
+import dev.nerzouille.koan.ui.downloads.visibleIn
 import dev.nerzouille.koan.ui.kit.KoanToastHost
 import dev.nerzouille.koan.ui.kit.Toast
 import dev.nerzouille.koan.ui.kit.ToastState
+import dev.nerzouille.koan.ui.landscape.FindInSidebar
+import dev.nerzouille.koan.ui.landscape.HeldTabCard
+import dev.nerzouille.koan.ui.landscape.LandscapeSearch
+import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
+import dev.nerzouille.koan.ui.landscape.SearchItemsInput
+import dev.nerzouille.koan.ui.landscape.SidebarShadow
+import dev.nerzouille.koan.ui.landscape.SidebarState
+import dev.nerzouille.koan.ui.landscape.PagePlace
+import dev.nerzouille.koan.ui.landscape.besideSidebar
+import dev.nerzouille.koan.ui.landscape.sidebarFits
+import dev.nerzouille.koan.ui.landscape.overlayArea
+import dev.nerzouille.koan.ui.landscape.overviewPlace
+import dev.nerzouille.koan.ui.landscape.pageEdge
+import dev.nerzouille.koan.ui.landscape.pillHost
 import dev.nerzouille.koan.ui.overview.CardHero
 import dev.nerzouille.koan.ui.overview.LocalCardHero
 import dev.nerzouille.koan.ui.overview.OverviewScreen
@@ -113,40 +144,47 @@ import dev.nerzouille.koan.ui.privacy.flipTextDip
 import dev.nerzouille.koan.ui.privacy.unlockPrivate
 import dev.nerzouille.koan.ui.root.IncomingLinks
 import dev.nerzouille.koan.ui.root.PrivateSwitch
+import dev.nerzouille.koan.ui.root.SidebarTabs
 import dev.nerzouille.koan.ui.root.ownPlayer
 import dev.nerzouille.koan.ui.root.rememberRootState
 import dev.nerzouille.koan.ui.root.standaloneActions
+import dev.nerzouille.koan.ui.search.BehindSearch
 import dev.nerzouille.koan.ui.search.SearchActions
+import dev.nerzouille.koan.ui.search.SearchBackdrop
 import dev.nerzouille.koan.ui.search.SearchField
 import dev.nerzouille.koan.ui.search.SearchSheet
 import dev.nerzouille.koan.ui.search.TabTarget
+import dev.nerzouille.koan.ui.search.rememberCopiedLink
 import dev.nerzouille.koan.ui.search.rememberSearch
+import dev.nerzouille.koan.ui.search.searchResultsOpen
 import dev.nerzouille.koan.ui.sheet.Detent
+import dev.nerzouille.koan.ui.sheet.LocalOverlayArea
 import dev.nerzouille.koan.ui.sheet.SheetState
+import dev.nerzouille.koan.ui.sideBars
+import dev.nerzouille.koan.ui.sideSafe
 import dev.nerzouille.koan.ui.signin.FxAWeb
 import dev.nerzouille.koan.ui.signin.SignInScreen
-import dev.nerzouille.koan.ui.start.ContinueTab
 import dev.nerzouille.koan.ui.start.StartPage
-import dev.nerzouille.koan.ui.search.rememberCopiedLink
-import dev.nerzouille.koan.ui.theme.SearchCardTokens
-import dev.nerzouille.koan.ui.theme.DownloadTokens
 import dev.nerzouille.koan.ui.theme.BarTokens
+import dev.nerzouille.koan.ui.theme.DownloadTokens
 import dev.nerzouille.koan.ui.theme.DrawerTokens
 import dev.nerzouille.koan.ui.theme.KoanNormalTheme
 import dev.nerzouille.koan.ui.theme.KoanPalette
 import dev.nerzouille.koan.ui.theme.KoanPrivateTheme
 import dev.nerzouille.koan.ui.theme.KoanTheme
+import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.PageTokens
 import dev.nerzouille.koan.ui.theme.PagerTokens
-import kotlinx.coroutines.flow.first
+import dev.nerzouille.koan.ui.theme.SearchCardTokens
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import mozilla.components.lib.state.ext.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.state.content.DownloadState
+import mozilla.components.lib.state.ext.flow
 
 /**
  * Page view and Space overview, with the one bottom bar on top of both: it morphs into the
@@ -242,6 +280,30 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
 
     val scope = rememberCoroutineScope()
     val pager = remember { SpacePager(currentSpace, scope) }
+    // A phone in landscape gets the sidebar instead of the dock (docs/design/LANDSCAPE_SPEC.md).
+    val config = LocalConfiguration.current
+    val sidebarOn = sidebarFits(config.screenWidthDp, config.screenHeightDp)
+    val sidebar = remember { SidebarState(scope) { open -> scope.launch { components.settings.setSidebarExpanded(open) } } }
+    // As it was left, even after Koan was closed.
+    LaunchedEffect(sidebar) { sidebar.restore(components.settings.sidebarExpanded.first()) }
+    // Live: turning the phone from one landscape side to the other moves the hole and the bar, not the activity.
+    val holes = WindowInsets.displayCutout.asPaddingValues()
+    val bars = WindowInsets.sideBars.asPaddingValues()
+    val sidebarTint by components.settings.sidebarTint.collectAsStateWithLifecycle(SidebarTint.OnSwitch)
+    val sidebarSide by components.settings.sidebarSide.collectAsStateWithLifecycle(SidebarSide.Left)
+    sidebar.place(
+        sidebarSide,
+        holeLeft = holes.calculateLeftPadding(LayoutDirection.Ltr), holeRight = holes.calculateRightPadding(LayoutDirection.Ltr),
+        barLeft = bars.calculateLeftPadding(LayoutDirection.Ltr), barRight = bars.calculateRightPadding(LayoutDirection.Ltr),
+    )
+    val sideScrub = remember { SpaceScrub(scope) }
+    with(LocalDensity.current) {
+        sideScrub.minStepPx = BarTokens.ScrubStepMin.toPx()
+        sideScrub.maxStepPx = BarTokens.ScrubStepMax.toPx()
+        sideScrub.edgePx = BarTokens.ScrubEdge.toPx()
+    }
+    // Applied by rememberFullscreen, which owns the activity's orientation.
+    val restOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER
     pager.count = spaces.size.coerceAtLeast(1)
     val density = LocalDensity.current
     pager.pageWidthPx = LocalWindowInfo.current.containerSize.width + with(density) { PagerTokens.PageGap.toPx() }
@@ -267,6 +329,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         if (placeRestored && uuid != null && uuid != PrivateTabs.SPACE.uuid) components.lastPlace.saveSpace(uuid)
     }
     val spaceIds = spaces.map { it.space.uuid }
+    // The saved space is back: from here a change of space is a switch (the landscape sidebar's tint).
+    var spacePlaced by remember { mutableStateOf(false) }
     LaunchedEffect(spaceIds, placeRestored) {
         // Wait for the saved place, so the first Room emission doesn't anchor on the first space.
         if (!placeRestored) return@LaunchedEffect
@@ -274,14 +338,15 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         val target = if (anchored >= 0) anchored else currentSpace.coerceIn(0, (spaceIds.size - 1).coerceAtLeast(0))
         if (target != pager.settled) pager.snapTo(target)
         currentSpace = target
-        spaceIds.getOrNull(target)?.let { currentSpaceUuid = it }
+        spaceIds.getOrNull(target)?.let { currentSpaceUuid = it; spacePlaced = true }
     }
     motion.distancePx = with(density) { BarTokens.OverviewDrag.toPx() }
-    val drawer = remember(density) { SheetState(scope, splineBasedDecay(density)).apply { pageHeight = DrawerTokens.PAGE_HEIGHT } }
+    val drawer = remember(density.density) { SheetState(scope, splineBasedDecay(density)).apply { pageHeight = DrawerTokens.PAGE_HEIGHT } }
     LaunchedEffect(overviewOpen) { if (!overviewOpen) drawer.snapClosed() }
 
     // The ⋯ menu, the long-press menu, find, Settings (see KoanOverlays).
-    val overlays = remember(density) { Overlays(scope, density) }
+    val overlays = rememberOverlays(scope)
+    sidebar.menu = overlays.menu
     // The address field's text while editing, and what it finds.
     val searchField = remember { SearchField() }
     val suggestions by components.settings.searchSuggestions.collectAsStateWithLifecycle(true)
@@ -347,6 +412,9 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     // The page runs up to the top edge, with the status bar hidden over it (see below), while the
     // dock is away with "Hide on scroll" (DockState.statusHidden).
     val hideStatus = status == StatusBarMode.Scroll && dock.statusHidden
+    // Beside the landscape sidebar the status bar stays hidden, under sheets too (a swipe from the
+    // top edge shows it for a moment): it would sit on the sidebar's address pill.
+    val pageToTop = hideStatus || sidebarOn
     // The shown mode's current tab, for the tab swipe (it waits for the tab it lands on).
     val shownCurrent = remember { kotlinx.coroutines.flow.MutableStateFlow<String?>(null) }
     SideEffect { shownCurrent.value = activeTabId }
@@ -355,6 +423,10 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     SideEffect { dock.locked = overviewOpen || editing || overlays.finding }
     LaunchedEffect(activeTabId) { dock.snapShown() }
 
+    /** The pager follows to [index] at once, unless the landscape sidebar is already turning to it. */
+    fun turnTo(index: Int) {
+        if (index != pager.settled && !(sidebarOn && pager.target == index)) pager.snapTo(index)
+    }
     fun openOverview() {
         // A chain of tab swipes still resting: the overview shows the live tab, nothing opens later.
         tabSwipe.cancel()
@@ -363,7 +435,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         tabs.cancelBlank()
         tabs.captureCurrent("overview opening")
         val index = currentSpace.coerceIn(0, pager.count - 1)
-        pager.snapTo(index)
+        if (index == pager.settled) pager.snapTo(index) else turnTo(index)
         spaces.getOrNull(index)?.let { s ->
             val current = s.stack.indexOfFirst { item -> item.tabs.any { it.koanTabId == activeTabId } }
             tabs.prefetchThumbnails(s, if (current >= 0) current else s.stack.lastIndex)
@@ -373,16 +445,23 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     fun openTab(index: Int, tab: TabEntity, captureLeaving: Boolean = !overviewOpen) {
         // From the page view (a scrub, a swipe to a card in another space) the pager follows too:
         // the next scrub starts from it and it saves the place.
-        if (index != pager.settled) pager.snapTo(index)
+        turnTo(index)
         currentSpace = index
+        // Essentials are shared by spaces: one opens (or moves its card) in the space it's opened from.
+        val here = spaces.getOrNull(index)?.space?.uuid
+        val opening = if (here != null && tab.needsCardIn(here)) {
+            tab.copy(spaceUuid = here, cardOrder = null)
+        } else {
+            tab
+        }
         spaces.getOrNull(index)?.let { s ->
             // A split view's card has its own id.
-            val card = s.stack.firstOrNull { item -> item.tabs.any { it.koanTabId == tab.koanTabId } }?.id
-            currentTabs[s.space.uuid] = card ?: tab.koanTabId
-            if (overviewOpen) heroPick = card ?: tab.koanTabId
+            val card = s.stack.firstOrNull { item -> item.tabs.any { it.koanTabId == opening.koanTabId } }?.id
+            currentTabs[s.space.uuid] = card ?: opening.koanTabId
+            if (overviewOpen) heroPick = card ?: opening.koanTabId
         }
         // From the overview the page was captured when it opened; from the page view, now.
-        tabs.open(tab, captureLeaving = captureLeaving)
+        tabs.open(opening, captureLeaving = captureLeaving)
         overviewOpen = false
     }
     fun newTab(index: Int) {
@@ -449,9 +528,40 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         dev.nerzouille.koan.engine.StartTrace.log("field url: fromStart=$fromStart")
         if (fromStart) openNewTab(url, select = true, nextToCurrent = false) else tabs.load(url)
     }
+    /**
+     * The space holding the current tab's card (a live pinned tab or essential has one too, and an
+     * essential's card may live in another space than the one it was opened from), and the card's
+     * index in its stack.
+     */
+    fun currentCard(): Pair<Int, Int>? {
+        for ((si, s) in spaces.withIndex()) {
+            val i = s.stack.indexOfFirst { item -> item.tabs.any { it.koanTabId == activeTabId } }
+            if (i >= 0) return si to i
+        }
+        return null
+    }
+    /**
+     * The field closed with nothing opened from it. Leaving the start page shows the page under it
+     * again: its space is the current one, as when the overview closes (the start page may have come
+     * from a tap on a space with no tab, which then stayed selected beside another space's page).
+     */
+    fun cancelSearch() {
+        val fromStart = root.closeFieldFor()
+        tabs.cancelBlank()
+        val index = if (fromStart) currentCard()?.first else null
+        if (index != null) {
+            currentSpace = index
+            pager.snapTo(index)
+        }
+    }
     /** A search result picked: an open tab is switched to (in its space), any other page loads here. */
     fun openHit(hit: Hit) {
         val target = hit.payload as? TabTarget
+        // Continue: the tab under the start page is already the current one; the start page goes.
+        if (startPage && target != null && target.tabId == activeTabId) {
+            cancelSearch()
+            return
+        }
         val tab = target?.let { tabById(it.tabId) }
         if (target != null && tab != null) {
             editing = false
@@ -486,27 +596,14 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         }
     }
     /** The tab a space shows when switched to from the page view: its current card, else its newest. */
-    fun lastTabOf(index: Int): TabEntity? {
-        val s = spaces.getOrNull(index) ?: return null
+    fun lastCardOf(s: SpaceWithTabs): StackItem? {
         val live = s.stack.filter { item -> item.tabs.none { it.koanTabId in gone } }
-        val item = currentTabs[s.space.uuid]?.let { id -> live.firstOrNull { it.id == id } } ?: live.lastOrNull()
-        return item?.first
+        return currentTabs[s.space.uuid]?.let { id -> live.firstOrNull { it.id == id } } ?: live.lastOrNull()
     }
-    /**
-     * The space holding the current tab's card (a live pinned tab or essential has one too, and an
-     * essential's card may live in another space than the one it was opened from), and the card's
-     * index in its stack.
-     */
-    fun currentCard(): Pair<Int, Int>? {
-        for ((si, s) in spaces.withIndex()) {
-            val i = s.stack.indexOfFirst { item -> item.tabs.any { it.koanTabId == activeTabId } }
-            if (i >= 0) return si to i
-        }
-        return null
-    }
+    fun lastTabOf(index: Int): TabEntity? = spaces.getOrNull(index)?.let(::lastCardOf)?.first
     /** The start page in space [index], its search field focused (a space with no tab left…). */
     fun openStartPage(index: Int) {
-        if (index != pager.settled) pager.snapTo(index)
+        turnTo(index)
         currentSpace = index
         heroPick = NO_CARD
         overviewOpen = false
@@ -528,7 +625,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         // The current tab is gone: the card that came forward in its space, else the start page
         // there. Never a page for a tab that no longer exists.
         val index = closedFrom?.let { uuid -> spaces.indexOfFirst { it.space.uuid == uuid } }?.takeIf { it >= 0 } ?: pager.settled
-        val tab = lastTabOf(index)
+        // Nor the tab held back after closing Koan twice: only a tap on its card opens it.
+        val tab = opensOnBack(lastTabOf(index), components.tabs.held)
         if (tab != null) openTab(index, tab) else openStartPage(index)
     }
     // Back on a page: its space is the current one again (the overview may have been left on
@@ -539,7 +637,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         if (overviewOpen || spaces.isEmpty() || !placeRestored) return@LaunchedEffect
         snapshotFlow { motion.progress }.first { it <= 0f }
         currentCard()?.first?.let { index ->
-            if (index != pager.settled) pager.snapTo(index)
+            turnTo(index)
             currentSpace = index
         }
     }
@@ -563,6 +661,20 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         currentCard()?.let { (si, i) -> spaces[si].stack.map { it.first } to i }
     }
     bar.onTabSwipe = { tab -> openTab(currentCard()?.first ?: currentSpace, tab) }
+    // Landscape: a tap or scrub on the sidebar's space row switches like the dock's scrub;
+    // with the overview open it only turns its page, as the switcher does in portrait.
+    LaunchedEffect(sidebarOn) {
+        if (!sidebarOn) return@LaunchedEffect
+        snapshotFlow { pager.target }.collect { t ->
+            if (t != currentSpace && t in spaces.indices) {
+                currentSpace = t
+                if (overviewOpen) return@collect
+                val tab = lastTabOf(t)
+                // A space with no tab: its overview says so, and Back returns to the page and its space.
+                if (tab != null) openTab(t, tab) else openOverview()
+            }
+        }
+    }
     bar.onSpaceSwipe = { index ->
         currentSpace = index
         val tab = lastTabOf(index)
@@ -834,7 +946,10 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     // overview, the menu and other sheets, Settings, the tour…) brings the status bar back. The
     // page keeps its size meanwhile (BrowserScreen's toTop): the bar draws over its top row.
     val pageOnly = !overviewVisible && !covered && !editing
-    val fullScreen = rememberFullscreen(components, activeTabId, hideStatus && pageOnly)
+    // The tour and What's new hold the phone upright (TourOverlays).
+    val rest = overlays.tourTurn ?: restOrientation
+    val (fullScreen, turningBack) =
+        rememberFullscreen(components, activeTabId, sidebarOn || (hideStatus && pageOnly), rest = rest)
     val pipHost by components.pip.collectAsStateWithLifecycle()
     val noPip = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
     val inPip by (pipHost?.inPip ?: noPip).collectAsStateWithLifecycle()
@@ -854,17 +969,21 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 else -> CoverTarget(id, "", null, false, null, blank = false)
             }
         }
-        BrowserScreen(
-            components = components,
-            dock = dock,
-            fullScreen = fullScreen,
-            findOpen = overlays.finding,
-            cover = cover,
-            toTop = hideStatus,
-            statusScroll = status == StatusBarMode.Scroll,
-            swipe = tabSwipe,
-        )
-        closingShot?.let { ClosingPage(it, closingProgress, toTop = hideStatus) }
+        val beside = sidebarOn && !fullScreen && !turningBack
+        PagePlace(sidebar.takeIf { beside }, closing = { closingShot?.let { ClosingPage(it, closingProgress, toTop = pageToTop) } }) {
+            BrowserScreen(
+                components = components,
+                dock = dock,
+                fullScreen = fullScreen,
+                findOpen = overlays.finding,
+                cover = cover,
+                toTop = pageToTop,
+                statusScroll = status == StatusBarMode.Scroll,
+                swipe = tabSwipe,
+                docked = !sidebarOn,
+                keyboardOver = sidebarOn && editing,
+            )
+        }
         // A fullscreen video: Koan's own player in place of the site's (ui/player); YouTube keeps
         // its own (the extension leaves it out).
         if (fullScreen && !ownPlayer(activeTab?.url ?: components.store.state.findTab(activeTabId.orEmpty())?.content?.url)) {
@@ -876,6 +995,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 onToast = { title, detail -> toasts.show(Toast(title, detail = detail)) },
             )
         }
+        VisitIcon(components, cover?.takeIf { pageOnly && !startPage && !privateOn && !it.blank && !it.staticIcon })
+        if (turningBack) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
         // "Hide status bar", with the status bar back over the page (search sheet, menus): a strip
         // of the page view's colour fades in behind it, so its icons never sit on the page. Under
         // the sheets' scrim, so it dims with the page.
@@ -899,7 +1020,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 spaces = spaces,
                 models = models,
                 pager = pager,
-                dock = barZone(overview = true),
+                dock = if (sidebarOn) 0.dp else barZone(overview = true),
+                beside = if (sidebarOn) sidebar.overviewPlace() else null,
                 onOpenTab = ::openTab,
                 onNewTab = ::newTab,
                 onCloseTab = ::closeCard,
@@ -917,6 +1039,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 currentTabs = currentTabs,
                 onBadge = ::onSyncAction,
                 onConnect = { signingIn = true },
+                onEditSpace = overlays::editSpace,
                 modifier = Modifier
                     .graphicsLayer {
                         // Opaque: the card flying over it (CardHero) is all that changes between
@@ -985,6 +1108,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         val pageProgress = store.observeSlice(activeTabId) { state ->
             activeTabId?.let { state.findTab(it) }?.content?.progress?.let { it / 100f } ?: 0f
         }
+        val loadProgress = { if (waitingHere) pageProgress.value.coerceAtMost(WAIT_PROGRESS) else pageProgress.value }
         val findUi = rememberFindUi(components, overlays, activeTabId)
         // Downloads running: their combined progress for the ring in the pill (NaN = size unknown),
         // and each one that just completed: the ring's check for DONE_MS (restarted by the next
@@ -1012,7 +1136,6 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                             Toast(
                                 "$name downloaded", "Open",
                                 detail = listOfNotNull(sizeText(download.contentLength ?: download.currentBytesCopied), host(download)).joinToString(" · "),
-                                moment = true,
                             ) { components.downloads.open(download) },
                         )
                     }
@@ -1030,11 +1153,11 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         // Typing in the address field: results above the dock. The keyboard's inset is added in
         // layout by the sheet and the start page, never read here (it moves every frame).
         val searchBottom = barZone(overview = false)
-        // On the start page the essentials stay usable until something is typed.
-        val searchOpen = editing && !(startPage && searchField.typed.isEmpty())
-        // New sheet: the dock becomes a tray on the keyboard, fading with the sheet.
-        val newSheet = dev.nerzouille.koan.ui.search.SearchLab.style == dev.nerzouille.koan.ui.search.SearchSheetStyle.New
-        val tray = dev.nerzouille.koan.ui.kit.rememberPresence(searchOpen && newSheet, Motion.SearchScrim)
+        // The results and the tray come with the field's focus, the start page included; there,
+        // the keyboard put away closes them and the start page's essentials are usable again.
+        val searchOpen = searchResultsOpen(editing, startPage, searchField.keyboardAway)
+        // The dock becomes a tray on the keyboard, fading with the sheet.
+        val tray = dev.nerzouille.koan.ui.kit.rememberPresence(searchOpen, Motion.SearchScrim)
         // "@" typed (or the field's chip tapped): the tray grows into the engine picker.
         val latestShortcuts by rememberUpdatedState(shortcuts)
         // 0 the cards, 1 the picker on the tray, 2 an engine chosen (the picker became its top hit).
@@ -1049,60 +1172,72 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 }
             }
         }
-        val pickMorph = dev.nerzouille.koan.ui.search.rememberPickerMorph(if (searchOpen && newSheet) pickTarget else 0)
+        val pickMorph = dev.nerzouille.koan.ui.search.rememberPickerMorph(if (searchOpen) pickTarget else 0)
         // "Open link you copied": checked each time the field opens, gone once something is typed.
         val copied = rememberCopiedLink(editing, currentPage.url.takeIf { !startPage })?.takeIf { !searchField.edited }
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-        StartPage(
+        fun openEssential(id: String) {
+            editing = false
+            spaces.getOrNull(currentSpace)?.findTab(id)?.let { openTab(currentSpace, it) }
+        }
+        val startSpace = models.getOrNull(currentSpace)
+        val startShot = remember { dev.nerzouille.koan.ui.start.StartPageShot() }
+        // The tab under the start page, offered as Continue; none once it's gone (closed in Zen meanwhile).
+        val continueTab = if (!startPage) null else activeTab?.takeIf { activeTabId != blankId }?.let { tab ->
+            val target = TabTarget(currentSpace, tab.koanTabId, startSpace?.name.orEmpty(), startSpace?.icon)
+            Hit(tab.url, tab.title, Source.Tab, payload = target)
+        }
+        Box(if (sidebarOn) Modifier.besideSidebar(sidebar) else Modifier.fillMaxSize()) { StartPage(
             open = startPage,
-            space = models.getOrNull(currentSpace),
-            // The tab under the start page; none once it's gone (closed in Zen meanwhile).
-            last = activeTab?.takeIf { activeTabId != blankId }?.let { ContinueTab(it.url, it.title, it.iconUrl, it.staticIcon) },
+            space = startSpace,
             bottom = searchBottom,
-            onOpenTab = { id ->
-                editing = false
-                spaces.getOrNull(currentSpace)?.findTab(id)?.let { openTab(currentSpace, it) }
-            },
-            onDismiss = { editing = false },
-            copied = copied,
-            onOpenUrl = ::loadHere,
+            onOpenTab = ::openEssential,
+            onDismiss = ::cancelSearch,
             keyboardAway = searchField.keyboardAway,
             onKeyboardAway = {
                 searchField.keyboardAway = true
                 keyboard?.hide()
             },
-        )
+            shot = startShot,
+            pageEdge = if (sidebarOn) sidebar.pageEdge else null,
+        ) }
         val searchActions = SearchActions(
             open = ::openHit,
             search = ::loadHere,
             pick = searchField::set,
             fill = searchField::set,
+            openTab = ::openEssential,
             cancel = {
-                // The start page stays: a tap beside the results only clears the field.
+                // The start page stays: a tap beside the results puts the keyboard away, which
+                // closes them (a tap on the field brings both back).
                 if (startPage) {
-                    searchField.set("")
+                    searchField.keyboardAway = true
+                    keyboard?.hide()
                 } else {
-                    editing = false
-                    tabs.cancelBlank()
+                    cancelSearch()
                 }
             },
         )
-        SearchSheet(
+        // The page behind, blurred; on the start page, its own content (no page to grab there). Under
+        // both orientations' search, so that turning the phone doesn't start it again.
+        val grabPage: (suspend () -> android.graphics.Bitmap?)? = if (startPage) null else activeTabId?.let { id ->
+            { tabs.grabScreen(id, SearchCardTokens.GRAB_TIMEOUT_MS) }
+        }
+        val backdrop = dev.nerzouille.koan.ui.kit.rememberPresence(searchOpen, if (sidebarOn) BarTokens.SearchMorph else Motion.SearchScrim)
+        SearchBackdrop(searchOpen, backdrop, BehindSearch(grabPage, pageToTop, if (startPage) startShot::take else null))
+        if (!sidebarOn) SearchSheet(
             open = searchOpen,
             field = searchField,
             search = search,
             engine = searchEngine,
             shortcuts = shortcuts,
-            bottom = searchBottom,
             currentSpace = currentSpace,
             private = privateOn,
             copied = copied,
-            style = dev.nerzouille.koan.ui.search.SearchLab.style,
-            // The page behind, blurred (not the start page: nothing of Gecko's shows there).
-            grab = if (startPage) null else activeTabId?.let { id -> { tabs.grabScreen(id, SearchCardTokens.GRAB_TIMEOUT_MS) } },
-            toTop = hideStatus,
             pick = { 1f - pickMorph.cardsAlpha() },
             actions = searchActions,
+            essentials = if (startPage) startSpace?.essentials.orEmpty() else emptyList(),
+            continueTab = continueTab,
         )
         // A newer Koan (update/UpdateReminder.kt): a strip on top of the dock, wherever the dock is
         // (page and overview), never on the start page's search sheet, in Private, under a sheet or
@@ -1129,13 +1264,79 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         val gearDot by components.updates.dot.collectAsStateWithLifecycle()
         // Opening Settings (from the gear or ⋯'s long press) takes the gear's dot away for that version.
         LaunchedEffect(overlays.settingsOpen) { if (overlays.settingsOpen) components.updates.settingsOpened() }
-        // Fullscreen: the page alone.
-        if (!fullScreen) KoanBar(
+        if (sidebarOn && !fullScreen && !turningBack) {
+            // Turned with the search open: it is there at once, the pill doesn't grow again.
+            val searchShown = dev.nerzouille.koan.ui.kit.rememberPresence(searchOpen, BarTokens.SearchMorph, startShown = true)
+            sidebar.search = { searchShown.progress }
+            val tabActions = SidebarTabs(
+                repo, { tabs }, scope, toasts,
+                space = { spaces.getOrNull(currentSpace) }, activeId = { activeTabId }, private = { privateOn },
+                open = { openTab(currentSpace, it) }, closeCurrent = ::closeCurrentTab, gone = gone,
+            ).actions()
+            // The dock's load line, along the page's bottom edge. Under what covers the page.
+            if (!overviewVisible && !editing) {
+                val clear = Modifier.windowInsetsPadding(WindowInsets.sideBars.only(sidebar.pageEdge))
+                Box(Modifier.besideSidebar(sidebar).then(clear), contentAlignment = Alignment.BottomCenter) {
+                    PageLoadLine(currentPage.loading || waitingHere, loadProgress)
+                }
+            }
+            LandscapeSidebar(
+                state = sidebar,
+                space = models.getOrNull(currentSpace),
+                spaces = models,
+                pager = pager,
+                scrub = sideScrub,
+                activeId = activeTabId,
+                host = pillHost(currentPage.url, startPage, noTabs = models.getOrNull(currentSpace)?.stack?.isEmpty() == true),
+                onOpen = { id ->
+                    // The current tab too: a tap on it ends the find.
+                    findUi?.onClose?.invoke()
+                    spaces.getOrNull(currentSpace)?.findTab(id)?.let { openTab(currentSpace, it) }
+                },
+                onNewTab = {
+                    findUi?.onClose?.invoke()
+                    newTab(currentSpace)
+                },
+                onSearch = {
+                    // As in portrait: from the overview it is a new tab's; on the start page, the
+                    // field put away comes back.
+                    searchField.keyboardAway = false
+                    if (overviewOpen) newTab(pager.settled) else editing = true
+                },
+                onMore = { overlays.menu.animateTo(Detent.Compact) },
+                onSettings = { overlays.settingsOpen = true },
+                onTabs = { if (overviewOpen) dismissOverview() else openOverview() },
+                onCloseCurrent = ::closeCurrentTab,
+                tintSpace = models.getOrNull(currentSpace)?.takeIf { spacePlaced },
+                tint = sidebarTint,
+                tabActions = tabActions,
+                find = findUi,
+                currentOf = { shown -> spaces.firstOrNull { it.space.uuid == shown.uuid }?.let(::lastCardOf)?.id },
+            )
+            FindInSidebar(sidebar, findUi)
+            SidebarShadow(sidebar)
+            HeldTabCard(sidebar, tabActions)
+            LandscapeSearch(
+                shown = searchShown,
+                editing = editing,
+                open = searchOpen,
+                address = if (startPage) "" else currentPage.url,
+                sidebar = sidebar,
+                field = searchField,
+                input = SearchItemsInput(search, searchEngine, shortcuts, copied, continueTab),
+                actions = searchActions,
+                onSubmit = ::submitSearch,
+                onCancel = ::cancelSearch,
+                private = privateOn,
+            )
+        }
+        // Fullscreen: the page alone. Landscape: no dock (LandscapeSearch has the field).
+        if (!fullScreen && !turningBack && !sidebarOn) KoanBar(
             overviewOpen = overviewOpen,
             overview = { motion.progress },
             bar = bar,
             loading = (currentPage.loading || waitingHere) && !startPage,
-            loadProgress = { if (waitingHere) pageProgress.value.coerceAtMost(WAIT_PROGRESS) else pageProgress.value },
+            loadProgress = loadProgress,
             dockHide = { dock.offset },
             dockAway = { dock.keyboard },
             drawerContent = { modifier ->
@@ -1177,11 +1378,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                     editing = editing,
                     overviewOpen = overviewOpen,
                     overview = { motion.progress },
-                    onEditingChange = { on ->
-                        editing = on
-                        // Closing the sheet of a new tab that never got a url discards it.
-                        if (!on) tabs.cancelBlank()
-                    },
+                    // Closing the sheet of a new tab that never got a url discards it.
+                    onEditingChange = { on -> if (on) editing = true else cancelSearch() },
                     onSubmit = ::submitSearch,
                     onSearchFromOverview = { newTab(pager.settled) },
                     onBack = { session.goBack(activeTabId) },
@@ -1238,11 +1436,13 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             },
             stripOpen = stripOpen,
         )
-        // New sheet, "@": the engine picker's content on the grown tray, above the bar.
-        if (newSheet) dev.nerzouille.koan.ui.search.SearchPicker(searchOpen, pickMorph, searchField, searchEngine, shortcuts, searchActions)
+        // "@": the engine picker's content on the grown tray, above the bar.
+        dev.nerzouille.koan.ui.search.SearchPicker(searchOpen && !sidebarOn, pickMorph, searchField, searchEngine, shortcuts, searchActions)
 
         // Settings, History, Downloads and the ⋯ sheet keep the normal palette in Private.
-        KoanNormalTheme { KoanOverlays(
+        val sidebarCovered = overlays.settingsOpen || overlays.downloadsOpen || overlays.historyOpen
+        val overlayArea = if (sidebarOn) sidebar.overlayArea(sidebarCovered) else null
+        KoanNormalTheme { CompositionLocalProvider(LocalOverlayArea provides overlayArea) { KoanOverlays(
             components = components,
             private = privateOn,
             overlays = overlays,
@@ -1253,20 +1453,23 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             onEditAddress = { editing = true },
             onNewTab = { newTab(currentSpace) },
             onNewPage = { openStartPage(currentSpace) },
+            onOverview = if (sidebarOn && !overviewOpen) ::openOverview else null,
             onCloseTab = ::closeCurrentTab,
             onOpenNew = ::openNewTab,
             onSignIn = { signingIn = true },
             onToast = toasts::show,
             onRestoreClosed = ::restoreClosed,
             currentSpaceUuid = spaces.getOrNull(currentSpace)?.space?.uuid,
-        ) }
+        ) } }
 
-        TranslateOfferHost(
-            components, activeTabId,
-            allowed = !overviewVisible && !editing && !covered && !fullScreen,
-            findOpen = overlays.finding,
-            onToast = toasts::show,
-        )
+        CompositionLocalProvider(LocalOverlayArea provides overlayArea) {
+            TranslateOfferHost(
+                components, activeTabId,
+                allowed = !overviewVisible && !editing && !covered && !fullScreen,
+                findOpen = overlays.finding,
+                onToast = toasts::show,
+            )
+        }
         // ---- Koan's own video player (Downloads, "Play video", files from other apps) ----
         val player = components.player
         player.standalone?.let { video ->
@@ -1289,8 +1492,16 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         }
         // Above the update strip while it's on the dock.
         val stripZone = if (stripOpen) dev.nerzouille.koan.ui.theme.BarTokens.StripHeight else androidx.compose.ui.unit.Dp(0f)
-        val toastBottom = barZone(overviewOpen) + stripZone
-        KoanToastHost(toasts, bottom = toastBottom, modifier = Modifier.align(Alignment.BottomCenter))
+        // Beside the landscape sidebar there is no dock to clear.
+        val toastBottom = if (sidebarOn) 0.dp else barZone(overviewOpen) + stripZone
+        val toastArea = if (sidebarOn) {
+            Modifier.besideSidebar(sidebar).windowInsetsPadding(WindowInsets.sideSafe.only(sidebar.pageEdge))
+        } else {
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.sideBars)
+        }
+        Box(toastArea, contentAlignment = Alignment.BottomCenter) {
+            KoanToastHost(toasts, bottom = toastBottom)
+        }
 
         // Sign-in slides up over everything and back down when done.
         val signIn = remember { Animatable(0f) }
@@ -1404,3 +1615,6 @@ private const val ZEN_TOP_WAIT_MS = 120_000L
 
 /** The load line during an error page's grace: part way, shimmering. */
 private const val WAIT_PROGRESS = 0.6f
+
+/** An essential opened from [space] without its card there yet (essentials are shared by spaces). */
+private fun TabEntity.needsCardIn(space: String) = essential && (cardOrder == null || spaceUuid != space)

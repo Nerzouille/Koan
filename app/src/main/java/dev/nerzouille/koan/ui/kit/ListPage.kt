@@ -27,18 +27,19 @@ import dev.nerzouille.koan.ui.settings.settingsWash
 import dev.nerzouille.koan.ui.theme.DownloadTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SettingsTokens
+import dev.nerzouille.koan.ui.topSafePadding
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import dev.nerzouille.koan.ui.topSafePadding
 
 /**
  * A full-screen list page opened from the ⋯ menu (Downloads, History): ‹ and the title on top,
  * the settings wash behind, the list in the middle ([content], which scrolls itself), and the
  * search field with a small Clear button at the bottom, in thumb reach and on the keyboard.
- * [onClear] null hides Clear.
+ * [onClear] null hides Clear. [content] keeps to the page's column itself ([contentColumn],
+ * [contentColumnSide]), so it scrolls from anywhere on the screen.
  */
 @Composable
 fun ListPage(
@@ -73,14 +74,14 @@ fun ListPage(
             .navigationBarsPadding()
             .imePadding(),
     ) {
-        Crossfade(selectionHeader != null, animationSpec = tween(SELECTION_FADE_MS), label = "header") { selecting ->
+        Crossfade(selectionHeader != null, Modifier.contentColumn(), tween(SELECTION_FADE_MS), label = "header") { selecting ->
             val header = lastHeader.value
             if (selecting && header != null) header() else PageBar(title, interactive = true, onBack = onClose, trailing = headerTrailing)
         }
 
         Column(Modifier.weight(1f).fillMaxWidth(), content = content)
 
-        Crossfade(selectionBar != null, animationSpec = tween(SELECTION_FADE_MS), label = "bottom") { selecting ->
+        Crossfade(selectionBar != null, Modifier.contentColumn(), tween(SELECTION_FADE_MS), label = "bottom") { selecting ->
             val bar = lastBar.value.takeIf { selecting }
             Row(
                 Modifier.padding(horizontal = SettingsTokens.Padding, vertical = DownloadTokens.BottomGap),
