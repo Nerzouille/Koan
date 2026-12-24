@@ -71,6 +71,10 @@
 - **Site icons are sharp:** Koan looks for a larger one while you visit a page (never in private),
   and draws a small one at its own size instead of stretching it (at least 24dp in the sidebar and
   Essentials).
+- **Large text:** a new text size in Android's settings no longer closes Koan's Settings or menus,
+  nor leaves the status bar over the sidebar; the landscape search cards keep both their lines.
+- A tab card without a screenshot shows its whole address (it could be cut in half).
+- **Find in page and search** keep the keyboard when you turn the phone to landscape.
 
 ### Known limitations
 
