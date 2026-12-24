@@ -86,9 +86,7 @@ internal fun SheetSpaceSwitcher(ui: SpaceEditUi, interactive: Boolean) {
             WorkspaceSwitcher(
                 models, pager, enabled = interactive,
                 modifier = Modifier.fillMaxSize().padding(start = SpacesTokens.StripPadding, end = end),
-                pos = { if (scrub.shown > 0f) scrub.pos else pager.pos },
-                from = { if (scrub.shown > 0f) scrub.index else pager.settled },
-                to = { if (scrub.shown > 0f) scrub.index else pager.target },
+                scrub = scrub,
             )
         }
         // "+": a new space, edited here at once (creating otherwise lives in Settings › Spaces).

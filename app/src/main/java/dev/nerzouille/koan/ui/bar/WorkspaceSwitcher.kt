@@ -47,6 +47,20 @@ import dev.nerzouille.koan.ui.theme.KoanTheme
 import kotlin.math.abs
 
 /**
+ * The space row where [scrub] can slide it: while the scrub shows, the active pill follows it (space
+ * by space under the finger, nothing switches until release), otherwise the pager.
+ */
+@Composable
+fun WorkspaceSwitcher(spaces: List<SpaceModel>, pager: SpacePager, scrub: SpaceScrub, enabled: Boolean, modifier: Modifier = Modifier) {
+    WorkspaceSwitcher(
+        spaces, pager, enabled, modifier,
+        pos = { if (scrub.shown > 0f) scrub.pos else pager.pos },
+        from = { if (scrub.shown > 0f) scrub.index else pager.settled },
+        to = { if (scrub.shown > 0f) scrub.index else pager.target },
+    )
+}
+
+/**
  * Zen-style space row (design 4a): one icon per space, the active one in a pill tinted with its
  * colour, with its name. The pill follows the pager (or the page view's scrub) continuously, so a drag on the bar (handled by
  * KoanBar) slides it along. Taps jump to a space (one tick). Every item is laid out at its full

@@ -1364,9 +1364,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                             models, pager, enabled = overviewOpen, modifier = Modifier.fillMaxSize(),
                             // While the scrub row shows it follows the scrub (space by space under the
                             // finger, shared like a drag), otherwise the pager.
-                            pos = { if (bar.scrub.shown > 0f) bar.scrub.pos else pager.pos },
-                            from = { if (bar.scrub.shown > 0f) bar.scrub.index else pager.settled },
-                            to = { if (bar.scrub.shown > 0f) bar.scrub.index else pager.target },
+                            scrub = bar.scrub,
                         )
                     }
                 }

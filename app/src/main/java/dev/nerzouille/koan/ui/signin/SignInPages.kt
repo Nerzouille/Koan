@@ -63,9 +63,9 @@ import dev.nerzouille.koan.ui.theme.BrandTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.SignInTokens
 
-/** The first page: the K, the title, and the two ways in as cards in the thumb zone. */
+/** Koan's own pages here (not Mozilla's): one centred column, clear of the navigation bar. */
 @Composable
-internal fun Choice(onComputer: () -> Unit, onPassword: () -> Unit) {
+private fun ChoicePage(content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -75,7 +75,14 @@ internal fun Choice(onComputer: () -> Unit, onPassword: () -> Unit) {
             .contentColumn()
             .padding(horizontal = SignInTokens.PagePadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+        content = content,
+    )
+}
+
+/** The first page: the K, the title, and the two ways in as cards in the thumb zone. */
+@Composable
+internal fun Choice(onComputer: () -> Unit, onPassword: () -> Unit) {
+    ChoicePage {
         Spacer(Modifier.weight(1f))
         FloatingK(KoanTheme.colors.isDark)
         Spacer(Modifier.height(SignInTokens.KGap))
@@ -224,16 +231,7 @@ internal fun FromComputer(
     onPaste: () -> Unit,
     onPassword: () -> Unit,
 ) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            // A phone in landscape is too short for it.
-            .verticalScroll(rememberScrollState())
-            .navigationBarsPadding()
-            .contentColumn()
-            .padding(horizontal = SignInTokens.PagePadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    ChoicePage {
         Spacer(Modifier.weight(1f))
         Box(
             Modifier

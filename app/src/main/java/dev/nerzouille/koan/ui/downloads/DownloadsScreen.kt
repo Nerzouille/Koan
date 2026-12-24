@@ -1,12 +1,10 @@
 package dev.nerzouille.koan.ui.downloads
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -53,6 +50,7 @@ import dev.nerzouille.koan.ui.kit.LibraryRowFrame
 import dev.nerzouille.koan.ui.kit.LibraryRowSubtitle
 import dev.nerzouille.koan.ui.kit.LibraryRowTitle
 import dev.nerzouille.koan.ui.kit.ListPage
+import dev.nerzouille.koan.ui.kit.SelectableList
 import dev.nerzouille.koan.ui.kit.SelectionAction
 import dev.nerzouille.koan.ui.kit.SelectionBar
 import dev.nerzouille.koan.ui.kit.SelectionDayHeader
@@ -60,7 +58,6 @@ import dev.nerzouille.koan.ui.kit.SelectionHeader
 import dev.nerzouille.koan.ui.kit.SwipeRow
 import dev.nerzouille.koan.ui.kit.Toast
 import dev.nerzouille.koan.ui.kit.byDay
-import dev.nerzouille.koan.ui.kit.contentColumnSide
 import dev.nerzouille.koan.ui.kit.dayRowShape
 import dev.nerzouille.koan.ui.kit.fileKind
 import dev.nerzouille.koan.ui.kit.hasThumbnail
@@ -210,15 +207,8 @@ fun DownloadsScreen(
             { SelectionBar(bar, interactive = true) }
         },
     ) {
-        BackHandler(enabled = selection.active, onBack = selection::clear)
         val selecting = selection.active
-        // A lazy list like History's, so rows that go (hide, delete, undo) and new days animate
-        // into place with animateItem (koan-identity §6, motion consistency).
-        val side = contentColumnSide()
-        LazyColumn(
-            Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(start = side, end = side, bottom = SettingsTokens.SectionTop),
-        ) {
+        SelectableList(selection) {
             if (shown.isEmpty()) {
                 item(key = "empty") {
                     val empty = when {

@@ -501,9 +501,13 @@ object KoanIcons {
         ).build()
     }
 
+    /** An icon of the set, on its 24 grid. */
+    private fun icon(name: String, draw: ImageVector.Builder.() -> Unit): ImageVector =
+        ImageVector.Builder(name, IconTokens.Size, IconTokens.Size, 24f, 24f).apply(draw).build()
+
     /** A filled shape, its outline stroked round too so its corners are soft. */
     private fun solid(name: String, block: PathBuilder.() -> Unit): ImageVector =
-        ImageVector.Builder(name, IconTokens.Size, IconTokens.Size, 24f, 24f).apply {
+        icon(name) {
             path(
                 fill = SolidColor(Color.White),
                 stroke = SolidColor(Color.White),
@@ -511,20 +515,20 @@ object KoanIcons {
                 strokeLineJoin = StrokeJoin.Round,
                 pathBuilder = block,
             )
-        }.build()
+        }
 
     /** A ±10 ring (r 8 around the centre) from [start] to the top, and its solid [head]. */
     private fun ring(name: String, start: Float, positive: Boolean, head: PathBuilder.() -> Unit): ImageVector =
-        ImageVector.Builder(name, IconTokens.Size, IconTokens.Size, 24f, 24f).apply {
+        icon(name) {
             path(stroke = SolidColor(Color.White), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) {
                 moveTo(start, 4.9f)
                 arcTo(8f, 8f, 0f, isMoreThanHalf = true, isPositiveArc = positive, x1 = 12f, y1 = 4f)
             }
             path(fill = SolidColor(Color.White), stroke = SolidColor(Color.White), strokeLineWidth = 1.2f, strokeLineJoin = StrokeJoin.Round, pathBuilder = head)
-        }.build()
+        }
 
     private fun stroked(name: String, block: PathBuilder.() -> Unit): ImageVector =
-        ImageVector.Builder(name, IconTokens.Size, IconTokens.Size, 24f, 24f).apply {
+        icon(name) {
             path(
                 stroke = SolidColor(Color.White),
                 strokeLineWidth = 2f,
@@ -532,7 +536,7 @@ object KoanIcons {
                 strokeLineJoin = StrokeJoin.Round,
                 pathBuilder = block,
             )
-        }.build()
+        }
 }
 
 /** A full circle as two arcs (path builders have no circle). */
