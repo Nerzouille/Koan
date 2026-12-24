@@ -304,7 +304,7 @@ One bar serves both screens (Arc Search–sized, easy to hit with the thumb). Va
 - The dock covers the bottom of the stack (see "The dock covers the bottom of the stack").
 - The switcher is Zen's icon row (design 4a): one icon per space (initial if it has none), the
   active one in a pill tinted with its colour (accent at 14% light / 18% dark) showing its name in
-  the space's ink colour. Inactive icons: 44dp touch targets, 70% opacity. The pill follows the
+  `TextPrimary` (the colour stays on the icon and the pill). Inactive icons: 44dp touch targets, 70% opacity. The pill follows the
   drag continuously (positions, pill width and fades are layer/draw-only). Centred when it fits;
   with too many spaces the active pill stays centred.
 - **Switching is a simple pager**, driven by horizontal drags anywhere on the bar:

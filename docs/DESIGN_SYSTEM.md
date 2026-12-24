@@ -228,7 +228,11 @@ can take it (below). Derivation (`ui/theme/Theme.kt` `SpaceColors`):
 take the first colour of the Zen gradient; below 12% saturation it counts as grey and the space uses
 `DefaultAccent` (`#5B6CFF` light / `#8EA2FF` dark); otherwise keep the hue, raise saturation to at
 least 55%, clamp lightness to 45–62% (light) / 62–74% (dark). Pill = accent at 14% / 18% alpha;
-text on the pill ("ink") = the accent at 38% / 80% lightness.
+the name on the pill is `TextPrimary`: the colour stays on the icon and the pill.
+
+**Large text:** heights that hold text are minimums (`heightIn`), never fixed, so text grows to 200 % without being cut.
+Only a place that can't grow caps its text with `TextScaleAtMost` (`ui/kit/TextScale.kt`): a tab card's header
+(1.3, `CardTokens.HEADER_TEXT_SCALE`), the tab counter, and emoji or letters drawn as icons (1.0).
 
 Where it shows: the current space's pill (overview switcher, the space sheet's strip) and the space
 icons in Settings › Spaces' list. Other spaces in the switcher and the strip stay neutral (glyphs
@@ -639,7 +643,6 @@ Values from `KoanPalette.Light` and `KoanPalette.Dark` (`ui/theme/Tokens.kt`). "
 | `Attention` | `#8A5C00` | `#E8B45A` | amber dot on a sync-problem status row |
 | `DefaultAccent` | `#5B6CFF` | `#8EA2FF` | space accent when its Zen colour is grey |
 | `PillAlpha` (float) | 0.14 | 0.18 | alpha of the active space pill tint |
-| `InkLightness` (float) | 0.38 | 0.80 | HSL lightness of the space name colour |
 | `AccentLightness` (range) | 0.45–0.62 | 0.62–0.74 | HSL lightness clamp of the space accent |
 
 Brand gradient (`BrandTokens`, theme-independent): Pink `#FF5FA2` → Violet `#B46BFF`
@@ -898,7 +901,7 @@ Status texts (`bar/SpaceDrawer.kt`; none signed out): "Syncing with Zen…", "Sy
 **Colours** (`ui/theme/Theme.kt`)
 - Accent = the space's first Zen gradient colour, saturation raised to ≥ 0.55, lightness clamped to `AccentLightness` (light 0.45–0.62, dark 0.62–0.74); saturation < 0.12 → `DefaultAccent` (light `#5B6CFF`, dark `#8EA2FF`) (`SpaceColorTokens.MIN_SATURATION`, `SpaceColorTokens.ACCENT_SATURATION`, `ui/theme/Theme.kt`).
 - Pill tint = accent @ `PillAlpha` (light 14%, dark 18%) (`ui/theme/Theme.kt`).
-- Name ink = accent at HSL lightness `InkLightness` (light 0.38, dark 0.80) (`ui/theme/Theme.kt`).
+- Name = `TextPrimary`, so it reads on any space colour; the colour is on the icon and the pill only.
 
 **States**
 - Active (selected): pill drawn at full alpha, icon alpha 1, name visible (`bar/WorkspaceSwitcher.kt`).
@@ -913,7 +916,7 @@ Status texts (`bar/SpaceDrawer.kt`; none signed out): "Syncing with Zen…", "Sy
 - Tap an icon = jump to that space, one `CLOCK_TICK` (`bar/WorkspaceSwitcher.kt`).
 - Page-view **scrub** (`bar/SpaceScrub.kt`): long press (system timeout) on the address pill only, held still → space mode, `CLOCK_TICK` (`bar/BarGestures.kt`). The switcher row grows out of the dock (spring `Motion.Overview` dampingRatio 1, stiffness 600: `bar/SpaceScrub.kt`) and the pill label shows the space (see Dock). Sideways moves step the highlight: step = (distance from finger to the screen edge − 48dp) / spaces on that side, clamped to 24…90dp (smaller only if that many spaces would not fit) (`BarTokens.ScrubStepMin`, `BarTokens.ScrubStepMax`, `BarTokens.ScrubEdge`, `bar/SpaceScrub.kt`). Travel limited to half a step past the ends (`bar/SpaceScrub.kt`). Each step: `CLOCK_TICK` (`bar/BarGestures.kt`); highlight spring dampingRatio 1, stiffness 900 (`Motion.ScrubHighlight`, `bar/SpaceScrub.kt`). Release on another space switches to it; on the start space cancels (`bar/SpaceScrub.kt`, `bar/BarGestures.kt`).
 
-**Light vs dark:** pill tint alpha 14% vs 18%; ink lightness 0.38 vs 0.80; accent lightness ranges differ; icon tint `TextPrimary` (`#1C1C1E` vs `#FFFFFF`).
+**Light vs dark:** pill tint alpha 14% vs 18%; accent lightness ranges differ; icon tint `TextPrimary` (`#1C1C1E` vs `#FFFFFF`).
 
 **Screenshots needed**
 1. Overview, light, 4 fake spaces (e.g. "Work", "Home", "Study", "Demo"), active one in the middle with its tinted pill and name.

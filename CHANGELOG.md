@@ -24,6 +24,9 @@
 
 ### Improved
 
+- **Large text:** with the phone's font size up to 200 %, sheets, menus and Settings grow with the
+  text instead of cutting it.
+- **Space names** are easier to read on every space colour.
 - **Buttons respond to your finger:** buttons, icon buttons and Essentials tiles press in and
   come back on a soft spring.
 - **One feel for the small motions:** the stack and the small toys (the tour's K, What's new) now

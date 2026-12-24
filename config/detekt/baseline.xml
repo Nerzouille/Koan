@@ -74,7 +74,6 @@
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val FieldHint: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val FindCurrentText: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val FindMatchText: Color</ID>
-    <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val InkLightness: Float</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val Notice: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val OnPrimary: Color</ID>
     <ID>ConstructorParameterNaming:Tokens.kt:KoanPalette$val PrivateInk: Color = Color.Unspecified</ID>

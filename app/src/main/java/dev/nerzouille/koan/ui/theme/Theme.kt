@@ -74,14 +74,13 @@ object KoanTheme {
 
 /**
  * A space's colour as a tiny space indicator (docs/UI_SPEC.md "Themes"): the active space pill in
- * the switcher and its name. Derived from the Zen theme gradient; hue kept, pulled into a range
- * that reads on [KoanPalette.Base]. Everything else is neutral or [BrandTokens].
+ * the switcher. Derived from the Zen theme gradient; hue kept, pulled into a range that reads on
+ * [KoanPalette.Base]. Never a text colour: a yellow name can't be read on a light pill, so the
+ * space's name is TextPrimary. Everything else is neutral or [BrandTokens].
  */
 @Immutable
 data class SpaceColors(
     val accent: Color,
-    /** Text on the pill tint. */
-    val ink: Color,
     val pill: Color,
 ) {
     companion object {
@@ -89,7 +88,6 @@ data class SpaceColors(
             val accent = gradient.firstOrNull()?.let { normalise(it, palette.AccentLightness) } ?: palette.DefaultAccent
             return SpaceColors(
                 accent = accent,
-                ink = withLightness(accent, palette.InkLightness),
                 pill = accent.copy(alpha = palette.PillAlpha),
             )
         }
@@ -101,13 +99,6 @@ data class SpaceColors(
             if (hsl[1] < SpaceColorTokens.MIN_SATURATION) return null
             hsl[1] = hsl[1].coerceAtLeast(SpaceColorTokens.ACCENT_SATURATION)
             hsl[2] = hsl[2].coerceIn(lightness)
-            return Color(ColorUtils.HSLToColor(hsl))
-        }
-
-        private fun withLightness(c: Color, l: Float): Color {
-            val hsl = FloatArray(3)
-            ColorUtils.colorToHSL(c.toArgb(), hsl)
-            hsl[2] = l
             return Color(ColorUtils.HSLToColor(hsl))
         }
     }

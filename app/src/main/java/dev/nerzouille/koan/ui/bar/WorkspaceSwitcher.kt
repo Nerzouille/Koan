@@ -179,7 +179,7 @@ fun WorkspaceSwitcher(
                 Spacer(Modifier.width(BarTokens.SwitcherNameGap))
                 Text(
                     space.name,
-                    color = space.colors.ink,
+                    color = palette.TextPrimary,
                     style = nameStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

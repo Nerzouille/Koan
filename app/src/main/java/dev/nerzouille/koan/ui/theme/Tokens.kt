@@ -121,7 +121,6 @@ class KoanPalette(
     val PrivateInk: Color = Color.Unspecified,
     // Space colour → accent (hue kept, saturation and lightness pulled into a range that reads on Base).
     val AccentLightness: ClosedFloatingPointRange<Float>,
-    val InkLightness: Float,
     /** Alpha of the active space pill's tint. */
     val PillAlpha: Float,
     /** The search sheet's card stack. */
@@ -176,7 +175,6 @@ class KoanPalette(
             SyncDot = Color(0xFFC0841A),
             DimColor = Color(0xFFF5F5F7),
             AccentLightness = 0.45f..0.62f,
-            InkLightness = 0.38f,
             PillAlpha = 0.14f,
             SearchCards = SearchCardColors(
                 card = Color(0xFFFFFFFF),
@@ -237,7 +235,6 @@ class KoanPalette(
             SyncDot = Color(0xFFE8B45A),
             DimColor = Color.Black,
             AccentLightness = 0.62f..0.74f,
-            InkLightness = 0.80f,
             PillAlpha = 0.18f,
             SearchCards = SearchCardColors(
                 card = Color(0xFF38383B),
@@ -299,7 +296,6 @@ class KoanPalette(
             SyncDot = Light.SyncDot,
             DimColor = Color(0xFFDEDAF0),
             AccentLightness = Light.AccentLightness,
-            InkLightness = Light.InkLightness,
             PillAlpha = Light.PillAlpha,
             // Derived from Light's on Dusk's lavender base (not in the design hand-over).
             SearchCards = SearchCardColors(
@@ -365,7 +361,6 @@ class KoanPalette(
             SyncDot = Dark.SyncDot,
             DimColor = Color(0xFF050412),
             AccentLightness = Dark.AccentLightness,
-            InkLightness = Dark.InkLightness,
             PillAlpha = Dark.PillAlpha,
             // Derived from Dark's on Night's ink base (not in the design hand-over).
             SearchCards = SearchCardColors(

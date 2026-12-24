@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
@@ -109,7 +108,7 @@ fun LandscapeSidebar(
                     EdgeLine({ list.canScrollBackward }, Modifier.align(Alignment.TopCenter))
                     EdgeLine({ list.canScrollForward }, Modifier.align(Alignment.BottomCenter))
                 }
-                SpaceRow(state, if (shownTint == null) spaces else spaces.onTint(), pager, scrub)
+                SpaceRow(state, spaces, pager, scrub)
             }
         }
     }
@@ -160,13 +159,6 @@ private fun Panel(state: SidebarState, color: () -> Color, content: @Composable 
 /** The active tab when it is one of its own, else the tab it comes back to. */
 private fun SpaceModel.shows(activeId: String?, currentOf: (SpaceModel) -> String?): String? =
     (stack + pinned.filterIsInstance<DrawerRow.Tab>().map { it.card }).firstOrNull { it.active || it.id == activeId }?.id ?: currentOf(this)
-
-/** On a tint, the current space's name takes the text colour: its own ink is too close to the pill. */
-@Composable
-private fun List<SpaceModel>.onTint(): List<SpaceModel> {
-    val text = KoanTheme.colors.TextPrimary
-    return remember(this, text) { map { it.copy(colors = it.colors.copy(ink = text)) } }
-}
 
 /**
  * The collapse button, then the dock's space row (taps and the scrub) when expanded. The button is
