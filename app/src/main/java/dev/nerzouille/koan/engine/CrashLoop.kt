@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.engine
 
+import dev.nerzouille.koan.data.TabEntity
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
@@ -87,3 +88,6 @@ class HeldTabMiddleware(private val held: () -> String?) : Middleware<BrowserSta
         next(action)
     }
 }
+
+/** The card Back from the overview may open ([last], its space's), never the tab held back ([held]): null = the start page. */
+internal fun opensOnBack(last: TabEntity?, held: String?): TabEntity? = last?.takeIf { it.koanTabId != held }

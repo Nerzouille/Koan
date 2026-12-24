@@ -67,6 +67,7 @@ import dev.nerzouille.koan.data.TabEntity
 import dev.nerzouille.koan.data.TabOrigin
 import dev.nerzouille.koan.engine.ClosedTab
 import dev.nerzouille.koan.engine.Components
+import dev.nerzouille.koan.engine.opensOnBack
 import dev.nerzouille.koan.engine.ErrorPageUrl
 import dev.nerzouille.koan.engine.Opener
 import dev.nerzouille.koan.engine.returnToApp
@@ -616,7 +617,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         // there. Never a page for a tab that no longer exists.
         val index = closedFrom?.let { uuid -> spaces.indexOfFirst { it.space.uuid == uuid } }?.takeIf { it >= 0 } ?: pager.settled
         // Nor the tab held back after closing Koan twice: only a tap on its card opens it.
-        val tab = lastTabOf(index)?.takeIf { it.koanTabId != components.tabs.held }
+        val tab = opensOnBack(lastTabOf(index), components.tabs.held)
         if (tab != null) openTab(index, tab) else openStartPage(index)
     }
     // Back on a page: its space is the current one again (the overview may have been left on

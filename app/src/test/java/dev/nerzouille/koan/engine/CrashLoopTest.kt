@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.engine
 
+import dev.nerzouille.koan.data.TabEntity
 import dev.nerzouille.koan.engine.CrashLoop.Exit
 import dev.nerzouille.koan.engine.CrashLoop.Record
 import org.junit.Assert.assertEquals
@@ -37,4 +38,13 @@ class CrashLoopTest {
 
     @Test fun `no tab in front, nothing to hold`() =
         assertEquals(Record(null, 0, 120), CrashLoop.next(clean, listOf(Exit(120, true), Exit(110, true)), null))
+
+    @Test
+    fun `Back from the overview opens the space's card, never the held tab`() {
+        val tab = TabEntity("a", spaceUuid = "s", url = "https://example.com/a", title = "a", order = 0)
+        assertEquals(tab, opensOnBack(tab, held = null))
+        assertEquals(tab, opensOnBack(tab, held = "b"))
+        assertNull(opensOnBack(tab, held = "a"))
+        assertNull(opensOnBack(null, held = null))
+    }
 }
