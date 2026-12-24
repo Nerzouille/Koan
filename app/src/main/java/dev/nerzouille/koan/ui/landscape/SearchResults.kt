@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import dev.nerzouille.koan.ui.icons.KoanIcons
+import dev.nerzouille.koan.ui.kit.TextScaleAtMost
 import dev.nerzouille.koan.ui.overview.Favicon
 import dev.nerzouille.koan.ui.privacy.PrivateSearchNotice
 import dev.nerzouille.koan.ui.theme.KoanTheme
@@ -60,7 +62,7 @@ internal fun SearchCardRow(
         val n = LandscapeTokens.SEARCH_CARDS
         val card = ((maxWidth - gap * (n + 1)) / n).coerceAtLeast(LandscapeTokens.SearchCardMinWidth)
         LazyRow(state = list, horizontalArrangement = Arrangement.spacedBy(gap), contentPadding = PaddingValues(horizontal = gap)) {
-            items(items, key = { it.key }) { ResultCard(it, enabled, Modifier.animateItem().size(card, height)) }
+            items(items, key = { it.key }) { ResultCard(it, enabled, height, Modifier.animateItem().width(card)) }
             if (private) {
                 item(key = "private") {
                     PrivateSearchNotice(Modifier.animateItem().size(card * 2 + gap, height))
@@ -70,12 +72,14 @@ internal fun SearchCardRow(
     }
 }
 
+/** The card can't grow (the keyboard is right under it): its text only grows while both lines fit. */
 @Composable
-private fun ResultCard(item: SearchItem, enabled: Boolean, modifier: Modifier) {
+private fun ResultCard(item: SearchItem, enabled: Boolean, height: Dp, modifier: Modifier) {
     val colors = KoanTheme.colors.SearchCards
     val shape = RoundedCornerShape(SearchCardTokens.Radius)
     Row(
         modifier
+            .height(height)
             .clip(shape)
             .background(colors.card)
             .border(SearchCardTokens.Edge, colors.edge, shape)
@@ -85,8 +89,10 @@ private fun ResultCard(item: SearchItem, enabled: Boolean, modifier: Modifier) {
     ) {
         ItemIcon(item)
         Column(Modifier.weight(1f)) {
-            ItemTitle(item)
-            if (item.detail.isNotEmpty()) ItemDetail(item)
+            TextScaleAtMost(height.value / (SearchCardTokens.ItemTitleLine.value + SearchCardTokens.ItemSubLine.value)) {
+                ItemTitle(item)
+                if (item.detail.isNotEmpty()) ItemDetail(item)
+            }
         }
     }
 }
