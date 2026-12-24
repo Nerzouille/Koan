@@ -248,9 +248,11 @@ private fun breaks(c: Char) = c.isISOControl() || c == '\u2028' || c == '\u2029'
 class ShownFields(private val field: SearchField) {
     private var count = 0
 
-    /** A field comes up on [text]; if another shows this already, the same editing goes on in it. */
-    fun startIn(text: String) {
-        if (count == 0) field.start(text)
+    /** A field comes up on [text]; true if another shows this already: the same editing goes on in it. */
+    fun startIn(text: String): Boolean {
+        val goesOn = count > 0
+        if (!goesOn) field.start(text)
+        return goesOn
     }
 
     fun add() {

@@ -710,7 +710,8 @@ internal fun AddressInput(
     surface: Color = Color.Unspecified,
 ) {
     // Editing starts on the page's address, all selected (set before the first frame).
-    remember { field.shown.startIn(initial); true }
+    val turned = remember { field.shown.startIn(initial) }
+    val turning = rememberTurning(again = turned)
     androidx.compose.runtime.DisposableEffect(field) {
         field.shown.add()
         onDispose { field.shown.remove() }
@@ -738,7 +739,7 @@ internal fun AddressInput(
     // Opened again on its way back into the pill: it takes the focus again.
     LaunchedEffect(active) { if (active) focusRequester.requestFocus() else focusManager.clearFocus() }
     // Back closes the search field, not just the keyboard.
-    CloseWithKeyboard(focused = { focused }, onClose = onCancel, away = { field.keyboardAway })
+    CloseWithKeyboard(focused = { focused }, onClose = onCancel, away = { field.keyboardAway || turning() })
     // The keyboard back all the way (a tap on the field): it follows the keyboard again.
     val keyboardSlide = rememberKeyboardSlide()
     LaunchedEffect(field) { snapshotFlow { keyboardSlide.fraction() >= 1f }.collect { up -> if (up) field.keyboardAway = false } }

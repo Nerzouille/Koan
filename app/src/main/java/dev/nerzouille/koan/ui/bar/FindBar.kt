@@ -114,20 +114,3 @@ internal fun FindCount(count: String, color: Color) {
     Spacer(Modifier.width(SearchFieldTokens.GlyphGap))
     Text(count, color = color, fontSize = BarTokens.TabsCountSize * 1.15f, maxLines = 1)
 }
-
-/**
- * Whether the phone is turning: the system takes the keyboard away for it, which is not a Back.
- * Either the display has turned and this field not yet, or this one is new, for a find that was
- * already going ([again]): the other orientation's has just left.
- */
-@Composable
-private fun rememberTurning(again: Boolean): () -> Boolean {
-    val view = LocalView.current
-    return remember {
-        val rotation = view.display?.rotation
-        val since = SystemClock.uptimeMillis();
-        { view.display?.rotation != rotation || (again && SystemClock.uptimeMillis() - since < TURN_MS) }
-    }
-}
-
-private const val TURN_MS = 1_000L

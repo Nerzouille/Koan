@@ -10,6 +10,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performTextReplacement
 import dev.nerzouille.koan.ui.search.SearchField
 import dev.nerzouille.koan.ui.theme.KoanTheme
+import android.view.View
+import androidx.compose.ui.platform.LocalView
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsCompat.Type.ime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -26,8 +32,10 @@ class AddressInputTurnTest {
     private var landscape by mutableStateOf(false)
     private var open by mutableStateOf(true)
     private var cancels = 0
+    private lateinit var root: View
 
     private fun show() = compose.setContent {
+        root = LocalView.current
         KoanTheme(true) {
             Column {
                 if (open && landscape) Input()
@@ -65,5 +73,33 @@ class AddressInputTurnTest {
         compose.runOnIdle { open = true }
         compose.waitForIdle()
         assertEquals("https://example.com/", field.typed)
+    }
+
+    private fun keyboard(up: Boolean) = compose.runOnUiThread {
+        val insets = WindowInsetsCompat.Builder().setInsets(ime(), Insets.of(0, 0, 0, if (up) 600 else 0)).setVisible(ime(), up).build()
+        ViewCompat.dispatchApplyWindowInsets(root, insets)
+    }
+
+    /** The system takes the keyboard away as the phone turns, sometimes once the new field is there. */
+    @Test
+    fun `the keyboard leaving as the phone turns doesn't close the search`() {
+        show()
+        keyboard(up = true)
+        compose.waitForIdle()
+        compose.runOnIdle { landscape = true }
+        compose.waitForIdle()
+        keyboard(up = false)
+        compose.waitForIdle()
+        assertEquals(0, cancels)
+    }
+
+    @Test
+    fun `Back, which takes the keyboard away, still closes it`() {
+        show()
+        keyboard(up = true)
+        compose.waitForIdle()
+        keyboard(up = false)
+        compose.waitForIdle()
+        assertEquals(1, cancels)
     }
 }
