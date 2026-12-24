@@ -15,29 +15,15 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.min
-import dev.nerzouille.koan.favicon.LARGE_ICON_PX
 import dev.nerzouille.koan.ui.icons.ZenIcon
 import dev.nerzouille.koan.ui.overview.BACKED_ICON
 import dev.nerzouille.koan.ui.overview.CardModel
 import dev.nerzouille.koan.ui.overview.LetterTile
 import dev.nerzouille.koan.ui.overview.LoadedIcon
 import dev.nerzouille.koan.ui.overview.rememberIcon
+import dev.nerzouille.koan.ui.overview.sharpSize
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
-
-/**
- * How large an icon [px] wide is drawn in a [target] square. From [LARGE_ICON_PX] up: in full to 32dp,
- * past that scaled up by [LandscapeTokens.MAX_STRETCH] at most. Under it: at its own size, so it stays
- * sharp, but never under [LandscapeTokens.SMALL_ICON_MIN] of the square (a 16px icon would be a 6dp
- * speck; that far, it is scaled up).
- */
-internal fun sharpSize(target: Dp, px: Int, density: Float): Dp =
-    if (px >= LARGE_ICON_PX) {
-        min(target, maxOf(LandscapeTokens.SharpIcon, Dp(px * LandscapeTokens.MAX_STRETCH / density)))
-    } else {
-        min(target, maxOf(target * LandscapeTokens.SMALL_ICON_MIN, Dp(px / density)))
-    }
 
 /**
  * A site's icon in the sidebar: bare, one rounded square whatever the site gives, nothing behind it.
@@ -52,7 +38,7 @@ internal fun SidebarIcon(
     size: () -> Dp,
     loaded: LoadedIcon = rememberIcon(card.url, card.icon.takeUnless { card.staticIcon }),
     backing: Boolean = true,
-    /** What can be seen of the icon measures [size]: its see-through margin is let out, a small source scaled up. */
+    /** What can be seen of the icon measures [size]: its see-through margin is let out. */
     exact: Boolean = false,
 ) {
     val full = Modifier.graphicsLayer {
@@ -87,7 +73,7 @@ internal fun SidebarIcon(
                     // On its light square, the square keeps the full size and the icon shrinks in it.
                     val drawn = when {
                         fill != null -> size()
-                        exact -> size() / icon.visible
+                        exact -> sharpSize(size() / icon.visible, icon.px, density)
                         else -> sharpSize(size(), icon.px, density)
                     }
                     val s = drawn / box

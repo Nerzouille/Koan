@@ -425,11 +425,6 @@ object LandscapeTokens {
     val RowGlyph = 24.dp
     /** Of the icon's size: 9dp at 36. */
     const val ICON_CORNER = 0.25f
-    /** A small source is drawn at its own size, down to this share of the icon's (22.5dp of 36). */
-    const val SMALL_ICON_MIN = 0.625f
-    /** A source of 64px or more fills up to [SharpIcon]; past it, it is scaled up by this much at most. */
-    const val MAX_STRETCH = 1.4f
-    val SharpIcon = 32.dp
 
     // The space's colour on the panel : the accent's share over Dock, flat, in each theme.
     const val TINT_LIGHT = 0.16f

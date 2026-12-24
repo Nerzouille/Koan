@@ -68,6 +68,8 @@
   while it opens or folds.
 - A tab or an Essential whose icon is empty, can't be drawn or can't be seen on a light theme shows
   its letter, never a hole.
+- **Site icons are sharp:** Koan looks for a larger one, and draws a small one at its own size
+  instead of stretching it.
 
 ### Known limitations
 

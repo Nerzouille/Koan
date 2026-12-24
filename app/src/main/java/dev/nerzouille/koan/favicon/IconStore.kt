@@ -126,7 +126,8 @@ object IconStore {
             val tmp = File(folder, file.name + ".tmp")
             runCatching {
                 tmp.outputStream().use { normalized(bitmap).compress(Bitmap.CompressFormat.PNG, 100, it) }
-                tmp.renameTo(file)
+                // One loaded meanwhile came from an older, scaled up file: read again from this one.
+                if (tmp.renameTo(file)) memory.remove(key)
             }
         }
         val keep = inUse.mapNotNullTo(HashSet()) { fileFor(it)?.name }

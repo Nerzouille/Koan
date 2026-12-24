@@ -6,8 +6,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.util.LruCache
 import dev.nerzouille.koan.toHex
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -18,6 +16,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
@@ -44,8 +44,8 @@ object FaviconLoader {
     /** Upper bound on `<link>` candidates tried for one tab (hostile pages). */
     private const val MAX_CANDIDATES = 8
     private const val MAX_MANIFEST_ICONS = 2
-    /** Index key prefix: the icon kept for a site after looking for a large one. */
-    private const val BEST = "best:"
+    /** Index key prefix: the icon kept for a site after looking for a large one ([LARGE_ICON_PX], in the key: a new size looks again). */
+    private const val BEST = "best$LARGE_ICON_PX:"
     /** A failed key is retried after this, so one blip does not hide an icon for the session. */
     private const val FAILED_TTL_MS = 60_000L
     private const val USER_AGENT =

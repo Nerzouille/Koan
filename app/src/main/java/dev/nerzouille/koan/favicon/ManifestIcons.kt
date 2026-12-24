@@ -3,8 +3,11 @@ package dev.nerzouille.koan.favicon
 import org.json.JSONObject
 import java.net.URI
 
-/** An icon this wide (px) is sharp at every size Koan draws; under it, a better one is worth looking for. */
-const val LARGE_ICON_PX = 64
+/**
+ * An icon this wide (px) is sharp in every list and Essential (36dp at 3.5px per dp); under it, a
+ * better one is worth looking for. Icons are never drawn larger than their own size.
+ */
+const val LARGE_ICON_PX = 128
 
 /**
  * The icons a site lists in its web app manifest (`<link rel="manifest">`): often the only large

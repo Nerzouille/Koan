@@ -9,23 +9,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import dev.nerzouille.koan.favicon.FaviconDiscovery
 import dev.nerzouille.koan.favicon.IconStore
@@ -86,6 +88,12 @@ fun rememberIcon(url: String, icon: String?): LoadedIcon {
 }
 
 /**
+ * How large an icon [px] wide is drawn in a [target] square: in full, or at its own size when it is
+ * smaller. Never scaled up, which blurs it.
+ */
+internal fun sharpSize(target: Dp, px: Int, density: Float): Dp = min(target, Dp(px / density))
+
+/**
  * A tab's icon: the Zen static icon if it has one, else the real favicon (synced inline by Zen or
  * fetched from the site), else a letter tile. An icon already in memory draws in the first frame;
  * one that has to load fades in over the letter tile, so cards never flash empty.
@@ -116,11 +124,13 @@ fun Favicon(url: String, size: Dp, modifier: Modifier = Modifier, icon: String? 
             )
         }
         if (loaded != null) {
+            val full = if (backed) size * BACKED_ICON else size
+            val drawn = sharpSize(full, loaded.px, LocalDensity.current.density)
             Box(
                 Modifier
-                    .size(size)
+                    .size(if (backed) size else drawn)
                     .graphicsLayer { alpha = reveal.value; compositingStrategy = CompositingStrategy.ModulateAlpha }
-                    .clip(shape)
+                    .clip(if (backed) shape else RoundedCornerShape(drawn * 0.28f))
                     .then(if (backed) Modifier.background(backing) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
@@ -129,7 +139,7 @@ fun Favicon(url: String, size: Dp, modifier: Modifier = Modifier, icon: String? 
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     filterQuality = FilterQuality.Medium,
-                    modifier = Modifier.size(if (backed) size * BACKED_ICON else size),
+                    modifier = Modifier.size(drawn),
                 )
             }
         }

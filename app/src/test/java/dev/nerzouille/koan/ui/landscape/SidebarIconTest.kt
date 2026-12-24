@@ -1,6 +1,7 @@
 package dev.nerzouille.koan.ui.landscape
 
 import androidx.compose.ui.unit.dp
+import dev.nerzouille.koan.ui.overview.sharpSize
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -16,19 +17,15 @@ class SidebarIconTest {
     }
 
     @Test
-    fun `an icon under 64px is drawn smaller, down to 20 of 32dp`() {
-        assertEquals(32.dp, sharpSize(32.dp, 64, density = 2.75f))
-        assertEquals(48f / 2f, sharpSize(32.dp, 48, density = 2f).value, 0.01f)
-        assertEquals(20f, sharpSize(32.dp, 16, density = 2.75f).value, 0.01f)
-        assertEquals("never past the square", 22.dp, sharpSize(22.dp, 48, density = 1f))
-    }
-
-    @Test
-    fun `at larger sizes a source is scaled up by 1,4 at most, never under 32dp`() {
-        assertEquals("180px touch icon", 48.dp, sharpSize(48.dp, 180, density = 2.75f))
-        assertEquals(48.dp, sharpSize(48.dp, 128, density = 2.75f))
-        assertEquals(72 * 1.4f / 2.75f, sharpSize(48.dp, 72, density = 2.75f).value, 0.01f)
-        assertEquals(32.dp, sharpSize(48.dp, 64, density = 3.5f))
+    fun `an icon is never drawn past its own size`() {
+        for (density in listOf(2f, 2.75f, 3.5f, 4f)) for (px in listOf(16, 32, 64, 128, 192)) {
+            for (target in listOf(22.dp, 36.dp, 48.dp, 64.dp)) {
+                val drawn = sharpSize(target, px, density)
+                assertTrue("$px px at $drawn, $density", drawn.value * density <= px + 0.01f && drawn <= target)
+            }
+        }
+        assertEquals("large enough: in full", 36.dp, sharpSize(36.dp, 128, density = 3.5f))
+        assertEquals("smaller: at its own size", 64 / 3.2f, sharpSize(36.dp, 64, density = 3.2f).value, 0.01f)
     }
 
     @Test
