@@ -340,11 +340,11 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         spaceIds.getOrNull(target)?.let { currentSpaceUuid = it; spacePlaced = true }
     }
     motion.distancePx = with(density) { BarTokens.OverviewDrag.toPx() }
-    val drawer = remember(density) { SheetState(scope, splineBasedDecay(density)).apply { pageHeight = DrawerTokens.PAGE_HEIGHT } }
+    val drawer = remember(density.density) { SheetState(scope, splineBasedDecay(density)).apply { pageHeight = DrawerTokens.PAGE_HEIGHT } }
     LaunchedEffect(overviewOpen) { if (!overviewOpen) drawer.snapClosed() }
 
     // The ⋯ menu, the long-press menu, find, Settings (see KoanOverlays).
-    val overlays = remember(density) { Overlays(scope, density) }
+    val overlays = rememberOverlays(scope)
     sidebar.menu = overlays.menu
     // The address field's text while editing, and what it finds.
     val searchField = remember { SearchField() }

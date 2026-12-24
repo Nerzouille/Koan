@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,6 +58,13 @@ import mozilla.components.concept.engine.permission.PermissionRequest
 import mozilla.components.concept.engine.translate.Language
 import mozilla.components.concept.engine.translate.TranslationOptions
 import mozilla.components.concept.engine.translate.TranslationPageSettingOperation
+
+/** Not made again for a new text size (only the screen's density counts for a fling): what is open stays open. */
+@Composable
+internal fun rememberOverlays(scope: CoroutineScope): Overlays {
+    val density = LocalDensity.current
+    return remember(density.density) { Overlays(scope, density) }
+}
 
 /** What opens over the page: the ⋯ menu, the long-press menu, the sign-out card, find, Settings. */
 @Stable
