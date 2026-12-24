@@ -84,7 +84,7 @@ private fun rememberPortraitVideo(components: Components, tabId: String?): Boole
 
 /** The system bars, in fullscreen and out of it. */
 @Composable
-private fun FullscreenBars(activity: Activity?, fullScreen: Boolean, hideStatus: Boolean, landscape: Boolean, player: Boolean) {
+internal fun FullscreenBars(activity: Activity?, fullScreen: Boolean, hideStatus: Boolean, landscape: Boolean, player: Boolean) {
     // Again after each rotation: HyperOS brings the bars back (grey, with their contrast scrim)
     // when a fullscreen video turns the screen.
     // Koan's own player ([player]) sets them while it is open, and shows them all as it closes.
