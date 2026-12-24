@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -157,7 +158,8 @@ fun TabCard(
             card,
             Modifier
                 .fillMaxWidth()
-                .height(blurSlice())
+                // At least: on a sharp screen, or with large text, the domain ends lower than the slice.
+                .heightIn(min = blurSlice())
                 .graphicsLayer {
                     // Once the screenshot covers it, the placeholder is skipped.
                     val covered = shot != null && shot.reveal.value >= 1f
