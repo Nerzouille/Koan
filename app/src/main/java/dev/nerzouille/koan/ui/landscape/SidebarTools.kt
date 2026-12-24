@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import dev.nerzouille.koan.search.displayHost
 import dev.nerzouille.koan.ui.bar.BarIcon
 import dev.nerzouille.koan.ui.bar.FindUi
 import dev.nerzouille.koan.ui.bar.TabsButton
@@ -32,6 +33,13 @@ import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
+
+/**
+ * What the address pill shows of [url]: nothing on the [startPage], and nothing in a space with
+ * [noTabs] open: the page is still another space's then.
+ */
+internal fun pillHost(url: String, startPage: Boolean, noTabs: Boolean): String =
+    if (startPage || noTabs) "" else displayHost(url)
 
 /**
  * Top tools: the address pill (182dp), the tab counter and ⋯ in a row when expanded; a search circle

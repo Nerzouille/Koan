@@ -75,6 +75,7 @@
   nor leaves the status bar over the sidebar; the landscape search cards keep both their lines.
 - A tab card without a screenshot shows its whole address (it could be cut in half).
 - **Find in page and search** keep the keyboard when you turn the phone to landscape.
+- **Sidebar:** in a space with no open tab, the address pill no longer shows another space's page.
 
 ### Known limitations
 

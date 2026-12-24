@@ -124,6 +124,7 @@ import dev.nerzouille.koan.ui.landscape.sidebarFits
 import dev.nerzouille.koan.ui.landscape.overlayArea
 import dev.nerzouille.koan.ui.landscape.overviewPlace
 import dev.nerzouille.koan.ui.landscape.pageEdge
+import dev.nerzouille.koan.ui.landscape.pillHost
 import dev.nerzouille.koan.ui.overview.CardHero
 import dev.nerzouille.koan.ui.overview.LocalCardHero
 import dev.nerzouille.koan.ui.overview.OverviewScreen
@@ -1286,7 +1287,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 pager = pager,
                 scrub = sideScrub,
                 activeId = activeTabId,
-                host = if (startPage) "" else displayHost(currentPage.url),
+                host = pillHost(currentPage.url, startPage, noTabs = models.getOrNull(currentSpace)?.stack?.isEmpty() == true),
                 onOpen = { id ->
                     // The current tab too: a tap on it ends the find.
                     findUi?.onClose?.invoke()
