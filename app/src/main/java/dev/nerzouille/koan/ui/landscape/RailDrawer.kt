@@ -126,3 +126,10 @@ internal fun RailDrawer(
         }
     }
 }
+
+/** A toast's place while the drawer is open: next to it, so its last tabs and its spaces stay in reach. */
+internal fun Modifier.besideDrawer(drawer: RailDrawerState, onRight: Boolean): Modifier {
+    if (!drawer.open) return this
+    val taken = LandscapeTokens.ExpandedWidth + LandscapeTokens.DrawerMargin
+    return absolutePadding(left = if (onRight) 0.dp else taken, right = if (onRight) taken else 0.dp)
+}

@@ -121,6 +121,7 @@ import dev.nerzouille.koan.ui.landscape.SidebarShadow
 import dev.nerzouille.koan.ui.landscape.SidebarState
 import dev.nerzouille.koan.ui.landscape.PagePlace
 import dev.nerzouille.koan.ui.landscape.RailDrawer
+import dev.nerzouille.koan.ui.landscape.besideDrawer
 import dev.nerzouille.koan.ui.landscape.RailDrawerState
 import dev.nerzouille.koan.ui.landscape.besideSidebar
 import dev.nerzouille.koan.ui.landscape.sidebarFits
@@ -1519,7 +1520,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         // Beside the landscape sidebar there is no dock to clear.
         val toastBottom = if (sidebarOn) 0.dp else barZone(overviewOpen) + stripZone
         val toastArea = if (sidebarOn) {
-            Modifier.besideSidebar(sidebar).windowInsetsPadding(WindowInsets.sideSafe.only(sidebar.pageEdge))
+            Modifier.besideSidebar(sidebar).besideDrawer(railDrawer, sidebar.onRight)
+                .windowInsetsPadding(WindowInsets.sideSafe.only(sidebar.pageEdge))
         } else {
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.sideBars)
         }

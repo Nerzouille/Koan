@@ -75,6 +75,7 @@ class RailTest {
                         onTabs = { done += "overview" }, onCloseCurrent = { done += "close current" }, tabActions = actions,
                         drawer = drawer.takeIf { layout == LandscapeLayout.RailDrawer },
                     )
+                    Box(Modifier.besideSidebar(state).besideDrawer(drawer, state.onRight).testTag("toast"))
                     if (layout == LandscapeLayout.RailDrawer) {
                         RailDrawer(
                             drawer, state, spaces[pager.target], spaces, pager, scrub, activeId = "tab-2",
@@ -188,6 +189,16 @@ class RailTest {
         assertEquals(page, state.pageInset)
         swipe(300f, 200f, dx = -150f)
         assertFalse(drawer.open)
+    }
+
+    @Test
+    fun `a toast stands next to the open drawer, not over its spaces`() {
+        show()
+        val before = compose.onNodeWithTag("toast").getUnclippedBoundsInRoot()
+        assertEquals(LandscapeTokens.CollapsedWidth, before.left)
+        swipe(40f, 200f, dx = 150f)
+        val beside = compose.onNodeWithTag("toast").getUnclippedBoundsInRoot()
+        assertTrue("$beside", beside.left >= before.left + LandscapeTokens.ExpandedWidth)
     }
 
     @Test
