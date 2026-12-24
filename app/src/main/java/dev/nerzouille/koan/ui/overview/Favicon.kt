@@ -37,6 +37,8 @@ import dev.nerzouille.koan.ui.icons.ZenIcon
 import dev.nerzouille.koan.ui.kit.TextScaleAtMost
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LocalPrivateBrowsing
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.mapNotNull
 
 /**
  * The one letter tile (docs/DESIGN_SYSTEM.md "Favicon"), shown until (or instead of) a real favicon,
@@ -84,6 +86,14 @@ fun rememberIcon(url: String, icon: String?): LoadedIcon {
         if (loaded.icon == null && key != null) loaded.icon = IconStore.load(url, icon, private)?.takeIf { it.shows() }
         // Also the rest of a fade cut short (private mode came or went).
         if (loaded.icon != null && loaded.reveal.value < 1f) loaded.reveal.animateTo(1f, tween(FADE_MS))
+    }
+    // A visit found a larger one (IconStore.visited): it takes the small one's place.
+    LaunchedEffect(loaded, private) {
+        if (private) return@LaunchedEffect
+        IconStore.improved.filter { it == key }.mapNotNull(IconStore::cached).filter { it.shows() }.collect {
+            loaded.icon = it
+            if (loaded.reveal.value < 1f) loaded.reveal.animateTo(1f, tween(FADE_MS))
+        }
     }
     return loaded
 }

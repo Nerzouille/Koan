@@ -8,6 +8,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import dev.nerzouille.koan.sync.ZenRoomMapper
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -91,7 +94,7 @@ object IconStore {
                     // Synced inline icon not on disk (cleared storage): try the site instead.
                     inline == null -> FaviconLoader.image(url)?.let(::normalized)
                     // Zen's are often 16 or 32px: the site's own larger one if the phone already
-                    // has it. Never fetched for this: a synced tab must not contact its site.
+                    // has it. Never fetched for this: only a visit asks the site ([visited]).
                     maxOf(inline.width, inline.height) < LARGE_ICON_PX || inline.isBlank() ->
                         FaviconLoader.cachedOnly(url)?.let(::normalized)?.takeIf { it.width > inline.width || inline.isBlank() } ?: inline
                     else -> inline
@@ -100,6 +103,27 @@ object IconStore {
                 FaviconLoader.image(url)?.let(::normalized)
             }
             bitmap?.let(::iconOf)?.also { memory.put(key, it) }
+        }
+    }
+
+    /** Keys whose icon just got larger ([visited]): the ones on screen take it. */
+    private val _improved = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    val improved: SharedFlow<String> = _improved
+
+    /**
+     * The normal tab [url] is on screen, its page loaded: if its icon is small, asks the site for its
+     * largest one. Cancelled when the user leaves, and then nothing more is requested.
+     */
+    suspend fun visited(url: String, icon: String?) {
+        if (isPrivatePage(url)) return
+        val now = load(url, icon)?.px ?: 0
+        val larger = if (now >= LARGE_ICON_PX) null else withContext(Dispatchers.IO) {
+            FaviconLoader.visited(url) { isActive }?.let(::normalized)?.let(::iconOf)
+        }
+        if (larger == null || larger.px <= now) return
+        for (key in setOfNotNull(keyFor(url, icon), keyFor(url, null))) {
+            memory.put(key, larger)
+            _improved.tryEmit(key)
         }
     }
 

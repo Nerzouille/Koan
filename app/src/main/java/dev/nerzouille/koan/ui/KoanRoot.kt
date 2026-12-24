@@ -100,6 +100,7 @@ import dev.nerzouille.koan.ui.browser.CoverTarget
 import dev.nerzouille.koan.ui.browser.DockState
 import dev.nerzouille.koan.ui.browser.TabSwipe
 import dev.nerzouille.koan.ui.browser.TranslateOfferHost
+import dev.nerzouille.koan.ui.browser.VisitIcon
 import dev.nerzouille.koan.ui.browser.observeSlice
 import dev.nerzouille.koan.ui.browser.rememberFullscreen
 import dev.nerzouille.koan.ui.downloads.DownloadRingState
@@ -993,6 +994,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 onToast = { title, detail -> toasts.show(Toast(title, detail = detail)) },
             )
         }
+        VisitIcon(components, cover?.takeIf { pageOnly && !startPage && !privateOn && !it.blank && !it.staticIcon })
         if (turningBack) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
         // "Hide status bar", with the status bar back over the page (search sheet, menus): a strip
         // of the page view's colour fades in behind it, so its icons never sit on the page. Under

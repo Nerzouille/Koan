@@ -49,6 +49,12 @@ object FaviconDiscovery {
         return runCatching { URI("$scheme://$authority$path") }.getOrNull()
     }
 
+    /** [page]'s site's front page; [page] itself where the icon depends on the path (Google Docs, Maps). */
+    fun frontPage(page: URI): URI {
+        if (hasKnownIcon(page) || siteKey(page)?.let { URI(it).path.isNullOrEmpty() } != true) return page
+        return URI("${page.scheme}://${page.rawAuthority}/")
+    }
+
     /**
      * The host a site's icon belongs to: "m.example.com", "en.m.example.org", "mobile.example.com"
      * and "www.example.com" share the desktop site's icon (Koan change, not in Z-Sync). A mobile

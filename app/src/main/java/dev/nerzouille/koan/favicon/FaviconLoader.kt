@@ -44,7 +44,9 @@ object FaviconLoader {
     /** Upper bound on `<link>` candidates tried for one tab (hostile pages). */
     private const val MAX_CANDIDATES = 8
     private const val MAX_MANIFEST_ICONS = 2
-    /** Index key prefix: the icon kept for a site after looking for a large one ([LARGE_ICON_PX], in the key: a new size looks again). */
+    /** Large enough for a site the user isn't on: nothing more is asked of it. */
+    private const val ENOUGH_PX = 64
+    /** Index key prefix: the icon kept for a site after a visit looked for a large one ([LARGE_ICON_PX]). */
     private const val BEST = "best$LARGE_ICON_PX:"
     /** A failed key is retried after this, so one blip does not hide an icon for the session. */
     private const val FAILED_TTL_MS = 60_000L
@@ -134,36 +136,63 @@ object FaviconLoader {
         val known = remembered(siteKey)
         // SVG-aware: a remembered .svg URL is rasterized (from its cache).
         val image = known?.let(::fetchCandidate)
-        if (image == null) return discover(page, siteKey) ?: fromService(page, siteKey)
-        // Koan: a small icon from before large ones were looked for. It shows now; the better one,
-        // if the site has it, from the next launch.
-        if (image.longest < LARGE_ICON_PX && remembered(BEST + siteKey) != known) {
-            executor.execute { discover(page, siteKey)?.let { memoryCache.put(siteKey, it) } }
-        }
-        return image
+        // Koan: a small icon stays until its site is visited ([visited]): nothing larger is asked for here.
+        return image ?: discover(page, siteKey) ?: fromService(page, siteKey)
     }
 
     /**
-     * Koan: the first icon at least [LARGE_ICON_PX] wide, from what the page declares, then from its
+     * Koan: the page [pageURL] is on screen: its site's largest icon, looked for once per site. Asks the
+     * site's front page, never the page's own address, and stops as soon as [here] says the user has
+     * left. Blocking; null when there is nothing new. Never call it for a private tab.
+     */
+    fun visited(pageURL: String, here: () -> Boolean): Bitmap? {
+        val page = FaviconDiscovery.documentURL(pageURL)?.takeUnless(FaviconDiscovery::isLoopback) ?: return null
+        return FaviconResolver.cacheKey(pageURL)?.let { larger(page, it, here) }
+    }
+
+    private fun larger(page: java.net.URI, siteKey: String, here: () -> Boolean): Bitmap? {
+        val known = remembered(siteKey)
+        val had = known?.let(::diskCachedBitmap)
+        val tried = BEST + siteKey
+        return when {
+            !here() -> null
+            // Looked for on an earlier visit: that one, from the phone unless its file has expired.
+            known != null && remembered(tried) == known -> had ?: fetchCandidate(known)
+            had != null && had.longest >= LARGE_ICON_PX -> had
+            System.currentTimeMillis() - (failures[tried] ?: 0L) < FAILED_TTL_MS -> null
+            else -> {
+                failures[tried] = System.currentTimeMillis()
+                val search = Search(LARGE_ICON_PX, had?.let { known to it }, here)
+                discover(FaviconDiscovery.frontPage(page), siteKey, search)?.also { memoryCache.put(siteKey, it) }
+            }
+        }
+    }
+
+    /** How far [discover] goes: to an icon [enough] px wide, or no better than [had], while [here]. */
+    private class Search(val enough: Int, val had: Pair<String, Bitmap>? = null, val here: () -> Boolean = { true })
+
+    /**
+     * Koan: the first icon at least [Search.enough] wide, from what the page declares, then from its
      * manifest; else the largest one found (Z-Sync takes the first that decodes).
      */
-    private fun discover(page: java.net.URI, siteKey: String): Bitmap? {
+    private fun discover(page: java.net.URI, siteKey: String, search: Search = Search(ENOUGH_PX)): Bitmap? {
         // Signed-in pages hide the real icon. One small file, no HTML.
         val signedIn = FaviconDiscovery.hasKnownIcon(page)
         val document = if (signedIn) null else fetchDocument(page)
         val urls = sequence {
             yieldAll(FaviconDiscovery.candidates(document?.html, document?.finalURL, page).take(MAX_CANDIDATES))
-            if (document != null) yieldAll(manifestIcons(document).take(MAX_MANIFEST_ICONS))
+            if (document != null && search.here()) yieldAll(manifestIcons(document).take(MAX_MANIFEST_ICONS))
         }
         // Lazy: nothing is asked for past the first large one.
-        val found = mutableListOf<Pair<String, Bitmap>>()
-        val large = urls.mapNotNull { url -> fetchCandidate(url)?.let { url to it } }
+        val found = listOfNotNull(search.had).toMutableList()
+        val large = urls.takeWhile { search.here() }.mapNotNull { url -> fetchCandidate(url)?.let { url to it } }
             .onEach { found += it }
-            .firstOrNull { it.second.longest >= LARGE_ICON_PX }
-        val (url, image) = large ?: found.maxByOrNull { it.second.longest } ?: return null
+            .firstOrNull { it.second.longest >= search.enough }
+        // Left before the end: the next visit looks again.
+        val (url, image) = large ?: found.takeIf { search.here() }?.maxByOrNull { it.second.longest } ?: return null
         remember(siteKey, url)
-        // The site was reached and this is all it has: not looked for again.
-        if (signedIn || document != null) remember(BEST + siteKey, url)
+        // Visited, reached, and this is all it has: not looked for again.
+        if (search.enough == LARGE_ICON_PX && (signedIn || document != null)) remember(BEST + siteKey, url)
         return image
     }
 
