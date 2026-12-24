@@ -78,6 +78,7 @@
 - **Sidebar:** in a space with no open tab, the address pill no longer shows another space's page.
 - **Private, in landscape:** "Tab closed" no longer covers New private tab.
 - **A space's edit sheet, in landscape:** all of it shows, Delete space included.
+- **Find in page:** the match count shows from a page's first search, also when you type fast.
 
 ### Known limitations
 

@@ -56,14 +56,30 @@ class PageTools(context: Context, engine: Engine, private val store: BrowserStor
         findHit.value = null
         val ticket = queries.typed(tabId, text)
         if (ticket != null) {
+            finds.clear()
             session.clearFindMatches()
             store.dispatch(ContentAction.ClearFindResultsAction(tabId))
             // A highlight still on its way from the last letters typed: clear once more.
             main.postDelayed({
                 if (queries.stillEmpty(ticket)) store.state.findTab(tabId)?.engineState?.engineSession?.clearFindMatches()
             }, RECLEAR_MS)
-        } else if (!GeckoFinder.find(session, text, false, answer(tabId, text))) {
-            session.findAll(text)
+        } else {
+            finds.ask(FindQueue.Query(tabId, text))
+        }
+    }
+
+    private val finds = FindQueue(search = ::search, later = { ms, then -> main.postDelayed(then, ms) })
+
+    private fun search(query: FindQueue.Query, answered: () -> Unit) {
+        val session = store.state.findTab(query.tabId)?.engineState?.engineSession ?: return answered()
+        val show = answer(query.tabId, query.text)
+        val asked = GeckoFinder.find(session, query.text, false) { searched, found, current, total ->
+            show.onResult(searched, found, current, total)
+            answered()
+        }
+        if (!asked) {
+            session.findAll(query.text)
+            answered()
         }
     }
 
