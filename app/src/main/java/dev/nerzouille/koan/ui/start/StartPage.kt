@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,6 +43,8 @@ import dev.nerzouille.koan.ui.kit.rememberPresence
 import dev.nerzouille.koan.ui.kit.swipeDownToDismiss
 import dev.nerzouille.koan.ui.overview.SpaceModel
 import dev.nerzouille.koan.ui.overview.SpaceTitle
+import dev.nerzouille.koan.ui.sideBars
+import dev.nerzouille.koan.ui.sideSafe
 import dev.nerzouille.koan.ui.theme.DrawerTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.StartPageTokens
@@ -69,7 +70,10 @@ fun StartPage(
     onKeyboardAway: () -> Unit = {},
     /** Where it is drawn through, for the search backdrop to blur ([StartPageShot]). */
     shot: StartPageShot? = null,
-    /** Landscape: the screen edge it runs to, where the camera hole can be. The colour goes under it, the content doesn't. */
+    /**
+     * Landscape: the screen edge it runs to, where the camera hole or the navigation bar can be. The
+     * colour goes under it, the content doesn't.
+     */
     pageEdge: WindowInsetsSides? = null,
 ) {
     val alpha = rememberPresence(open, enter = snap(), exit = tween(StartPageTokens.FADE_OUT_MS), snapIn = true)
@@ -104,7 +108,7 @@ fun StartPage(
             .background(palette.Base)
             // Taller than the room between the status bar and the keyboard: the top is cut there.
             .windowInsetsPadding(WindowInsets.statusBars)
-            .then(if (pageEdge != null) Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(pageEdge)) else Modifier)
+            .windowInsetsPadding(if (pageEdge != null) WindowInsets.sideSafe.only(pageEdge) else WindowInsets.sideBars)
             .clipToBounds()
             .then(
                 when {

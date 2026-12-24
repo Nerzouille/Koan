@@ -5,8 +5,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -15,16 +16,23 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.overview.OverviewPlace
 import dev.nerzouille.koan.ui.sheet.OverlayArea
+import dev.nerzouille.koan.ui.sideBars
+import dev.nerzouille.koan.ui.sideSafe
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 
 /** A phone held sideways gets the sidebar; an upright one, a tablet and a small window keep the dock. */
 internal fun sidebarFits(widthDp: Int, heightDp: Int): Boolean =
     widthDp > heightDp && heightDp < LandscapeTokens.MAX_HEIGHT_DP && widthDp >= LandscapeTokens.MIN_WIDTH_DP
 
-/** The page and, over it, the one Back is closing ([closing]): both beside the sidebar ([beside]), or both on the whole window. */
+/**
+ * The page and, over it, the one Back is closing ([closing]): both beside the sidebar ([beside]), or
+ * both on the whole window. Never under a navigation bar on a side.
+ */
 @Composable
 internal fun PagePlace(beside: SidebarState?, closing: @Composable () -> Unit, page: @Composable () -> Unit) {
-    Box(if (beside != null) Modifier.besideSidebar(beside) else Modifier.fillMaxSize()) {
+    val place = if (beside != null) Modifier.besideSidebar(beside) else Modifier.fillMaxSize()
+    val bar = if (beside != null) WindowInsets.sideBars.only(beside.pageEdge) else WindowInsets.sideBars
+    Box(place.windowInsetsPadding(bar)) {
         page()
         closing()
     }
@@ -55,21 +63,23 @@ fun SidebarState.overviewPlace(): OverviewPlace {
     return OverviewPlace(place, right, pageEdge) { pageStart() - inset }
 }
 
-/** The screen's edge the page runs to, where the camera hole can be: the side without the sidebar. */
+/** The screen's edge the page runs to, where the camera hole or the navigation bar can be: the side without the sidebar. */
 val SidebarState.pageEdge: WindowInsetsSides get() = if (onRight) WindowInsetsSides.Left else WindowInsetsSides.Right
 
 /**
- * Where sheets and cards go in landscape: over the page, clear of the camera hole as the toasts
- * are. [covered]: a full page (Settings, History, Downloads) is over the sidebar too, and they go
- * in the middle of that.
+ * Where sheets and cards go in landscape: over the page, clear of the camera hole and of the
+ * navigation bar, as the toasts are. [covered]: a full page (Settings, History, Downloads) is over
+ * the sidebar too, and they go in the middle of its column.
  */
 @Composable
 internal fun SidebarState.overlayArea(covered: Boolean): OverlayArea {
-    val holes = WindowInsets.displayCutout.asPaddingValues()
-    val hole = if (onRight) holes.calculateLeftPadding(LayoutDirection.Ltr) else holes.calculateRightPadding(LayoutDirection.Ltr)
-    val beside = if (covered) 0.dp else pageInset
-    val edge = if (covered) 0.dp else hole
+    // A full page's column is between the bars only (it is narrower than the camera holes leave).
+    val sides = (if (covered) WindowInsets.sideBars else WindowInsets.sideSafe).asPaddingValues()
+    val left = sides.calculateLeftPadding(LayoutDirection.Ltr)
+    val end = sides.calculateRightPadding(LayoutDirection.Ltr)
     val right = onRight
+    val beside = if (!covered) pageInset else if (right) end else left
+    val edge = if (right) left else end
     return remember(beside, edge, right) {
         OverlayArea(if (right) edge else beside, if (right) beside else edge, sidebar = ::width, onRight = right)
     }

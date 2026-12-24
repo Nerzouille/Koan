@@ -8,13 +8,10 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imeAnimationTarget
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsEndWidth
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -33,6 +30,7 @@ import dev.nerzouille.koan.ui.bar.AddressInput
 import dev.nerzouille.koan.ui.kit.Presence
 import dev.nerzouille.koan.ui.search.SearchActions
 import dev.nerzouille.koan.ui.search.SearchField
+import dev.nerzouille.koan.ui.sideSafe
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
@@ -65,7 +63,7 @@ internal fun LandscapeSearch(
         Column(
             Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+                .windowInsetsPadding(WindowInsets.sideSafe)
                 .padding(top = LandscapeTokens.SearchGap),
             verticalArrangement = Arrangement.spacedBy(LandscapeTokens.SearchGap),
         ) {
@@ -97,12 +95,12 @@ internal fun LandscapeSearch(
 }
 
 /**
- * The column beside the camera hole keeps the sidebar's colour while the rest of it is gone: there
+ * The column beside the camera hole (or under the navigation bar) keeps the sidebar's colour while the rest of it is gone: there
  * already on the sidebar's side, coming in with the search on the other one.
  */
 @Composable
 private fun BoxScope.CameraColumns(color: () -> Color, onRight: Boolean, shown: () -> Float) {
-    val hole = WindowInsets.displayCutout
+    val hole = WindowInsets.sideSafe
     val column = Modifier.fillMaxHeight()
     val there = Modifier.drawBehind { drawRect(color()) }
     val coming = Modifier.drawBehind { drawRect(color(), alpha = shown().coerceIn(0f, 1f)) }

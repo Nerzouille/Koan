@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,6 +22,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.settings.settingsWash
+import dev.nerzouille.koan.ui.sideBars
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.KoanType
 import dev.nerzouille.koan.ui.theme.SettingsTokens
@@ -104,7 +107,7 @@ fun BoxScope.CollapsingBar(
             title,
             interactive,
             onBack,
-            modifier = Modifier.topSafePadding().contentColumn(),
+            modifier = Modifier.topSafePadding().windowInsetsPadding(WindowInsets.sideBars).contentColumn(),
             titleAlpha = {
                 val from = SettingsTokens.BAR_TITLE_FROM
                 ((collapse() - from) / (1f - from)).coerceIn(0f, 1f)

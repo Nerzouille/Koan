@@ -58,6 +58,7 @@ import dev.nerzouille.koan.ui.kit.DragHandle
 import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.kit.awaitSlop
 import dev.nerzouille.koan.ui.kit.dragUntilUp
+import dev.nerzouille.koan.ui.sideBars
 import dev.nerzouille.koan.ui.theme.CardTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.Motion
@@ -173,6 +174,8 @@ fun <T : Any> KoanSheet(
     BackHandler { if (!nav.pop()) state.animateTo(Detent.Closed) }
     val view = LocalView.current
     val palette = KoanTheme.colors
+    // In landscape [area] keeps the whole sheet clear of a bar on a side; else only its content is.
+    val bars = if (area == null) WindowInsets.navigationBars else WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
     var heights by remember { mutableStateOf(IntArray(0)) }
     val liftPx = keyboardLift(liftWithKeyboard)
     LaunchedEffect(state, nav) {
@@ -197,7 +200,7 @@ fun <T : Any> KoanSheet(
                                 .fillMaxWidth()
                                 .background(palette.Dock)
                                 .padding(top = SheetTokens.HandleZone)
-                                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
+                                .windowInsetsPadding(bars),
                         ) {
                             val back = remember(nav) { { nav.pop(); Unit } }
                             page(p, SheetPageScope(interactive = state.open && i == nav.depth, onBack = back))
@@ -306,7 +309,7 @@ fun KoanCard(
                     if (!still) DragHandle(Modifier.align(Alignment.TopCenter))
                 }
             },
-            modifier = Modifier.fillMaxSize().across(area, cap),
+            modifier = Modifier.fillMaxSize().besideBars(area).across(area, cap),
         ) { measurables, constraints ->
             val side = marginPx.toInt()
             val tallest = if (area == null) constraints.maxHeight else capPx.toInt()
@@ -322,6 +325,11 @@ fun KoanCard(
         }
     }
 }
+
+/** Clear of a navigation bar on a side; in landscape [area] already is. */
+@Composable
+private fun Modifier.besideBars(area: OverlayArea?): Modifier =
+    if (area == null) windowInsetsPadding(WindowInsets.sideBars) else this
 
 private val CardShape = RoundedCornerShape(SheetTokens.CardRadius)
 

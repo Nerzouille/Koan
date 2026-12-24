@@ -4,6 +4,7 @@ import android.view.Window
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
@@ -25,6 +26,14 @@ val WindowInsets.Companion.topSafe: WindowInsets
 /** Padding for [WindowInsets.Companion.topSafe]. */
 @Composable
 fun Modifier.topSafePadding(): Modifier = windowInsetsPadding(WindowInsets.topSafe)
+
+/** The navigation bar when it stands on a side (3 buttons, landscape): nothing to read or touch goes under it, web pages included. */
+val WindowInsets.Companion.sideBars: WindowInsets
+    @Composable get() = navigationBars.only(WindowInsetsSides.Horizontal)
+
+/** The sides of the screen Koan's own content keeps clear of: [sideBars] and the camera cutout. Colours run under both. */
+val WindowInsets.Companion.sideSafe: WindowInsets
+    @Composable get() = navigationBars.union(displayCutout).only(WindowInsetsSides.Horizontal)
 
 /** Koan draws under see-through system bars. */
 fun Window.behindBars() = WindowCompat.enableEdgeToEdge(this)

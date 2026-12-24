@@ -71,8 +71,8 @@ internal fun Choice(onComputer: () -> Unit, onPassword: () -> Unit) {
             .fillMaxSize()
             // A phone in landscape is too short for it.
             .verticalScroll(rememberScrollState())
-            .contentColumn()
             .navigationBarsPadding()
+            .contentColumn()
             .padding(horizontal = SignInTokens.PagePadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -229,8 +229,8 @@ internal fun FromComputer(
             .fillMaxSize()
             // A phone in landscape is too short for it.
             .verticalScroll(rememberScrollState())
-            .contentColumn()
             .navigationBarsPadding()
+            .contentColumn()
             .padding(horizontal = SignInTokens.PagePadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

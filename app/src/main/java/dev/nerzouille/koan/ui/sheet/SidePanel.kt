@@ -8,9 +8,13 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -92,7 +96,8 @@ fun <T : Any> SidePanel(
                             .background(palette.Dock)
                             .verticalScroll(rememberScrollState())
                             .topSafePadding()
-                            .navigationBarsPadding()
+                            // Its sides are the area's: the bar can only be under the sidebar or past the panel.
+                            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                             .padding(top = SheetTokens.Gap),
                     ) { page(p, SheetPageScope(interactive = state.open && i == nav.depth, onBack = back)) }
                 }

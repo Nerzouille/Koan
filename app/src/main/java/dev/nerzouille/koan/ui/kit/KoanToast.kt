@@ -38,6 +38,8 @@ import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.Motion
 import dev.nerzouille.koan.ui.theme.ToastTokens
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -162,8 +164,8 @@ fun KoanToastHost(state: ToastState, bottom: Dp, modifier: Modifier = Modifier) 
     Box(
         modifier
             .fillMaxWidth()
-            // Above the keyboard too while it is up (History's search).
-            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+            // Above the keyboard too while it is up (History's search). The sides are the caller's.
+            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom))
             .padding(start = ToastTokens.Margin, end = ToastTokens.Margin, bottom = bottom + ToastTokens.Gap),
         contentAlignment = Alignment.BottomCenter,
     ) {

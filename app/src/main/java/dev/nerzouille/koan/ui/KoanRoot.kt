@@ -158,6 +158,8 @@ import dev.nerzouille.koan.ui.search.searchResultsOpen
 import dev.nerzouille.koan.ui.sheet.Detent
 import dev.nerzouille.koan.ui.sheet.LocalOverlayArea
 import dev.nerzouille.koan.ui.sheet.SheetState
+import dev.nerzouille.koan.ui.sideBars
+import dev.nerzouille.koan.ui.sideSafe
 import dev.nerzouille.koan.ui.signin.FxAWeb
 import dev.nerzouille.koan.ui.signin.SignInScreen
 import dev.nerzouille.koan.ui.start.StartPage
@@ -282,11 +284,16 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     val sidebar = remember { SidebarState(scope) { open -> scope.launch { components.settings.setSidebarExpanded(open) } } }
     // As it was left, even after Koan was closed.
     LaunchedEffect(sidebar) { sidebar.restore(components.settings.sidebarExpanded.first()) }
-    // Live: turning the phone from one landscape side to the other moves the hole, not the activity.
+    // Live: turning the phone from one landscape side to the other moves the hole and the bar, not the activity.
     val holes = WindowInsets.displayCutout.asPaddingValues()
+    val bars = WindowInsets.sideBars.asPaddingValues()
     val sidebarTint by components.settings.sidebarTint.collectAsStateWithLifecycle(SidebarTint.OnSwitch)
     val sidebarSide by components.settings.sidebarSide.collectAsStateWithLifecycle(SidebarSide.Left)
-    sidebar.place(sidebarSide, holes.calculateLeftPadding(LayoutDirection.Ltr), holes.calculateRightPadding(LayoutDirection.Ltr))
+    sidebar.place(
+        sidebarSide,
+        holeLeft = holes.calculateLeftPadding(LayoutDirection.Ltr), holeRight = holes.calculateRightPadding(LayoutDirection.Ltr),
+        barLeft = bars.calculateLeftPadding(LayoutDirection.Ltr), barRight = bars.calculateRightPadding(LayoutDirection.Ltr),
+    )
     val sideScrub = remember { SpaceScrub(scope) }
     with(LocalDensity.current) {
         sideScrub.minStepPx = BarTokens.ScrubStepMin.toPx()
@@ -1265,7 +1272,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             ).actions()
             // The dock's load line, along the page's bottom edge. Under what covers the page.
             if (!overviewVisible && !editing) {
-                Box(Modifier.besideSidebar(sidebar), contentAlignment = Alignment.BottomCenter) {
+                val clear = Modifier.windowInsetsPadding(WindowInsets.sideBars.only(sidebar.pageEdge))
+                Box(Modifier.besideSidebar(sidebar).then(clear), contentAlignment = Alignment.BottomCenter) {
                     PageLoadLine(currentPage.loading || waitingHere, loadProgress)
                 }
             }
@@ -1484,9 +1492,9 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         // Beside the landscape sidebar there is no dock to clear.
         val toastBottom = if (sidebarOn) 0.dp else barZone(overviewOpen) + stripZone
         val toastArea = if (sidebarOn) {
-            Modifier.besideSidebar(sidebar).windowInsetsPadding(WindowInsets.displayCutout.only(sidebar.pageEdge))
+            Modifier.besideSidebar(sidebar).windowInsetsPadding(WindowInsets.sideSafe.only(sidebar.pageEdge))
         } else {
-            Modifier.fillMaxSize()
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.sideBars)
         }
         Box(toastArea, contentAlignment = Alignment.BottomCenter) {
             KoanToastHost(toasts, bottom = toastBottom)

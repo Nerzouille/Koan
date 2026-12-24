@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -55,6 +54,8 @@ import dev.nerzouille.koan.ui.kit.KoanHaptics
 import dev.nerzouille.koan.ui.landscape.swipeSpaces
 import dev.nerzouille.koan.ui.privacy.PrivateAtmosphere
 import dev.nerzouille.koan.ui.privacy.PrivateFlip
+import dev.nerzouille.koan.ui.sideBars
+import dev.nerzouille.koan.ui.sideSafe
 import dev.nerzouille.koan.ui.theme.FirstRunTokens
 import dev.nerzouille.koan.ui.theme.KoanPalette
 import dev.nerzouille.koan.ui.theme.KoanPrivateTheme
@@ -260,8 +261,8 @@ fun OverviewScreen(
             }
         }
     }
-    // Landscape: the camera hole can be on this side; the colour runs under it, the content doesn't.
-    val cameraSide = if (beside == null) Modifier else Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(beside.edge))
+    // Landscape: the camera hole or the navigation bar can be on this side; the colour runs under it, the content doesn't.
+    val clearSides = Modifier.windowInsetsPadding(if (beside == null) WindowInsets.sideBars else WindowInsets.sideSafe.only(beside.edge))
     val emptyPrivate = privateList.firstOrNull()?.stack?.isEmpty() == true
     Box(
         modifier
@@ -297,7 +298,7 @@ fun OverviewScreen(
                 modifier = Modifier.graphicsLayer { translationX = (1f - m()) * (size.width + PagerTokens.PageGap.toPx()) },
             )
         }
-        Column(Modifier.fillMaxSize().then(cameraSide)) {
+        Column(Modifier.fillMaxSize().then(clearSides)) {
             // Landscape has no dock to turn the pages from: a swipe beside the cards does, and the
             // header's title opens into the row of spaces.
             val turns = beside != null && !privateShown && !flipping && models.size > 1
@@ -404,7 +405,7 @@ fun OverviewScreen(
         // The placeholders fade out while the real spaces fade in (one-off, after the first sync).
         val revealing by remember { derivedStateOf { reveal.value < 1f } }
         if (revealing) {
-            Column(Modifier.fillMaxSize().then(cameraSide).topSafePadding().graphicsLayer { alpha = 1f - reveal.value }) {
+            Column(Modifier.fillMaxSize().then(clearSides).topSafePadding().graphicsLayer { alpha = 1f - reveal.value }) {
                 Spacer(Modifier.height(OverviewTokens.HeaderHeight))
                 SkeletonStack(Modifier.weight(1f).slideToMiddle(beside))
                 if (beside == null) Spacer(Modifier.navigationBarsPadding().height(dock - StackTokens.UnderDock))

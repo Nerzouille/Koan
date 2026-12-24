@@ -69,16 +69,19 @@ class SidebarState(
     var onRight by mutableStateOf(false)
         private set
 
-    /** The camera hole's inset on the sidebar's side (0 when it is on the other one), live. */
+    /** What the camera hole or the navigation bar takes on the sidebar's side (0 when it is on the other one), live. */
     var cutout by mutableStateOf(0.dp)
 
-    /** The side it is on, with the camera hole's insets as they are now: turning the phone over moves the hole. */
-    fun place(side: SidebarSide, holeLeft: Dp, holeRight: Dp) {
+    /**
+     * The side it is on, with the camera hole's insets as they are now, and those of a navigation bar
+     * on a side (3 buttons): turning the phone over moves both. Only the hole chooses the side.
+     */
+    fun place(side: SidebarSide, holeLeft: Dp, holeRight: Dp, barLeft: Dp = 0.dp, barRight: Dp = 0.dp) {
         onRight = side.onRight(holeLeft.value, holeRight.value)
-        cutout = if (onRight) holeRight else holeLeft
+        cutout = if (onRight) maxOf(holeRight, barRight) else maxOf(holeLeft, barLeft)
     }
 
-    /** What the hole adds to the panel: the content starts past it, the background runs under it. */
+    /** What that adds to the panel: the content starts past it, the background runs under it. */
     val cutoutExtra: Dp get() =
         if (cutout == 0.dp) 0.dp else (cutout + LandscapeTokens.CutoutGap - LandscapeTokens.EdgeInset).coerceAtLeast(0.dp)
 

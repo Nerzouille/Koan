@@ -155,7 +155,7 @@ internal fun BoxScope.CardStack(
         // so no card is ever laid out past the limit.
         Modifier
             .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom))
+            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
             // Never under the status bar, even with "Hide status bar" on (it can be swiped in).
             .windowInsetsPadding(statusTop())
             .padding(top = top, bottom = (under - room).coerceAtLeast(0.dp))
