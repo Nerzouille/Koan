@@ -299,7 +299,7 @@ fun BrowserScreen(
     // The status bar's row whether it shows or not: the page's top moves exactly when [toTop]
     // changes, not again a few frames later when the system's inset follows.
     val statusRowPx = WindowInsets.statusBarsIgnoringVisibility.getTop(density)
-    SideEffect { dock.statusScroll(if (statusScroll && !fullScreen) statusRowPx.toFloat() else 0f) }
+    SideEffect { dock.statusScroll(if (statusScroll && docked && !fullScreen) statusRowPx.toFloat() else 0f) }
     // "Hide on scroll" moved the page's top: the page is held where it was ([DockState.statusShift])
     // while the engine draws it at the new size (it tells no one when: a few frames,
     // [PageTokens.STATUS_SETTLE_FRAMES]), then glides to its new place (DockState.statusSettled).

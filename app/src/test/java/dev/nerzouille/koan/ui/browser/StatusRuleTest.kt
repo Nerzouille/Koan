@@ -264,4 +264,18 @@ class StatusRuleTest {
         assertFalse(StatusRule.waitForStill(sinceMoveMs = 20, pageY = 50f, nearTopPx = 100f))
         assertFalse(StatusRule.waitForStill(sinceMoveMs = 400, pageY = 500f, nearTopPx = 100f))
     }
+
+    @Test
+    fun `beside the sidebar, with no dock, a field closing hides nothing once back upright`() = runTest {
+        val dock = timed()
+        dock.heightPx = 0f
+        dock.statusScroll(0f)
+        dock.keyboardFor(true)
+        dock.keyboardFor(false)
+        dock.heightPx = 100f
+        dock.statusScroll(bar)
+        advanceTimeBy(1000)
+        runCurrent()
+        assertFalse(dock.statusHidden)
+    }
 }
