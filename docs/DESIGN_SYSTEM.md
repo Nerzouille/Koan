@@ -3024,6 +3024,7 @@ them in `TextSecondary`). The hint 24dp under the frame (`HintGap`), frame wide.
 
 **Screenshot.** About › Take the tour, card 2 ("Your Zen Spaces, on your phone") at rest, light and dark; a mid-swipe from card 1 to 2 showing the gradient fading into the sheet; the last card showing "Get started".
 
+- **Landscape picture** (`LandscapeHero.kt`, What's new in 1.0 beta 4): a drawn phone that turns on its side, its bar becoming the sidebar; the K stays upright. Size `TourTokens.Hero`; still, it is held sideways.
 - **Always upright** (`TourOverlays`, `Overlays.tourTurn`): asked for in landscape, the phone turns to portrait first, then the sheet rises; it may turn back only once the sheet has gone, to the same page and the same sidebar. With auto-rotate off HyperOS keeps the upright turn as its own, so the side is held until auto-rotate is on again or Koan leaves the screen (`TourTurn`). No landscape layout for these two; About, under them, has one like the other settings.
 
 ### Tour card (`TourPage`, `TourCard`) and clip frame (`PhoneFrame`, `TourVideo`)

@@ -1,4 +1,4 @@
-# Koan — user guide (v1.0.0-beta.3)
+# Koan — user guide (v1.0.0-beta.4)
 
 Everything that works in this build, how to use it, and what isn't there yet. Koan is a browser
 built on GeckoView (Firefox's engine). Its workspaces are your Zen Browser Spaces, read from your
@@ -21,7 +21,7 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
   installing apps from that source (your browser or file manager) the first time.
 - **Updates:** install with [Obtainium](https://github.com/ImranR98/Obtainium) from the GitHub
   releases (add `https://github.com/Nerzouille/Koan`) and it fetches new versions for you; turn
-  on its **Include prereleases** option to get betas such as 1.0.0-beta.3.
+  on its **Include prereleases** option to get betas such as 1.0.0-beta.4.
   Otherwise Koan checks once a day at launch and tells you when a newer version is out (see
   Settings › About Koan).
 - Installing over a previous Koan version keeps your tabs, spaces, logins and settings.
@@ -42,7 +42,7 @@ The bottom bar is called **the dock** in this guide. In a page it holds: back, t
   this version's GitHub release page (**See the full changelog**, or **Full changelog** on 1.0
   beta 2's thank-you card); 1.0 beta 2's widget card has **Add to home screen** (Android's own
   dialog, hidden when the launcher can't add widgets). Each beta can have its own sheet: updating
-  from 1.0.0-beta.1 shows 1.0 beta 2's once. **Settings › About Koan › What's new in 1.0** shows
+  from an earlier beta shows 1.0 beta 4's once. **Settings › About Koan › What's new in 1.0** shows
   the current one again.
 - Without an account, Koan is a plain browser with one space called **Phone** (📱). The overview
   opens on a **Connect your Zen Spaces** card; you can ignore it and just browse.
@@ -156,6 +156,22 @@ the last run shows under each switch.
 - At the bottom: the sync status row (tap it to sync now, or to connect / sign in again).
 - An essential or pinned tab you open also gets a card in the stack while it's open. Closing that
   card only unloads it; its row in the drawer stays.
+
+### Landscape: the sidebar
+
+Turn the phone sideways (with its auto-rotate on) and the dock becomes a sidebar.
+
+- **Folded or open:** the arrow at its bottom. Folded, it shows icons only; open, it has the address
+  pill, the tab counter, Essentials, pinned tabs, tabs and the space row. It stays as you left it,
+  also after Koan was closed.
+- **Spaces** (sidebar open): tap one, slide along the row, or swipe the list sideways.
+- **Hold a tab** and drag to move it, or let go for its card: a preview with Pin, Add to Essentials
+  and Close. This stays on the phone.
+- **Search** opens at the top of the screen, its results in one row of cards. **Find in page** is in
+  the sidebar. The ⋯ menu slides out from under it.
+- **Side and colour:** Settings › Display.
+- Turning the phone keeps your page, your search and what you typed. A tablet and a small
+  split-screen window keep the dock.
 
 ---
 
@@ -830,8 +846,9 @@ it). It is skipped when Obtainium installed Koan, since Obtainium checks for you
 - **Spaces and tabs are read-only:** only passwords and history can go back to your account (when
   you turn it on). Tabs opened, closed or moved on the phone stay on the phone; Zen desktop never
   sees them. Bookmarks aren't sent either.
-- **No editing of Spaces:** no creating, renaming or reordering spaces, no moving a tab to another
-  space, no editing folders. Card reordering works within a space only.
+- **Spaces you make or edit on the phone stay there:** Zen never sees them. Folders can't be edited
+  yet, and a tab can't move to another space.
+- **Landscape:** in a space with a folder, pins can't be reordered in the sidebar.
 - **Unofficial sign-in:** see [Signing in](#signing-in-with-a-mozilla-account).
 - **Android 11+ and arm64 only:** tested on Android 14 and 17; 11–13 are supported but less tested.
 - **Long screenshots:** HyperOS's scrolling screenshot doesn't scroll Koan's pages yet (the next
@@ -850,6 +867,8 @@ it). It is skipped when Obtainium installed Koan, since Obtainium checks for you
   page offers Close tab instead of Go back.
 - **Pull to refresh on Google results:** after a reload the page may come back a few pixels
   scrolled, so the next pull first scrolls it to the top.
+- **After Koan closed twice in a row on one tab:** it starts on the overview, with a note, and that
+  tab waits for your tap.
 - **Pull to refresh in some chats:** a site whose message list scrolls inside the page (instead of
   the page itself) may reload when you pull down at the top of the list.
 - **Not there yet:** web notifications, a bookmarks screen, other add-ons than uBlock Origin,

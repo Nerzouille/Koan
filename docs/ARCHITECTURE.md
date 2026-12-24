@@ -58,6 +58,7 @@ relative to it unless they start with `app/`, `docs/` or `tools/`).
 | `ui/bar` | The dock: `KoanBar`, `AddressRow` (address field, find bar), `WorkspaceSwitcher`, `SpaceDrawer`, `BarGestures`, `SpaceScrub` |
 | `ui/browser` | `BrowserScreen` (hosts the `GeckoEngineView`), `DockState`, `PageCover`, `PullRefresh`, `TabSwipe`, `Fullscreen`, `ClosingPage`, `TranslateOfferHost`, `observeSlice` |
 | `ui/overview` | `OverviewScreen`, `SpacePage`, `SpacePager`, `DepthStack`, `StackState`, `DepthCurve`, `TabCard`, `CardHero`, `Favicon`, first-run card |
+| `ui/landscape` | A phone held sideways (`sidebarFits`): the sidebar and its list (`SidebarState`, `SidebarList`, `SidebarPlace`), its tint, landscape search and find. Spec: `docs/design/LANDSCAPE_SPEC.md` |
 | `ui/search`, `ui/start` | Search sheet and its state; start page |
 | `ui/menu` | The ⋯ menu pages and every prompt card (link, page prompts, file, logins, permissions, app links, downloads, translate, uBlock, site settings) |
 | `ui/sheet`, `ui/kit` | Sheet and card primitives (`SheetState`, `KoanSheet`, `KoanCard`); shared controls (buttons, field, toggle, toast, list pages, selection, swipe rows, `SecureWindow`); motion helpers (`MotionKit`: `animationsOff`, `frameClock`; `Presence`: `rememberPresence`) |
@@ -71,7 +72,7 @@ relative to it unless they start with `app/`, `docs/` or `tools/`).
 | `ui/theme`, `ui/icons` | `KoanPalette` and all tokens (`Tokens.kt`), theme, type, brand; `KoanIcons`, `ZenIcon`, `ZiaIcons` (icon set in `app/src/main/assets/zia`: Phosphor names before Zia 2.42, loose Tabler files 2.42–2.58, the `resource://zia-tabler/…` bundle after; an unknown name takes the closest by spelling) |
 
 Outside the source root: built-in WebExtensions (`app/src/main/assets/extensions`), Room schemas
-(`app/schemas`), `app/src/staging` (the `staging` build's app name), unit tests (`app/src/test`),
+(`app/schemas`), `app/src/staging` and `app/src/friends` (those builds' app names), unit tests (`app/src/test`),
 perf scripts (`tools/perf`).
 
 ### Source of truth
@@ -365,6 +366,7 @@ named where a row has them: they catch a changed look, never a changed behaviour
 | Private | `privacy/`, `ui/privacy/` | its own engine session, FLAG_SECURE, the lock's timers, restoring the normal space after a kill | steps 17–18; Private's motion only on Koan Test (Lock off, screenshots on) |
 | Stack and overview motion | `ui/overview/StackState.kt`, `DepthStack.kt`, `SpacePager.kt`, `ui/OverviewMotion.kt` | 1:1 follow, landing springs, Zen tabs syncing in under a drag | steps 4–7 on a release build; images `card-*` |
 | Tab lifecycle and restore | `engine/TabManager.kt`, `data/LastPlace.kt`, `engine/TabRenames.kt` | engine tabs, Room rows and the saved session must agree after process death | steps 1–3; process death on every new page |
+| Turning the phone | `ui/landscape/`, `ui/bar/Turning.kt`, `ui/browser/Fullscreen.kt`, `ui/browser/LayoutWatch.kt` | portrait and landscape each have their own field and bars; the system takes the keyboard away and brings the bars back as it turns | the `ui/landscape` tests, `AddressInputTurnTest`; on a phone: turn twice with the keyboard up, and leave a fullscreen video held sideways |
 | Room schema and sync mapping | `data/KoanDatabase.kt` (migrations), `data/ZenDiff.kt`, `sync/ZenRoomMapper.kt` | a migration can't be undone on the owner's phone; a pull rewrites rows | migration tests on the full chain; install on Koan Test only, over the last release |
 | Video player | `ui/player/`, `engine/PageVideo.kt`, `engine/PictureInPicture.kt` | 17 fixes: orientation, immersive bars, PiP, private files | step 19, in both orientations |
 | Passwords and device lock | `ui/kit/DeviceAuth.kt`, `ui/settings/Passwords*.kt` | biometric prompt versions; never fetch anything for a password page | a finger (or PIN) check on the phone by the owner |
@@ -508,3 +510,14 @@ Coil 3, baselineprofile, Turbine.
   9-patch (`tools/widget-background.py`), since RemoteViews has no elevation. Its intents are
   explicit, with Koan's own actions (no `koan://` scheme a web page could call). Text from the
   widget is opened as a web address or searched, never handed to another app.
+- 2026-12-24 — **Landscape for everyone.** `MainActivity` is `fullUser`; a phone held sideways gets the
+  sidebar, everything else keeps the dock (`sidebarFits`: under 480dp tall, 560dp wide or more).
+  The tour and What's new still hold the phone upright. The sidebar's state is a setting
+  (`Settings.sidebarExpanded`).
+- 2026-12-24 — **A tab that closes Koan twice in a row is held back** (`engine/CrashLoop.kt`): Android's
+  exit reasons are read at launch, `HeldTabMiddleware` keeps the engine from loading that tab, and
+  only a tap on its card lets it go.
+- 2026-12-24 — **The `friends` build** (`dev.nerzouille.koan.friends`, "Koan Friends"): the release build
+  for a few testers, next to the real Koan, with its own key kept outside the repo
+  (`~/.android/koan-testers.*`). Without that key it is unsigned. It never offers updates.
+- 2026-12-24 — **android-components 162.0.1 + GeckoView 162.**
