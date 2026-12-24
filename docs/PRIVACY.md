@@ -83,6 +83,10 @@ open on screen and its icon is small, Koan asks that site for a larger one: its 
 address you are on), then its icon files, without cookies. Once you leave the page
 or Koan it starts no new request, then or later, and it keeps the result so a site is not searched twice.
 Never in private tabs, and never for a synced tab you only see in a list.
+A few addresses are an exception, because their icon depends on them: for Google Maps, Travel and Finance, Koan asks the
+page you are on instead of the front page, without what follows a `?` or `#`; for Google Docs,
+Calendar and Shopify's admin it asks for no page at all, only icon files (the company's icon address
+above, then the site's usual ones).
 
 When a site's name can't be found, Koan looks up one other name, `accounts.firefox.com` (or
 `github.com` if the site was Mozilla's), to tell a wrong address from a network that doesn't work.
