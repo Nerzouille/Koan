@@ -1185,6 +1185,7 @@ Both shadows are × `StackShadowTokens.CAST_STRENGTH` (`Tokens.kt`) 0.45. The he
   cache key (`FaviconDiscovery.iconHost`, `siteKey`), so `m.example.com` and `example.com` show
   the same icon and tile. The page that is fetched to find the icon is unchanged.
 - Real favicon: fitted in the same rounded square; fades in over the letter tile in 140ms (`Favicon.kt`). An icon already in memory draws in the first frame without a fade.
+- **Never a hole:** the letter tile stays until there is something to see. An empty (all see-through) icon counts as none, and so does a white one on a light theme (`IconStore.Icon.light`); a Zen static icon Koan can't draw gives way to the site's own icon or its letter.
 - Dark: an icon detected as dark is placed on an `IconBacking` tile (#E9E9EE) at 72% of the size (`Favicon.kt`). Light: no backing (`IconBacking` = Unspecified). A full dark square with a light drawing (most touch icons) is not "dark": it shows by itself.
 - **Large icons first** (`FaviconLoader.discover`): the first at least 64px wide (`LARGE_ICON_PX`) among the page's touch icon, its large icons, its SVG, its small ones, `/apple-touch-icon.png`, `/favicon.ico`, then its web app manifest; else the largest found. A small icon kept from before is looked for again once, in the background, and shows from the next launch. An icon Zen synced under 64px gives way to a larger one only if the phone already has it (never fetched for that).
 - Icons are kept at up to 192px (48dp at 4px per dp) and never stored scaled up; `IconStore.Icon.px` is the real size.

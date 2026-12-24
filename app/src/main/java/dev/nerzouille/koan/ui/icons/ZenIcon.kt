@@ -2,51 +2,51 @@
 
 package dev.nerzouille.koan.ui.icons
 
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.platform.LocalDensity
 import android.annotation.SuppressLint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import dev.nerzouille.koan.ui.kit.TextScaleAtMost
 import java.util.Base64
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * A Zen icon as the desktop shows it: an emoji (plain or wrapped in Zen's emoji-as-SVG data URL)
  * or one of Zen's selectable vector icons (`chrome://browser/skin/zen-icons/selectable/<name>.svg`,
- * shipped as `zen_<name>` drawables). Draws nothing for an empty or unknown icon.
+ * shipped as `zen_<name>` drawables). An empty or unknown icon draws [fallback], nothing by default,
+ * as does one still being drawn the first time; [modifier] is the icon's only.
  */
 @SuppressLint("DiscouragedApi") // Zen names its icons at runtime; the drawable set is fixed.
 @Composable
-fun ZenIcon(icon: String?, size: Dp, tint: Color, modifier: Modifier = Modifier) {
+fun ZenIcon(icon: String?, size: Dp, tint: Color, modifier: Modifier = Modifier, fallback: @Composable () -> Unit = {}) {
     val clean = icon?.trim().orEmpty()
-    if (clean.isEmpty()) return
+    if (clean.isEmpty()) return fallback()
     val context = LocalContext.current
     // A Zia mod icon: drawn from its bundled Tabler icons (off the main thread, once per icon).
     if (ZiaIcons.isZia(clean)) {
         val px = with(LocalDensity.current) { (size * 0.82f).roundToPx() }
-        val image by produceState<ImageBitmap?>(null, clean, px) {
-            value = withContext(Dispatchers.Default) { ZiaIcons.bitmap(context, clean, px)?.asImageBitmap() }
+        val image by produceState(ZiaIcons.cached(clean, px), clean, px) {
+            if (value == null) value = withContext(Dispatchers.Default) { ZiaIcons.image(context, clean, px) }
         }
+        val drawn = image ?: return fallback()
         Box(modifier.size(size), contentAlignment = Alignment.Center) {
-            image?.let { Image(it, null, Modifier.size(size * 0.82f), colorFilter = ColorFilter.tint(tint)) }
+            Image(drawn, null, Modifier.size(size * 0.82f), colorFilter = ColorFilter.tint(tint))
         }
         return
     }
@@ -60,7 +60,7 @@ fun ZenIcon(icon: String?, size: Dp, tint: Color, modifier: Modifier = Modifier)
                     }
             }?.let { ZenIconLook.Vector(it) }
             ?: clean.takeIf { looksLikeEmoji(it) }?.let { ZenIconLook.Emoji(it) }
-    } ?: return
+    } ?: return fallback()
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         when (look) {
             // A picture: its box doesn't grow with the text size.

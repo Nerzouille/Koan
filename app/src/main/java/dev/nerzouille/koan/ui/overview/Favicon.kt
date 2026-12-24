@@ -70,16 +70,17 @@ class LoadedIcon(initial: IconStore.Icon?) {
 @Composable
 fun rememberIcon(url: String, icon: String?): LoadedIcon {
     val private = LocalPrivateBrowsing.current
+    val dark = KoanTheme.colors.isDark
     val key = remember(url, icon) { IconStore.keyFor(url, icon) }
-    val loaded = remember(key) { LoadedIcon(key?.let { IconStore.cached(it) }) }
+    // A white icon can't be seen on light: the letter stays.
+    fun IconStore.Icon.shows() = dark || !light
+    val loaded = remember(key, dark) { LoadedIcon(key?.let { IconStore.cached(it) }?.takeIf { it.shows() }) }
     // Always there, never under a condition on the icon: setting it would drop the effect, and with
     // it the fade it still has to run (the letter then stays over a loaded icon).
-    LaunchedEffect(key, private) {
-        if (loaded.icon != null || key == null) return@LaunchedEffect
-        IconStore.load(url, icon, private)?.let {
-            loaded.icon = it
-            loaded.reveal.animateTo(1f, tween(FADE_MS))
-        }
+    LaunchedEffect(loaded, private) {
+        if (loaded.icon == null && key != null) loaded.icon = IconStore.load(url, icon, private)?.takeIf { it.shows() }
+        // Also the rest of a fade cut short (private mode came or went).
+        if (loaded.icon != null && loaded.reveal.value < 1f) loaded.reveal.animateTo(1f, tween(FADE_MS))
     }
     return loaded
 }
@@ -93,7 +94,8 @@ fun rememberIcon(url: String, icon: String?): LoadedIcon {
 fun Favicon(url: String, size: Dp, modifier: Modifier = Modifier, icon: String? = null, staticIcon: Boolean = false) {
     if (staticIcon && !icon.isNullOrEmpty()) {
         Box(modifier.size(size), contentAlignment = Alignment.Center) {
-            ZenIcon(icon, size, tint = KoanTheme.colors.TextPrimary)
+            // One Koan can't draw: the site's own icon, or its letter.
+            ZenIcon(icon, size, tint = KoanTheme.colors.TextPrimary) { Favicon(url, size) }
         }
         return
     }

@@ -66,6 +66,8 @@
 - On the start page, a copied link is no longer offered twice when it is the tab under Continue.
 - **Sidebar:** the highlight of the current tab, a press and a lifted row fit the folded sidebar, also
   while it opens or folds.
+- A tab or an Essential whose icon is empty, can't be drawn or can't be seen on a light theme shows
+  its letter, never a hole.
 
 ### Known limitations
 

@@ -37,6 +37,8 @@ object IconStore {
         val dark: Boolean,
         /** How much of the image its visible part spans (its longer side): under 1, the source has a see-through margin. */
         val visible: Float = 1f,
+        /** White on see-through: it would leave a hole on a light surface. */
+        val light: Boolean = false,
     ) {
         /** The source's own size, never scaled up: how large it can be drawn and stay sharp. */
         val px: Int get() = maxOf(image.width, image.height)
@@ -90,8 +92,8 @@ object IconStore {
                     inline == null -> FaviconLoader.image(url)?.let(::normalized)
                     // Zen's are often 16 or 32px: the site's own larger one if the phone already
                     // has it. Never fetched for this: a synced tab must not contact its site.
-                    maxOf(inline.width, inline.height) < LARGE_ICON_PX ->
-                        FaviconLoader.cachedOnly(url)?.let(::normalized)?.takeIf { it.width > inline.width } ?: inline
+                    maxOf(inline.width, inline.height) < LARGE_ICON_PX || inline.isBlank() ->
+                        FaviconLoader.cachedOnly(url)?.let(::normalized)?.takeIf { it.width > inline.width || inline.isBlank() } ?: inline
                     else -> inline
                 }
             } else {
@@ -100,11 +102,6 @@ object IconStore {
             bitmap?.let(::iconOf)?.also { memory.put(key, it) }
         }
     }
-
-    /** A square icon, rounded corners allowed for. */
-    private const val FULL_SHARE = 0.9
-    private const val LIGHT_SHARE = 0.03
-    private const val LIGHT = 0.5
 
     /** Decodes [refs] (url to icon) into memory ahead of time, e.g. right after startup or a sync. */
     suspend fun prewarm(refs: List<Pair<String, String?>>) {
@@ -179,31 +176,11 @@ object IconStore {
         val f = MAX_PX.toFloat() / longest
         return Bitmap.createScaledBitmap(cropped, (cropped.width * f).toInt().coerceAtLeast(1), (cropped.height * f).toInt().coerceAtLeast(1), true)
     }
-
-    /**
-     * Mostly-dark visible pixels: average luminance of the opaque ones below ~0.25. Not a full dark
-     * square with something light drawn on it (most touch icons): that one shows by itself.
-     */
-    internal fun isDark(bitmap: Bitmap): Boolean {
-        val w = bitmap.width
-        val h = bitmap.height
-        val px = IntArray(w * h).also { bitmap.getPixels(it, 0, w, 0, 0, w, h) }
-        var sum = 0.0
-        var n = 0
-        var light = 0
-        for (c in px) {
-            if ((c ushr 24) < 128) continue
-            val r = (c shr 16) and 0xFF
-            val g = (c shr 8) and 0xFF
-            val bl = c and 0xFF
-            val l = (0.2126 * r + 0.7152 * g + 0.0722 * bl) / 255.0
-            sum += l
-            if (l > LIGHT) light++
-            n++
-        }
-        val drawnSquare = n >= px.size * FULL_SHARE && light >= n * LIGHT_SHARE
-        return n > 0 && sum / n < 0.25 && !drawnSquare
-    }
 }
 
-private fun iconOf(bitmap: Bitmap) = IconStore.Icon(bitmap.asImageBitmap(), IconStore.isDark(bitmap), bitmap.visibleShare())
+/** Null when there is nothing to see in it: the letter tile stays. */
+private fun iconOf(bitmap: Bitmap): IconStore.Icon? {
+    if (bitmap.isBlank()) return null
+    val tone = bitmap.tone()
+    return IconStore.Icon(bitmap.asImageBitmap(), tone.dark, bitmap.visibleShare(), tone.light)
+}

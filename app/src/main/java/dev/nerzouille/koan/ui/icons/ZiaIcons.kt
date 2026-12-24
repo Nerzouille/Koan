@@ -2,6 +2,9 @@ package dev.nerzouille.koan.ui.icons
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.util.LruCache
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import dev.nerzouille.koan.favicon.SvgRasterizer
 import org.json.JSONObject
 
@@ -56,6 +59,15 @@ object ZiaIcons {
     fun bitmap(context: Context, raw: String, sizePx: Int): Bitmap? =
         svg(context, raw)?.let { SvgRasterizer.rasterize(it, sizePx) }
 
+    private val drawn = LruCache<String, ImageBitmap>(DRAWN)
+
+    /** One drawn before: there in the first frame. */
+    fun cached(raw: String, sizePx: Int): ImageBitmap? = drawn.get("$raw@$sizePx")
+
+    /** Draws it once; null for one it doesn't know. Off the main thread. */
+    fun image(context: Context, raw: String, sizePx: Int): ImageBitmap? =
+        cached(raw, sizePx) ?: bitmap(context, raw, sizePx)?.asImageBitmap()?.also { drawn.put("$raw@$sizePx", it) }
+
     /** The closest of [names] to [name] by edit distance (ties: the shorter); null if none is near. */
     fun closest(name: String, names: Collection<String>): String? {
         var best: String? = null
@@ -104,6 +116,7 @@ object ZiaIcons {
         }.getOrNull()?.also { bundle = it }
     }
 
+    private const val DRAWN = 64
     private const val TABLER = "resource://zia-tabler/"
     private const val LOOSE = "chrome://sine/content/zia/icons/tabler/"
     private const val PHOSPHOR = "chrome://sine/content/zia/icons/phosphor/"

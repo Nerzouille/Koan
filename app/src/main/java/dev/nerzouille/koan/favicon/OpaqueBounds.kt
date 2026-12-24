@@ -31,6 +31,9 @@ internal fun Bitmap.visibleShare(): Float {
     return maxOf(content.width, content.height).toFloat() / maxOf(width, height)
 }
 
+/** Nothing to see in it: every pixel see-through (some sites serve such a favicon). */
+internal fun Bitmap.isBlank(): Boolean = opaqueBounds(argbPixels(), width, height) == null
+
 /** Alpha at or below this counts as transparent (anti-aliasing haze around a padded icon). */
 private const val VISIBLE_ALPHA = 16
 private const val ALPHA_SHIFT = 24

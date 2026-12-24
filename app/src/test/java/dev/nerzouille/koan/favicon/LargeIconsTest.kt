@@ -70,8 +70,8 @@ class LargeIconsTest {
     fun `a dark square with a light drawing shows by itself, a dark drawing doesn't`() {
         val tile = square(64, Color.BLACK).apply { for (x in 20..43) for (y in 20..43) setPixel(x, y, Color.WHITE) }
         val drawing = square(64, Color.TRANSPARENT).apply { for (x in 20..43) for (y in 20..43) setPixel(x, y, Color.BLACK) }
-        assertFalse(IconStore.isDark(tile))
-        assertTrue(IconStore.isDark(drawing))
+        assertFalse(tile.tone().dark)
+        assertTrue(drawing.tone().dark)
     }
 
     @Test

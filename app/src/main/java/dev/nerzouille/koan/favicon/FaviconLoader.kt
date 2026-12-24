@@ -220,6 +220,8 @@ object FaviconLoader {
         diskCachedBitmap(urlString)?.let { return it }
         val bytes = downloadBytes(urlString) ?: return null
         FaviconDecoder.image(bytes)?.let {
+            // Koan: an empty picture is no icon: the next candidate, or the letter tile.
+            if (it.isBlank()) return null
             storeDiskImage(urlString, bytes)
             return it
         }
@@ -346,7 +348,7 @@ object FaviconLoader {
         if (url.protocol != "https" && url.protocol != "http") return null
         diskCachedBitmap(urlString)?.let { return it }
         val data = downloadBytes(urlString) ?: return null
-        return FaviconDecoder.image(data)?.also { storeDiskImage(urlString, data) }
+        return FaviconDecoder.image(data)?.takeUnless { it.isBlank() }?.also { storeDiskImage(urlString, data) }
     }
 
     /** Decoded bitmap from the per-URL disk cache, honouring the TTL. Null on miss/corrupt. */
@@ -359,7 +361,7 @@ object FaviconLoader {
             return null
         }
         val bytes = runCatching { file.readBytes() }.getOrNull() ?: return null
-        val bitmap = FaviconDecoder.image(bytes)
+        val bitmap = FaviconDecoder.image(bytes)?.takeUnless { it.isBlank() }
         if (bitmap == null) runCatching { file.delete() }
         return bitmap
     }

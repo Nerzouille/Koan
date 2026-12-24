@@ -61,7 +61,13 @@ internal fun SidebarIcon(
         scaleY = s
     }
     val glyph = card.icon?.takeIf { card.staticIcon && it.isNotEmpty() }
-    if (glyph != null) return Box(full.size(box)) { ZenIcon(glyph, box, tint = KoanTheme.colors.TextPrimary) }
+    if (glyph != null) {
+        ZenIcon(glyph, box, tint = KoanTheme.colors.TextPrimary, modifier = full) {
+            // One Koan can't draw: the site's own icon, or its letter.
+            SidebarIcon(card.copy(icon = null, staticIcon = false), box, size, exact = exact)
+        }
+        return
+    }
     val shape = RoundedCornerShape(box * LandscapeTokens.ICON_CORNER)
     val reveal = loaded.reveal
     Box(Modifier.size(box), contentAlignment = Alignment.Center) {
