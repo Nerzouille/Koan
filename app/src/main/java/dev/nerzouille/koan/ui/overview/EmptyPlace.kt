@@ -15,31 +15,39 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.privacy.PrivateEmptyWide
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import dev.nerzouille.koan.ui.theme.OverviewTokens
+import dev.nerzouille.koan.ui.theme.ToastTokens
 
 /**
  * Where a space with no cards says so: the middle of the page. [beside] the landscape sidebar the
- * page is short: whatever doesn't fit (a large text size) scrolls, nothing is squashed.
+ * page is short: whatever doesn't fit (a large text size) scrolls, nothing is squashed. [under]: left
+ * free below it there.
  */
 @Composable
-internal fun BoxScope.EmptyPlace(beside: Boolean, content: @Composable () -> Unit) {
+internal fun BoxScope.EmptyPlace(beside: Boolean, under: Dp = 0.dp, content: @Composable () -> Unit) {
     if (!beside) {
         Box(Modifier.align(Alignment.Center)) { content() }
         return
     }
     Box(
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(bottom = under),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.verticalScroll(rememberScrollState()).padding(vertical = LandscapeTokens.EmptyMargin)) { content() }
     }
 }
 
-/** No private tabs, beside the landscape sidebar. */
+/**
+ * No private tabs, beside the landscape sidebar: above the place of the toast ("Tab closed"), which
+ * comes with it as the last one closes and would cover its button.
+ */
 @Composable
-internal fun BoxScope.PrivateEmptyBeside(onNewTab: () -> Unit) = EmptyPlace(beside = true) { PrivateEmptyWide(onNewTab) }
+internal fun BoxScope.PrivateEmptyBeside(onNewTab: () -> Unit) =
+    EmptyPlace(beside = true, under = ToastTokens.Height + ToastTokens.Gap) { PrivateEmptyWide(onNewTab) }
 
 /** Signed out, no tab yet: the way to the sign-in. */
 @Composable

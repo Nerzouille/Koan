@@ -76,6 +76,7 @@
 - A tab card without a screenshot shows its whole address (it could be cut in half).
 - **Find in page and search** keep the keyboard when you turn the phone to landscape.
 - **Sidebar:** in a space with no open tab, the address pill no longer shows another space's page.
+- **Private, in landscape:** "Tab closed" no longer covers New private tab.
 
 ### Known limitations
 
