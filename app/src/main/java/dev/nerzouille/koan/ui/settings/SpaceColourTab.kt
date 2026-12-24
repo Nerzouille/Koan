@@ -27,19 +27,20 @@ private const val RGB = 0xFFFFFF
  * preset is saved as the theme Zen itself saves for it ([SpaceTheme.of]).
  */
 @Composable
-internal fun ColourTab(ui: SpaceEditUi, interactive: Boolean, progress: () -> Float) {
+internal fun ColourTab(ui: SpaceEditUi, interactive: Boolean, rows: SheetRows, progress: () -> Float) {
     val current = ui.item.gradient.map { (it and RGB.toLong()).toInt() }
     val chosen = ZenPresets.all.indexOfFirst { it.rgbs == current }
-    val area = ChipBand + gridHeight(SpacesTokens.EXPANDED_ROWS)
-    // Compact's area holds exactly COMPACT_SWATCH_ROWS rows; the same spacing in full.
-    val compact = ChipBand + gridHeight(SpacesTokens.ICON_ROWS)
-    val gap = (compact - SpacesTokens.IconTile * COMPACT_SWATCH_ROWS) / (COMPACT_SWATCH_ROWS - 1)
+    val area = ChipBand + gridHeight(rows.full)
+    // Compact's area holds exactly one row more than the icons'; the same spacing in full.
+    val compact = ChipBand + gridHeight(rows.compact)
+    val gap = (compact - SpacesTokens.IconTile * (rows.compact + 1)) / rows.compact
+    val inCompact = rows.compact + 1
     val density = LocalDensity.current
     val order = remember { swatchOrder() }
-    val layout = remember(density) {
+    val layout = remember(rows, density) {
         val tile = with(density) { SpacesTokens.IconTile.toPx() }
         GlideLayout(
-            order.size, COMPACT_SWATCH_ROWS, SWATCH_ROWS, tile,
+            order.size, inCompact, rows.full + 1, tile,
             stepXPx = tile + with(density) { SpacesTokens.IconGap.toPx() },
             stepYPx = tile + with(density) { gap.toPx() },
         )
@@ -125,7 +126,6 @@ private const val SECTORS = 6f
 private const val TURN = 360f
 
 private const val OPAQUE = 0xFF shl 24
-private const val COMPACT_SWATCH_ROWS = SpacesTokens.ICON_ROWS + 1
 private const val SWATCH_ROWS = SpacesTokens.EXPANDED_ROWS + 1
 
 /** A colour: the sheet's [Tile], round, filled with the preset. */

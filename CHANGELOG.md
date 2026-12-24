@@ -77,6 +77,7 @@
 - **Find in page and search** keep the keyboard when you turn the phone to landscape.
 - **Sidebar:** in a space with no open tab, the address pill no longer shows another space's page.
 - **Private, in landscape:** "Tab closed" no longer covers New private tab.
+- **A space's edit sheet, in landscape:** all of it shows, Delete space included.
 
 ### Known limitations
 

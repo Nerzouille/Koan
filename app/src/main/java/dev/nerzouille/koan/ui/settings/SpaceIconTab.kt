@@ -38,7 +38,7 @@ import dev.nerzouille.koan.ui.theme.SpacesTokens
  * 87 icons. A category: its emoji. Filled column by column; opens with the chosen one in view.
  */
 @Composable
-internal fun IconTab(ui: SpaceEditUi, interactive: Boolean, startLayer: String, progress: () -> Float) {
+internal fun IconTab(ui: SpaceEditUi, interactive: Boolean, startLayer: String, rows: SheetRows, progress: () -> Float) {
     val emoji by rememberSpaceEmoji()
     var layer by rememberSaveable { mutableStateOf(startLayer) }
     val focus = LocalFocusManager.current
@@ -53,7 +53,7 @@ internal fun IconTab(ui: SpaceEditUi, interactive: Boolean, startLayer: String, 
     }
     Column(verticalArrangement = Arrangement.spacedBy(SpacesTokens.IconGap)) {
         LayerChips(layer, ui.recentEmoji.isNotEmpty(), interactive, open)
-        IconGrid(ui, interactive, layer, list, progress) {
+        IconGrid(ui, interactive, layer, list, rows, progress) {
             open(if (ui.recentEmoji.isNotEmpty()) RECENT else SpaceEmoji.categories[0].id)
         }
     }
@@ -66,25 +66,26 @@ private fun IconGrid(
     interactive: Boolean,
     layer: String,
     list: List<String>,
+    rows: SheetRows,
     progress: () -> Float,
     onEmoji: () -> Unit,
 ) {
-    // In the Zen icons layer, item 0 is "+ Emoji", ICON_ROWS tall.
+    // In the Zen icons layer, item 0 is "+ Emoji", as tall as compact.
     val lead = if (layer == ZEN_ICONS) 1 else 0
     val density = LocalDensity.current
-    val layout = remember(layer, list, density) {
+    val layout = remember(layer, list, rows, density) {
         val tile = with(density) { SpacesTokens.IconTile.toPx() }
         val step = tile + with(density) { SpacesTokens.IconGap.toPx() }
         GlideLayout(
-            list.size + lead, SpacesTokens.ICON_ROWS, SpacesTokens.EXPANDED_ROWS, tile, step, step,
-            lead = if (lead == 1) SpacesTokens.ICON_ROWS else 1,
+            list.size + lead, rows.compact, rows.full, tile, step, step,
+            lead = if (lead == 1) rows.compact else 1,
         )
     }
     val chosen = list.indexOf(ui.item.icon).let { if (it < 0) -1 else it + lead }
     val columns = visibleColumns()
     val state = remember(ui.item.uuid, layer, list.isEmpty()) { GlideGridState(layout.openingAnchor(chosen, columns)) }
-    GlideGrid(layout, state, progress, gridHeight(SpacesTokens.EXPANDED_ROWS)) { i ->
-        if (i == 0 && lead == 1) EmojiTile(ui, interactive, onEmoji) else Choice(ui, list[i - lead], interactive)
+    GlideGrid(layout, state, progress, gridHeight(rows.full)) { i ->
+        if (i == 0 && lead == 1) EmojiTile(ui, interactive, rows.compact, onEmoji) else Choice(ui, list[i - lead], interactive)
     }
 }
 
@@ -120,12 +121,12 @@ private fun LayerChips(layer: String, hasRecent: Boolean, interactive: Boolean, 
     }
 }
 
-/** "+ Emoji", both rows tall; the space's emoji instead of the + when it has one. */
+/** "+ Emoji", as tall as compact's grid; the space's emoji instead of the + when it has one. */
 @Composable
-private fun EmojiTile(ui: SpaceEditUi, interactive: Boolean, onClick: () -> Unit) {
+private fun EmojiTile(ui: SpaceEditUi, interactive: Boolean, rows: Int, onClick: () -> Unit) {
     val palette = KoanTheme.colors
     val chosen = SpaceIcons.isEmoji(ui.item.icon)
-    Tile(chosen, interactive, Modifier.height(gridHeight(SpacesTokens.ICON_ROWS)), onClick = onClick) {
+    Tile(chosen, interactive, Modifier.height(gridHeight(rows)), onClick = onClick) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (chosen) {
                 ZenIcon(ui.item.icon, SheetTokens.TileGlyph, tint = palette.TextPrimary)

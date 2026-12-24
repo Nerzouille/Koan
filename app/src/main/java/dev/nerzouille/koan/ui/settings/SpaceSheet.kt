@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -77,6 +78,16 @@ internal fun visibleColumns(): Int {
     return (width / with(density) { (SpacesTokens.IconTile + SpacesTokens.IconGap).toPx() }).toInt() - 1
 }
 
+/** The icon grid's rows at the sheet's two heights (the colours have one more in the same place). */
+@Immutable
+internal data class SheetRows(val compact: Int, val full: Int)
+
+/** In landscape the sheet has one height, all of it above the gesture bar, "Delete space" included. */
+@Composable
+internal fun sheetRows(): SheetRows =
+    if (LocalOverlayArea.current == null) SheetRows(SpacesTokens.ICON_ROWS, SpacesTokens.EXPANDED_ROWS)
+    else SheetRows(SpacesTokens.WIDE_ROWS, SpacesTokens.WIDE_ROWS)
+
 /** The chip row over both tabs' grids, with its gap. */
 internal val ChipBand: Dp get() = SearchTokens.ChipHeight + SpacesTokens.IconGap
 
@@ -86,7 +97,7 @@ internal val ChipBand: Dp get() = SearchTokens.ChipHeight + SpacesTokens.IconGap
  * heights, the same for both tabs: compact (2 rows of tiles) and full (pulled up:
  * [SpacesTokens.EXPANDED_ROWS] rows), every item in the grid at both: as the sheet is pulled,
  * each one glides from its compact place to its full one (GlideGrid); Delete stays under the
- * grid. The keyboard takes the sheet to compact, in step with its slide, and it stays there;
+ * grid. Landscape has one height ([sheetRows]). The keyboard takes the sheet to compact, in step with its slide, and it stays there;
  * pulling the sheet up closes the keyboard. A Zen space only says where it changes. Every change applies at once.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -101,12 +112,13 @@ fun SpaceSheetContent(
     val item = ui.item
     val interactive = page.interactive
     val density = LocalDensity.current
+    val rows = sheetRows()
     if (sheet != null) {
         // Read by the sheet when it measures this content (see SheetState.expandPx).
         sheet.expandPx = if (item.zen) {
             0f
         } else {
-            with(density) { (gridHeight(SpacesTokens.EXPANDED_ROWS) - gridHeight(SpacesTokens.ICON_ROWS)).toPx() }
+            with(density) { (gridHeight(rows.full) - gridHeight(rows.compact)).toPx() }
         }
         KeyboardHeight(sheet)
     }
@@ -136,8 +148,8 @@ fun SpaceSheetContent(
         var tab by rememberSaveable { mutableStateOf(if (startOnColour) SpaceTab.Colour else SpaceTab.Icon) }
         Segmented(SpaceTab.entries.map { it to it.name }, tab, interactive) { tab = it }
         when (tab) {
-            SpaceTab.Icon -> IconTab(ui, interactive, startLayer, progress)
-            SpaceTab.Colour -> ColourTab(ui, interactive, progress)
+            SpaceTab.Icon -> IconTab(ui, interactive, startLayer, rows, progress)
+            SpaceTab.Colour -> ColourTab(ui, interactive, rows, progress)
         }
         if (ui.canDelete) {
             // Right under the grid's visible part: it follows the sheet's edge as rows are revealed.

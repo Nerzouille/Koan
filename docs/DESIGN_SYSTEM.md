@@ -94,6 +94,8 @@ overview's space title):
 - **No Save button**: every change applies as it's made.
 - The destructive row last (below).
 - The sheet opens compact and rides up with the keyboard (`KoanSheet(liftWithKeyboard = true)`).
+In landscape the sheet has one height: one row of icons (`SpacesTokens.WIDE_ROWS`), two of colours,
+Delete under them.
 
 ### Destructive row
 

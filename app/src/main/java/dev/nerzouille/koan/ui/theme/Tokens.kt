@@ -520,6 +520,8 @@ object SpacesTokens {
     const val ICON_ROWS = 2
     /** Pulled up to full: this many rows, both tabs. */
     const val EXPANDED_ROWS = 5
+    /** In landscape, too short for two and for a taller sheet: one row, at its only height. */
+    const val WIDE_ROWS = 1
     /** Between the chips over the grids. */
     val ChipGap = 6.dp
     val IconTile = 46.dp
