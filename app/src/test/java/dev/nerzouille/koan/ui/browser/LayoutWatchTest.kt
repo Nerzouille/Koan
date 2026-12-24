@@ -33,4 +33,9 @@ class LayoutWatchTest {
         // Entering: a new activity would drop the video.
         assertEquals(LayoutFix.Reapply, layoutFix(stale = true, attempt = 2, leaving = false))
     }
+
+    /** A small phone, its sidebar open: 340 x 360 dp left for the page. */
+    @Test fun `a page beside the sidebar, taller than wide, isn't stale`() {
+        assertEquals(emptyList<String>(), staleLayers(Px(1280, 720), mapOf("compose" to Px(1280, 720), "gecko" to Px(680, 720))))
+    }
 }

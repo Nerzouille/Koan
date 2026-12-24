@@ -34,7 +34,9 @@ enum class LayoutFix { None, Relayout, Reapply, Recreate }
  */
 fun staleLayers(display: Px, layers: Map<String, Px>): List<String> {
     if (display.w <= 0 || display.h <= 0 || display.w == display.h) return emptyList()
-    return layers.filter { (_, s) -> s.w > 0 && s.h > 0 && s.w != s.h && s.landscape != display.landscape }.keys.toList()
+    // Beside the sidebar a page can be taller than wide: one that fits the display is no leftover.
+    fun beside(name: String, s: Px) = name == "gecko" && display.landscape && s.w <= display.w && s.h <= display.h
+    return layers.filter { (name, s) -> !beside(name, s) && s.w > 0 && s.h > 0 && s.w != s.h && s.landscape != display.landscape }.keys.toList()
 }
 
 /**
