@@ -1,6 +1,7 @@
 package dev.nerzouille.koan.ui.bar
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,7 +12,9 @@ import androidx.compose.ui.test.performTextReplacement
 import dev.nerzouille.koan.ui.search.SearchField
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import android.view.View
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -32,14 +35,22 @@ class AddressInputTurnTest {
     private var landscape by mutableStateOf(false)
     private var open by mutableStateOf(true)
     private var cancels = 0
+    private var asked = 0
     private lateinit var root: View
+
+    private val keyboard = object : SoftwareKeyboardController {
+        override fun show() { asked++ }
+        override fun hide() = Unit
+    }
 
     private fun show() = compose.setContent {
         root = LocalView.current
-        KoanTheme(true) {
-            Column {
-                if (open && landscape) Input()
-                if (open && !landscape) Input()
+        CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) {
+            KoanTheme(true) {
+                Column {
+                    if (open && landscape) Input()
+                    if (open && !landscape) Input()
+                }
             }
         }
     }
@@ -82,15 +93,17 @@ class AddressInputTurnTest {
 
     /** The system takes the keyboard away as the phone turns, sometimes once the new field is there. */
     @Test
-    fun `the keyboard leaving as the phone turns doesn't close the search`() {
+    fun `the keyboard leaving as the phone turns doesn't close the search, and is asked back`() {
         show()
         keyboard(up = true)
         compose.waitForIdle()
+        val before = asked
         compose.runOnIdle { landscape = true }
         compose.waitForIdle()
         keyboard(up = false)
         compose.waitForIdle()
         assertEquals(0, cancels)
+        assertEquals(before + 1, asked)
     }
 
     @Test
@@ -98,8 +111,10 @@ class AddressInputTurnTest {
         show()
         keyboard(up = true)
         compose.waitForIdle()
+        val before = asked
         keyboard(up = false)
         compose.waitForIdle()
         assertEquals(1, cancels)
+        assertEquals(before, asked)
     }
 }

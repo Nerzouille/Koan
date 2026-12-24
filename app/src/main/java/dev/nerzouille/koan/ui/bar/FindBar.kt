@@ -82,7 +82,7 @@ internal fun FindInput(find: FindUi, hint: Color, modifier: Modifier = Modifier)
     var focused by remember { mutableStateOf(false) }
     // A tap on the page moves focus away first, so hiding the keyboard that way (then ↑ / ↓)
     // keeps find open; Back closes it.
-    CloseWithKeyboard(focused = { focused }, onClose = find.onClose, away = rememberTurning(again = find.query.isNotEmpty()))
+    CloseWithKeyboard(focused = { focused }, onClose = find.onClose, turning = rememberTurning(again = find.query.isNotEmpty()))
     BackHandler(onBack = find.onClose)
     val text = KoanTheme.colors.TextPrimary
     Box(modifier, contentAlignment = Alignment.CenterStart) {

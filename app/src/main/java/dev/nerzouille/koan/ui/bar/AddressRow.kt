@@ -84,6 +84,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -740,7 +741,7 @@ internal fun AddressInput(
     // Opened again on its way back into the pill: it takes the focus again.
     LaunchedEffect(active) { if (active) focusRequester.requestFocus() else focusManager.clearFocus() }
     // Back closes the search field, not just the keyboard.
-    CloseWithKeyboard(focused = { focused }, onClose = onCancel, away = { field.keyboardAway || turning() })
+    CloseWithKeyboard(focused = { focused }, onClose = onCancel, away = { field.keyboardAway }, turning = turning)
     // The keyboard back all the way (a tap on the field): it follows the keyboard again.
     val keyboardSlide = rememberKeyboardSlide()
     LaunchedEffect(field) { snapshotFlow { keyboardSlide.fraction() >= 1f }.collect { up -> if (up) field.keyboardAway = false } }
@@ -1024,7 +1025,10 @@ internal fun CloseWithKeyboard(
     onClose: () -> Unit,
     /** The keyboard went away on purpose: the field stays (the start page). */
     away: () -> Boolean = { false },
+    /** The phone is turning: the system took the keyboard away, it is asked back ([rememberTurning]). */
+    turning: () -> Boolean = { false },
 ) {
+    val keyboard = LocalSoftwareKeyboardController.current
     // Where the keyboard is heading, not where it is: the field closes as the keyboard starts
     // going down (its results go at once), not once it is gone.
     val target = WindowInsets.imeAnimationTarget
@@ -1032,11 +1036,12 @@ internal fun CloseWithKeyboard(
     val close by rememberUpdatedState(onClose)
     val isFocused by rememberUpdatedState(focused)
     val isAway by rememberUpdatedState(away)
+    val isTurning by rememberUpdatedState(turning)
     LaunchedEffect(target, density) {
         var shown = false
         snapshotFlow { target.getBottom(density) > 0 }.collect { visible ->
             val wentDown = shown && !visible
-            if (wentDown && isFocused() && !isAway()) close()
+            if (wentDown && isFocused() && !isAway()) if (isTurning()) keyboard?.show() else close()
             shown = visible
         }
     }
