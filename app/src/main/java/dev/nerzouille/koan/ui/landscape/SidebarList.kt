@@ -53,7 +53,11 @@ import dev.nerzouille.koan.ui.theme.DrawerTokens
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import dev.nerzouille.koan.ui.theme.Motion
 
-/** One space's scrolling list: Essentials (expanded), pinned tabs, tabs, New tab. */
+/**
+ * One space's scrolling list, as in Zen: Essentials (expanded), pinned tabs, New tab, then the tabs,
+ * newest first. The stack (stored, and the overview's) is oldest first: it is turned over here, for
+ * the eye only, and back for [SidebarTabActions.onReorderTabs].
+ */
 @Composable
 internal fun TabList(
     state: SidebarState,
@@ -76,20 +80,20 @@ internal fun TabList(
         if (Snapshot.withoutReadObservation { list.firstVisibleItemIndex } == 0) essentialsHeight(essentials.size) else 0.dp
     }
     // A pin opened on the phone has a card in the stack too: here its pinned row is enough.
-    val tabs = space?.stack.orEmpty().filter { tab -> pinned.none { it.id == tab.id } }
+    val tabs = space?.stack.orEmpty().filter { tab -> pinned.none { it.id == tab.id } }.asReversed()
     // Folders keep the pins where they are.
     val folders = space?.pinned.orEmpty().any { it is DrawerRow.Folder }
     val pins = rememberTabGroup(list, pinned, "p:", tabActions.onReorderPins.takeUnless { folders })
-    val stack = rememberTabGroup(list, tabs, "", tabActions.onReorderTabs)
+    val stack = rememberTabGroup(list, tabs, "", tabActions.onReorderTabs?.let { store -> { shown -> store(shown.reversed()) } })
     val leaving = rememberLeavingRows(list)
     val rows = leaving.shown(list, stack.cards, stack.prefix) { it.active || it.id == activeId }
     // While it sits higher than laid out, the list is that much taller: its last row reaches the edge.
     val higher = if (moving) (above - LandscapeTokens.StackedToolsExtra).coerceAtLeast(0.dp) else 0.dp
-    // As the items below: the Essentials', the pins and their line, the tabs.
+    // As the items below: the Essentials', the pins and their line, New tab, the tabs.
     val line = if (pinned.isEmpty()) emptyList() else listOf("line")
-    val items = listOf("essentials") + pins.cards.map { it.id } + line + rows.map { it.id }
+    val items = listOf("essentials") + pins.cards.map { it.id } + line + "new" + rows.map { it.id }
     val shifted = modifier
-        .startAtCurrent(list, ready = items.size > 1, row = items.indexOf(current))
+        .startAtCurrent(list, ready = pinned.isNotEmpty() || rows.isNotEmpty(), row = items.indexOf(current))
         .graphicsLayer { translationY = state.listShift(moving, above).toPx() }
         .tallerBy(higher + leaving.underDp())
     LazyColumn(shifted, list, contentPadding = PaddingValues(vertical = LandscapeTokens.ListGap)) {
@@ -106,6 +110,7 @@ internal fun TabList(
         if (pinned.isNotEmpty()) {
             item(key = "pinned-line") { Box(Modifier.padding(vertical = LandscapeTokens.LineGap)) { Hairline() } }
         }
+        item(key = "new") { NewTabRow(state, onNewTab) }
         itemsIndexed(rows, key = { _, card -> stack.prefix + card.id }) { i, card ->
             val gone = leaving.rows.firstOrNull { it.card.id == card.id }
             val follow = Modifier.followUp(leaving.above(rows, i))
@@ -116,7 +121,6 @@ internal fun TabList(
                 TabRow(state, stack, card, card.active || card.id == activeId, onOpen, onCloseCurrent, tabActions, follow)
             }
         }
-        item(key = "new") { Box(Modifier.followUp(leaving.rows)) { NewTabRow(state, onNewTab) } }
     }
 }
 

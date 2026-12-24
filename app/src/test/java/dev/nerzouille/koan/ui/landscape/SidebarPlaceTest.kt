@@ -98,10 +98,10 @@ class SidebarPlaceTest {
 
     @Test
     fun `near an end the list stays at that end`() {
-        show(current = "b-1")
-        val first = turnTo(1, "b-0", tab = "b-1")
+        show(current = "b-18")
+        val first = turnTo(1, "b-19", tab = "b-18")
         assertEquals("not scrolled", 1, first.distinct().size)
-        assertTrue(top("b-1") > top("b-0"))
+        assertTrue(top("b-18") > top("b-19"))
     }
 
     @Test
@@ -121,14 +121,14 @@ class SidebarPlaceTest {
     @Test
     fun `a swipe starting doesn't move the list it takes away`() {
         show(current = "b-12")
-        holdsStill("a-5", dx = -40f)
+        holdsStill("a-14", dx = -40f)
     }
 
     @Test
     fun `nor towards the space before`() {
         show(current = "b-12")
         turnTo(1, "b-12")
-        holdsStill("b-5", dx = 40f)
+        holdsStill("b-14", dx = 40f)
     }
 
     private fun holdsStill(title: String, dx: Float) {

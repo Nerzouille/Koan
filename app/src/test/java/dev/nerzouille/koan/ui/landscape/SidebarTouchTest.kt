@@ -99,13 +99,36 @@ class SidebarTouchTest {
     @Test
     fun `hold and drag moves the tab, without opening it or its card`() {
         show()
-        hold("tab-0", Offset(0f, px(100f)))
-        assertEquals(listOf(listOf("tab-1", "tab-2", "tab-0", "tab-3")), orders)
+        assertEquals(listOf("tab-3", "tab-2", "tab-1", "tab-0"), shownTabs())
+        hold("tab-3", Offset(0f, px(100f)))
+        assertEquals(listOf("tab-2", "tab-1", "tab-3", "tab-0"), shownTabs())
+        // Stored the other way round: oldest first, as the overview's stack.
+        assertEquals(listOf(listOf("tab-0", "tab-3", "tab-1", "tab-2")), orders)
         assertTrue(opened.isEmpty())
         assertNull(state.held)
-        hold("tab-3", Offset(0f, px(-170f)))
+        hold("tab-0", Offset(0f, px(-170f)))
+        assertEquals(listOf("tab-0", "tab-2", "tab-1", "tab-3"), shownTabs())
         assertEquals(listOf("tab-3", "tab-1", "tab-2", "tab-0"), orders.last())
     }
+
+    @Test
+    fun `collapsed, a drag moves the tab under the finger too`() {
+        show(expanded = false)
+        val newest = compose.onNodeWithContentDescription("New tab").getUnclippedBoundsInRoot()
+        compose.onNode(hasScrollToIndexAction()).performTouchInput {
+            // The first row under New tab.
+            down(Offset(px(newest.left.value + 12f), px(newest.bottom.value + 40f) - px(listTop())))
+            advanceEventTime(1_000)
+            repeat(10) { moveBy(Offset(0f, px(10f))); advanceEventTime(16) }
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(listOf("tab-0", "tab-3", "tab-1", "tab-2")), orders)
+    }
+
+    private fun listTop() = compose.onNode(hasScrollToIndexAction()).getUnclippedBoundsInRoot().top.value
+
+    private fun shownTabs() = List(4) { "tab-$it" }.sortedBy { compose.onNodeWithText(it).getUnclippedBoundsInRoot().top }
 
     @Test
     fun `hold and let go shows the card, and its actions run`() {
@@ -147,7 +170,7 @@ class SidebarTouchTest {
         show(tabs = 20)
         // Held, it scrolls on every frame: never idle until it is let go.
         compose.mainClock.autoAdvance = false
-        compose.onNodeWithText("tab-0").performTouchInput {
+        compose.onNodeWithText("tab-19").performTouchInput {
             down(center)
             advanceEventTime(1_000)
             repeat(10) { moveBy(Offset(0f, px(32f))); advanceEventTime(16) }
@@ -156,7 +179,7 @@ class SidebarTouchTest {
         compose.onNode(hasScrollToIndexAction()).performTouchInput { up() }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
-        val place = orders.single().indexOf("tab-0")
+        val place = orders.single().reversed().indexOf("tab-19")
         assertTrue("went to $place", place > 7)
     }
 

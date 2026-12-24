@@ -160,7 +160,7 @@ class SidebarMotionTest {
 
     @Test
     fun `a scrolled list only slides by the stacked button`() {
-        follow = "Tab 9"
+        follow = "Tab 4"
         show(essentials = 4, tabs = 14)
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(8)
         compose.waitForIdle()

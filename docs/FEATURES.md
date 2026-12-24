@@ -164,6 +164,8 @@ Turn the phone sideways (with its auto-rotate on) and the dock becomes a sidebar
 - **Folded or open:** the arrow at its bottom. Folded, it shows icons only; open, it has the address
   pill, the tab counter, Essentials, pinned tabs, tabs and the space row. It stays as you left it,
   also after Koan was closed.
+- **Order:** as in Zen, New tab is above your tabs and the newest tab is first. Pinned tabs and
+  Essentials keep their own order.
 - **Spaces** (sidebar open): tap one, slide along the row, or swipe the list sideways.
 - **Hold a tab** and drag to move it, or let go for its card: a preview with Pin, Add to Essentials
   and Close. This stays on the phone.

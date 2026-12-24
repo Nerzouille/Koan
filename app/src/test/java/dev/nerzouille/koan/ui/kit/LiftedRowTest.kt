@@ -106,13 +106,13 @@ class LiftedRowTest {
     }
 
     @Test
-    fun `a tab in the sidebar`() = check("tab-0", "tab-1", into = 4f) { Sidebar(cards("tab"), emptyList()) }
+    fun `a tab in the sidebar`() = check("tab-2", "tab-1", into = 4f) { Sidebar(cards("tab"), emptyList()) }
 
     @Test
     fun `a pin in the sidebar`() = check("pin-0", "pin-1", into = 4f) { Sidebar(cards("tab"), cards("pin")) }
 
     @Test
-    fun `the last pin, over the tabs under it`() = check("pin-2", "tab-0", into = 4f) { Sidebar(cards("tab"), cards("pin")) }
+    fun `the last pin, over the row under it`() = check("pin-2", "New tab", into = 4f) { Sidebar(cards("tab"), cards("pin")) }
 
     @Test
     fun `a space in Settings`() = check("One", "Two", into = 5f, slop = false) {

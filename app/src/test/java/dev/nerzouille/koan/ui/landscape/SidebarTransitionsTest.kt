@@ -82,28 +82,28 @@ class SidebarTransitionsTest {
     @Test
     fun `a closed tab's rows all come up together, without a jump or an overshoot`() {
         show(tabs = 5)
-        val before = listOf("tab-2", "tab-3").map(::top)
+        val before = listOf("tab-2", "tab-1").map(::top)
         val frames = mutableListOf(before)
-        close("tab-1")
+        close("tab-3")
         repeat(FRAMES) {
-            frames += listOf(top("tab-2"), top("tab-3"))
+            frames += listOf(top("tab-2"), top("tab-1"))
             compose.mainClock.advanceTimeByFrame()
         }
         assertOneWay(frames.map { it[0] })
         assertTrue("not together: $frames", frames.all { kotlin.math.abs(it[1] - it[0] - ROW) < 0.7f })
         assertEquals(before[0] - ROW, top("tab-2"), 0.7f)
-        assertEquals("the closed row is gone", 0, compose.onAllNodesWithText("tab-1", useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals("the closed row is gone", 0, compose.onAllNodesWithText("tab-3", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
     @Test
     fun `two tabs closed one after the other`() {
         show(tabs = 6)
-        val before = top("tab-4")
+        val before = top("tab-1")
         val path = mutableListOf(before)
-        close("tab-1")
-        repeat(4) { path += top("tab-4"); compose.mainClock.advanceTimeByFrame() }
-        close("tab-2")
-        repeat(FRAMES) { path += top("tab-4"); compose.mainClock.advanceTimeByFrame() }
+        close("tab-4")
+        repeat(4) { path += top("tab-1"); compose.mainClock.advanceTimeByFrame() }
+        close("tab-3")
+        repeat(FRAMES) { path += top("tab-1"); compose.mainClock.advanceTimeByFrame() }
         assertOneWay(path)
         assertEquals(before - 2 * ROW, path.last(), 0.7f)
     }
@@ -112,21 +112,53 @@ class SidebarTransitionsTest {
     @Test
     fun `at the end of a scrolled list nothing jumps`() {
         show(tabs = 12)
+        toTheEnd()
+        val end = top("tab-0")
+        val path = mutableListOf(top("tab-3"))
+        close("tab-1")
+        repeat(FRAMES) {
+            path += top("tab-3")
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals("the last row left its place", end, top("tab-0"), 1f)
+        }
+        assertOneWay(path)
+        assertEquals(path.first() + ROW, path.last(), 1f)
+    }
+
+    @Test
+    fun `closing the last row of a scrolled list, those above come down`() {
+        show(tabs = 12)
+        toTheEnd()
+        val path = mutableListOf(top("tab-3"))
+        close("tab-0")
+        repeat(FRAMES) { path += top("tab-3"); compose.mainClock.advanceTimeByFrame() }
+        assertOneWay(path)
+        assertEquals(path.first() + ROW, path.last(), 1f)
+    }
+
+    @Test
+    fun `closing the newest tab, the others come up under New tab, which stays`() {
+        show(tabs = 5)
+        val new = newTab()
+        val before = top("tab-3")
+        val path = mutableListOf(before)
+        close("tab-4")
+        repeat(FRAMES) {
+            path += top("tab-3")
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals(new, newTab(), 0.01f)
+        }
+        assertOneWay(path)
+        assertEquals(before - ROW, path.last(), 0.7f)
+    }
+
+    private fun newTab() = compose.onNodeWithContentDescription("New tab").getUnclippedBoundsInRoot().top.value
+
+    private fun toTheEnd() {
         compose.mainClock.autoAdvance = true
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(LAST)
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
-        val end = compose.onNodeWithContentDescription("New tab").getUnclippedBoundsInRoot().top.value
-        val path = mutableListOf(top("tab-8"))
-        close("tab-10")
-        repeat(FRAMES) {
-            path += top("tab-8")
-            compose.mainClock.advanceTimeByFrame()
-            val now = compose.onNodeWithContentDescription("New tab").getUnclippedBoundsInRoot().top.value
-            assertEquals("the last row left its place", end, now, 1f)
-        }
-        assertOneWay(path)
-        assertEquals(path.first() + ROW, path.last(), 1f)
     }
 
     @Test
