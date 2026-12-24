@@ -334,7 +334,7 @@ fun BrowserScreen(
     val statusStripPx = statusRowPx + with(density) { PullTokens.StatusStripMargin.toPx() }
     val base = KoanTheme.colors.Base
 
-    val bottomPx = if (docked) maxOf(navPx, keyboardPx) else keyboardPx
+    val bottomPx = pageBottomPx(docked, navPx, keyboardPx)
 
     Box(
         Modifier
@@ -443,3 +443,10 @@ fun BrowserScreen(
         ThumbnailStore.prefetch(((a - 2)..(a + 2)).mapNotNull { strip.getOrNull(it)?.thumbnailKey })
     }
 }
+
+/**
+ * What the page keeps free under it: the keyboard, and over a dock the navigation bar too. Never
+ * less than nothing: Android 11 can say a keyboard on its way out is below the screen's bottom as
+ * the phone turns, and a negative padding closes Koan.
+ */
+internal fun pageBottomPx(docked: Boolean, navPx: Int, keyboardPx: Int): Int = maxOf(if (docked) navPx else 0, keyboardPx)
