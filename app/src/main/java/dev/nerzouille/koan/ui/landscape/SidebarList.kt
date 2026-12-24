@@ -3,6 +3,7 @@ package dev.nerzouille.koan.ui.landscape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,24 +26,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.nerzouille.koan.ui.icons.KoanIcons
+import dev.nerzouille.koan.ui.kit.KoanIconButton
 import dev.nerzouille.koan.ui.kit.ReorderAutoScroll
+import dev.nerzouille.koan.ui.kit.RowPart
 import dev.nerzouille.koan.ui.kit.RowReorder
 import dev.nerzouille.koan.ui.kit.rememberRowReorder
 import dev.nerzouille.koan.ui.kit.reorderDrag
 import dev.nerzouille.koan.ui.kit.reorderLift
-import dev.nerzouille.koan.ui.icons.KoanIcons
-import dev.nerzouille.koan.ui.kit.KoanIconButton
 import dev.nerzouille.koan.ui.overview.CardModel
 import dev.nerzouille.koan.ui.overview.DrawerRow
 import dev.nerzouille.koan.ui.overview.SpaceModel
@@ -150,6 +149,12 @@ private fun rememberTabGroup(list: LazyListState, cards: List<CardModel>, prefix
     return group
 }
 
+/** The row's shape: as wide as the panel has room for now, never cut by its edge. */
+internal fun Modifier.clipToPanel(state: SidebarState) = graphicsLayer {
+    clip = true
+    shape = RowPart(state.rowWidth().toPx(), LandscapeTokens.RowRadius.toPx())
+}
+
 /** A tab: tap opens it, hold and drag moves it, hold and let go shows its card (HeldTabCard). */
 @Composable
 private fun TabRow(
@@ -173,10 +178,10 @@ private fun TabRow(
     Row(
         modifier
             .onGloballyPositioned { top = it.boundsInRoot().top }
-            .reorderLift(group.drag, group.ids, card.id, LandscapeTokens.RowRadius, state.panel)
+            .reorderLift(group.drag, group.ids, card.id, LandscapeTokens.RowRadius, state.panel, state::rowWidth)
             .fillMaxWidth()
             .height(DrawerTokens.PinnedRowHeight)
-            .clip(RoundedCornerShape(LandscapeTokens.RowRadius))
+            .clipToPanel(state)
             .drawBehind { drawRect(ink.field, alpha = selected.value * state.open) }
             .clickable { onOpen(card.id) }
             .semantics {
@@ -223,7 +228,7 @@ private fun NewTabRow(state: SidebarState, onNewTab: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .height(DrawerTokens.PinnedRowHeight)
-            .clip(RoundedCornerShape(LandscapeTokens.RowRadius))
+            .clipToPanel(state)
             .combinedClickable(onClick = onNewTab),
         verticalAlignment = Alignment.CenterVertically,
     ) {

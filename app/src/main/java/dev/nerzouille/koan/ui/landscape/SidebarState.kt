@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.lerp
 import dev.nerzouille.koan.data.SidebarSide
 import dev.nerzouille.koan.ui.overview.CardModel
 import dev.nerzouille.koan.ui.sheet.SheetState
+import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 import dev.nerzouille.koan.ui.theme.Motion
 import kotlinx.coroutines.CoroutineScope
@@ -129,6 +130,13 @@ class SidebarState(
 
     /** The panel's width now. */
     fun width(): Dp = widthAt(open)
+
+    /**
+     * What shows of a row now, from its start: the icon's slot collapsed, the whole row expanded. Rows
+     * are always laid out expanded: whatever they draw behind their content (the current tab's
+     * highlight, a press, a lifted row) is cut to this, with its corners.
+     */
+    fun rowWidth(): Dp = width() - cutoutExtra - LandscapeTokens.EdgeInset - BarTokens.RowPadding
 
     /** Where the page starts now: the panel's edge, except while it is folded for the menu. */
     fun pageStart(): Dp = widthAt(anim.value)

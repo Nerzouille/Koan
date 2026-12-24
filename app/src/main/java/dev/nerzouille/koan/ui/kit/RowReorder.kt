@@ -126,10 +126,18 @@ fun rememberRowReorder(): RowReorder {
 /**
  * How the row [key] of [keys] (the shown order) moves: lifted under the finger, sliding aside for
  * the lifted one, easing into its slot. Above every other row from the lift to the end of the drop:
- * it goes on the list's own item (or the column's own child), never on something inside it. [surface]: its background while lifted, corners [radius].
+ * it goes on the list's own item (or the column's own child), never on something inside it. [surface]: its
+ * background while lifted, corners [radius], as wide as the row or [width] of it.
  */
 @Composable
-fun Modifier.reorderLift(drag: RowReorder, keys: List<String>, key: String, radius: Dp, surface: () -> Color): Modifier {
+fun Modifier.reorderLift(
+    drag: RowReorder,
+    keys: List<String>,
+    key: String,
+    radius: Dp,
+    surface: () -> Color,
+    width: (() -> Dp)? = null,
+): Modifier {
     val i = keys.indexOf(key)
     val from = drag.from
     val to = if (from >= 0) drag.target(keys.size) else -1
@@ -156,12 +164,15 @@ fun Modifier.reorderLift(drag: RowReorder, keys: List<String>, key: String, radi
             scaleX = s
             scaleY = s
             shadowElevation = SpacesTokens.LiftShadow.toPx() * shadowPart(lift.value)
-            shape = RoundedCornerShape(radius)
+            shape = if (width == null) RoundedCornerShape(radius) else RowPart(width().toPx(), radius.toPx())
         }
         // Opaque while it has a shadow (a see-through row shows its shadow through it as a grey
         // ring), then fading out: nothing stays behind the row once it lands.
         .drawBehind {
-            if (lift.value > 0f) drawRoundRect(surface(), cornerRadius = CornerRadius(radius.toPx()), alpha = backgroundPart(lift.value))
+            if (lift.value > 0f) {
+                val shown = if (width == null) size else size.copy(width = width().toPx())
+                drawRoundRect(surface(), size = shown, cornerRadius = CornerRadius(radius.toPx()), alpha = backgroundPart(lift.value))
+            }
         }
 }
 

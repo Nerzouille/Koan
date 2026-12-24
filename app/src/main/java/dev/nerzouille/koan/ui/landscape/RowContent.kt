@@ -6,18 +6,16 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.lerp
 import dev.nerzouille.koan.ui.overview.CardModel
 import dev.nerzouille.koan.ui.theme.BarTokens
@@ -56,7 +54,7 @@ internal fun ClosedRow(state: SidebarState, row: LeavingRow) {
             .slideUnder(row)
             .fillMaxWidth()
             .height(DrawerTokens.PinnedRowHeight)
-            .clip(RoundedCornerShape(LandscapeTokens.RowRadius))
+            .clipToPanel(state)
             .drawBehind { if (row.current) drawRect(field, alpha = state.open) }
             .clearAndSetSemantics { },
         verticalAlignment = Alignment.CenterVertically,

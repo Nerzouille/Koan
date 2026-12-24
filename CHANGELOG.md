@@ -64,6 +64,8 @@
 - A few icons (the ±10 seek rings, the error page icons, replay) now match the rest of the set's
   line weight.
 - On the start page, a copied link is no longer offered twice when it is the tab under Continue.
+- **Sidebar:** the highlight of the current tab, a press and a lifted row fit the folded sidebar, also
+  while it opens or folds.
 
 ### Known limitations
 
