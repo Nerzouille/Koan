@@ -1,5 +1,6 @@
 package dev.nerzouille.koan.ui.landscape
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.absolutePadding
@@ -19,6 +20,15 @@ import dev.nerzouille.koan.ui.theme.LandscapeTokens
 /** A phone held sideways gets the sidebar; an upright one, a tablet and a small window keep the dock. */
 internal fun sidebarFits(widthDp: Int, heightDp: Int): Boolean =
     widthDp > heightDp && heightDp < LandscapeTokens.MAX_HEIGHT_DP && widthDp >= LandscapeTokens.MIN_WIDTH_DP
+
+/** The page and, over it, the one Back is closing ([closing]): both beside the sidebar ([beside]), or both on the whole window. */
+@Composable
+internal fun PagePlace(beside: SidebarState?, closing: @Composable () -> Unit, page: @Composable () -> Unit) {
+    Box(if (beside != null) Modifier.besideSidebar(beside) else Modifier.fillMaxSize()) {
+        page()
+        closing()
+    }
+}
 
 /**
  * The page's place: from the sidebar to the screen's other edge, under the camera hole when it is on

@@ -116,6 +116,7 @@ import dev.nerzouille.koan.ui.landscape.LandscapeSidebar
 import dev.nerzouille.koan.ui.landscape.SearchItemsInput
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
 import dev.nerzouille.koan.ui.landscape.SidebarState
+import dev.nerzouille.koan.ui.landscape.PagePlace
 import dev.nerzouille.koan.ui.landscape.besideSidebar
 import dev.nerzouille.koan.ui.landscape.sidebarFits
 import dev.nerzouille.koan.ui.landscape.overlayArea
@@ -959,7 +960,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
             }
         }
         val beside = sidebarOn && !fullScreen && !turningBack
-        Box(if (beside) Modifier.besideSidebar(sidebar) else Modifier.fillMaxSize()) {
+        PagePlace(sidebar.takeIf { beside }, closing = { closingShot?.let { ClosingPage(it, closingProgress, toTop = pageToTop) } }) {
             BrowserScreen(
                 components = components,
                 dock = dock,
@@ -972,7 +973,6 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 docked = !sidebarOn,
                 keyboardOver = sidebarOn && editing,
             )
-            closingShot?.let { ClosingPage(it, closingProgress, toTop = pageToTop) }
         }
         // A fullscreen video: Koan's own player in place of the site's (ui/player); YouTube keeps
         // its own (the extension leaves it out).
