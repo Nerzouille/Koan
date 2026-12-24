@@ -491,6 +491,9 @@ object LandscapeTokens {
     val EmptyMargin = 12.dp
     /** Compact window height: under this, landscape gets the sidebar. */
     const val MAX_HEIGHT_DP = 480
+
+    /** Under this the window is a small one (split screen): the page needs the room a sidebar takes. */
+    const val MIN_WIDTH_DP = 560
 }
 
 /** Koan's icon set (ui/icons/KoanIcons.kt): drawn on a 24-unit grid at this size. */

@@ -117,6 +117,7 @@ import dev.nerzouille.koan.ui.landscape.SearchItemsInput
 import dev.nerzouille.koan.ui.landscape.SidebarShadow
 import dev.nerzouille.koan.ui.landscape.SidebarState
 import dev.nerzouille.koan.ui.landscape.besideSidebar
+import dev.nerzouille.koan.ui.landscape.sidebarFits
 import dev.nerzouille.koan.ui.landscape.overlayArea
 import dev.nerzouille.koan.ui.landscape.overviewPlace
 import dev.nerzouille.koan.ui.landscape.pageEdge
@@ -275,8 +276,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
     val pager = remember { SpacePager(currentSpace, scope) }
     // A phone in landscape gets the sidebar instead of the dock (docs/design/LANDSCAPE_SPEC.md).
     val config = LocalConfiguration.current
-    val sidebarOn = config.orientation == Configuration.ORIENTATION_LANDSCAPE &&
-        config.screenHeightDp < LandscapeTokens.MAX_HEIGHT_DP
+    val sidebarOn = sidebarFits(config.screenWidthDp, config.screenHeightDp)
     val sidebar = remember { SidebarState(scope) { open -> scope.launch { components.settings.setSidebarExpanded(open) } } }
     // As it was left, even after Koan was closed.
     LaunchedEffect(sidebar) { sidebar.restore(components.settings.sidebarExpanded.first()) }

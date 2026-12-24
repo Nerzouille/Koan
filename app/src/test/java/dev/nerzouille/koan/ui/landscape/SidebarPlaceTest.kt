@@ -20,6 +20,7 @@ import dev.nerzouille.koan.ui.bar.SpaceScrub
 import dev.nerzouille.koan.ui.overview.SpacePager
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -151,5 +152,14 @@ class SidebarPlaceTest {
         const val ROW = 4
         const val TABS = 20
         const val FRAMES = 40
+    }
+
+    @Test
+    fun `only a phone held sideways gets the sidebar`() {
+        assertTrue("a tall phone", sidebarFits(891, 411))
+        assertTrue("a small 16-9 phone, less its bars", sidebarFits(592, 336))
+        assertFalse("upright", sidebarFits(411, 891))
+        assertFalse("the small half of a split screen, upright", sidebarFits(411, 320))
+        assertFalse("a tablet", sidebarFits(1280, 800))
     }
 }

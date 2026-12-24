@@ -16,6 +16,10 @@ import dev.nerzouille.koan.ui.overview.OverviewPlace
 import dev.nerzouille.koan.ui.sheet.OverlayArea
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 
+/** A phone held sideways gets the sidebar; an upright one, a tablet and a small window keep the dock. */
+internal fun sidebarFits(widthDp: Int, heightDp: Int): Boolean =
+    widthDp > heightDp && heightDp < LandscapeTokens.MAX_HEIGHT_DP && widthDp >= LandscapeTokens.MIN_WIDTH_DP
+
 /**
  * The page's place: from the sidebar to the screen's other edge, under the camera hole when it is on
  * that side. Resized once per expand/collapse. While the panel moves, a page on its right is
