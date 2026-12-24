@@ -11,7 +11,7 @@ and start times. Page rendering (GeckoView) is not measured: it is the same engi
 | `phases.py <framestats.txt> [budget ms]` | From `dumpsys gfxinfo <pkg> framestats`: per-phase times (compose, layout, record, issue, GPU) of the frames over budget, to tell UI-thread jank from GPU / compositor waits |
 | `compare.py <label> ...` | Median janky %, p50/90/95/99 frame times and start times per label |
 | `shot.sh <out.png>` | Pixelated screenshot to check which screen is up, without seeing page content |
-| `env.sh` | Shared settings: coordinates, output folder, the "Koan in front" guard, `KOAN_PKG` (e.g. the `.staging` copy) |
+| `env.sh` | Shared settings: coordinates, output folder, the "Koan in front" guard, `KOAN_PKG`, required (e.g. the `.staging` copy) |
 
 Results go to `app/build/perf/<label>/` (gitignored; `KOAN_PERF_OUT` overrides it). Never commit
 them: they come from the owner's phone.
@@ -20,7 +20,8 @@ them: they come from the owner's phone.
 
 1. Install build A. Open Koan on an ordinary page (not the start page, nothing typed), then leave
    the phone alone. Check with `./shot.sh /tmp/a.png` that the dock is where `env.sh` expects it.
-2. `./frames.sh a 5`, then `./start.sh a 5`.
+2. `export KOAN_PKG=<app id>` (there is no default: the gestures drive that app), then
+   `./frames.sh a 5` and `./start.sh a 5`.
 3. Install build B **over** A (`adb install -r`, same signing key, versionCode not lower) so it
    runs on the same tabs and data. Do one throwaway round first (`./frames.sh warmup 1`): caches
    and the page are cold after an install.

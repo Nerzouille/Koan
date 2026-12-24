@@ -46,7 +46,7 @@ Read `CLAUDE.md` first (rules), then this file, then `docs/ROADMAP.md` (status o
 - **If a page goes all grey again** (2026-11-26 incident, cause unknown): ask the owner for the
   time, whether Koan had just been updated or reopened, the tab in front; read `KoanPull` and
   Gecko errors in logcat before restarting Koan.
-- After a GeckoView bump, run `tools/check-stand-in.sh` (the error pages' offline stand-in must
+- After a GeckoView bump, run `tools/check-stand-in.sh <app id>` (the error pages' offline stand-in must
   still be refused). Regenerate the widget's pill with `python3 tools/widget-background.py` after
   a value change.
 - Engine (on the candidate): android-components **162.0.1** / GeckoView **162.0.20261214154921**
