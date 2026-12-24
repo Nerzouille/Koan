@@ -70,8 +70,7 @@ Smaller consistency notes, no change proposed unless the owner wants it:
 - "History" is capitalised as the page's name ("Nothing in History matches", "Removes every visit
   to X from History") but lowercase in the remove toasts ("Removed from history",
   `ui/overlays/LibraryOverlays.kt:109`). Either is defensible; the toasts read fine lowercase.
-- `ui/bar/SpaceDrawer.kt:312`: `ago()` returns "never" when no sync time is known, which would
-  read "Synced never · Sync now". Probably unreachable (Synced implies a time); worth a guard if not.
+- `ui/bar/SpaceDrawer.kt`: "Synced never · Sync now" now reads "Not synced yet · Sync now" (done).
 - "Use the site's own controls" (icon KDoc) vs the menu row "Use the site's controls"
   (`ui/player/WebPlayer.kt:142`): only the row is shown, fine.
 

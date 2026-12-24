@@ -307,14 +307,15 @@ fun DrawerStatus.label(): Pair<String, Boolean>? = when (this) {
     DrawerStatus.Syncing -> "Syncing with Zen…" to false
     DrawerStatus.SignInAgain -> "Sign in again to keep your Zen Spaces in sync" to true
     is DrawerStatus.Synced -> when {
+        offline && at <= 0L -> "Offline · not synced yet" to true
         offline -> "Offline · showing your spaces from ${ago(at)}" to true
         failed -> "Couldn't sync · tap to retry" to true
+        at <= 0L -> "Not synced yet · Sync now" to false
         else -> "Synced ${ago(at)} · Sync now" to false
     }
 }
 
 private fun ago(at: Long): String {
-    if (at <= 0L) return "never"
     val minutes = (System.currentTimeMillis() - at) / 60_000
     return when {
         minutes < 1 -> "just now"
