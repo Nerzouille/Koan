@@ -649,7 +649,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
         currentCard()?.let { (si, i) -> spaces[si].stack.map { it.first } to i }
     }
     bar.onTabSwipe = { tab -> openTab(currentCard()?.first ?: currentSpace, tab) }
-    // Landscape draft: a tap or scrub on the sidebar's space row switches like the dock's scrub;
+    // Landscape: a tap or scrub on the sidebar's space row switches like the dock's scrub;
     // with the overview open it only turns its page, as the switcher does in portrait.
     LaunchedEffect(sidebarOn) {
         if (!sidebarOn) return@LaunchedEffect
@@ -1317,7 +1317,7 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 private = privateOn,
             )
         }
-        // Fullscreen: the page alone. Landscape draft: no dock (LandscapeSearch has the field).
+        // Fullscreen: the page alone. Landscape: no dock (LandscapeSearch has the field).
         if (!fullScreen && !turningBack && !sidebarOn) KoanBar(
             overviewOpen = overviewOpen,
             overview = { motion.progress },
