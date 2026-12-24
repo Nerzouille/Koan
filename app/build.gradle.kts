@@ -68,6 +68,20 @@ android {
         }
     }
 
+    // The friends build ("Koan Friends"): a key of its own, outside the repo, always the same so a
+    // later test build updates over the last one. Never the release key, never the debug one.
+    val testersKey = File(System.getProperty("user.home"), ".android/koan-testers.jks")
+    val testersProps = File(testersKey.parentFile, "koan-testers.properties")
+    if (testersKey.exists() && testersProps.exists()) {
+        signingConfigs.create("testers") {
+            val password = Properties().apply { FileInputStream(testersProps).use { load(it) } }.getProperty("storePassword")
+            storeFile = testersKey
+            storePassword = password
+            keyAlias = "testers"
+            keyPassword = password
+        }
+    }
+
     buildTypes {
         release {
             optimization {
@@ -103,6 +117,14 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
+    }
+    // For a few friends before a release: the release build under its own id and name, next to the
+    // real Koan. Unsigned (so it won't install) without its key, rather than signed with another.
+    buildTypes.create("friends") {
+        initWith(buildTypes.getByName("release"))
+        applicationIdSuffix = ".friends"
+        signingConfig = signingConfigs.findByName("testers")
+        matchingFallbacks += "release"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -256,6 +278,7 @@ androidComponents {
     }
     onVariants(selector().withBuildType("release")) { registerZenIconCheck(it) }
     onVariants(selector().withBuildType("staging")) { registerZenIconCheck(it) }
+    onVariants(selector().withBuildType("friends")) { registerZenIconCheck(it) }
 }
 
 fun registerZenIconCheck(variant: com.android.build.api.variant.ApplicationVariant) {

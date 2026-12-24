@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A build for a few friends, next to the real Koan (docs/HANDOFF.md "Build"). -->
+    <string name="app_name">Koan Friends</string>
+</resources>

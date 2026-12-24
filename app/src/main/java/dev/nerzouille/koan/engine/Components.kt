@@ -370,7 +370,10 @@ class Components(context: Context) {
     val updates by lazy {
         dev.nerzouille.koan.update.UpdateReminder(
             settings, appScope, dev.nerzouille.koan.BuildConfig.VERSION_NAME,
-            obtainium = { dev.nerzouille.koan.update.installedByObtainium(appContext) },
+            // The friends build gets its updates by hand: the published APK is another app to it.
+            obtainium = {
+                dev.nerzouille.koan.BuildConfig.BUILD_TYPE == "friends" || dev.nerzouille.koan.update.installedByObtainium(appContext)
+            },
         )
     }
 
