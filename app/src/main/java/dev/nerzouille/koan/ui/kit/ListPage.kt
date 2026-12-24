@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -99,6 +102,22 @@ fun ListPage(
             }
         }
     }
+}
+
+/**
+ * The list of a [ListPage] whose rows can be checked (Downloads, History): lazy, so rows that go and
+ * new days animate into place with animateItem, and in the page's column while it scrolls across the
+ * whole screen. Back leaves [selection] before it closes the page.
+ */
+@Composable
+fun ColumnScope.SelectableList(selection: Selection<*>, content: LazyListScope.() -> Unit) {
+    BackHandler(enabled = selection.active, onBack = selection::clear)
+    val side = contentColumnSide()
+    LazyColumn(
+        Modifier.weight(1f).fillMaxWidth(),
+        contentPadding = PaddingValues(start = side, end = side, bottom = SettingsTokens.SectionTop),
+        content = content,
+    )
 }
 
 /** Into and out of selection mode: the header and the bottom bar crossfade. */

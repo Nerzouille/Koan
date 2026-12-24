@@ -1,16 +1,13 @@
 package dev.nerzouille.koan.ui.history
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,12 +33,12 @@ import dev.nerzouille.koan.ui.kit.LibraryRowFrame
 import dev.nerzouille.koan.ui.kit.LibraryRowSubtitle
 import dev.nerzouille.koan.ui.kit.LibraryRowTitle
 import dev.nerzouille.koan.ui.kit.ListPage
+import dev.nerzouille.koan.ui.kit.SelectableList
 import dev.nerzouille.koan.ui.kit.SelectionBar
 import dev.nerzouille.koan.ui.kit.SelectionDayHeader
 import dev.nerzouille.koan.ui.kit.SelectionHeader
 import dev.nerzouille.koan.ui.kit.SwipeRow
 import dev.nerzouille.koan.ui.kit.byDay
-import dev.nerzouille.koan.ui.kit.contentColumnSide
 import dev.nerzouille.koan.ui.kit.dayLabel
 import dev.nerzouille.koan.ui.kit.dayRowShape
 import dev.nerzouille.koan.ui.kit.rememberSelection
@@ -157,13 +154,8 @@ fun HistoryScreen(
             { SelectionBar(actions.forChecked(checked, done = selection::clear), interactive = true) }
         },
     ) {
-        BackHandler(enabled = selection.active, onBack = selection::clear)
         val selecting = selection.active
-        val side = contentColumnSide()
-        LazyColumn(
-            Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(start = side, end = side, bottom = SettingsTokens.SectionTop),
-        ) {
+        SelectableList(selection) {
             if (shownClosed.isNotEmpty()) {
                 val more = closed.size - shownClosed.size
                 item(key = "closed") { Box(Modifier.animateItem()) { SettingsSection("Recently closed") } }

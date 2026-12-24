@@ -187,9 +187,7 @@ private fun SpaceRow(state: SidebarState, spaces: List<SpaceModel>, pager: Space
             ) {
                 WorkspaceSwitcher(
                     spaces, pager, enabled = true, modifier = Modifier.fillMaxSize().padding(bottom = LandscapeTokens.SwitcherLift),
-                    pos = { if (scrub.shown > 0f) scrub.pos else pager.pos },
-                    from = { if (scrub.shown > 0f) scrub.index else pager.settled },
-                    to = { if (scrub.shown > 0f) scrub.index else pager.target },
+                    scrub = scrub,
                 )
             }
         }
