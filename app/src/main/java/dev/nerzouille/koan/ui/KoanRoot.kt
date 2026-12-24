@@ -971,8 +971,8 @@ private fun KoanRootContent(components: Components, status: StatusBarMode, hero:
                 docked = !sidebarOn,
                 keyboardOver = sidebarOn && editing,
             )
+            closingShot?.let { ClosingPage(it, closingProgress, toTop = pageToTop) }
         }
-        closingShot?.let { ClosingPage(it, closingProgress, toTop = pageToTop) }
         // A fullscreen video: Koan's own player in place of the site's (ui/player); YouTube keeps
         // its own (the extension leaves it out).
         if (fullScreen && !ownPlayer(activeTab?.url ?: components.store.state.findTab(activeTabId.orEmpty())?.content?.url)) {
