@@ -59,4 +59,12 @@ class SidebarRestoreTest {
         val info = context.packageManager.getActivityInfo(ComponentName(context, MainActivity::class.java), 0)
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_FULL_USER, info.screenOrientation)
     }
+
+    /** Made again in landscape, the activity gets the status bar drawn over the sidebar (HyperOS), which takes the taps on its tools. */
+    @Test
+    fun `a new font size doesn't make the activity again`() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val info = context.packageManager.getActivityInfo(ComponentName(context, MainActivity::class.java), 0)
+        assertTrue(info.configChanges and ActivityInfo.CONFIG_FONT_SCALE != 0)
+    }
 }
