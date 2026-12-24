@@ -9,7 +9,7 @@ and M7 move forward in parallel, one item or batch at a time on its own branch f
 M7. Browser essentials come before the motion polish, so Koan can become the daily browser sooner.
 Milestone numbers are kept as they are.
 
-## Status (2026-12-18)
+## Status (2026-12-24)
 
 Latest release **v1.0.0-beta.3** (pre-release, 2026-12-11; beta.2 on 2026-12-04, beta.1 on 2026-11-13).
 Branches and how to build/test/release: `docs/HANDOFF.md`.
@@ -29,6 +29,7 @@ Branches and how to build/test/release: `docs/HANDOFF.md`.
 | M4 Motion polish | **Partly done** | `dev` | Done: card flies page ↔ stack, long-press lift, swipe-to-close, Undo toast, Back shrinks the page into its card, the Cast stack (beta.2). Stack motion shipped in beta.3. Not started: stack compression / elastic trailing, new-tab grow, close collapse, JankStats, search backdrop retry. |
 | M7 Delights | **Partly done** | `dev` | Done: `@engine` shortcuts and the new search (beta.2), custom engines, Undo close, Recently closed, background audio, the video player with captions / quality / tracks, picture-in-picture, error pages, the home-screen search widget (#5). Not started: everything else below. |
 | Private mode | Done | since beta.1 | Open points in `docs/HANDOFF.md` "Private mode". |
+| **Landscape (beta.4)** | **Done, to be tested by the owner** | `release/beta4-full` | The sidebar, on for everyone. Left: tablets, pins in a space with folders. Spec: `docs/design/LANDSCAPE_SPEC.md`. |
 | **Local spaces (beta.4)** | **In progress** | `feat/local-spaces` | Steps 1 (data model v9/v10) and 2 (Settings › Spaces, edit sheet, overview long press, the strip's "+") done. Next: step 3 (pins, Essentials, move). Plan: `docs/plans/LOCAL_SPACES_PLAN.md`; "For 1.0.0-beta.4" below. |
 | Google Play | Prepared, not merged | `feat/play-store` | Regression pass on the POCO, then merge into `dev` when the owner says. Plan: `docs/plans/PLAY_STORE_PLAN.md`; "Google Play" below. |
 | Batch 4 leftovers | E6, E7 done in beta.3; E8, F6, G3 not scheduled | — | "Batch 4 leftovers" below. |
