@@ -48,6 +48,7 @@ import dev.nerzouille.koan.ui.overview.SpaceModel
 import dev.nerzouille.koan.ui.overview.SpacePager
 import dev.nerzouille.koan.ui.theme.CardTokens
 import dev.nerzouille.koan.ui.theme.DrawerTokens
+import dev.nerzouille.koan.ui.theme.IconTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.overview.CurrentTabDot
 import dev.nerzouille.koan.ui.sheet.SheetState
@@ -151,7 +152,12 @@ fun EssentialsGrid(essentials: List<CardModel>, interactive: Boolean, onOpenTab:
                             .background(KoanTheme.colors.Glass)
                             .then(if (interactive) Modifier.clickable(press, LocalIndication.current) { onOpenTab(tab.id) } else Modifier),
                         contentAlignment = Alignment.Center,
-                    ) { Favicon(tab.url, DrawerTokens.EssentialFavicon, icon = tab.icon, staticIcon = tab.staticIcon) }
+                    ) {
+                        Favicon(
+                            tab.url, DrawerTokens.EssentialFavicon,
+                            icon = tab.icon, staticIcon = tab.staticIcon, floor = IconTokens.FaviconFloor,
+                        )
+                    }
                 }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }

@@ -488,6 +488,8 @@ object LandscapeTokens {
 
 /** Koan's icon set (ui/icons/KoanIcons.kt): drawn on a 24-unit grid at this size. */
 object IconTokens {
+    /** A favicon in the sidebar or an Essential is never drawn smaller, even if a small source has to be scaled up to it. */
+    val FaviconFloor = 24.dp
     val Size = 24.dp
 }
 

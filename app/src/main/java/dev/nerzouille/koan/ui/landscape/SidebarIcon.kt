@@ -22,6 +22,7 @@ import dev.nerzouille.koan.ui.overview.LetterTile
 import dev.nerzouille.koan.ui.overview.LoadedIcon
 import dev.nerzouille.koan.ui.overview.rememberIcon
 import dev.nerzouille.koan.ui.overview.sharpSize
+import dev.nerzouille.koan.ui.theme.IconTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
 
@@ -73,8 +74,8 @@ internal fun SidebarIcon(
                     // On its light square, the square keeps the full size and the icon shrinks in it.
                     val drawn = when {
                         fill != null -> size()
-                        exact -> sharpSize(size() / icon.visible, icon.px, density)
-                        else -> sharpSize(size(), icon.px, density)
+                        exact -> sharpSize(size() / icon.visible, icon.px, density, IconTokens.FaviconFloor / icon.visible)
+                        else -> sharpSize(size(), icon.px, density, IconTokens.FaviconFloor)
                     }
                     val s = drawn / box
                     scaleX = s
@@ -93,7 +94,7 @@ internal fun SidebarIcon(
                 } else {
                     Modifier.size(box * BACKED_ICON).graphicsLayer {
                         val target = size() * BACKED_ICON
-                        val s = sharpSize(target, icon.px, density) / target
+                        val s = sharpSize(target, icon.px, density, IconTokens.FaviconFloor) / target
                         scaleX = s
                         scaleY = s
                     }

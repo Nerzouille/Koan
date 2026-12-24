@@ -34,7 +34,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 
-/** A small favicon keeps its own size on the screen, pixel for pixel: scaled up, it was blurred. */
+/** A small favicon keeps its own size, pixel for pixel; in the sidebar and Essentials it is scaled up to 24dp at most. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "xxhdpi")
@@ -84,13 +84,25 @@ class FaviconSharpTest {
     }
 
     @Test
-    fun `a 48px icon takes 48px`() = widths(48).forEach { assertTrue("$it px", it in 46..48) }
+    fun `a 48px icon takes 48px, 24dp in the sidebar and Essentials`() = floored(48)
 
     @Test
     fun `a large one fills its place`() = widths(180).forEach { assertTrue("$it px", it in 106..108) }
 
     @Test
-    fun `a 16px icon takes 16px`() = widths(16).forEach { assertTrue("$it px", it in 14..16) }
+    fun `a 16px icon takes 16px, 24dp in the sidebar and Essentials`() = floored(16)
+
+    /** Past the floor, at its own size again. */
+    @Test
+    fun `a 90px icon takes 90px everywhere`() = widths(90).forEach { assertTrue("$it px", it in 88..90) }
+
+    /** 24dp = 72px here. */
+    private fun floored(px: Int) {
+        val (list, sidebar, essential) = widths(px)
+        assertTrue("$list px", list in px - 2..px)
+        assertTrue("$sidebar px", sidebar in 70..72)
+        assertTrue("$essential px", essential in 70..72)
+    }
 
     /** The file from before 1.0 beta 4 was scaled up: the one that replaces it shows without a restart. */
     @Test

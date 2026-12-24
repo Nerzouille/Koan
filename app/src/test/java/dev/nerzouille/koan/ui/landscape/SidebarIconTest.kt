@@ -25,6 +25,9 @@ class SidebarIconTest {
             }
         }
         assertEquals("large enough: in full", 36.dp, sharpSize(36.dp, 128, density = 3.5f))
+        assertEquals("up to the floor, no further", 24.dp, sharpSize(36.dp, 32, density = 3.5f, floor = 24.dp))
+        assertEquals("over the floor", 90 / 3.5f, sharpSize(36.dp, 90, density = 3.5f, floor = 24.dp).value, 0.01f)
+        assertEquals("a smaller place wins", 22.dp, sharpSize(22.dp, 16, density = 3.5f, floor = 24.dp))
         assertEquals("smaller: at its own size", 64 / 3.2f, sharpSize(36.dp, 64, density = 3.2f).value, 0.01f)
     }
 

@@ -27,6 +27,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import dev.nerzouille.koan.favicon.FaviconDiscovery
@@ -89,21 +90,30 @@ fun rememberIcon(url: String, icon: String?): LoadedIcon {
 
 /**
  * How large an icon [px] wide is drawn in a [target] square: in full, or at its own size when it is
- * smaller. Never scaled up, which blurs it.
+ * smaller. Scaled up (which blurs it) to [floor] at most, where a smaller icon would be a speck.
  */
-internal fun sharpSize(target: Dp, px: Int, density: Float): Dp = min(target, Dp(px / density))
+internal fun sharpSize(target: Dp, px: Int, density: Float, floor: Dp = 0.dp): Dp =
+    min(target, maxOf(floor, Dp(px / density)))
 
 /**
  * A tab's icon: the Zen static icon if it has one, else the real favicon (synced inline by Zen or
  * fetched from the site), else a letter tile. An icon already in memory draws in the first frame;
- * one that has to load fades in over the letter tile, so cards never flash empty.
+ * one that has to load fades in over the letter tile, so cards never flash empty. A small one is drawn
+ * no smaller than [floor].
  */
 @Composable
-fun Favicon(url: String, size: Dp, modifier: Modifier = Modifier, icon: String? = null, staticIcon: Boolean = false) {
+fun Favicon(
+    url: String,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    icon: String? = null,
+    staticIcon: Boolean = false,
+    floor: Dp = 0.dp,
+) {
     if (staticIcon && !icon.isNullOrEmpty()) {
         Box(modifier.size(size), contentAlignment = Alignment.Center) {
             // One Koan can't draw: the site's own icon, or its letter.
-            ZenIcon(icon, size, tint = KoanTheme.colors.TextPrimary) { Favicon(url, size) }
+            ZenIcon(icon, size, tint = KoanTheme.colors.TextPrimary) { Favicon(url, size, floor = floor) }
         }
         return
     }
@@ -125,7 +135,7 @@ fun Favicon(url: String, size: Dp, modifier: Modifier = Modifier, icon: String? 
         }
         if (loaded != null) {
             val full = if (backed) size * BACKED_ICON else size
-            val drawn = sharpSize(full, loaded.px, LocalDensity.current.density)
+            val drawn = sharpSize(full, loaded.px, LocalDensity.current.density, floor)
             Box(
                 Modifier
                     .size(if (backed) size else drawn)
