@@ -45,7 +45,7 @@ fun rememberFullscreen(
     LaunchedEffect(wanted, rotationLocked) { activity?.requestedOrientation = wanted }
     val orientation = androidx.compose.ui.platform.LocalConfiguration.current.orientation
     val landscape = orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    FullscreenBars(activity, fullScreen, hideStatus, landscape)
+    FullscreenBars(activity, fullScreen, hideStatus, landscape, player = components.player.standalone != null)
     // After each change (not the first composition): the sizes are checked and repaired (LayoutWatch).
     val latestOrientation = androidx.compose.runtime.rememberUpdatedState(wanted)
     val firstState = androidx.compose.runtime.remember { fullScreen }
@@ -84,10 +84,12 @@ private fun rememberPortraitVideo(components: Components, tabId: String?): Boole
 
 /** The system bars, in fullscreen and out of it. */
 @Composable
-private fun FullscreenBars(activity: Activity?, fullScreen: Boolean, hideStatus: Boolean, landscape: Boolean) {
+private fun FullscreenBars(activity: Activity?, fullScreen: Boolean, hideStatus: Boolean, landscape: Boolean, player: Boolean) {
     // Again after each rotation: HyperOS brings the bars back (grey, with their contrast scrim)
     // when a fullscreen video turns the screen.
-    LaunchedEffect(fullScreen, hideStatus, landscape) {
+    // Koan's own player ([player]) sets them while it is open, and shows them all as it closes.
+    LaunchedEffect(fullScreen, hideStatus, landscape, player) {
+        if (player) return@LaunchedEffect
         val window = activity?.window ?: return@LaunchedEffect
         val bars = WindowCompat.getInsetsController(window, window.decorView)
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
