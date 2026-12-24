@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -48,6 +50,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.CollapsingBar
@@ -177,7 +180,8 @@ fun SettingsRow(
     Row(
         Modifier
             .rowArea(if (interactive) onClick else null)
-            .height(if (subtitle != null) SettingsTokens.RowTallHeight else SettingsTokens.RowHeight),
+            .heightIn(min = if (subtitle != null) SettingsTokens.RowTallHeight else SettingsTokens.RowHeight)
+            .padding(vertical = SettingsTokens.TextRoom),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leading != null) {
@@ -253,7 +257,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, interactive: Bool
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .height(SettingsTokens.SegmentHeight)
+            .heightIn(min = SettingsTokens.SegmentHeight)
             .clip(RoundedCornerShape(SettingsTokens.SegmentRadius))
             .background(palette.Glass)
             .padding(SettingsTokens.SegmentInset),
@@ -261,32 +265,37 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, interactive: Bool
         val gap = SettingsTokens.SegmentInset
         val width = (maxWidth - gap * (options.size - 1)) / options.size
         val step = with(LocalDensity.current) { (width + gap).toPx() }
-        Box(
-            Modifier
-                .width(width)
-                .fillMaxHeight()
-                .graphicsLayer { translationX = slot.value * step }
-                .shadow(SettingsTokens.SegmentShadow, pill)
-                .background(palette.SegmentPill, pill),
-        )
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-            options.forEach { (value, label) ->
-                val on = value == selected
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                        .clip(pill)
-                        .then(if (interactive) Modifier.clickable { onSelect(value) } else Modifier),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        label,
-                        color = if (on) palette.TextPrimary else palette.TextSecondary,
-                        fontSize = SettingsTokens.SegmentTextSize,
-                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1,
-                    )
+        // As tall as the tallest label (large text), the pill too.
+        val least = SettingsTokens.SegmentHeight - SettingsTokens.SegmentInset * 2
+        Box(Modifier.fillMaxWidth().heightIn(min = least).height(IntrinsicSize.Min)) {
+            Box(
+                Modifier
+                    .width(width)
+                    .fillMaxHeight()
+                    .graphicsLayer { translationX = slot.value * step }
+                    .shadow(SettingsTokens.SegmentShadow, pill)
+                    .background(palette.SegmentPill, pill),
+            )
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                options.forEach { (value, label) ->
+                    val on = value == selected
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxSize()
+                            .clip(pill)
+                            .then(if (interactive) Modifier.clickable { onSelect(value) } else Modifier),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            label,
+                            color = if (on) palette.TextPrimary else palette.TextSecondary,
+                            fontSize = SettingsTokens.SegmentTextSize,
+                            fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                        )
+                    }
                 }
             }
         }

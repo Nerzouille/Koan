@@ -31,6 +31,7 @@ import dev.nerzouille.koan.favicon.FaviconDiscovery
 import dev.nerzouille.koan.favicon.IconStore
 import dev.nerzouille.koan.search.displayHost
 import dev.nerzouille.koan.ui.icons.ZenIcon
+import dev.nerzouille.koan.ui.kit.TextScaleAtMost
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LocalPrivateBrowsing
 
@@ -148,14 +149,16 @@ internal fun LetterTile(url: String, size: Dp, shape: RoundedCornerShape, modifi
             .background(look.color),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            look.letters,
-            color = look.textColor,
-            fontSize = (size.value * 0.55f).sp,
-            // The tile is the line: no extra leading pushes the letter off centre.
-            lineHeight = (size.value * 0.55f).sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-        )
+        TextScaleAtMost(1f) {
+            Text(
+                look.letters,
+                color = look.textColor,
+                fontSize = (size.value * 0.55f).sp,
+                // The tile is the line: no extra leading pushes the letter off centre.
+                lineHeight = (size.value * 0.55f).sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+        }
     }
 }

@@ -4,10 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,9 +27,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.nerzouille.koan.ui.icons.KoanIcons
@@ -39,6 +35,7 @@ import dev.nerzouille.koan.ui.kit.rememberPresence
 import dev.nerzouille.koan.ui.overview.CardModel
 import dev.nerzouille.koan.ui.overview.TabCard
 import dev.nerzouille.koan.ui.sheet.SheetTile
+import dev.nerzouille.koan.ui.sheet.SheetTiles
 import dev.nerzouille.koan.ui.theme.CardTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import dev.nerzouille.koan.ui.theme.LandscapeTokens
@@ -76,13 +73,11 @@ fun HeldTabCard(state: SidebarState, tabActions: SidebarTabActions) {
                 .background(palette.DrawerScrim),
         )
         if (open) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { state.held = null } })
-        val tiles = SheetTokens.TileHeight + LandscapeTokens.HeldPadding * 2
-        val height = if (actions.isEmpty()) LandscapeTokens.HeldPage else LandscapeTokens.HeldPage + tiles
-        val top = rememberHeldTop(state, height)
         val shape = RoundedCornerShape(LandscapeTokens.HeldRadius)
         Column(
             Modifier
-                .absoluteOffset { IntOffset((state.width() + LandscapeTokens.HeldGap).roundToPx() * if (right) -1 else 1, top) }
+                .absoluteOffset { IntOffset((state.width() + LandscapeTokens.HeldGap).roundToPx() * if (right) -1 else 1, 0) }
+                .beside(state)
                 .width(LandscapeTokens.HeldWidth)
                 .graphicsLayer {
                     alpha = shown.progress
@@ -100,10 +95,11 @@ fun HeldTabCard(state: SidebarState, tabActions: SidebarTabActions) {
         ) {
             TabCard(
                 card.copy(active = false), depth = { 0f }, blurFor = { null }, dimColor = palette.Base,
-                modifier = Modifier.fillMaxWidth().height(LandscapeTokens.HeldPage), framed = false,
+                // Large text takes its room from the page.
+                modifier = Modifier.weight(1f, fill = false).fillMaxWidth().height(LandscapeTokens.HeldPage), framed = false,
             )
             if (actions.isNotEmpty()) {
-                Row(Modifier.padding(LandscapeTokens.HeldPadding), horizontalArrangement = Arrangement.spacedBy(SheetTokens.TileGap)) {
+                SheetTiles(Modifier.padding(LandscapeTokens.HeldPadding)) {
                     actions.forEach { action ->
                         SheetTile(action.icon, action.label, interactive = open) {
                             state.held = null
@@ -116,13 +112,13 @@ fun HeldTabCard(state: SidebarState, tabActions: SidebarTabActions) {
     }
 }
 
-@Composable
-private fun rememberHeldTop(state: SidebarState, height: Dp): Int {
-    val screen = LocalWindowInfo.current.containerSize.height.toFloat()
-    val row = state.heldRowTop
-    return with(LocalDensity.current) {
-        heldTop(row, height.toPx(), screen, LandscapeTokens.HeldAbove.toPx(), LandscapeTokens.HeldMargin.toPx()).toInt()
-    }
+/** The card's place along its row ([heldTop]), from its own height: large text makes it taller. */
+private fun Modifier.beside(state: SidebarState): Modifier = layout { measurable, constraints ->
+    val screen = constraints.maxHeight
+    val margin = LandscapeTokens.HeldMargin.toPx()
+    val p = measurable.measure(constraints.copy(minHeight = 0, maxHeight = (screen - 2 * margin).toInt().coerceAtLeast(0)))
+    val top = heldTop(state.heldRowTop, p.height.toFloat(), screen.toFloat(), LandscapeTokens.HeldAbove.toPx(), margin).toInt()
+    layout(p.width, p.height) { p.place(0, top) }
 }
 
 private val TabAction.icon: ImageVector

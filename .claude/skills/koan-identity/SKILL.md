@@ -59,7 +59,7 @@ Relation to Nerzouille's personal taste skill (local only, if installed): it des
 3. Within thumb reach, anchored to the dock?
 4. Motion physical (finger 1:1, spring settle, no overshoot on landing), haptic on committed steps?
 5. Values from Tokens.kt, no new magic numbers (add a token if needed)?
-6. Text contrast ≥ 4.5:1 in light AND dark?
+6. Text contrast ≥ 4.5:1 in light AND dark? Nothing cut at 200 % font (heights that hold text are minimums)?
 7. Respects "Remove animations" (decorative loops freeze)?
 8. Light and dark both checked?
 9. If the change touches a token or rule: update Tokens.kt, tokens.json, DESIGN_SYSTEM.md and this file, and note it for the Claude Design artifact.

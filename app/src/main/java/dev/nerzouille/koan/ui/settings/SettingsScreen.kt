@@ -376,7 +376,7 @@ private fun AccountCard(ui: SettingsUi, on: Boolean, onClick: () -> Unit) {
                     ui.email ?: "Sign in with your Mozilla account",
                     color = palette.TextSecondary,
                     fontSize = SettingsTokens.RowSubtitleSize,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

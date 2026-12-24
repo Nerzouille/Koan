@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +37,7 @@ import dev.nerzouille.koan.ui.sheet.SheetGroup
 import dev.nerzouille.koan.ui.sheet.SheetPageScope
 import dev.nerzouille.koan.ui.sheet.SheetRow
 import dev.nerzouille.koan.ui.sheet.SheetTile
+import dev.nerzouille.koan.ui.sheet.SheetTiles
 import dev.nerzouille.koan.ui.sheet.SheetToggleRow
 import dev.nerzouille.koan.ui.theme.BarTokens
 import dev.nerzouille.koan.ui.theme.KoanTheme
@@ -121,7 +123,7 @@ fun MenuRoot(page: PageInfo, state: MenuState, actions: MenuActions, scope: Shee
         verticalArrangement = Arrangement.spacedBy(SheetTokens.Gap),
     ) {
         NavRow(page, actions, on)
-        Row(horizontalArrangement = Arrangement.spacedBy(SheetTokens.TileGap)) {
+        SheetTiles {
             SheetTile(KoanIcons.Plus, "New tab", on, onClick = actions.newTab)
             SheetTile(
                 if (state.bookmarked) KoanIcons.StarFilled else KoanIcons.Star,
@@ -265,7 +267,7 @@ private fun OpenInAppRow(app: AppTarget, on: Boolean, onClick: () -> Unit) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(SheetTokens.RowHeight)
+                .heightIn(min = SheetTokens.RowHeight)
                 .then(if (on) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(horizontal = SheetTokens.RowPadding),
             verticalAlignment = Alignment.CenterVertically,

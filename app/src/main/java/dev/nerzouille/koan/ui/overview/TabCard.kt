@@ -65,6 +65,7 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import dev.nerzouille.koan.ui.kit.TextScaleAtMost
 import dev.nerzouille.koan.ui.theme.KoanTheme
 
 /**
@@ -247,25 +248,27 @@ internal fun CardHeader(card: CardModel, depth: () -> Float, dimColor: Color, cl
             // Title over host + markers take the free width, so the ✕ always sits at the right edge.
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f, fill = false)) {
-                    Text(
-                        cardTitle(card.title, card.url),
-                        color = palette.TextPrimary,
-                        fontSize = CardTokens.TitleSize,
-                        lineHeight = CardTokens.TitleLine,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    val host = displayHost(card.url)
-                    if (host.isNotEmpty()) {
+                    TextScaleAtMost(CardTokens.HEADER_TEXT_SCALE) {
                         Text(
-                            host,
-                            color = palette.TextSecondary,
-                            fontSize = CardTokens.HostSize,
-                            lineHeight = CardTokens.HostLine,
+                            cardTitle(card.title, card.url),
+                            color = palette.TextPrimary,
+                            fontSize = CardTokens.TitleSize,
+                            lineHeight = CardTokens.TitleLine,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        val host = displayHost(card.url)
+                        if (host.isNotEmpty()) {
+                            Text(
+                                host,
+                                color = palette.TextSecondary,
+                                fontSize = CardTokens.HostSize,
+                                lineHeight = CardTokens.HostLine,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
                 if (card.pinned) {

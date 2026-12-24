@@ -497,6 +497,8 @@ object IconTokens {
 }
 
 object SharedTokens {
+    /** Between large text and the edges of what grows with it. */
+    val TextRoom = 6.dp
     /** Every 1dp line: dividers, card hairlines and borders. */
     val Hairline = 1.dp
     /** A grouped block's corners (sheet groups, search groups, library day cards). */
@@ -795,6 +797,8 @@ object CardTokens {
     val SkeletonBar = 10.dp
     val Radius = 28.dp
     val HeaderHeight = 44.dp
+    /** The largest font scale its two lines fit at (a card's height is the stack's geometry: it never grows). */
+    const val HEADER_TEXT_SCALE = 1.3f
     val HeaderPaddingStart = 12.dp
     val HeaderPaddingEnd = 6.dp
     val HeaderGap = 10.dp
@@ -1292,6 +1296,8 @@ object SheetTokens {
     val GroupRadius = SharedTokens.GroupRadius
     val RowHeight = 50.dp
     val RowTallHeight = 58.dp
+    /** Over and under a row's or a tile's text once large text makes it taller than the heights here, which are minimums. */
+    val TextRoom = SharedTokens.TextRoom
     val RowPadding = 12.dp
     val RowIconBox = 30.dp
     val RowIconRadius = 9.dp
@@ -1383,6 +1389,8 @@ object SettingsTokens {
     val SectionTitleSize = 13.sp
     val RowHeight = 54.dp
     val RowTallHeight = 62.dp
+    /** As [SheetTokens.TextRoom]. */
+    val TextRoom = SharedTokens.TextRoom
 
     /** A row's pressed highlight reaches this far past its text on both sides, rounded. */
     val RowInset = 12.dp

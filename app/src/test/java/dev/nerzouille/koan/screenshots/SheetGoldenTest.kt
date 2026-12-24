@@ -4,7 +4,6 @@ import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -33,6 +32,7 @@ import dev.nerzouille.koan.ui.sheet.SheetNav
 import dev.nerzouille.koan.ui.sheet.SheetRow
 import dev.nerzouille.koan.ui.sheet.SheetState
 import dev.nerzouille.koan.ui.sheet.SheetTile
+import dev.nerzouille.koan.ui.sheet.SheetTiles
 import dev.nerzouille.koan.ui.theme.KoanTheme
 import androidx.compose.ui.test.junit4.createComposeRule
 import dev.nerzouille.koan.ui.theme.SheetTokens
@@ -60,7 +60,7 @@ class SheetGoldenTest {
         Box(Modifier.fillMaxSize()) {
             KoanSheet(state, nav) { _, page ->
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SheetTiles {
                         SheetTile(KoanIcons.Download, "Downloads", page.interactive) {}
                         SheetTile(KoanIcons.Globe, "Translate", page.interactive) {}
                         SheetTile(KoanIcons.Essentials, "Essentials", page.interactive, enabled = false) {}

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -262,7 +263,8 @@ private fun SiteRow(origin: String, site: String, subtitle: String?, value: Stri
                 if (on) { { KoanHaptics.hold(view); onLong() } } else null,
                 wash = { wash.value },
             )
-            .height(if (subtitle != null) SettingsTokens.RowTallHeight else SettingsTokens.RowHeight),
+            .heightIn(min = if (subtitle != null) SettingsTokens.RowTallHeight else SettingsTokens.RowHeight)
+            .padding(vertical = SettingsTokens.TextRoom),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SiteIcon(origin, PasswordTokens.Favicon, fallback = KoanIcons.Key)

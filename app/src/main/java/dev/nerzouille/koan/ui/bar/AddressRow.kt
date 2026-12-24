@@ -110,6 +110,7 @@ import dev.nerzouille.koan.search.displayHost
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.icons.ZenIcon
 import dev.nerzouille.koan.ui.kit.KoanHaptics
+import dev.nerzouille.koan.ui.kit.TextScaleAtMost
 import dev.nerzouille.koan.ui.kit.frameClock
 import dev.nerzouille.koan.ui.kit.rememberAnimationsOff
 import dev.nerzouille.koan.ui.overview.Favicon
@@ -1073,12 +1074,14 @@ internal fun TabsButton(count: Int, onClick: () -> Unit, onHold: (() -> Unit)?, 
                 .border(BarTokens.TabsBadgeBorder, tint, RoundedCornerShape(BarTokens.TabsBadgeRadius)),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = if (count > 99) "∞" else count.toString(),
-                color = tint,
-                fontSize = BarTokens.TabsCountSize,
-                fontWeight = FontWeight.SemiBold,
-            )
+            TextScaleAtMost(1f) {
+                Text(
+                    text = if (count > 99) "∞" else count.toString(),
+                    color = tint,
+                    fontSize = BarTokens.TabsCountSize,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
 }

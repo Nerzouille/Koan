@@ -50,7 +50,7 @@ class SettingsGoldenTest {
     }
 
     @Test
-    fun sidebar() = compose.golden("settings-sidebar", LightDark) {
+    fun sidebar() = compose.golden("settings-sidebar", LightDark, fontScales = FONT_SCALES) {
         SettingsBackdrop {
             Column(Modifier.padding(horizontal = SettingsTokens.Padding)) {
                 SidebarRows(SidebarSide.AwayFromCamera, SidebarTint.OnSwitch, on = true, onSide = {}, onTint = {})

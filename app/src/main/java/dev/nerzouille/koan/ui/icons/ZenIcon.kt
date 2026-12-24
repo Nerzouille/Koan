@@ -25,6 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import dev.nerzouille.koan.ui.kit.TextScaleAtMost
 import java.util.Base64
 
 /**
@@ -62,7 +63,10 @@ fun ZenIcon(icon: String?, size: Dp, tint: Color, modifier: Modifier = Modifier)
     } ?: return
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         when (look) {
-            is ZenIconLook.Emoji -> Text(look.text, fontSize = (size.value * 0.78f).sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+            // A picture: its box doesn't grow with the text size.
+            is ZenIconLook.Emoji -> TextScaleAtMost(1f) {
+                Text(look.text, fontSize = (size.value * 0.78f).sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+            }
             is ZenIconLook.Vector -> Image(painterResource(look.res), null, Modifier.size(size * 0.82f), colorFilter = ColorFilter.tint(tint))
         }
     }

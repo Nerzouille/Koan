@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import dev.nerzouille.koan.ui.icons.KoanIcons
 import dev.nerzouille.koan.ui.kit.KoanDivider
 import dev.nerzouille.koan.ui.kit.KoanIconButton
@@ -73,9 +75,9 @@ fun SheetRow(
     Row(
         modifier
             .fillMaxWidth()
-            .height(if (subtitle != null) SheetTokens.RowTallHeight else SheetTokens.RowHeight)
+            .heightIn(min = if (subtitle != null) SheetTokens.RowTallHeight else SheetTokens.RowHeight)
             .then(if (interactive && onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = SheetTokens.RowPadding),
+            .padding(horizontal = SheetTokens.RowPadding, vertical = SheetTokens.TextRoom),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -117,24 +119,24 @@ fun RowChevron() {
     Icon(KoanIcons.ChevronRight, null, tint = KoanTheme.colors.TextSecondary, modifier = Modifier.size(SheetTokens.RowGlyph))
 }
 
-/** One square-ish quick action: glyph over a short label. */
+/** One square-ish quick action of [SheetTiles]: glyph over a short label. */
 @Composable
-fun RowScope.SheetTile(icon: ImageVector, label: String, interactive: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+fun SheetTile(icon: ImageVector, label: String, interactive: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val palette = KoanTheme.colors
     val tint = if (enabled) palette.TextPrimary else palette.TextDisabled
     Column(
         Modifier
-            .weight(1f)
-            .height(SheetTokens.TileHeight)
+            .heightIn(min = SheetTokens.TileHeight)
             .clip(RoundedCornerShape(SheetTokens.TileRadius))
             .background(palette.GroupedRow)
-            .then(if (interactive && enabled) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(if (interactive && enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(vertical = SheetTokens.TextRoom),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(SheetTokens.TileGlyph))
         Spacer(Modifier.height(SheetTokens.TileLabelGap))
-        Text(label, color = tint, fontSize = SheetTokens.TileLabelSize, maxLines = 1)
+        Text(label, color = tint, fontSize = SheetTokens.TileLabelSize, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 
@@ -144,7 +146,7 @@ fun SheetHeader(title: String, page: SheetPageScope) {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(SheetTokens.HeaderHeight),
+            .heightIn(min = SheetTokens.HeaderHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         KoanIconButton(

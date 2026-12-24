@@ -1259,10 +1259,10 @@ Both shadows are × `StackShadowTokens.CAST_STRENGTH` (`Tokens.kt`) 0.45. The he
 **Screenshot needed:** (1) overview at rest on a space with fake tabs, header with icon + name; (2) the empty-space state; (3) header with the amber sync-failed dot; (4) the Private toggle off and on. Light and Dark for (1).
 
 **Beside the landscape sidebar** (`beside`, `EmptyPlace.kt`, `PrivateEmpty.kt`, `LandscapeTokens`)
+- **3-button navigation**: held sideways, the system bar is on a side (right or left, by rotation). `WindowInsets.sideBars` is that bar, `WindowInsets.sideSafe` the bar and the camera hole (`ui/SystemBars.kt`). Backgrounds run under both; text and controls stay out of `sideSafe`. A web page runs under the camera hole but stops at the bar.
 - Always laid out as wide as beside the collapsed sidebar, which opens over it (`OverviewPlace.kt`): as it does, the cards slide to the middle of what is left and the header's end on that side follows its edge, all in layers. Nothing is laid out again. The content stops before the camera hole when it is on the other side. Backgrounds run under the camera; content and toasts don't. No dock space at the bottom.
 - The zoom of the page ↔ overview transition stays centred on the window.
 - **Turning the phone:** the system's own rotation, nothing of Koan's on top. The page is never hidden, not even while the engine lays it out again (up to half a second on a heavy page). A crossfade, then a cover in the page's own colour, were tried and dropped (2026-12-24).
-- **3-button navigation**: held sideways, the system bar is on a side (right or left, by rotation). `WindowInsets.sideBars` is that bar, `WindowInsets.sideSafe` the bar and the camera hole (`ui/SystemBars.kt`). Backgrounds run under both; text and controls stay out of `sideSafe`. A web page runs under the camera hole but stops at the bar.
 - The card stack, the Connect card and row and the empty states are at most 480dp wide (`OverviewTokens.MaxWidth`), centred in the page area. Nothing fills the sides. The cap is in `StackFrame`: the stack itself keeps the page's width, so a swiped card isn't cut.
 - The Connect card has two columns (`ConnectCardWide`): icon and title, then the text and Sign in. Empty states are centred and scroll when the page is too short for them. An empty space points to the sidebar, not the drawer.
 - Private's empty state has two columns: title and button, then the facts.
@@ -1752,11 +1752,11 @@ above the keyboard.
 | `SheetGroup` | full-width column, `GroupedRow` fill, 18dp corners | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt, `SheetTokens.GroupRadius` |
 | `SheetDivider` | 1dp `CardBorder` hairline, inset 54dp from the left (12 + 30 + 12, aligned with titles) | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt, `SheetTokens` |
 | `MenuIconTile` | the icon of every menu row (sheet menus and dock popups): 30dp tile, 9dp corners, 18dp glyph `TextPrimary` (`TextDisabled` disabled); fill = the neutral that differs from the surface under it (`Dock` on a grouped row, `GroupedRow` on a dock popup) | `ui/sheet/SheetKit.kt` |
-| `SheetRow` | height 50dp, 58dp with a subtitle; 12dp side padding; icon = `MenuIconTile` with `Dock` fill (white tile on the grey group in light; `#232326` on white 7% in dark), glyph 18dp `TextPrimary`; 12dp gap; title 16sp Medium `TextPrimary` (or a caller colour), 1 line ellipsis; subtitle 12sp `TextSecondary`; trailing slot | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt, `SheetTokens` |
+| `SheetRow` | at least 50dp high, 58dp with a subtitle (it grows with large text); 12dp side padding; icon = `MenuIconTile` with `Dock` fill (white tile on the grey group in light; `#232326` on white 7% in dark), glyph 18dp `TextPrimary`; 12dp gap; title 16sp Medium `TextPrimary` (or a caller colour), 1 line (up to 3 above the usual font size), ellipsis; subtitle 12sp `TextSecondary`; trailing slot | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt, `SheetTokens` |
 | `SheetRow` without `onClick` | not tappable, no ripple | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt |
 | `RowValue` | trailing text 14sp `TextSecondary` | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt |
 | `RowChevron` | ChevronRight 18dp `TextSecondary` | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt |
-| `SheetTile` | weight 1 in a row (8dp gaps), height 66dp, 16dp corners, `GroupedRow`; glyph 22dp over a 13sp label, 4dp apart; disabled = `TextDisabled` tint and not clickable | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt, `SheetTokens` |
+| `SheetTile` | in a `SheetTiles` row (8dp gaps), equal widths, at least 66dp high; when a label's longest word no longer fits, the tiles wrap in even rows (four: two and two); labels up to 2 lines, 16dp corners, `GroupedRow`; glyph 22dp over a 13sp label, 4dp apart; disabled = `TextDisabled` tint and not clickable | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt, `SheetTokens` |
 | `SheetHeader` (pushed page) | row 52dp tall; back button 52dp circle with Back glyph 22dp `TextPrimary`; title 17sp SemiBold `TextPrimary` | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt, `SheetTokens.HeaderHeight`, `SheetTokens.HeaderTitleSize` |
 | `SheetSectionTitle` | 12sp Medium `TextSecondary`, 12dp start padding, 5dp top padding | app/src/main/java/dev/nerzouille/koan/ui/sheet/SheetKit.kt |
 
@@ -2383,7 +2383,7 @@ Defined in Settings (`app/src/main/java/dev/nerzouille/koan/ui/settings/Settings
 `ui/kit`. Used for "Start page" (30 min / 1 h / 4 h / Never) and "Theme" (Light / Dark / Follow
 system) (app/src/main/java/dev/nerzouille/koan/ui/settings/SettingsScreen.kt).
 
-**Anatomy:** full-width track 40dp tall (`SegmentHeight`), 12dp corners (`SettingsTokens.SegmentRadius`), `Glass`
+**Anatomy:** full-width track at least 40dp tall (`SegmentHeight`), 12dp corners (`SettingsTokens.SegmentRadius`), `Glass`
 fill (`#EBEBEF` light / white @ 8% dark), 3dp inner padding and 3dp gaps (`SegmentInset`);
 equal-width segments; the chosen one sits on a pill with 9dp corners (12 − 3), `SegmentPill` fill
 (`#FFFFFF` light / `#4A4A4D` dark) and a 2dp shadow (`SettingsTokens.SegmentShadow`); label 14sp (`SettingsTokens.SegmentTextSize`), 1 line.
@@ -2614,7 +2614,7 @@ Full-width **1dp** hairline (`SettingsTokens.Divider`), colour `CardBorder` (lig
 4. Trailing slot (only when enabled).
 5. Optional chevron: 6dp spacer (`Divider*6`), `KoanIcons.ChevronRight` **20dp**, tint `TextSecondary`.
 
-**Sizes.** Height **54dp** (`RowHeight`); with a subtitle **62dp** (`RowTallHeight`) (`SettingsKit.kt`). Touch/highlight area: the row is widened by `RowInset` **12dp** on each side past the page padding and clipped to a **14dp** rounded rectangle (`RowRadius`), content padded back by 12dp so text stays aligned with the dividers (`rowArea`, `SettingsKit.kt`).
+**Sizes.** At least **54dp** high (`RowHeight`); with a subtitle **62dp** (`RowTallHeight`); the row grows with large text, `TextRoom` 6dp above and below (`SettingsKit.kt`). Touch/highlight area: the row is widened by `RowInset` **12dp** on each side past the page padding and clipped to a **14dp** rounded rectangle (`RowRadius`), content padded back by 12dp so text stays aligned with the dividers (`rowArea`, `SettingsKit.kt`).
 
 **Variants** (all are `SettingsRow` with different arguments):
 | Variant | How it is built | Example |
@@ -2646,7 +2646,7 @@ Full-width **1dp** hairline (`SettingsTokens.Divider`), colour `CardBorder` (lig
 
 **Purpose.** Mutually exclusive options (Start page delay; Theme Light / Dark / Follow system).
 
-**Anatomy / sizes** (`SettingsKit.kt`): full-width track, height **40dp** (`SegmentHeight`), radius **12dp** (`SegmentRadius`), background `Glass` (light `#EBEBEF`, dark White @ 0.08), inner padding and gap **3dp** (`SegmentInset`). Each option weight 1. Selected pill: radius 12 − 3 = **9dp**, background `SegmentPill` (light `#FFFFFF`, dark `#4A4A4D`), shadow elevation **2dp** (`SegmentShadow`). Label **14sp** (`SettingsTokens.SegmentTextSize`), 1 line: selected `TextPrimary` Bold, unselected `TextSecondary` Medium.
+**Anatomy / sizes** (`SettingsKit.kt`): full-width track, at least **40dp** high (`SegmentHeight`), radius **12dp** (`SegmentRadius`), background `Glass` (light `#EBEBEF`, dark White @ 0.08), inner padding and gap **3dp** (`SegmentInset`). Each option weight 1. Selected pill: radius 12 − 3 = **9dp**, background `SegmentPill` (light `#FFFFFF`, dark `#4A4A4D`), shadow elevation **2dp** (`SegmentShadow`). Label **14sp** (`SettingsTokens.SegmentTextSize`), up to 2 lines: selected `TextPrimary` Bold, unselected `TextSecondary` Medium.
 
 **States.** Selected / unselected; pressed = default ripple clipped to the pill shape; non-interactive = no click. The pill slides to the new segment on `SettingsTokens.SegmentSlide` (spring, damping 1, stiffness 700, no overshoot), in its own layer, with one `CLOCK_TICK` for every option it passes; with Remove animations it jumps.
 
@@ -2712,7 +2712,7 @@ hand, delete. Follows the library rules (see **Library rows**). Every Passwords 
 - Search `KoanField` "Search passwords" (matches the site, and the username once unlocked), then 12dp.
 - Locked: "N saved. Unlock to see usernames and passwords." 14sp `TextSecondary`, full-width `PrimaryButton` "Unlock", 12dp gaps.
 - No match: "No password matches “q”." 14sp `TextSecondary`.
-- **Site rows**, flat on the page (no card), a `SettingsDivider` between them, each in a `SwipeRow` (delete only, `springBack = true`): `SiteIcon` 20dp (`PasswordTokens.Favicon`, fallback `KoanIcons.Key`), 14dp, site 16sp Medium `TextPrimary`, subtitle 12sp `TextSecondary` = the username once unlocked ("No username", "…" while opening; one account only); value 14sp `TextSecondary` "N accounts" or "This phone"; 6dp; `ChevronRight` 20dp `TextSecondary`, or the `SelectionCheck` in selection mode. Height 54dp, 62dp with a subtitle (`SettingsTokens.RowHeight`, `RowTallHeight`).
+- **Site rows**, flat on the page (no card), a `SettingsDivider` between them, each in a `SwipeRow` (delete only, `springBack = true`): `SiteIcon` 20dp (`PasswordTokens.Favicon`, fallback `KoanIcons.Key`), 14dp, site 16sp Medium `TextPrimary`, subtitle 12sp `TextSecondary` = the username once unlocked ("No username", "…" while opening; one account only); value 14sp `TextSecondary` "N accounts" or "This phone"; 6dp; `ChevronRight` 20dp `TextSecondary`, or the `SelectionCheck` in selection mode. At least 54dp high, 62dp with a subtitle (`SettingsTokens.RowHeight`, `RowTallHeight`).
 - **Floating +** (not while selecting): 56dp circle (`PasswordTokens.AddButton`), `Primary` fill, 6dp shadow (`AddShadow`), 20dp from the bottom-right corner above the navigation bar (`AddMargin`), `Plus` 20dp `OnPrimary`. Opens **Add a password**.
 - **Gestures.** Tap: the site's page (locked: fingerprint first, then straight there). Swipe right to left: the delete card. Long press: selection mode. Locked, a swipe or long press asks for the fingerprint first. Selection bar: one site = Visit (`Globe`) + Delete; several = Delete. Select all in the header.
 - **Delete card** (`confirmDelete`, a `Confirm` floating card): "Delete this password?" / "Delete N passwords?", then who (site · username, or the sites, at most 3 named + "and N more") and what it affects: "Removed from this phone." or "Removed from this phone and your Mozilla account." (when two-way sync's "Change and delete passwords" is on and an account login is in the pick). Then an Undo toast.
@@ -2811,7 +2811,7 @@ permissions (`SitePermissions.clearSiteData`). Toast "Forgot example.com".
 **Anatomy** (`ui/history/ClearDataCard.kt`), shown inside `KoanCard` (the floating card, `ui/sheet/KoanSheet.kt`: margin 10dp, radius **28dp**, padding 20dp, `SheetTokens.CardMargin/CardRadius/CardPadding`; used at `ui/overlays/LibraryOverlays.kt`):
 - Column with **10dp** gaps (`SheetTokens.Gap`).
 - Title "Clear browsing data?" **18sp** SemiBold `TextPrimary` (`SheetTokens.CardTitleSize`).
-- `SheetGroup` (`ui/sheet/SheetKit.kt`): radius **18dp** (`SheetTokens.GroupRadius`), background `GroupedRow`; three `SheetRow`s without icon (`SheetKit.kt`): height 50dp / **58dp** with subtitle (`SheetTokens.RowHeight`, `SheetTokens.RowTallHeight`), horizontal padding 12dp, title 16sp Medium, subtitle 12sp `TextSecondary`; each with a trailing `KoanToggle`. Rows: "History" (subtitle "Desktop history is only hidden here", default ON), "Cookies and site data" ("Signs you out of most sites", default OFF), "Cached images and files" (default ON), and "Private bookmarks" ("N bookmarks made in Private") only when some exist. `SheetDivider` 1dp `CardBorder`, indented start 12·2 + 30 = **54dp** (`SheetKit.kt`).
+- `SheetGroup` (`ui/sheet/SheetKit.kt`): radius **18dp** (`SheetTokens.GroupRadius`), background `GroupedRow`; three `SheetRow`s without icon (`SheetKit.kt`): at least 50dp / **58dp** high with subtitle (`SheetTokens.RowHeight`, `SheetTokens.RowTallHeight`), horizontal padding 12dp, title 16sp Medium, subtitle 12sp `TextSecondary`; each with a trailing `KoanToggle`. Rows: "History" (subtitle "Desktop history is only hidden here", default ON), "Cookies and site data" ("Signs you out of most sites", default OFF), "Cached images and files" (default ON), and "Private bookmarks" ("N bookmarks made in Private") only when some exist. `SheetDivider` 1dp `CardBorder`, indented start 12·2 + 30 = **54dp** (`SheetKit.kt`).
 - 5dp spacer; `CardChoices` "Cancel" + "Clear", destructive (`ui/kit/Buttons.kt`); Clear does nothing if every toggle is off.
 
 **States.** Each toggle on/off; all off = Clear inert (no visual disabled state).
