@@ -24,15 +24,38 @@ Branches and how to build/test/release: `docs/HANDOFF.md`.
 | M5 Browser essentials | Done | tag `m5`, v0.2.0 / v0.2.1 | — |
 | Android 11+ (minSdk 30) | Done | v0.3.0 | — |
 | Releases up to 1.0.0-beta.3 | Done | tags on `main` | — |
+| **1.0.0-beta.4** | **Merged into `dev` and pushed (2026-12-24), not released** | `dev` | The release checklist (`CLAUDE.md`): merge into `main`, tag, publish. |
 | Stack motion | Done in beta.3 | tag `v1.0.0-beta.3` | The stack follows the finger 1:1 and lands with a light spring; the tilt was tried and dropped by the owner. E6 and E7 merged; E8 left ("Batch 4 leftovers"). |
 | **M6 Write-back: Zen Spaces** | **Next, research only** | — | Step 0 of `docs/plans/SPACES_WRITE_PLAN.md`: read Zen's own sync source, no code. Passwords and history are done and running on the owner's account since 2026-11-10 (`docs/SYNC_WRITE.md`). Spaces writes stay behind `writeBackEnabled` (off, not in the UI; `sync/SpacesWriteGate.kt`). |
 | M4 Motion polish | **Partly done** | `dev` | Done: card flies page ↔ stack, long-press lift, swipe-to-close, Undo toast, Back shrinks the page into its card, the Cast stack (beta.2). Stack motion shipped in beta.3. Not started: stack compression / elastic trailing, new-tab grow, close collapse, JankStats, search backdrop retry. |
 | M7 Delights | **Partly done** | `dev` | Done: `@engine` shortcuts and the new search (beta.2), custom engines, Undo close, Recently closed, background audio, the video player with captions / quality / tracks, picture-in-picture, error pages, the home-screen search widget (#5). Not started: everything else below. |
 | Private mode | Done | since beta.1 | Open points in `docs/HANDOFF.md` "Private mode". |
-| **Landscape (beta.4)** | **Done, to be tested by the owner** | `release/beta4-full` | The sidebar, on for everyone. Left: tablets, pins in a space with folders. Spec: `docs/design/LANDSCAPE_SPEC.md`. |
-| **Local spaces (beta.4)** | **In progress** | `feat/local-spaces` | Steps 1 (data model v9/v10) and 2 (Settings › Spaces, edit sheet, overview long press, the strip's "+") done. Next: step 3 (pins, Essentials, move). Plan: `docs/plans/LOCAL_SPACES_PLAN.md`; "For 1.0.0-beta.4" below. |
+| **Landscape (beta.4)** | **Works, design to be redone** | `dev` | The sidebar, on for everyone. Next: the redesign ("Before 1.0" below); the rail and tab drawer experiments (`lab/landscape`) are not merged. Also left: tablets, pins in a space with folders. Spec of today's version: `docs/design/LANDSCAPE_SPEC.md`. |
+| **Local spaces (beta.4)** | **In progress** | `dev` | Steps 1 (data model v9/v10) and 2 (Settings › Spaces, edit sheet, overview long press, the strip's "+") done and in `dev`. Next: step 3 (pins, Essentials, move). Plan: `docs/plans/LOCAL_SPACES_PLAN.md`; "For 1.0.0-beta.4" below. |
 | Google Play | Prepared, not merged | `feat/play-store` | Regression pass on the POCO, then merge into `dev` when the owner says. Plan: `docs/plans/PLAY_STORE_PLAN.md`; "Google Play" below. |
 | Batch 4 leftovers | E6, E7 done in beta.3; E8, F6, G3 not scheduled | — | "Batch 4 leftovers" below. |
+
+## Before 1.0
+
+Goal for 1.0: everything polished. Open items (Nerzouille, 2026-12-24):
+
+- **Tab reorder:**
+  - Bug: in the landscape overview, a card only moves by one position.
+  - The reorder animations are wrong.
+  - Moving a tab in the sidebar animates oddly in the overview.
+- **History, selection mode:**
+  - A tab group can't be expanded once selection has started, so it is all or nothing. Workaround:
+    expand the group before the long press.
+  - "Recently closed" entries can't be selected together with history, and only one at a time. This
+    is intentional in the code today (`ui/history/HistoryScreen.kt`), to revisit.
+- **Landscape redesign:**
+  - The sidebar / rail itself.
+  - Access to Essentials and pins without taking the whole height.
+  - Equal icon sizes.
+  - The held-tab card: too big and too rounded, and not linked to the held row.
+  - An overview that is coherent with the sidebar.
+- **Design system:** regenerate the tokens and type from the code, with real screen captures, before
+  the redesign in Claude Design.
 
 ## M0 — Skeleton browser (≈ 2–4 days)
 - Gradle project, package `dev.nerzouille.koan` (rename if owner prefers), Compose, single activity.
@@ -88,8 +111,8 @@ losing data, and the owner has approved and published the release.
 ### For 1.0.0-beta.4: local spaces (in progress)
 
 Koan without a Zen account: spaces made on the phone, pins and Essentials, containers. Plan and
-owner decisions: `docs/plans/LOCAL_SPACES_PLAN.md` (approved 2026-12-09). All steps live on
-`feat/local-spaces` and reach `dev` together, when beta.4 is ready.
+owner decisions: `docs/plans/LOCAL_SPACES_PLAN.md` (approved 2026-12-09). Steps 1 and 2 are
+in `dev` with beta.4; the others are still to do.
 
 | Step | What | Status |
 |---|---|---|
