@@ -11,7 +11,7 @@ room = "2.8.5"
 biometric = "1.4.0"
 emojiPicker = "1.7.0"
 browser = "1.10.0"
-ksp = "2.3.15"
+ksp = "2.3.16"
 # android-components and GeckoView must move together: AC X.Y depends on one exact GeckoView build.
 mozillaComponents = "162.0.1"
 geckoview = "162.0.20261214154921"
